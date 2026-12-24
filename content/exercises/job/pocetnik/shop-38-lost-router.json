@@ -1,0 +1,84 @@
+{
+  "id": "shop-38-lost-router",
+  "title": {
+    "sr": "Kategorije daju 404",
+    "en": "Categories return 404"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "middleware"
+  ],
+  "type": "ticket",
+  "key": "SHOP-38",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Sofija, frontend**\n\n„Kolega je napisao rutu za kategorije, ali `GET /categories` mi vraća 404.“\n\nGde da gledaš: fajl `app.js`. Ruta postoji u `routes/categories.js`, ali aplikacija ne zna za nju.\n\nGotovo je kad:\n- `GET /categories` vraća spisak kategorija\n- `GET /products` i dalje radi\n\nPrimer:\n- `GET /categories` → `[\"accessories\", \"audio\", \"computers\"]`",
+    "en": "**Reported by: Sofija, frontend**\n\n\"A colleague wrote a route for categories, but `GET /categories` returns 404.\"\n\nWhere to look: the file `app.js`. The route exists in `routes/categories.js`, but the application does not know about it.\n\nDone when:\n- `GET /categories` returns the list of categories\n- `GET /products` still works\n\nExample:\n- `GET /categories` → `[\"accessories\", \"audio\", \"computers\"]`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    },
+    {
+      "name": "routes/categories.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT DISTINCT category FROM products ORDER BY category');\n  res.json(rows.map((row) => row.category));\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'spisak kategorija', en: 'the list of categories' }, async () => {\n  const res = await request(createApp()).get('/categories');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual(['accessories', 'audio', 'computers']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Povezivanje rutera",
+        "en": "Connecting the router"
+      },
+      "files": [
+        {
+          "name": "app.js",
+          "code": "const express = require('express');\nconst categories = require('./routes/categories');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/categories', categories);\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+        }
+      ],
+      "note": {
+        "sr": "Za svaki nov fajl sa rutama trebaju dva reda u `app.js`: `require` i `app.use`. Drugi se lako zaboravi.",
+        "en": "Every new file with routes needs two lines in `app.js`: `require` and `app.use`. The second one is easy to forget."
+      },
+      "walkthrough": [
+        {
+          "file": "app.js",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Prvo se fajl učita. Putanja kreće od `app.js`, pa je `./routes/categories`.",
+            "en": "First the file is loaded. The path starts from `app.js`, so it is `./routes/categories`."
+          }
+        },
+        {
+          "file": "app.js",
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatim se ruter poveže na adresu. U samom ruteru piše samo `/`, jer je početak adrese određen ovde.",
+            "en": "Then the router is connected to an address. The router itself only says `/`, because the start of the address is set here."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('products still work, and categories come from the database', async () => {\n  const app = createApp();\n  expect((await request(app).get('/products')).body.length).toBe(8);\n  await db.query(\"INSERT INTO products VALUES (9, 'Lamp', 'home', 5, 1)\");\n  expect((await request(app).get('/categories')).body).toEqual(['accessories', 'audio', 'computers', 'home']);\n});"
+}

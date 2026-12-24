@@ -1,0 +1,77 @@
+{
+  "id": "shop-55-missing-name",
+  "title": {
+    "sr": "Na kartici kupca nema imena",
+    "en": "The customer card has no name"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "props",
+    "components"
+  ],
+  "type": "ticket",
+  "key": "SHOP-55",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Na karticama kupaca vidim grad, ali umesto imena stoji prazan naslov.“\n\nGde da gledaš: fajlovi `App.jsx` i `components/CustomerCard.jsx`. Uporedi kako se podatak zove kad se šalje i kako se zove kad se prima.\n\nGotovo je kad:\n- svaka kartica ima ime kupca u naslovu\n- grad se vidi kao i do sada\n\nPrimer:\n- `{ id: 1, name: 'Ana', city: 'Belgrade' }` → naslov `Ana`, ispod njega `Belgrade`",
+    "en": "**Reported by: Goran, sales**\n\n\"On the customer cards I see the city, but instead of the name there is an empty heading.\"\n\nWhere to look: the files `App.jsx` and `components/CustomerCard.jsx`. Compare what the value is called when it is sent and when it is received.\n\nDone when:\n- every card has the customer's name in the heading\n- the city is visible as before\n\nExample:\n- `{ id: 1, name: 'Ana', city: 'Belgrade' }` → the heading `Ana`, and `Belgrade` below it"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import CustomerCard from './components/CustomerCard';\n\nexport default function App({ customers }) {\n  return (\n    <main>\n      <h1>Customers</h1>\n      {customers.map((c) => (\n        <CustomerCard key={c.id} name={c.name} city={c.city} />\n      ))}\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/CustomerCard.jsx",
+      "code": "export default function CustomerCard({ customerName, city }) {\n  return (\n    <article>\n      <h2>{customerName}</h2>\n      <p>{city}</p>\n    </article>\n  );\n}"
+    }
+  ],
+  "tests": "test({ sr: 'ime je u naslovu', en: 'the name is in the heading' }, async () => {\n  await render(<App customers={[{ id: 1, name: 'Ana', city: 'Belgrade' }]} />);\n  screen.getByRole('heading', { name: 'Ana' });\n  screen.getByText('Belgrade');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Isto ime na oba mesta",
+        "en": "The same name in both places"
+      },
+      "files": [
+        {
+          "name": "components/CustomerCard.jsx",
+          "code": "export default function CustomerCard({ name, city }) {\n  return (\n    <article>\n      <h2>{name}</h2>\n      <p>{city}</p>\n    </article>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Moglo je i obrnuto: da `App` šalje `customerName`. TypeScript ovakvu grešku prijavi čim je napišeš.",
+        "en": "It could also be done the other way: `App` could send `customerName`. TypeScript reports a mistake like this as soon as you write it."
+      },
+      "walkthrough": [
+        {
+          "file": "components/CustomerCard.jsx",
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`App` šalje `name`, pa i komponenta mora da primi `name`. Podatak pod drugim imenom je `undefined`, a React za `undefined` ne prikazuje ništa.",
+            "en": "`App` sends `name`, so the component has to receive `name` as well. A value under another name is `undefined`, and React shows nothing for `undefined`."
+          }
+        },
+        {
+          "file": "components/CustomerCard.jsx",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Isto ime se koristi i u prikazu.",
+            "en": "The same name is used in what is shown."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  customers={[\n    { id: 1, name: 'Ana', city: 'Belgrade' },\n    { id: 4, name: 'Ivan', city: 'Nis' },\n  ]}\n/>",
+  "hiddenTests": "test('several customers', async () => {\n  await render(<App customers={[{ id: 2, name: 'Marko', city: 'Novi Sad' }, { id: 4, name: 'Ivan', city: 'Nis' }]} />);\n  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Customers', 'Marko', 'Ivan']);\n  expect(screen.getAllByRole('article').map((a) => a.textContent)).toEqual(['MarkoNovi Sad', 'IvanNis']);\n});"
+}

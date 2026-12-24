@@ -1,0 +1,78 @@
+{
+  "id": "shop-52-wrong-message",
+  "title": {
+    "sr": "Poruka na poklonu prelazi na drugi proizvod",
+    "en": "The gift message moves to another product"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "lists",
+    "state",
+    "forms"
+  ],
+  "type": "ticket",
+  "key": "SHOP-52",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kupac je uz laptop napisao `Happy birthday`, pa uklonio miša sa vrha spiska. Poruka je nestala sa laptopa, i poklon je otišao bez nje!“\n\nGde da gledaš: fajl `App.jsx`, atribut `key`.\n\nPo ključu React zna koji red je koji. Ako je ključ redni broj, posle brisanja prvog reda drugi dobije njegov ključ, pa i tekst koji je bio upisan u njemu.\n\nGotovo je kad:\n- upisana poruka ostaje uz svoj proizvod i kad se drugi proizvod ukloni\n- dugme `Remove` uklanja pravi proizvod\n\nPrimer (u korpi su `Mouse` i `Laptop`):\n- uz `Laptop` upiši `Happy birthday`, pa klikni na `Remove Mouse` → ostaje `Laptop`, sa porukom `Happy birthday`",
+    "en": "**Reported by: Tea, support**\n\n\"A customer wrote `Happy birthday` next to the laptop, then removed the mouse from the top of the list. The message disappeared from the laptop, and the gift went out without it!\"\n\nWhere to look: the file `App.jsx`, the attribute `key`.\n\nThe key tells React which row is which. If the key is a position number, then after the first row is deleted the second one gets its key, and also the text that was typed in it.\n\nDone when:\n- a typed message stays with its product even when another product is removed\n- the button `Remove` removes the right product\n\nAn example (the cart has `Mouse` and `Laptop`):\n- type `Happy birthday` next to `Laptop`, then click `Remove Mouse` → `Laptop` is left, with the message `Happy birthday`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport CartRow from './components/CartRow';\n\nexport default function App({ initialItems }) {\n  const [items, setItems] = useState(initialItems);\n\n  return (\n    <main>\n      <h1>Gifts</h1>\n      {items.map((item, index) => (\n        <CartRow\n          key={index}\n          name={item.name}\n          onRemove={() => setItems(items.filter((i) => i.id !== item.id))}\n        />\n      ))}\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/CartRow.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function CartRow({ name, onRemove }) {\n  const [message, setMessage] = useState('');\n\n  return (\n    <article>\n      <h2>{name}</h2>\n      <label>\n        Message for {name} <input value={message} onChange={(e) => setMessage(e.target.value)} />\n      </label>\n      <button onClick={onRemove}>Remove {name}</button>\n    </article>\n  );\n}"
+    }
+  ],
+  "tests": "const ITEMS = [{ id: 4, name: 'Mouse' }, { id: 1, name: 'Laptop' }, { id: 3, name: 'Keyboard' }];\nconst field = (name) => screen.getByLabelText(`Message for ${name}`);\nconst remove = (name) => user.click(screen.getByRole('button', { name: `Remove ${name}` }));\ntest({ sr: 'poruka ostaje uz svoj proizvod', en: 'the message stays with its product' }, async () => {\n  await render(<App initialItems={ITEMS.slice(0, 2)} />);\n  await user.type(field('Laptop'), 'Happy birthday');\n  await remove('Mouse');\n  expect(field('Laptop').value).toBe('Happy birthday');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ključ je id",
+        "en": "The key is the id"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\nimport CartRow from './components/CartRow';\n\nexport default function App({ initialItems }) {\n  const [items, setItems] = useState(initialItems);\n\n  return (\n    <main>\n      <h1>Gifts</h1>\n      {items.map((item) => (\n        <CartRow\n          key={item.id}\n          name={item.name}\n          onRemove={() => setItems(items.filter((i) => i.id !== item.id))}\n        />\n      ))}\n    </main>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Redni broj je u redu samo za spisak koji se nikad ne menja. Upozorenje u konzoli ovde nije pomoglo: React se buni kad ključa nema, a ne kad je pogrešan.",
+        "en": "A position number is fine only for a list that never changes. A console warning did not help here: React complains when there is no key, not when it is a wrong one."
+      },
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Redni broj više ne treba.",
+            "en": "The position number is no longer needed."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "`id` pripada proizvodu i ne menja se kad se spisak skrati, pa React zna da je laptop ostao, a miš otišao.",
+            "en": "The `id` belongs to the product and does not change when the list gets shorter, so React knows the laptop stayed and the mouse left."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  initialItems={[\n    { id: 4, name: 'Mouse' },\n    { id: 1, name: 'Laptop' },\n  ]}\n/>",
+  "hiddenTests": "test('messages do not move', async () => {\n  await render(<App initialItems={ITEMS} />);\n  await user.type(field('Mouse'), 'one');\n  await user.type(field('Keyboard'), 'three');\n  await remove('Laptop');\n  expect(field('Mouse').value).toBe('one');\n  expect(field('Keyboard').value).toBe('three');\n  await remove('Mouse');\n  expect(field('Keyboard').value).toBe('three');\n  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Gifts', 'Keyboard']);\n});"
+}

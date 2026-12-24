@@ -1,0 +1,61 @@
+{
+  "id": "shop-30-available-goods",
+  "title": {
+    "sr": "Rasprodata roba u ponudi za sajam",
+    "en": "Sold-out goods in the fair offer"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "where",
+    "operators"
+  ],
+  "type": "ticket",
+  "key": "SHOP-30",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Za sajam nosimo audio i dodatnu opremu, ali samo ono što imamo. Na spisku je zvučnik, a nemamo nijedan.“\n\nGde da gledaš: fajl `fair.sql`. U SQL-u se `AND` računa pre `OR`, kao množenje pre sabiranja.\n\nGotovo je kad:\n- na spisku su proizvodi iz kategorija `audio` i `accessories`\n- svaki od njih ima bar jedan komad (`stock` je veći od 0)\n- kolone ostaju `name` i `category`, a redosled po imenu\n\nPrimeri:\n- `Speaker`, `audio`, 0 komada → nije na spisku\n- `Headphones`, `audio`, 15 komada → na spisku je\n- `Mouse`, `accessories`, 0 komada → nije na spisku",
+    "en": "**Reported by: Goran, sales**\n\n\"We are taking audio and accessories to the fair, but only what we have. The speaker is on the list, and we have none.\"\n\nWhere to look: the file `fair.sql`. In SQL `AND` is calculated before `OR`, like multiplication before addition.\n\nDone when:\n- the list has products from the categories `audio` and `accessories`\n- each of them has at least one piece (`stock` is greater than 0)\n- the columns stay `name` and `category`, sorted by name\n\nExamples:\n- `Speaker`, `audio`, 0 pieces → not on the list\n- `Headphones`, `audio`, 15 pieces → on the list\n- `Mouse`, `accessories`, 0 pieces → not on the list"
+  },
+  "files": [
+    {
+      "name": "fair.sql",
+      "code": "-- Goods for the fair\nSELECT name, category\nFROM products\nWHERE category = 'audio' OR category = 'accessories' AND stock > 0\nORDER BY name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"samo roba koje ima\",\"en\":\"only goods we have\"},\"ordered\":true,\"columns\":[\"name\",\"category\"],\"rows\":[[\"Headphones\",\"audio\"],[\"Keyboard\",\"accessories\"],[\"USB cable\",\"accessories\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spisak kategorija",
+        "en": "A list of categories"
+      },
+      "files": [
+        {
+          "name": "fair.sql",
+          "code": "-- Goods for the fair\nSELECT name, category\nFROM products\nWHERE category IN ('audio', 'accessories') AND stock > 0\nORDER BY name;"
+        }
+      ],
+      "note": {
+        "sr": "Radile bi i zagrade: `(category = 'audio' OR category = 'accessories') AND stock > 0`. Bez njih je `stock > 0` važilo samo za `accessories`.",
+        "en": "Parentheses would work too: `(category = 'audio' OR category = 'accessories') AND stock > 0`. Without them `stock > 0` only applied to `accessories`."
+      },
+      "walkthrough": [
+        {
+          "file": "fair.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`IN` proverava da li je kategorija na spisku. Pošto više nema `OR`, uslov za stanje važi za obe kategorije.",
+            "en": "`IN` checks whether the category is on the list. Since there is no `OR` any more, the stock condition holds for both categories."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"other stock\",\"ordered\":true,\"setup\":\"UPDATE products SET stock = 0 WHERE id = 3; UPDATE products SET stock = 1 WHERE id = 6\",\"columns\":[\"name\",\"category\"],\"rows\":[[\"Headphones\",\"audio\"],[\"Speaker\",\"audio\"],[\"USB cable\",\"accessories\"]]}]"
+}

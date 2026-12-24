@@ -1,0 +1,69 @@
+{
+  "id": "shop-39-empty-answer",
+  "title": {
+    "sr": "Strana sa kupcima je prazna",
+    "en": "The customers page is empty"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "async",
+    "promises"
+  ],
+  "type": "ticket",
+  "key": "SHOP-39",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Otvorim spisak kupaca i strana je potpuno prazna. Nema ni greške.“\n\nGde da gledaš: ruta `GET /customers` u fajlu `routes/customers.js`. Uporedi je sa drugom rutom u istom fajlu.\n\nUpit u bazu traje, pa `pool.query` ne vraća rezultat odmah, nego promise. Na rezultat se čeka pomoću `await`.\n\nGotovo je kad:\n- `GET /customers` vraća sve kupce, sa poljima `id` i `name`, po `id`\n- `GET /customers/count` i dalje radi\n\nPrimer:\n- prvi kupac u odgovoru je `{ \"id\": 1, \"name\": \"Ana\" }`",
+    "en": "**Reported by: Tea, support**\n\n\"I open the customer list and the page is completely empty. There is no error either.\"\n\nWhere to look: the route `GET /customers` in the file `routes/customers.js`. Compare it with the other route in the same file.\n\nA database query takes time, so `pool.query` does not return the result right away, but a promise. You wait for the result with `await`.\n\nDone when:\n- `GET /customers` returns all customers, with the fields `id` and `name`, by `id`\n- `GET /customers/count` still works\n\nExample:\n- the first customer in the response is `{ \"id\": 1, \"name\": \"Ana\" }`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/count', async (req, res) => {\n  const result = await pool.query('SELECT id FROM customers');\n  res.json({ count: result.rows.length });\n});\n\nrouter.get('/', (req, res) => {\n  const result = pool.query('SELECT id, name FROM customers ORDER BY id');\n  res.json(result.rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'svi kupci', en: 'all customers' }, async () => {\n  const res = await request(createApp()).get('/customers');\n  expect(res.status).toBe(200);\n  expect(res.body.length).toBe(6);\n  expect(res.body[0]).toEqual({ id: 1, name: 'Ana' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "async i await",
+        "en": "async and await"
+      },
+      "files": [
+        {
+          "name": "routes/customers.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/count', async (req, res) => {\n  const result = await pool.query('SELECT id FROM customers');\n  res.json({ count: result.rows.length });\n});\n\nrouter.get('/', async (req, res) => {\n  const result = await pool.query('SELECT id, name FROM customers ORDER BY id');\n  res.json(result.rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Zaboravljen `await` retko daje jasnu grešku. Ako je neka vrednost neočekivano `undefined`, ispiši ceo rezultat: `Promise { <pending> }` ti odmah kaže šta fali.",
+        "en": "A forgotten `await` rarely gives a clear error. If a value is unexpectedly `undefined`, print the whole result: `Promise { <pending> }` tells you right away what is missing."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "`await` čeka da baza odgovori, pa je `result` pravi rezultat. Sme da stoji samo u funkciji označenoj sa `async`. Bez njega je `result` bio promise, a promise nema polje `rows`, pa je poslato `undefined`.",
+            "en": "`await` waits for the database to answer, so `result` is the real result. It can only be used in a function marked with `async`. Without it `result` was a promise, a promise has no field `rows`, and so `undefined` was sent."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('count and new data', async () => {\n  const app = createApp();\n  await db.query(\"INSERT INTO customers VALUES (7, 'Mila', 'Nis')\");\n  expect((await request(app).get('/customers/count')).body).toEqual({ count: 7 });\n  expect((await request(app).get('/customers')).body[6]).toEqual({ id: 7, name: 'Mila' });\n});"
+}

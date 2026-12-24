@@ -1,0 +1,73 @@
+{
+  "id": "shop-42-endless-loading",
+  "title": {
+    "sr": "Sajt se učitava u nedogled",
+    "en": "The site keeps loading forever"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "middleware",
+    "logging"
+  ],
+  "type": "ticket",
+  "key": "SHOP-42",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Od jutros nijedna strana ne može da se otvori, samo se vrti. Juče smo dodali beleženje zahteva.“\n\nGde da gledaš: fajl `middleware/logger.js`.\n\nMiddleware je funkcija kroz koju zahtev prolazi pre rute. Kad završi posao, mora da pozove `next()`, inače zahtev ostaje kod nje.\n\nGotovo je kad:\n- rute ponovo odgovaraju\n- za svaki zahtev se i dalje ispisuje metoda i adresa, npr. `GET /products`\n\nPrimer:\n- `GET /products` → 200, a u konzoli je `GET /products`",
+    "en": "**Reported by: Dejan, operations**\n\n\"Since this morning no page opens, it just keeps spinning. Yesterday we added request logging.\"\n\nWhere to look: the file `middleware/logger.js`.\n\nMiddleware is a function a request goes through before the route. When it is done, it has to call `next()`, otherwise the request stays with it.\n\nDone when:\n- the routes respond again\n- the method and the address are still printed for every request, for example `GET /products`\n\nExample:\n- `GET /products` → 200, and the console has `GET /products`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst { logger } = require('./middleware/logger');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(logger);\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "middleware/logger.js",
+      "code": "function logger(req, res, next) {\n  console.log(`${req.method} ${req.originalUrl}`);\n}\n\nmodule.exports = { logger };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'ruta odgovara', en: 'the route responds' }, async () => {\n  const res = await request(createApp()).get('/products');\n  expect(res.status).toBe(200);\n  expect(res.body.length).toBe(8);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poziv next",
+        "en": "Calling next"
+      },
+      "files": [
+        {
+          "name": "middleware/logger.js",
+          "code": "function logger(req, res, next) {\n  console.log(`${req.method} ${req.originalUrl}`);\n  next();\n}\n\nmodule.exports = { logger };"
+        }
+      ],
+      "note": {
+        "sr": "Svaki middleware mora da uradi jedno od dva: da pošalje odgovor ili da pozove `next()`. Ako ne uradi ništa, browser čeka.",
+        "en": "Every middleware has to do one of two things: send a response or call `next()`. If it does neither, the browser waits."
+      },
+      "walkthrough": [
+        {
+          "file": "middleware/logger.js",
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`next()` predaje zahtev dalje, sledećem middleware-u ili ruti.",
+            "en": "`next()` passes the request on, to the next middleware or to the route."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('the request is still logged, once', async () => {\n  const lines = [];\n  const original = console.log;\n  console.log = (...args) => lines.push(args.join(' '));\n  try {\n    await request(createApp()).get('/products?x=1');\n  } finally {\n    console.log = original;\n  }\n  expect(lines.filter((l) => l === 'GET /products?x=1').length).toBe(1);\n});"
+}

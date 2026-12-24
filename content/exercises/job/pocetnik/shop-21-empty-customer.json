@@ -1,0 +1,81 @@
+{
+  "id": "shop-21-empty-customer",
+  "title": {
+    "sr": "U bazi se pojavljuju kupci bez grada",
+    "en": "Customers without a city appear in the database"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "validation",
+    "errors",
+    "crud"
+  ],
+  "type": "ticket",
+  "key": "SHOP-21",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Forma kaže da je grad obavezan i server vrati grešku 400, a kupac se svejedno upiše u bazu!“\n\nGde da gledaš: ruta `POST /customers` u fajlu `routes/customers.js`. Pogledaj šta se izvršava posle odgovora 400.\n\n`res.json(...)` šalje odgovor, ali **ne prekida** funkciju. Kod ispod se i dalje izvršava.\n\nGotovo je kad:\n- bez imena ili grada odgovor je status 400 i `{ \"error\": \"Name and city are required\" }`\n- tada se u bazu ne upisuje ništa\n- ispravan kupac se i dalje upisuje, sa statusom 201\n\nPrimeri:\n- `{ \"name\": \"Mila\" }` → 400, a u bazi je i dalje 6 kupaca\n- `{ \"name\": \"Mila\", \"city\": \"Nis\" }` → 201, `{ \"id\": 7, \"name\": \"Mila\", \"city\": \"Nis\" }`",
+    "en": "**Reported by: Dejan, operations**\n\n\"The form says the city is required and the server returns the error 400, and yet the customer is saved in the database!\"\n\nWhere to look: the route `POST /customers` in the file `routes/customers.js`. Check what runs after the 400 response.\n\n`res.json(...)` sends a response, but it does **not stop** the function. The code below still runs.\n\nDone when:\n- without a name or a city the response is the status 400 and `{ \"error\": \"Name and city are required\" }`\n- nothing is saved in the database then\n- a valid customer is still saved, with the status 201\n\nExamples:\n- `{ \"name\": \"Mila\" }` → 400, and there are still 6 customers in the database\n- `{ \"name\": \"Mila\", \"city\": \"Nis\" }` → 201, `{ \"id\": 7, \"name\": \"Mila\", \"city\": \"Nis\" }`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.post('/', async (req, res) => {\n  const { name = '', city = '' } = req.body;\n\n  if (name === '' || city === '') {\n    res.status(400).json({ error: 'Name and city are required' });\n  }\n\n  const { rows } = await pool.query(\n    'INSERT INTO customers (id, name, city) SELECT max(id) + 1, $1, $2 FROM customers RETURNING id, name, city',\n    [name, city]\n  );\n  if (!res.headersSent) res.status(201).json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst add = (body) => request(createApp()).post('/customers').send(body);\nconst count = async () => (await db.query('SELECT id FROM customers')).rows.length;\ntest({ sr: 'kupac bez grada se ne upisuje', en: 'a customer without a city is not saved' }, async () => {\n  const res = await add({ name: 'Mila' });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Name and city are required' });\n  await new Promise((r) => setTimeout(r, 100));\n  expect(await count()).toBe(6);\n});\ntest({ sr: 'ispravan kupac se upisuje', en: 'a valid customer is saved' }, async () => {\n  const res = await add({ name: 'Mila', city: 'Nis' });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ id: 7, name: 'Mila', city: 'Nis' });\n  expect(await count()).toBe(7);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Odgovor sa return",
+        "en": "A response with return"
+      },
+      "files": [
+        {
+          "name": "routes/customers.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.post('/', async (req, res) => {\n  const { name = '', city = '' } = req.body;\n\n  if (name === '' || city === '') {\n    return res.status(400).json({ error: 'Name and city are required' });\n  }\n\n  const { rows } = await pool.query(\n    'INSERT INTO customers (id, name, city) SELECT max(id) + 1, $1, $2 FROM customers RETURNING id, name, city',\n    [name, city]\n  );\n  res.status(201).json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Ako u logu vidiš poruku `Cannot set headers after they are sent`, skoro uvek negde nedostaje `return`. Ovde ju je neko „rešio“ proverom, a prava greška je ostala.",
+        "en": "If you see the message `Cannot set headers after they are sent` in a log, a `return` is nearly always missing somewhere. Here someone \"solved\" it with a check, and the real mistake stayed."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "`return` prekida funkciju, pa se upis ispod više ne izvršava.",
+            "en": "`return` stops the function, so the insert below no longer runs."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "Provera `res.headersSent` više ne treba: do ovog reda se stiže samo kad odgovor još nije poslat. Ona je samo krila grešku.",
+            "en": "The check `res.headersSent` is no longer needed: this line is only reached when no response has been sent. It was only hiding the mistake."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('no name and nothing at all', async () => {\n  for (const body of [{ city: 'Nis' }, {}, { name: '', city: 'Nis' }]) {\n    expect((await add(body)).status).toBe(400);\n  }\n  await new Promise((r) => setTimeout(r, 100));\n  expect(await count()).toBe(6);\n});"
+}

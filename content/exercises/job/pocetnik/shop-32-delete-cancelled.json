@@ -1,0 +1,61 @@
+{
+  "id": "shop-32-delete-cancelled",
+  "title": {
+    "sr": "Otkazane porudžbine se ne brišu do kraja",
+    "en": "Cancelled orders are not fully deleted"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "subqueries"
+  ],
+  "type": "ticket",
+  "key": "SHOP-32",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Skripta treba da obriše otkazane porudžbine. Obriše njihove stavke, ali porudžbine ostanu na spisku, prazne.“\n\nGde da gledaš: fajl `cleanup.sql`. Stavke su u tabeli `order_items`, a same porudžbine u tabeli `orders`.\n\nGotovo je kad:\n- nema nijedne porudžbine sa statusom `cancelled`\n- obrisane su i stavke tih porudžbina, kao i do sada\n- ostale porudžbine i njihove stavke ostaju\n\nPrimer:\n- otkazane su porudžbine 3 i 7, i svaka ima jednu stavku → posle brisanja ostaje 5 porudžbina i 8 stavki\n\nU fajlu sme da bude više naredbi; svaka se završava znakom `;`. Redosled je važan: baza ne dozvoljava da se obriše porudžbina dok još ima stavke.",
+    "en": "**Reported by: Dejan, operations**\n\n\"The script should delete the cancelled orders. It deletes their items, but the orders stay on the list, empty.\"\n\nWhere to look: the file `cleanup.sql`. The items are in the table `order_items`, and the orders themselves in the table `orders`.\n\nDone when:\n- there are no orders with the status `cancelled`\n- the items of those orders are deleted too, as before\n- the other orders and their items stay\n\nExample:\n- orders 3 and 7 are cancelled, and each has one item → after deleting, 5 orders and 8 items are left\n\nThe file may contain several statements; each ends with `;`. The order matters: the database does not let you delete an order while it still has items."
+  },
+  "files": [
+    {
+      "name": "cleanup.sql",
+      "code": "-- Remove cancelled orders\nDELETE FROM order_items\nWHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelled');"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"ostaje 5 porudžbina i 8 stavki\",\"en\":\"5 orders and 8 items are left\"},\"query\":\"SELECT (SELECT count(*) FROM orders) AS orders, (SELECT count(*) FROM order_items) AS items\",\"columns\":[\"orders\",\"items\"],\"rows\":[[5,8]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Druga naredba, na kraju",
+        "en": "A second statement, at the end"
+      },
+      "files": [
+        {
+          "name": "cleanup.sql",
+          "code": "-- Remove cancelled orders\nDELETE FROM order_items\nWHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelled');\n\nDELETE FROM orders\nWHERE status = 'cancelled';"
+        }
+      ],
+      "note": {
+        "sr": "Zabrana u bazi te ovde čuva od stavki koje ne pripadaju nijednoj porudžbini. Na poslu se podaci često i ne brišu, nego se samo označe.",
+        "en": "The rule in the database protects you from items that belong to no order. At work data is often not deleted at all, only marked."
+      },
+      "walkthrough": [
+        {
+          "file": "cleanup.sql",
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Kad stavki više nema, mogu da se obrišu i porudžbine. Obrnuto ne bi moglo: baza bi prijavila grešku, jer bi stavke pokazivale na porudžbinu koje nema.",
+            "en": "Once the items are gone, the orders can be deleted too. It would not work the other way round: the database would report an error, because the items would point to an order that does not exist."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"other orders\",\"setup\":\"UPDATE orders SET status = 'cancelled' WHERE id = 1; UPDATE orders SET status = 'paid' WHERE id = 3\",\"query\":\"SELECT (SELECT string_agg(id::text, ',' ORDER BY id) FROM orders) AS orders, (SELECT string_agg(DISTINCT order_id::text, ',') FROM order_items) AS items\",\"columns\":[\"orders\",\"items\"],\"rows\":[[\"2,3,4,5,6\",\"2,3,4,5,6\"]]}]"
+}

@@ -1,0 +1,61 @@
+{
+  "id": "shop-33-starts-with",
+  "title": {
+    "sr": "Pretraga po prvom slovu ne nalazi ništa",
+    "en": "The search by first letter finds nothing"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "like",
+    "where"
+  ],
+  "type": "ticket",
+  "key": "SHOP-33",
+  "kind": "bug",
+  "priority": "low",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Tražim proizvode na slovo M i ne dobijem ništa, a imamo i monitor i miša.“\n\nGde da gledaš: fajl `letter-m.sql`. U šablonu za `LIKE` znak `%` znači „bilo šta posle ovoga“.\n\nGotovo je kad:\n- upit vraća sve proizvode čije ime **počinje** slovom `M`\n- proizvod koji ima `m` negde u sredini nije na spisku\n- kolona ostaje `name`, a redosled po imenu\n\nPrimeri:\n- `Monitor` i `Mouse` → na spisku su\n- `Alarm` → ne bi bio na spisku",
+    "en": "**Reported by: Goran, sales**\n\n\"I look for products starting with M and get nothing, but we have both a monitor and a mouse.\"\n\nWhere to look: the file `letter-m.sql`. In a `LIKE` pattern the character `%` means \"anything after this\".\n\nDone when:\n- the query returns all products whose name **starts** with the letter `M`\n- a product that has an `m` somewhere in the middle is not on the list\n- the column stays `name`, sorted by name\n\nExamples:\n- `Monitor` and `Mouse` → on the list\n- `Alarm` → would not be on the list"
+  },
+  "files": [
+    {
+      "name": "letter-m.sql",
+      "code": "-- Products that start with M\nSELECT name\nFROM products\nWHERE name LIKE 'M'\nORDER BY name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"proizvodi na M\",\"en\":\"products starting with M\"},\"ordered\":true,\"columns\":[\"name\"],\"rows\":[[\"Monitor\"],[\"Mouse\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "M i bilo šta posle",
+        "en": "M and anything after it"
+      },
+      "files": [
+        {
+          "name": "letter-m.sql",
+          "code": "-- Products that start with M\nSELECT name\nFROM products\nWHERE name LIKE 'M%'\nORDER BY name;"
+        }
+      ],
+      "note": {
+        "sr": "Sa `'%M%'` bi našao M bilo gde u imenu, a sa `'%M'` samo na kraju.",
+        "en": "`'%M%'` would find an M anywhere in the name, and `'%M'` only at the end."
+      },
+      "walkthrough": [
+        {
+          "file": "letter-m.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`'M%'` znači: slovo M, pa bilo šta. Bez `%` se tražilo ime koje je samo jedno slovo, M.",
+            "en": "`'M%'` means: the letter M, then anything. Without `%` it looked for a name that is just one letter, M."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"middle\",\"ordered\":true,\"setup\":\"INSERT INTO products VALUES (9, 'Alarm', 'audio', 5, 1), (10, 'Microphone', 'audio', 5, 1), (11, 'USB Mixer', 'audio', 5, 1)\",\"columns\":[\"name\"],\"rows\":[[\"Microphone\"],[\"Monitor\"],[\"Mouse\"]]}]"
+}

@@ -6,7 +6,7 @@
 
 Korisnik ne piše funkciju od nule, nego dobija tiket: ko ga je prijavio, šta ne radi ili šta se traži, i kada je gotov. Menja postojeći kod u malom projektu sa više fajlova. Sve je oko iste internet prodavnice i iste baze kao u SQL zadacima.
 
-Tiketi imaju svoju stranu, `/[lang]/job`, iz gornjeg menija. To je tabla sa kolonama Za rad, U toku i Završeno; kolona zavisi od napretka i ne menja se ručno. U bočnom meniju i na pregledu oblasti ih nema (`LEARNING_AREAS`).
+Tiketi imaju svoju stranu, `/[lang]/job`, iz gornjeg menija. To je tabla sa kolonama Za rad, U toku i Završeno; kolona zavisi od napretka i ne menja se ručno. U bočnom meniju i na pregledu oblasti ih nema (`LEARNING_AREAS`). Nivo se bira na tabli i pamti u adresi (`?level=`).
 
 ## Oblik zadatka
 
@@ -31,7 +31,66 @@ Kod `express-pg` se sam dodaje fajl `schema.sql`, samo za čitanje, iz `lib/sql/
 
 Važi `docs/pravila-za-opis-zadataka.md`, uz ovaj redosled: ko prijavljuje i citat, gde je kod, „Gotovo je kad“, primeri. Sve što skriveni testovi proveravaju mora da piše u opisu. Kod i komentari u fajlovima su na engleskom.
 
-## Tiketi, nivo srednji
+## Tiketi, nivo početnik (junior)
+
+Greška ili izmena je u jednom ili dva fajla, a opis kaže gde da se gleda („Gde da gledaš“) i podseća na pojam koji treba. Pravila za opis su kao za početničke zadatke: svako pravilo ima primer.
+
+| Tiket | Vrsta | Deo | Šta se vežba |
+|---|---|---|---|
+| 11 reorder | greška | SQL | uslov koji izbacuje nulu |
+| 12 show-stock | nova funkcija | Express | još jedno polje u odgovoru |
+| 13 stray-zero | greška | React | `0 &&` u JSX-u |
+| 14 missing-emails | greška | SQL | `= NULL` i `IS NULL` |
+| 15 order-filter | greška | Express | `req.params` i `req.query` |
+| 16 wish-list | greška | React | obrnut uslov u `filter` |
+| 17 orders-by-status | nova funkcija | SQL | `GROUP BY` |
+| 18 cheapest | greška | Express | redosled ruta |
+| 19 show-details | nova funkcija | React | stanje za otvoreno i zatvoreno |
+| 20 price-update | greška | SQL | `UPDATE` bez `WHERE` |
+| 21 empty-customer | greška | Express | zaboravljen `return` |
+| 22 quantity | greška | React | tekst iz polja nije broj |
+| 23 customer-orders | nova funkcija | Express | nova ruta po uzoru na postojeću |
+| 24 cart-badge | nova funkcija | React | podatak kroz prop |
+| 25 sale-price | nova funkcija | React | dva izgleda iste komponente |
+| 26 top-products | greška | SQL | smer u `ORDER BY` |
+| 27 stock-value | greška | SQL | prvo množenje, pa zbir |
+| 28 wrong-names | greška | SQL | pogrešna kolona u `JOIN` |
+| 29 march-orders | greška | SQL | granice datuma |
+| 30 available-goods | greška | SQL | `AND` i `OR` zajedno |
+| 31 new-product | greška | SQL | `INSERT` sa imenima kolona |
+| 32 delete-cancelled | greška | SQL | `DELETE` iz dve povezane tabele |
+| 33 starts-with | greška | SQL | `%` u `LIKE` |
+| 34 contact-list | nova funkcija | SQL | `coalesce` |
+| 35 big-cities | nova funkcija | SQL | `HAVING` |
+| 36 created-product | nova funkcija | Express | status 201 i `RETURNING` |
+| 37 body-undefined | greška | Express | zaboravljen `express.json()` |
+| 38 lost-router | greška | Express | ruter nije povezan u `app.js` |
+| 39 empty-answer | greška | Express | zaboravljen `await` |
+| 40 delete-customer | nova funkcija | Express | ruta `DELETE`, statusi 204 i 404 |
+| 41 change-price | nova funkcija | Express | ruta `PATCH` sa proverom |
+| 42 endless-loading | greška | Express | zaboravljen `next()` |
+| 43 store-not-found | greška | Express | tekst iz adrese nije broj |
+| 44 limit | nova funkcija | Express | broj proizvoda iz adrese |
+| 45 average-price | greška | Express | `avg` stiže kao tekst |
+| 46 by-category | nova funkcija | Express | filter koji ne mora da postoji |
+| 47 private-emails | greška | Express | `SELECT *` otkriva podatke |
+| 48 newsletter | greška | React | `preventDefault` u formi |
+| 49 clear-note | nova funkcija | React | pražnjenje polja |
+| 50 crash-on-open | greška | React | poziv umesto funkcije u `onClick` |
+| 51 empty-cart | nova funkcija | React | poruka za prazan spisak |
+| 52 wrong-message | greška | React | redni broj kao `key` |
+| 53 active-category | nova funkcija | React | oznaka izabranog dugmeta |
+| 54 accept-terms | nova funkcija | React | kućica i isključeno dugme |
+| 55 missing-name | greška | React | pogrešno ime propa |
+| 56 price-sort | greška | React | sortiranje brojeva |
+| 57 money-format | sređivanje | React | jedna funkcija za cene |
+| 58 stuck-details | greška | React | niz zavisnosti u `useEffect` |
+| 59 loading-text | nova funkcija | React | učitavanje i prazan spisak |
+| 60 order-row | sređivanje | React | izdvajanje komponente |
+
+Brojevi 11–99 su za početnike, a od 101 za srednji nivo.
+
+## Tiketi, nivo srednji (medior)
 
 | Tiket | Vrsta | Deo | Šta se vežba |
 |---|---|---|---|
@@ -56,4 +115,4 @@ Važi `docs/pravila-za-opis-zadataka.md`, uz ovaj redosled: ko prijavljuje i cit
 
 - tiket koji prolazi kroz ceo sistem: React i Express zajedno
 - pregled tuđeg koda (code review)
-- lakši tiketi za početnike: nađi grešku u jednom fajlu
+- tiketi za nivo expert (senior)

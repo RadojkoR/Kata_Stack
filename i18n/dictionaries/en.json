@@ -50,6 +50,12 @@
     "intro": "You work at a small company that runs an online shop. Tickets come from colleagues in support, sales and finance, and you change code that someone else has already written.",
     "how": "Open a ticket, read who reported it and when it counts as done, find the right file, change it and submit. The ticket moves to the next column by itself.",
     "filter": "Part of the system",
+    "level": "Experience",
+    "levels": {
+      "pocetnik": "junior",
+      "srednji": "mid-level",
+      "expert": "senior"
+    },
     "all": "All",
     "empty": "No tickets.",
     "priority": "Priority",

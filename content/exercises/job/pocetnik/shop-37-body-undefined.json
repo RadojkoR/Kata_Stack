@@ -1,0 +1,69 @@
+{
+  "id": "shop-37-body-undefined",
+  "title": {
+    "sr": "Dodavanje kupca uvek vraća grešku",
+    "en": "Adding a customer always returns an error"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "middleware",
+    "json"
+  ],
+  "type": "ticket",
+  "key": "SHOP-37",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Sofija, frontend**\n\n„Šaljem ispravne podatke za novog kupca, a server svaki put vrati 500. U logu piše `Cannot destructure property 'name' of 'req.body' as it is undefined`.“\n\nGde da gledaš: fajl `app.js`. Ruta u `routes/customers.js` je ispravna, ali do nje podaci ne stižu.\n\nExpress sam ne čita telo zahteva. Za JSON to radi `express.json()`, koji se uključuje pomoću `app.use`, **pre** ruta.\n\nGotovo je kad:\n- `POST /customers` sa ispravnim podacima daje status 201 i upisanog kupca\n- `GET /customers/:id` i dalje radi\n\nPrimer:\n- `{ \"name\": \"Mila\", \"city\": \"Nis\" }` → 201, `{ \"id\": 7, \"name\": \"Mila\", \"city\": \"Nis\" }`",
+    "en": "**Reported by: Sofija, frontend**\n\n\"I send valid data for a new customer, and the server returns 500 every time. The log says `Cannot destructure property 'name' of 'req.body' as it is undefined`.\"\n\nWhere to look: the file `app.js`. The route in `routes/customers.js` is fine, but the data does not reach it.\n\nExpress does not read the request body by itself. For JSON that is done by `express.json()`, which is switched on with `app.use`, **before** the routes.\n\nDone when:\n- `POST /customers` with valid data gives the status 201 and the saved customer\n- `GET /customers/:id` still works\n\nExample:\n- `{ \"name\": \"Mila\", \"city\": \"Nis\" }` → 201, `{ \"id\": 7, \"name\": \"Mila\", \"city\": \"Nis\" }`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, city FROM customers WHERE id = $1', [req.params.id]);\n  res.json(rows[0]);\n});\n\nrouter.post('/', async (req, res) => {\n  const { name, city } = req.body;\n  const { rows } = await pool.query(\n    'INSERT INTO customers (id, name, city) SELECT max(id) + 1, $1, $2 FROM customers RETURNING id, name, city',\n    [name, city]\n  );\n  res.status(201).json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'novi kupac se upisuje', en: 'a new customer is saved' }, async () => {\n  const res = await request(createApp()).post('/customers').send({ name: 'Mila', city: 'Nis' });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ id: 7, name: 'Mila', city: 'Nis' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "express.json pre ruta",
+        "en": "express.json before the routes"
+      },
+      "files": [
+        {
+          "name": "app.js",
+          "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+        }
+      ],
+      "note": {
+        "sr": "Greška se videla u ruti, a uzrok je bio u drugom fajlu. Poruka `req.body is undefined` skoro uvek znači da nedostaje `express.json()`.",
+        "en": "The error showed up in the route, while the cause was in another file. The message `req.body is undefined` nearly always means that `express.json()` is missing."
+      },
+      "walkthrough": [
+        {
+          "file": "app.js",
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "`express.json()` pročita telo zahteva i stavi objekat u `req.body`. Mora da stoji iznad ruta, jer Express ide redom: ruta koja je iznad njega ne bi imala podatke.",
+            "en": "`express.json()` reads the request body and puts the object in `req.body`. It has to be above the routes, because Express goes in order: a route above it would not have the data."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('reading works and other data too', async () => {\n  const app = createApp();\n  expect((await request(app).get('/customers/1')).body).toEqual({ id: 1, name: 'Ana', city: 'Belgrade' });\n  expect((await request(app).post('/customers').send({ name: 'Oto', city: 'Subotica' })).body.city).toBe('Subotica');\n});"
+}

@@ -7,12 +7,15 @@ import { exerciseHref } from "@/lib/back-link";
 import { solvedSets } from "@/lib/browse";
 import { interpolate } from "@/lib/runner/messages";
 import { useProgressMap } from "@/lib/storage/use-progress";
+import { LEVELS, type Level } from "@/types/exercise";
 import { jobHref, TICKET_COLUMNS, TICKET_STACKS, ticketColumn, type TicketMeta, type TicketStack } from "@/lib/tickets";
 
 export type TicketCard = TicketMeta & { id: string; title: string; stack: TicketStack };
 
 type Props = {
   tickets: TicketCard[];
+  /** Nivo iz adrese (?level=). */
+  initialLevel: Level | null;
   locale: string;
   labels: { title: string; job: Dictionary["job"]; kinds: Dictionary["ticketKinds"]; home: Dictionary["home"] };
 };
@@ -31,12 +34,19 @@ const chip = (active: boolean) =>
   }`;
 
 /** Tabla kao u firmi: tiketi se sami premeštaju iz kolone u kolonu, prema napretku. */
-export function TicketBoard({ tickets, locale, labels }: Props) {
+export function TicketBoard({ tickets, initialLevel, locale, labels }: Props) {
   const progress = useProgressMap();
   const [stack, setStack] = useState<TicketStack | null>(null);
+  const [level, setLevel] = useState<Level | null>(initialLevel);
+  const chooseLevel = (next: Level | null) => {
+    setLevel(next);
+    window.history.replaceState(null, "", jobHref(locale, next ?? undefined));
+  };
+  // Nivo koji još nema tikete se ne nudi.
+  const levels = LEVELS.filter((l) => tickets.some((t) => t.level === l));
   const { helpedIds } = solvedSets(progress);
   const done = tickets.filter((t) => ticketColumn(progress[t.id]) === "done").length;
-  const shown = tickets.filter((t) => !stack || t.stack === stack);
+  const shown = tickets.filter((t) => (!stack || t.stack === stack) && (!level || t.level === level));
   const { job } = labels;
 
   return (
@@ -50,7 +60,20 @@ export function TicketBoard({ tickets, locale, labels }: Props) {
         <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{job.how}</p>
       </header>
 
-      <div role="group" aria-label={job.filter} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={job.level} className="flex flex-wrap items-center gap-2">
+        <span className="w-28 text-sm text-zinc-500">{job.level}</span>
+        <button type="button" aria-pressed={level === null} onClick={() => chooseLevel(null)} className={chip(level === null)}>
+          {job.all}
+        </button>
+        {levels.map((l) => (
+          <button key={l} type="button" aria-pressed={level === l} onClick={() => chooseLevel(l)} className={chip(level === l)}>
+            {job.levels[l]}
+          </button>
+        ))}
+      </div>
+
+      <div role="group" aria-label={job.filter} className="flex flex-wrap items-center gap-2">
+        <span className="w-28 text-sm text-zinc-500">{job.filter}</span>
         <button type="button" aria-pressed={stack === null} onClick={() => setStack(null)} className={chip(stack === null)}>
           {job.all}
         </button>
@@ -79,11 +102,13 @@ export function TicketBoard({ tickets, locale, labels }: Props) {
                 {cards.map((t) => (
                   <li key={t.id}>
                     <Link
-                      href={exerciseHref(locale, t.id, jobHref(locale))}
+                      href={exerciseHref(locale, t.id, jobHref(locale, level ?? undefined))}
                       className="block space-y-2 rounded-md border border-zinc-200 bg-background p-3 transition-colors hover:border-blue-500/60 dark:border-zinc-800"
                     >
                       <span className="flex items-center justify-between gap-2 text-xs text-zinc-500">
-                        <span className="font-mono">{t.key}</span>
+                        <span>
+                          <span className="font-mono">{t.key}</span> · {job.levels[t.level]}
+                        </span>
                         <span>{job.stacks[t.stack]}</span>
                       </span>
                       <span className="block text-sm font-medium">{t.title}</span>

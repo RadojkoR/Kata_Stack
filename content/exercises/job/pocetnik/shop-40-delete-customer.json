@@ -1,0 +1,92 @@
+{
+  "id": "shop-40-delete-customer",
+  "title": {
+    "sr": "Brisanje kupca",
+    "en": "Deleting a customer"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "http",
+    "routing"
+  ],
+  "type": "ticket",
+  "key": "SHOP-40",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Tea, podrška**\n\n„Ponekad se neko registruje greškom i traži da ga obrišemo. Treba mi dugme za to.“\n\nGde da gledaš: fajl `routes/customers.js`. Dodaj rutu `DELETE /customers/:id`. Brišu se samo kupci bez porudžbina: dugme se kod ostalih ne prikazuje, pa to ne moraš da proveravaš.\n\n`rowCount` u rezultatu upita kaže koliko redova je obrisano.\n\nGotovo je kad:\n- uspešno brisanje daje status 204, bez sadržaja\n- kupca posle toga nema u bazi, a ostali su tu\n- kupac koji ne postoji daje status 404 i `{ \"error\": \"Customer not found\" }`\n\nPrimeri:\n- `DELETE /customers/5` → 204, a u bazi ostaje 5 kupaca\n- ponovo `DELETE /customers/5` → 404",
+    "en": "**Requested by: Tea, support**\n\n\"Sometimes a person signs up by mistake and asks us to delete them. I need a button for that.\"\n\nWhere to look: the file `routes/customers.js`. Add the route `DELETE /customers/:id`. Only customers without orders are deleted: the button is not shown for the others, so you do not need to check that.\n\n`rowCount` in the query result says how many rows were deleted.\n\nDone when:\n- a successful delete gives the status 204, with no content\n- the customer is then gone from the database, and the others are still there\n- a customer who does not exist gives the status 404 and `{ \"error\": \"Customer not found\" }`\n\nExamples:\n- `DELETE /customers/5` → 204, and 5 customers are left in the database\n- again `DELETE /customers/5` → 404"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name FROM customers ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst ids = async () => (await db.query('SELECT id FROM customers ORDER BY id')).rows.map((r) => r.id);\ntest({ sr: 'kupac se briše', en: 'the customer is deleted' }, async () => {\n  const res = await request(createApp()).delete('/customers/5');\n  expect(res.status).toBe(204);\n  expect(res.text).toBe('');\n  expect(await ids()).toEqual([1, 2, 3, 4, 6]);\n});\ntest({ sr: 'kupac koji ne postoji', en: 'a customer who does not exist' }, async () => {\n  const res = await request(createApp()).delete('/customers/99');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Customer not found' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "DELETE sa rowCount",
+        "en": "DELETE with rowCount"
+      },
+      "files": [
+        {
+          "name": "routes/customers.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name FROM customers ORDER BY id');\n  res.json(rows);\n});\n\nrouter.delete('/:id', async (req, res) => {\n  const { rowCount } = await pool.query('DELETE FROM customers WHERE id = $1', [req.params.id]);\n  if (rowCount === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.status(204).end();\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Obavezno proveri `WHERE` u naredbi `DELETE`. Bez njega bi jedan klik obrisao sve kupce.",
+        "en": "Always check the `WHERE` in a `DELETE` statement. Without it one click would delete all customers."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "Upit briše najviše jedan red, jer je `id` jedinstven.",
+            "en": "The query deletes at most one row, because `id` is unique."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Nula obrisanih redova znači da takvog kupca nema. Tako ne treba poseban upit pre brisanja.",
+            "en": "Zero deleted rows means there is no such customer. So no separate query is needed before deleting."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "204 znači „uspelo je, nema šta da se pošalje“. `end()` šalje odgovor bez tela; bez njega bi zahtev čekao.",
+            "en": "204 means \"it worked, there is nothing to send\". `end()` sends a response without a body; without it the request would keep waiting."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('twice', async () => {\n  const app = createApp();\n  expect((await request(app).delete('/customers/6')).status).toBe(204);\n  expect((await request(app).delete('/customers/6')).status).toBe(404);\n  expect((await request(app).get('/customers')).body.length).toBe(5);\n});"
+}

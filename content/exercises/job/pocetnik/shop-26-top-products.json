@@ -1,0 +1,61 @@
+{
+  "id": "shop-26-top-products",
+  "title": {
+    "sr": "Na spisku najskupljih su najjeftiniji",
+    "en": "The most expensive list shows the cheapest"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "order-by",
+    "limit"
+  ],
+  "type": "ticket",
+  "key": "SHOP-26",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Luka, marketing**\n\n„Tražio sam tri najskuplja proizvoda za naslovnu stranu, a dobio kabl za 10 EUR.“\n\nGde da gledaš: fajl `top-products.sql`, red `ORDER BY`. Ako smer nije napisan, baza ređa od najmanjeg.\n\nGotovo je kad:\n- upit vraća tri najskuplja proizvoda, od najskupljeg\n- proizvodi sa istom cenom idu po imenu\n- kolone ostaju `name` i `price`\n\nPrimer:\n- rezultat je `Laptop` 900, `Tablet` 300, `Monitor` 200",
+    "en": "**Reported by: Luka, marketing**\n\n\"I asked for the three most expensive products for the front page, and got a cable for 10 EUR.\"\n\nWhere to look: the file `top-products.sql`, the line `ORDER BY`. When no direction is written, the database starts from the smallest.\n\nDone when:\n- the query returns the three most expensive products, the most expensive first\n- products with the same price go by name\n- the columns stay `name` and `price`\n\nExample:\n- the result is `Laptop` 900, `Tablet` 300, `Monitor` 200"
+  },
+  "files": [
+    {
+      "name": "top-products.sql",
+      "code": "-- Products for the front page\nSELECT name, price\nFROM products\nORDER BY price, name\nLIMIT 3;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"tri najskuplja proizvoda\",\"en\":\"the three most expensive products\"},\"ordered\":true,\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Tablet\",300],[\"Monitor\",200]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Obrnut smer",
+        "en": "The other direction"
+      },
+      "files": [
+        {
+          "name": "top-products.sql",
+          "code": "-- Products for the front page\nSELECT name, price\nFROM products\nORDER BY price DESC, name\nLIMIT 3;"
+        }
+      ],
+      "note": {
+        "sr": "`LIMIT` uzima redove **posle** ređanja. Zato pogrešan smer ne daje samo drugačiji redosled, nego i potpuno druge proizvode.",
+        "en": "`LIMIT` takes rows **after** sorting. So the wrong direction does not just change the order, it gives completely different products."
+      },
+      "walkthrough": [
+        {
+          "file": "top-products.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`DESC` se odnosi samo na kolonu ispred sebe: cena ide od najveće, a ime i dalje po abecedi.",
+            "en": "`DESC` only applies to the column before it: the price goes from the highest, and the name still alphabetically."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"same price\",\"ordered\":true,\"setup\":\"UPDATE products SET price = 900 WHERE id IN (2, 4)\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",900],[\"Mouse\",900]]}]"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "shop-12-show-stock",
+  "title": {
+    "sr": "Spisak proizvoda treba da šalje i stanje",
+    "en": "The product list should also send the stock"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "json",
+    "select"
+  ],
+  "type": "ticket",
+  "key": "SHOP-12",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Sofija, frontend**\n\n„Hoću da pored proizvoda napišem koliko ih ima, ali mi server ne šalje taj podatak. Možeš li da ga dodaš?“\n\nGde da gledaš: ruta `GET /products` je u fajlu `routes/products.js`. Tabele su opisane u fajlu `schema.sql`.\n\nGotovo je kad:\n- svaki proizvod u odgovoru ima i polje `stock`\n- polja `id`, `name` i `price` ostaju ista\n- kolona `category` se ne šalje, jer frontendu ne treba\n\nPrimer jednog proizvoda u odgovoru:\n\n```\n{ \"id\": 1, \"name\": \"Laptop\", \"price\": 900, \"stock\": 5 }\n```",
+    "en": "**Requested by: Sofija, frontend**\n\n\"I want to write how many pieces there are next to each product, but the server does not send me that. Can you add it?\"\n\nWhere to look: the route `GET /products` is in the file `routes/products.js`. The tables are described in the file `schema.sql`.\n\nDone when:\n- every product in the response also has the field `stock`\n- the fields `id`, `name` and `price` stay the same\n- the column `category` is not sent, because the frontend does not need it\n\nAn example of one product in the response:\n\n```\n{ \"id\": 1, \"name\": \"Laptop\", \"price\": 900, \"stock\": 5 }\n```"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'prvi proizvod ima stanje', en: 'the first product has a stock' }, async () => {\n  const res = await request(createApp()).get('/products');\n  expect(res.status).toBe(200);\n  expect(res.body[0]).toEqual({ id: 1, name: 'Laptop', price: 900, stock: 5 });\n});\ntest({ sr: 'svi proizvodi su i dalje tu', en: 'all products are still there' }, async () => {\n  const res = await request(createApp()).get('/products');\n  expect(res.body.map((p) => p.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Još jedna kolona",
+        "en": "One more column"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price, stock FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "`SELECT *` bi takođe poslao `stock`, ali i sve ostalo, danas i ubuduće. Zato se na poslu kolone navode po imenu.",
+        "en": "`SELECT *` would send `stock` too, but also everything else, now and in the future. That is why columns are listed by name at work."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Svaka kolona iz `SELECT` postaje polje u objektu, pa je dovoljno dodati `stock`. Ostatak rute se ne menja.",
+            "en": "Every column in `SELECT` becomes a field of the object, so adding `stock` is enough. The rest of the route does not change."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('stock comes from the database', async () => {\n  await db.query('UPDATE products SET stock = 77 WHERE id = 4');\n  const res = await request(createApp()).get('/products');\n  expect(res.body[3]).toEqual({ id: 4, name: 'Mouse', price: 20, stock: 77 });\n});"
+}

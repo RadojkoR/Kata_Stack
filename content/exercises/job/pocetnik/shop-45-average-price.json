@@ -1,0 +1,81 @@
+{
+  "id": "shop-45-average-price",
+  "title": {
+    "sr": "Prosečna cena stiže kao tekst",
+    "en": "The average price arrives as text"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "aggregation",
+    "conversion",
+    "math"
+  ],
+  "type": "ticket",
+  "key": "SHOP-45",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Sofija, frontend**\n\n„Za prosečnu cenu dobijem `\"210.0000000000000000\"`, i to pod navodnicima. Ne mogu da je saberem ni lepo da je prikažem.“\n\nGde da gledaš: ruta `GET /stats/average-price` u fajlu `routes/stats.js`. Paket `pg` rezultat funkcije `avg` vraća kao tekst.\n\nGotovo je kad:\n- polje `average` je broj, a ne tekst\n- zaokruženo je na najviše dve decimale\n\nPrimeri:\n- sa sadašnjim cenama → `{ \"average\": 210 }`\n- ako je prosek 33.3333... → `{ \"average\": 33.33 }`",
+    "en": "**Reported by: Sofija, frontend**\n\n\"For the average price I get `\"210.0000000000000000\"`, in quotes. I cannot add to it or show it nicely.\"\n\nWhere to look: the route `GET /stats/average-price` in the file `routes/stats.js`. The package `pg` returns the result of the function `avg` as text.\n\nDone when:\n- the field `average` is a number, not text\n- it is rounded to at most two decimals\n\nExamples:\n- with the current prices → `{ \"average\": 210 }`\n- if the average is 33.3333... → `{ \"average\": 33.33 }`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst stats = require('./routes/stats');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/stats', stats);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/stats.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/average-price', async (req, res) => {\n  const { rows } = await pool.query('SELECT avg(price) AS average FROM products');\n  res.json({ average: rows[0].average });\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'prosek je broj', en: 'the average is a number' }, async () => {\n  const res = await request(createApp()).get('/stats/average-price');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ average: 210 });\n});\ntest({ sr: 'dve decimale', en: 'two decimals' }, async () => {\n  await db.query('DELETE FROM order_items');\n  await db.query('DELETE FROM products WHERE id > 3');\n  await db.query('UPDATE products SET price = id * 10 + 13');\n  await db.query('UPDATE products SET price = 34 WHERE id = 3');\n  expect((await request(createApp()).get('/stats/average-price')).body).toEqual({ average: 30 });\n  await db.query('UPDATE products SET price = 44 WHERE id = 3');\n  expect((await request(createApp()).get('/stats/average-price')).body).toEqual({ average: 33.33 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zaokruživanje i pretvaranje",
+        "en": "Rounding and converting"
+      },
+      "files": [
+        {
+          "name": "routes/stats.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/average-price', async (req, res) => {\n  const { rows } = await pool.query('SELECT round(avg(price), 2) AS average FROM products');\n  res.json({ average: Number(rows[0].average) });\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "`pg` namerno vraća tekst: brojevi u bazi mogu da imaju više cifara nego što JavaScript ume tačno da zapamti. Za cene u prodavnici pretvaranje je bezbedno.",
+        "en": "`pg` returns text on purpose: numbers in a database can have more digits than JavaScript can store exactly. For prices in a shop converting is safe."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/stats.js",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "`round(..., 2)` u bazi zaokružuje na dve decimale.",
+            "en": "`round(..., 2)` in the database rounds to two decimals."
+          }
+        },
+        {
+          "file": "routes/stats.js",
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Rezultat je i dalje tekst, npr. `'210.00'`. `Number` ga pretvara u broj, pa u JSON-u nema navodnika.",
+            "en": "The result is still text, for example `'210.00'`. `Number` turns it into a number, so there are no quotes in the JSON."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('rounding up', async () => {\n  await db.query('DELETE FROM order_items');\n  await db.query('DELETE FROM products WHERE id > 3');\n  await db.query('UPDATE products SET price = 10');\n  await db.query('UPDATE products SET price = 12 WHERE id = 1');\n  expect((await request(createApp()).get('/stats/average-price')).body).toEqual({ average: 10.67 });\n});"
+}

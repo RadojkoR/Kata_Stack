@@ -1,0 +1,63 @@
+{
+  "id": "shop-50-crash-on-open",
+  "title": {
+    "sr": "Strana sa proizvodima puca čim se otvori",
+    "en": "The products page crashes as soon as it opens"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "events",
+    "functions",
+    "state"
+  ],
+  "type": "ticket",
+  "key": "SHOP-50",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Strana sa proizvodima je bela. U konzoli piše `Too many re-renders`.“\n\nGde da gledaš: fajl `App.jsx`, atribut `onClick`.\n\n`onClick` treba da dobije funkciju koju će React pozvati **na klik**. `onClick={add()}` je poziv: izvrši se odmah, dok se strana još crta.\n\nGotovo je kad:\n- strana se otvara, a u korpi je 0 proizvoda\n- klik na `Add` dodaje samo taj proizvod, i broj u korpi poraste za 1\n\nPrimeri:\n- na početku piše `In cart: 0`\n- klik na `Add Laptop` → `In cart: 1`",
+    "en": "**Reported by: Tea, support**\n\n\"The products page is blank. The console says `Too many re-renders`.\"\n\nWhere to look: the file `App.jsx`, the attribute `onClick`.\n\n`onClick` should get a function that React will call **on a click**. `onClick={add()}` is a call: it runs right away, while the page is still being drawn.\n\nDone when:\n- the page opens, and there are 0 products in the cart\n- a click on `Add` adds only that product, and the number in the cart goes up by 1\n\nExamples:\n- at the start it says `In cart: 0`\n- a click on `Add Laptop` → `In cart: 1`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function App({ products }) {\n  const [cart, setCart] = useState([]);\n\n  function addToCart(name) {\n    setCart([...cart, name]);\n  }\n\n  return (\n    <main>\n      <h1>Shop</h1>\n      <p>In cart: {cart.length}</p>\n      {products.map((name) => (\n        <button key={name} onClick={addToCart(name)}>\n          Add {name}\n        </button>\n      ))}\n      <ul>\n        {cart.map((name, i) => (\n          <li key={i}>{name}</li>\n        ))}\n      </ul>\n    </main>\n  );\n}"
+    }
+  ],
+  "tests": "const PRODUCTS = ['Laptop', 'Mouse', 'Keyboard'];\nconst inCart = () => screen.queryAllByRole('listitem').map((li) => li.textContent);\ntest({ sr: 'strana se otvara sa praznom korpom', en: 'the page opens with an empty cart' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  screen.getByText('In cart: 0');\n  expect(inCart()).toEqual([]);\n});\ntest({ sr: 'klik dodaje jedan proizvod', en: 'a click adds one product' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  await user.click(screen.getByRole('button', { name: 'Add Laptop' }));\n  screen.getByText('In cart: 1');\n  expect(inCart()).toEqual(['Laptop']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija umesto poziva",
+        "en": "A function instead of a call"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function App({ products }) {\n  const [cart, setCart] = useState([]);\n\n  function addToCart(name) {\n    setCart([...cart, name]);\n  }\n\n  return (\n    <main>\n      <h1>Shop</h1>\n      <p>In cart: {cart.length}</p>\n      {products.map((name) => (\n        <button key={name} onClick={() => addToCart(name)}>\n          Add {name}\n        </button>\n      ))}\n      <ul>\n        {cart.map((name, i) => (\n          <li key={i}>{name}</li>\n        ))}\n      </ul>\n    </main>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Ranije je svako crtanje menjalo stanje, a svaka promena stanja traži novo crtanje. React posle nekoliko desetina krugova odustane i javi `Too many re-renders`.",
+        "en": "Before, every drawing changed the state, and every change of state asks for a new drawing. After a few dozen rounds React gives up and reports `Too many re-renders`."
+      },
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            15,
+            15
+          ],
+          "text": {
+            "sr": "`() => addToCart(name)` je nova funkcija. React je čuva i poziva tek kad neko klikne.",
+            "en": "`() => addToCart(name)` is a new function. React keeps it and calls it only when someone clicks."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App products={['Laptop', 'Mouse', 'Keyboard']} />",
+  "hiddenTests": "test('several clicks', async () => {\n  await render(<App products={PRODUCTS} />);\n  for (const name of ['Mouse', 'Mouse', 'Keyboard']) await user.click(screen.getByRole('button', { name: `Add ${name}` }));\n  expect(inCart()).toEqual(['Mouse', 'Mouse', 'Keyboard']);\n  screen.getByText('In cart: 3');\n});"
+}

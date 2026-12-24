@@ -1,0 +1,60 @@
+{
+  "id": "shop-31-new-product",
+  "title": {
+    "sr": "Nova kamera košta 10, a ima ih 45",
+    "en": "The new webcam costs 10 and there are 45 of them"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "data-changes"
+  ],
+  "type": "ticket",
+  "key": "SHOP-31",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Milan, magacin**\n\n„Upisali ste novu kameru. Stiglo je 10 komada po 45 EUR, a u sistemu piše obrnuto.“\n\nGde da gledaš: fajl `new-product.sql`. Bez navedenih kolona vrednosti idu redom kojim su kolone napravljene; taj redosled vidiš u tabu `products` ispod editora.\n\nGotovo je kad se upiše jedan proizvod sa ovim podacima:\n- `id` 9, ime `Webcam`, kategorija `accessories`\n- cena (`price`) 45\n- stanje (`stock`) 10\n\nPrimer:\n- posle upisa red je `9, Webcam, accessories, 45, 10`\n\nPreporuka: navedi imena kolona u naredbi. Testovi proveravaju samo upisane podatke.",
+    "en": "**Reported by: Milan, warehouse**\n\n\"You entered the new webcam. We got 10 pieces at 45 EUR, and the system has it the other way round.\"\n\nWhere to look: the file `new-product.sql`. Without column names the values go in the order in which the columns were created; you can see that order in the tab `products` below the editor.\n\nDone when one product is saved with this data:\n- `id` 9, name `Webcam`, category `accessories`\n- price (`price`) 45\n- stock (`stock`) 10\n\nExample:\n- after saving, the row is `9, Webcam, accessories, 45, 10`\n\nA recommendation: write the column names in the statement. The tests only check the saved data."
+  },
+  "files": [
+    {
+      "name": "new-product.sql",
+      "code": "-- New product in the shop\nINSERT INTO products\nVALUES (9, 'Webcam', 'accessories', 10, 45);"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"kamera ima pravu cenu i stanje\",\"en\":\"the webcam has the right price and stock\"},\"query\":\"SELECT id, name, category, price, stock FROM products WHERE id > 8\",\"columns\":[\"id\",\"name\",\"category\",\"price\",\"stock\"],\"rows\":[[9,\"Webcam\",\"accessories\",45,10]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Imena kolona",
+        "en": "Column names"
+      },
+      "files": [
+        {
+          "name": "new-product.sql",
+          "code": "-- New product in the shop\nINSERT INTO products (id, name, category, price, stock)\nVALUES (9, 'Webcam', 'accessories', 45, 10);"
+        }
+      ],
+      "note": {
+        "sr": "Cena i stanje su oba celi brojevi, pa baza nije imala šta da prijavi.",
+        "en": "The price and the stock are both whole numbers, so the database had nothing to report."
+      },
+      "walkthrough": [
+        {
+          "file": "new-product.sql",
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Kad su kolone navedene, uz svaku vrednost se vidi šta znači. Naredba radi i ako neko kasnije doda novu kolonu u tabelu.",
+            "en": "When the columns are listed, you can see what every value means. The statement also keeps working if someone adds a new column to the table later."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"others unchanged\",\"query\":\"SELECT count(*) AS products, sum(price) AS prices FROM products\",\"columns\":[\"products\",\"prices\"],\"rows\":[[9,1725]]}]"
+}

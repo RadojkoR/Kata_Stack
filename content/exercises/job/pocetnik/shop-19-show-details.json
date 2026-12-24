@@ -1,0 +1,78 @@
+{
+  "id": "shop-19-show-details",
+  "title": {
+    "sr": "Dugme za opis proizvoda",
+    "en": "A button for the product description"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "events",
+    "conditionals"
+  ],
+  "type": "ticket",
+  "key": "SHOP-19",
+  "kind": "feature",
+  "priority": "low",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Opisi su dugački i stranica je pretrpana. Neka opis bude sakriven dok kupac ne klikne na dugme.“\n\nGde da gledaš: komponenta `components/Product.jsx`. Sada uvek prikazuje opis, a dugme ne radi ništa.\n\nGotovo je kad:\n- na početku se opis ne vidi, a na dugmetu piše `Show details`\n- klik prikazuje opis, a na dugmetu piše `Hide details`\n- sledeći klik ponovo sakriva opis\n- svaki proizvod se otvara za sebe\n\nPrimer (proizvodi su `Laptop` i `Mouse`):\n- klik na dugme kod `Laptop` → vidi se samo opis za `Laptop`\n- još jedan klik na isto dugme → opet se ne vidi nijedan opis",
+    "en": "**Requested by: Nina, product owner**\n\n\"The descriptions are long and the page is crowded. Let the description stay hidden until the customer clicks a button.\"\n\nWhere to look: the component `components/Product.jsx`. For now it always shows the description, and the button does nothing.\n\nDone when:\n- at the start the description is not visible, and the button says `Show details`\n- a click shows the description, and the button says `Hide details`\n- the next click hides the description again\n- each product opens on its own\n\nAn example (the products are `Laptop` and `Mouse`):\n- a click on the button at `Laptop` → only the description of `Laptop` is visible\n- another click on the same button → no description is visible again"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Product from './components/Product';\n\nconst PRODUCTS = [\n  { id: 1, name: 'Laptop', description: 'Light, with a 14 inch screen.' },\n  { id: 4, name: 'Mouse', description: 'Wireless, with a quiet click.' },\n];\n\nexport default function App() {\n  return (\n    <main>\n      <h1>Shop</h1>\n      {PRODUCTS.map((p) => (\n        <Product key={p.id} name={p.name} description={p.description} />\n      ))}\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Product.jsx",
+      "code": "export default function Product({ name, description }) {\n  return (\n    <article>\n      <h2>{name}</h2>\n      <button>Show details</button>\n      <p>{description}</p>\n    </article>\n  );\n}"
+    }
+  ],
+  "tests": "const LAPTOP = 'Light, with a 14 inch screen.';\nconst MOUSE = 'Wireless, with a quiet click.';\ntest({ sr: 'na početku su opisi sakriveni', en: 'the descriptions are hidden at the start' }, async () => {\n  await render(<App />);\n  expect(screen.queryByText(LAPTOP)).toBe(null);\n  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Show details', 'Show details']);\n});\ntest({ sr: 'klik otvara samo jedan proizvod', en: 'a click opens only one product' }, async () => {\n  await render(<App />);\n  await user.click(screen.getAllByRole('button')[0]);\n  screen.getByText(LAPTOP);\n  expect(screen.queryByText(MOUSE)).toBe(null);\n  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Hide details', 'Show details']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje open",
+        "en": "The state open"
+      },
+      "files": [
+        {
+          "name": "components/Product.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function Product({ name, description }) {\n  const [open, setOpen] = useState(false);\n\n  return (\n    <article>\n      <h2>{name}</h2>\n      <button onClick={() => setOpen(!open)}>{open ? 'Hide details' : 'Show details'}</button>\n      {open && <p>{description}</p>}\n    </article>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Da je `open` u komponenti `App`, jedan klik bi otvorio sve proizvode odjednom. Stanje stavi tamo gde se koristi.",
+        "en": "If `open` were in the component `App`, one click would open all products at once. Put state where it is used."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Product.jsx",
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`open` pamti da li je opis otvoren. Stanje je u komponenti `Product`, pa svaki proizvod ima svoje.",
+            "en": "`open` remembers whether the description is open. The state is in the component `Product`, so each product has its own."
+          }
+        },
+        {
+          "file": "components/Product.jsx",
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "`!open` je suprotna vrednost, pa isto dugme i otvara i zatvara. Tekst na dugmetu i opis zavise od istog stanja, i zato se uvek slažu.",
+            "en": "`!open` is the opposite value, so the same button both opens and closes. The text on the button and the description depend on the same state, so they always agree."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('a second click hides it, and both can be open', async () => {\n  await render(<App />);\n  const [first, second] = screen.getAllByRole('button');\n  await user.click(first);\n  await user.click(second);\n  screen.getByText(LAPTOP);\n  screen.getByText(MOUSE);\n  await user.click(first);\n  expect(screen.queryByText(LAPTOP)).toBe(null);\n  screen.getByText(MOUSE);\n  await user.click(first);\n  screen.getByText(LAPTOP);\n});"
+}

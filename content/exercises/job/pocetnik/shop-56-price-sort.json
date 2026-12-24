@@ -1,0 +1,67 @@
+{
+  "id": "shop-56-price-sort",
+  "title": {
+    "sr": "Sortiranje po ceni stavlja 1000 ispred 20",
+    "en": "Sorting by price puts 1000 before 20"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "sorting",
+    "callbacks",
+    "lists"
+  ],
+  "type": "ticket",
+  "key": "SHOP-56",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Nina, vlasnica proizvoda**\n\n„Cene na sniženju treba da idu od najmanje, a ja vidim 1000, 20, 300, 5.“\n\nGde da gledaš: fajl `components/PriceList.jsx`.\n\nBez funkcije za poređenje JavaScript ređa vrednosti kao **tekst**, a tekst `1000` je ispred `20`, jer je `1` ispred `2`.\n\nGotovo je kad:\n- cene idu od najmanje do najveće\n- niz koji komponenta dobije ostaje nepromenjen\n\nPrimer:\n- `[300, 1000, 5, 20]` → `5 EUR`, `20 EUR`, `300 EUR`, `1000 EUR`",
+    "en": "**Reported by: Nina, product owner**\n\n\"The sale prices should start from the lowest, and I see 1000, 20, 300, 5.\"\n\nWhere to look: the file `components/PriceList.jsx`.\n\nWithout a compare function JavaScript sorts values as **text**, and the text `1000` comes before `20`, because `1` comes before `2`.\n\nDone when:\n- the prices go from the lowest to the highest\n- the array the component receives stays unchanged\n\nExample:\n- `[300, 1000, 5, 20]` → `5 EUR`, `20 EUR`, `300 EUR`, `1000 EUR`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import PriceList from './components/PriceList';\n\nexport default function App({ prices }) {\n  return (\n    <main>\n      <h1>Sale prices</h1>\n      <PriceList prices={prices} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/PriceList.jsx",
+      "code": "export default function PriceList({ prices }) {\n  const sorted = [...prices].sort();\n\n  return (\n    <ul>\n      {sorted.map((price) => (\n        <li key={price}>{price} EUR</li>\n      ))}\n    </ul>\n  );\n}"
+    }
+  ],
+  "tests": "const shown = () => screen.getAllByRole('listitem').map((li) => li.textContent);\ntest({ sr: 'cene idu od najmanje', en: 'the prices start from the lowest' }, async () => {\n  await render(<App prices={[300, 1000, 5, 20]} />);\n  expect(shown()).toEqual(['5 EUR', '20 EUR', '300 EUR', '1000 EUR']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "toSorted",
+        "en": "toSorted"
+      },
+      "files": [
+        {
+          "name": "components/PriceList.jsx",
+          "code": "export default function PriceList({ prices }) {\n  const sorted = prices.toSorted((a, b) => a - b);\n\n  return (\n    <ul>\n      {sorted.map((price) => (\n        <li key={price}>{price} EUR</li>\n      ))}\n    </ul>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Starije rešenje je `[...prices].sort((a, b) => a - b)`. Bez kopije bi `sort` promenio niz koji pripada drugoj komponenti.",
+        "en": "The older solution is `[...prices].sort((a, b) => a - b)`. Without the copy `sort` would change an array that belongs to another component."
+      },
+      "walkthrough": [
+        {
+          "file": "components/PriceList.jsx",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Funkcija kaže ko ide prvi: ako je `a - b` negativno, `a` je ispred `b`. `toSorted` pravi nov niz, pa kopija `[...prices]` više ne treba.",
+            "en": "The function says who goes first: if `a - b` is negative, `a` comes before `b`. `toSorted` makes a new array, so the copy `[...prices]` is no longer needed."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App prices={[300, 1000, 5, 20]} />",
+  "hiddenTests": "test('the array is not changed, decimals work', async () => {\n  const prices = [100, 9.5, 80, 9];\n  await render(<App prices={prices} />);\n  expect(shown()).toEqual(['9 EUR', '9.5 EUR', '80 EUR', '100 EUR']);\n  expect(prices).toEqual([100, 9.5, 80, 9]);\n});"
+}

@@ -1,0 +1,84 @@
+{
+  "id": "shop-17-orders-by-status",
+  "title": {
+    "sr": "Koliko porudžbina ima u svakom statusu",
+    "en": "How many orders are in each status"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "group-by",
+    "aggregation",
+    "aliases"
+  ],
+  "type": "ticket",
+  "key": "SHOP-17",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Goran, prodaja**\n\n„Svakog ponedeljka brojim porudžbine rukom: koliko je plaćenih, koliko novih, koliko otkazanih. Može li to neki upit umesto mene?“\n\nGde da gledaš: fajl `orders-by-status.sql`. Sada samo ispisuje status svake porudžbine.\n\nGotovo je kad:\n- za svaki status postoji jedan red\n- kolone su `status` i `orders`, gde je `orders` broj porudžbina\n- prvo ide status sa najviše porudžbina; ako ih je isto, ide po abecedi\n\nPrimeri:\n- plaćene su 3 porudžbine → prvi red je `paid`, 3\n- po 2 su `cancelled` i `new` → prvo `cancelled`, pa `new`",
+    "en": "**Requested by: Goran, sales**\n\n\"Every Monday I count the orders by hand: how many are paid, how many new, how many cancelled. Can a query do that for me?\"\n\nWhere to look: the file `orders-by-status.sql`. For now it only prints the status of every order.\n\nDone when:\n- there is one row for each status\n- the columns are `status` and `orders`, where `orders` is the number of orders\n- the status with the most orders comes first; if equal, sort alphabetically\n\nExamples:\n- 3 orders are paid → the first row is `paid`, 3\n- there are 2 each of `cancelled` and `new` → first `cancelled`, then `new`"
+  },
+  "files": [
+    {
+      "name": "orders-by-status.sql",
+      "code": "-- Monday report for sales\nSELECT status\nFROM orders;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"jedan red za svaki status\",\"en\":\"one row for each status\"},\"ordered\":true,\"columns\":[\"status\",\"orders\"],\"rows\":[[\"paid\",3],[\"cancelled\",2],[\"new\",2]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "GROUP BY i count",
+        "en": "GROUP BY and count"
+      },
+      "files": [
+        {
+          "name": "orders-by-status.sql",
+          "code": "-- Monday report for sales\nSELECT status, count(*) AS orders\nFROM orders\nGROUP BY status\nORDER BY orders DESC, status;"
+        }
+      ],
+      "note": {
+        "sr": "Upit ne nabraja statuse po imenu. Zato će raditi i kad firma uvede nov, npr. `returned`.",
+        "en": "The query does not list the statuses by name. So it will keep working when the company adds a new one, such as `returned`."
+      },
+      "walkthrough": [
+        {
+          "file": "orders-by-status.sql",
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "`count(*)` broji redove u grupi, a `AS orders` daje koloni traženo ime.",
+            "en": "`count(*)` counts the rows in a group, and `AS orders` gives the column the requested name."
+          }
+        },
+        {
+          "file": "orders-by-status.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Sve porudžbine sa istim statusom postaju jedna grupa, a svaka grupa jedan red. Nov status bi sam dobio svoj red.",
+            "en": "All orders with the same status become one group, and each group one row. A new status would get its own row by itself."
+          }
+        },
+        {
+          "file": "orders-by-status.sql",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`DESC` stavlja najveći broj na vrh. Drugi uslov, `status`, važi samo kad su brojevi isti.",
+            "en": "`DESC` puts the largest number on top. The second condition, `status`, only matters when the numbers are equal."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"new status\",\"ordered\":true,\"setup\":\"UPDATE orders SET status = 'new' WHERE id IN (1, 2); UPDATE orders SET status = 'returned' WHERE id = 3\",\"columns\":[\"status\",\"orders\"],\"rows\":[[\"new\",4],[\"cancelled\",1],[\"paid\",1],[\"returned\",1]]}]"
+}

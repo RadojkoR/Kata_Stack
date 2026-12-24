@@ -1,0 +1,67 @@
+{
+  "id": "shop-22-quantity",
+  "title": {
+    "sr": "Umesto 2 komada kupac dobije 11",
+    "en": "A customer gets 11 pieces instead of 2"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "state",
+    "conversion"
+  ],
+  "type": "ticket",
+  "key": "SHOP-22",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Kupac je upisao 1, kliknuo na plus i dobio 11 komada. Poručio je 11 monitora!“\n\nGde da gledaš: fajl `components/Quantity.jsx`. Pogledaj šta se upisuje u stanje kad kupac kuca u polje.\n\nVrednost iz polja je uvek **tekst**, čak i kad je polje za brojeve. A `'1' + 1` je `'11'`.\n\nGotovo je kad:\n- posle kucanja u polje dugme `+` povećava količinu za 1\n- dugme `+` i bez kucanja radi kao i sada\n- ukupna cena prati količinu\n\nPrimeri (jedan monitor je 200 EUR, a na početku je količina 1):\n- klik na `+` → količina 2, `Total: 400 EUR`\n- upiši 3, pa klik na `+` → količina 4, `Total: 800 EUR`\n\nPrazno polje nije deo ovog tiketa.",
+    "en": "**Reported by: Goran, sales**\n\n\"A customer typed 1, clicked plus and got 11 pieces. They ordered 11 monitors!\"\n\nWhere to look: the file `components/Quantity.jsx`. Check what is put into the state when the customer types in the field.\n\nA value from a field is always **text**, even when the field is for numbers. And `'1' + 1` is `'11'`.\n\nDone when:\n- after typing in the field the `+` button increases the quantity by 1\n- the `+` button without typing works as it does now\n- the total price follows the quantity\n\nExamples (one monitor is 200 EUR, and the quantity is 1 at the start):\n- a click on `+` → quantity 2, `Total: 400 EUR`\n- type 3, then click `+` → quantity 4, `Total: 800 EUR`\n\nAn empty field is not part of this ticket."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport Quantity from './components/Quantity';\n\nexport default function App() {\n  const [quantity, setQuantity] = useState(1);\n\n  return (\n    <main>\n      <h1>Monitor</h1>\n      <Quantity value={quantity} onChange={setQuantity} />\n      <p>Total: {200 * quantity} EUR</p>\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Quantity.jsx",
+      "code": "export default function Quantity({ value, onChange }) {\n  return (\n    <p>\n      <label>\n        Quantity <input type=\"number\" value={value} onChange={(e) => onChange(e.target.value)} />\n      </label>{' '}\n      <button onClick={() => onChange(value + 1)}>+</button>\n    </p>\n  );\n}"
+    }
+  ],
+  "tests": "const field = () => screen.getByLabelText('Quantity');\nconst plus = () => user.click(screen.getByRole('button', { name: '+' }));\nasync function write(text) {\n  await user.clear(field());\n  await user.type(field(), text);\n}\ntest({ sr: 'plus bez kucanja', en: 'plus without typing' }, async () => {\n  await render(<App />);\n  await plus();\n  expect(field().value).toBe('2');\n  screen.getByText('Total: 400 EUR');\n});\ntest({ sr: 'plus posle kucanja', en: 'plus after typing' }, async () => {\n  await render(<App />);\n  await write('3');\n  await plus();\n  expect(Number(field().value)).toBe(4);\n  screen.getByText('Total: 800 EUR');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tekst postaje broj pri unosu",
+        "en": "Text becomes a number on input"
+      },
+      "files": [
+        {
+          "name": "components/Quantity.jsx",
+          "code": "export default function Quantity({ value, onChange }) {\n  return (\n    <p>\n      <label>\n        Quantity <input type=\"number\" value={value} onChange={(e) => onChange(Number(e.target.value))} />\n      </label>{' '}\n      <button onClick={() => onChange(value + 1)}>+</button>\n    </p>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Radilo bi i `Number(value) + 1` kod dugmeta, ali bi u stanju `App` i dalje nekad bio broj, a nekad tekst. Sledeći koji ga sabere napravio bi istu grešku.",
+        "en": "`Number(value) + 1` at the button would work too, but the state in `App` would still sometimes be a number and sometimes text. The next person to add to it would make the same mistake."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Quantity.jsx",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`Number` pretvara tekst u broj odmah, na mestu gde ulazi u aplikaciju. Posle toga je `value` uvek broj, pa `value + 1` sabira umesto da lepi tekst.",
+            "en": "`Number` turns the text into a number right away, at the place where it enters the application. After that `value` is always a number, so `value + 1` adds instead of joining text."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('several steps', async () => {\n  await render(<App />);\n  await plus();\n  await write('10');\n  screen.getByText('Total: 2000 EUR');\n  await plus();\n  await plus();\n  expect(Number(field().value)).toBe(12);\n  screen.getByText('Total: 2400 EUR');\n});"
+}

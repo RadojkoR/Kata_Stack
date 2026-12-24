@@ -19,6 +19,7 @@ export function ticketColumn(progress: ExerciseProgress | undefined): TicketColu
   return progress.status === "in_progress" ? "doing" : "done";
 }
 
-export const jobHref = (locale: string) => `/${locale}/job`;
+/** Tabla, po potrebi sa izabranim nivoom, da se povratak sa tiketa otvori na istom nivou. */
+export const jobHref = (locale: string, level?: string) => `/${locale}/job${level ? `?level=${level}` : ""}`;
 
-export type TicketMeta = Pick<TicketExercise, "key" | "kind" | "priority">;
+export type TicketMeta = Pick<TicketExercise, "key" | "kind" | "priority" | "level">;

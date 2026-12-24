@@ -1,0 +1,104 @@
+{
+  "id": "shop-60-order-row",
+  "title": {
+    "sr": "Isti red porudžbine je napisan dva puta",
+    "en": "The same order row is written twice"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "props",
+    "lists"
+  ],
+  "type": "ticket",
+  "key": "SHOP-60",
+  "kind": "refactor",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Sofija, frontend**\n\n„Red porudžbine je kopiran u dva spiska. Kad smo dodali grad, dodali smo ga samo u prvi. Napravi jednu komponentu, da se to ne ponovi.“\n\nGde da gledaš: fajl `App.jsx`, dva spiska `li` elemenata. Komponenta `components/OrderRow.jsx` je započeta.\n\nGotovo je kad:\n- `OrderRow` dobija porudžbinu kao `order` i vraća `li` sa brojem, imenom i gradom\n- oba spiska koriste `OrderRow`, pa se grad vidi i kod isporučenih\n\nPrimer:\n- `{ id: 1, customer: 'Ana', city: 'Belgrade' }` → `#1 Ana, Belgrade`",
+    "en": "**Requested by: Sofija, frontend**\n\n\"The order row is copied into two lists. When we added the city, we added it only to the first one. Make one component, so it does not happen again.\"\n\nWhere to look: the file `App.jsx`, the two lists of `li` elements. The component `components/OrderRow.jsx` has been started.\n\nDone when:\n- `OrderRow` gets the order as `order` and returns an `li` with the number, the name and the city\n- both lists use `OrderRow`, so the city is visible for delivered orders too\n\nExample:\n- `{ id: 1, customer: 'Ana', city: 'Belgrade' }` → `#1 Ana, Belgrade`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "export default function App({ orders }) {\n  const waiting = orders.filter((o) => !o.delivered);\n  const delivered = orders.filter((o) => o.delivered);\n\n  return (\n    <main>\n      <h2>Waiting</h2>\n      <ul aria-label=\"Waiting\">\n        {waiting.map((o) => (\n          <li key={o.id}>\n            #{o.id} {o.customer}, {o.city}\n          </li>\n        ))}\n      </ul>\n      <h2>Delivered</h2>\n      <ul aria-label=\"Delivered\">\n        {delivered.map((o) => (\n          <li key={o.id}>\n            #{o.id} {o.customer}\n          </li>\n        ))}\n      </ul>\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/OrderRow.jsx",
+      "code": "export default function OrderRow({ order }) {\n  return null;\n}"
+    }
+  ],
+  "tests": "const ORDERS = [\n  { id: 1, customer: 'Ana', city: 'Belgrade', delivered: true },\n  { id: 5, customer: 'Ivan', city: 'Nis', delivered: false },\n];\nconst rows = (i) => [...screen.getAllByRole('list')[i].querySelectorAll('li')].map((li) => li.textContent.trim());\ntest({ sr: 'komponenta OrderRow', en: 'the component OrderRow' }, async () => {\n  const OrderRow = load('components/OrderRow.jsx').default;\n  await render(<ul><OrderRow order={ORDERS[0]} /></ul>);\n  expect(rows(0)).toEqual(['#1 Ana, Belgrade']);\n});\ntest({ sr: 'grad je u oba spiska', en: 'the city is in both lists' }, async () => {\n  await render(<App orders={ORDERS} />);\n  expect(rows(0)).toEqual(['#5 Ivan, Nis']);\n  expect(rows(1)).toEqual(['#1 Ana, Belgrade']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Komponenta OrderRow",
+        "en": "The component OrderRow"
+      },
+      "files": [
+        {
+          "name": "components/OrderRow.jsx",
+          "code": "export default function OrderRow({ order }) {\n  return (\n    <li>\n      #{order.id} {order.customer}, {order.city}\n    </li>\n  );\n}"
+        },
+        {
+          "name": "App.jsx",
+          "code": "import OrderRow from './components/OrderRow';\n\nexport default function App({ orders }) {\n  const waiting = orders.filter((o) => !o.delivered);\n  const delivered = orders.filter((o) => o.delivered);\n\n  return (\n    <main>\n      <h2>Waiting</h2>\n      <ul aria-label=\"Waiting\">\n        {waiting.map((o) => (\n          <OrderRow key={o.id} order={o} />\n        ))}\n      </ul>\n      <h2>Delivered</h2>\n      <ul aria-label=\"Delivered\">\n        {delivered.map((o) => (\n          <OrderRow key={o.id} order={o} />\n        ))}\n      </ul>\n    </main>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Dovoljno bi bilo dodati grad i u drugi spisak, ali bi kopija ostala i sledeći put bi se isto desilo. Kad isti kod menjaš na dva mesta, to je znak da treba jedna komponenta.",
+        "en": "It would be enough to add the city to the second list, but the copy would stay and the same thing would happen next time. When you change the same code in two places, it is a sign you need one component."
+      },
+      "walkthrough": [
+        {
+          "file": "components/OrderRow.jsx",
+          "lines": [
+            2,
+            6
+          ],
+          "text": {
+            "sr": "Izgled reda je sada samo ovde. Sledeća izmena se odmah vidi u oba spiska.",
+            "en": "The look of a row is now only here. The next change shows up in both lists right away."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Komponenta se prvo uveze.",
+            "en": "The component is imported first."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "`key` ostaje ovde, u `map`, a ne u samoj komponenti: on služi React-u za spisak.",
+            "en": "`key` stays here, in `map`, not in the component itself: React needs it for the list."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            18,
+            18
+          ],
+          "text": {
+            "sr": "Drugi spisak koristi istu komponentu, pa sada ima i grad.",
+            "en": "The second list uses the same component, so now it has the city too."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  orders={[\n    { id: 1, customer: 'Ana', city: 'Belgrade', delivered: true },\n    { id: 5, customer: 'Ivan', city: 'Nis', delivered: false },\n  ]}\n/>",
+  "hiddenTests": "test('several orders', async () => {\n  await render(<App orders={[...ORDERS, { id: 7, customer: 'Marko', city: 'Novi Sad', delivered: true }]} />);\n  expect(rows(0)).toEqual(['#5 Ivan, Nis']);\n  expect(rows(1)).toEqual(['#1 Ana, Belgrade', '#7 Marko, Novi Sad']);\n});"
+}

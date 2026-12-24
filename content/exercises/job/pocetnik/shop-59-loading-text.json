@@ -1,0 +1,78 @@
+{
+  "id": "shop-59-loading-text",
+  "title": {
+    "sr": "Dok se porudžbine učitavaju, piše da ih nema",
+    "en": "While orders are loading it says there are none"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "async",
+    "conditionals"
+  ],
+  "type": "ticket",
+  "key": "SHOP-59",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Tea, podrška**\n\n„Otvorim porudžbine i na sekund piše `No orders`. Kupci se uplaše da je porudžbina nestala.“\n\nGde da gledaš: fajl `components/Orders.jsx`. Prazan niz na početku ne znači da porudžbina nema, nego da još nisu stigle.\n\nGotovo je kad:\n- dok podaci ne stignu, piše samo `Loading...`\n- kad stignu, vidi se spisak porudžbina\n- ako je stigao prazan spisak, piše `No orders`\n\nPrimeri:\n- odmah po otvaranju → `Loading...`\n- stignu dve porudžbine → `Order 1` i `Order 3`\n- stigne `[]` → `No orders`",
+    "en": "**Requested by: Tea, support**\n\n\"I open the orders and for a second it says `No orders`. Customers get scared that their order has disappeared.\"\n\nWhere to look: the file `components/Orders.jsx`. An empty array at the start does not mean there are no orders, only that they have not arrived yet.\n\nDone when:\n- until the data arrives, it only says `Loading...`\n- when it arrives, the list of orders is visible\n- if an empty list arrived, it says `No orders`\n\nExamples:\n- right after opening → `Loading...`\n- two orders arrive → `Order 1` and `Order 3`\n- `[]` arrives → `No orders`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Orders from './components/Orders';\n\nexport default function App({ loadOrders }) {\n  return (\n    <main>\n      <h1>My orders</h1>\n      <Orders loadOrders={loadOrders} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Orders.jsx",
+      "code": "import { useEffect, useState } from 'react';\n\nexport default function Orders({ loadOrders }) {\n  const [orders, setOrders] = useState([]);\n\n  useEffect(() => {\n    loadOrders().then(setOrders);\n  }, [loadOrders]);\n\n  if (orders.length === 0) return <p>No orders</p>;\n\n  return (\n    <ul>\n      {orders.map((order) => (\n        <li key={order.id}>Order {order.id}</li>\n      ))}\n    </ul>\n  );\n}"
+    }
+  ],
+  "tests": "function later() {\n  const { promise, resolve } = Promise.withResolvers();\n  return { loadOrders: () => promise, resolve };\n}\ntest({ sr: 'dok se čeka piše Loading', en: 'it says Loading while waiting' }, async () => {\n  const { loadOrders, resolve } = later();\n  await render(<App loadOrders={loadOrders} />);\n  screen.getByText('Loading...');\n  expect(screen.queryByText('No orders')).toBe(null);\n  resolve([{ id: 1 }, { id: 3 }]);\n  await waitFor(() => screen.getByText('Order 1'));\n  screen.getByText('Order 3');\n  expect(screen.queryByText('Loading...')).toBe(null);\n});\ntest({ sr: 'nema porudžbina', en: 'there are no orders' }, async () => {\n  await render(<App loadOrders={async () => []} />);\n  await waitFor(() => screen.getByText('No orders'));\n  expect(screen.queryByText('Loading...')).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "null dok se čeka",
+        "en": "null while waiting"
+      },
+      "files": [
+        {
+          "name": "components/Orders.jsx",
+          "code": "import { useEffect, useState } from 'react';\n\nexport default function Orders({ loadOrders }) {\n  const [orders, setOrders] = useState(null);\n\n  useEffect(() => {\n    loadOrders().then(setOrders);\n  }, [loadOrders]);\n\n  if (orders === null) return <p>Loading...</p>;\n  if (orders.length === 0) return <p>No orders</p>;\n\n  return (\n    <ul>\n      {orders.map((order) => (\n        <li key={order.id}>Order {order.id}</li>\n      ))}\n    </ul>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Često se vidi i posebno stanje `const [loading, setLoading] = useState(true)`. I to radi, samo moraš da paziš da se oba stanja uvek menjaju zajedno.",
+        "en": "You will often see a separate state `const [loading, setLoading] = useState(true)`. That works too, you just have to make sure both states always change together."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Orders.jsx",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`null` znači „još ne znamo“, a prazan niz „znamo da ih nema“.",
+            "en": "`null` means \"we do not know yet\", and an empty array means \"we know there are none\"."
+          }
+        },
+        {
+          "file": "components/Orders.jsx",
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Ova provera mora da bude prva: `null.length` bi izazvao grešku.",
+            "en": "This check has to come first: `null.length` would cause an error."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  loadOrders={async () => {\n    await new Promise((done) => setTimeout(done, 1500));\n    return [{ id: 1 }, { id: 3 }];\n  }}\n/>",
+  "hiddenTests": "test('no list while loading', async () => {\n  const { loadOrders, resolve } = later();\n  await render(<App loadOrders={loadOrders} />);\n  await wait(60);\n  screen.getByText('Loading...');\n  expect(screen.queryByRole('list')).toBe(null);\n  resolve([]);\n  await waitFor(() => screen.getByText('No orders'));\n});"
+}

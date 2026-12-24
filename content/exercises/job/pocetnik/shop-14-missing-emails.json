@@ -1,0 +1,61 @@
+{
+  "id": "shop-14-missing-emails",
+  "title": {
+    "sr": "Spisak kupaca bez mejla je uvek prazan",
+    "en": "The list of customers without an email is always empty"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "where",
+    "null"
+  ],
+  "type": "ticket",
+  "key": "SHOP-14",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Treba da pozovem kupce koji nam nisu ostavili mejl. Znam da ih ima, ali spisak je uvek prazan.“\n\nGde da gledaš: upit je u fajlu `missing-emails.sql`, a greška je u uslovu `WHERE`.\n\nU bazi `NULL` znači „nije upisano“. Poređenje sa `NULL` pomoću `=` nikad nije tačno, čak ni kad je vrednost zaista `NULL`.\n\nGotovo je kad:\n- upit vraća sve kupce kojima `email` nije upisan\n- kupci koji imaju mejl nisu na spisku\n- kolone ostaju `name` i `city`, a redosled ostaje po imenu\n\nPrimeri:\n- Jelena iz Beograda nema mejl → na spisku je\n- Ana ima mejl → nije na spisku",
+    "en": "**Reported by: Tea, support**\n\n\"I need to call the customers who did not leave us an email. I know there are some, but the list is always empty.\"\n\nWhere to look: the query is in the file `missing-emails.sql`, and the mistake is in the `WHERE` condition.\n\nIn a database `NULL` means \"not filled in\". Comparing with `NULL` using `=` is never true, not even when the value really is `NULL`.\n\nDone when:\n- the query returns all customers whose `email` is not filled in\n- customers who have an email are not on the list\n- the columns stay `name` and `city`, still sorted by name\n\nExamples:\n- Jelena from Belgrade has no email → on the list\n- Ana has an email → not on the list"
+  },
+  "files": [
+    {
+      "name": "missing-emails.sql",
+      "code": "-- Customers to call by phone\nSELECT name, city\nFROM customers\nWHERE email = NULL\nORDER BY name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"kupci bez mejla\",\"en\":\"customers without an email\"},\"ordered\":true,\"columns\":[\"name\",\"city\"],\"rows\":[[\"Jelena\",\"Belgrade\"],[\"Sara\",\"Novi Sad\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "IS NULL",
+        "en": "IS NULL"
+      },
+      "files": [
+        {
+          "name": "missing-emails.sql",
+          "code": "-- Customers to call by phone\nSELECT name, city\nFROM customers\nWHERE email IS NULL\nORDER BY name;"
+        }
+      ],
+      "note": {
+        "sr": "Baza ovde nije prijavila grešku, nego je samo vratila prazan spisak. Zato je ovakve greške teško primetiti.",
+        "en": "The database did not report an error here, it just returned an empty list. That is why mistakes like this are hard to notice."
+      },
+      "walkthrough": [
+        {
+          "file": "missing-emails.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`IS NULL` pita da li vrednost nije upisana. Obrnuto pitanje je `IS NOT NULL`.",
+            "en": "`IS NULL` asks whether the value is not filled in. The opposite question is `IS NOT NULL`."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"other data\",\"ordered\":true,\"setup\":\"UPDATE customers SET email = NULL WHERE id = 1; UPDATE customers SET email = 'sara@example.com' WHERE id = 5\",\"columns\":[\"name\",\"city\"],\"rows\":[[\"Ana\",\"Belgrade\"],[\"Jelena\",\"Belgrade\"]]}]"
+}

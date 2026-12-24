@@ -50,6 +50,12 @@
     "intro": "Radiš u maloj firmi koja održava internet prodavnicu. Tiketi stižu od kolega iz podrške, prodaje i finansija, a ti menjaš kod koji je neko drugi već napisao.",
     "how": "Otvori tiket, pročitaj ko ga je prijavio i kada je gotov, nađi pravi fajl, izmeni ga i predaj. Tiket sam prelazi u sledeću kolonu.",
     "filter": "Deo sistema",
+    "level": "Iskustvo",
+    "levels": {
+      "pocetnik": "junior",
+      "srednji": "medior",
+      "expert": "senior"
+    },
     "all": "Sve",
     "empty": "Nema tiketa.",
     "priority": "Prioritet",

@@ -1,0 +1,81 @@
+{
+  "id": "shop-46-by-category",
+  "title": {
+    "sr": "Proizvodi iz jedne kategorije",
+    "en": "Products from one category"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "query-params",
+    "conditionals",
+    "where"
+  ],
+  "type": "ticket",
+  "key": "SHOP-46",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Sofija, frontend**\n\n„Pravim stranu za audio opremu. Treba mi spisak samo iz te kategorije, a ne svi proizvodi.“\n\nGde da gledaš: ruta `GET /products` u fajlu `routes/products.js`. Kategorija stiže u adresi: `/products?category=audio`.\n\nGotovo je kad:\n- sa parametrom `category` vraćaju se samo proizvodi iz te kategorije\n- bez njega se vraćaju svi proizvodi, kao i sada\n- kategorija koja ne postoji daje prazan niz\n- redosled ostaje po `id`\n\nPrimeri:\n- `GET /products?category=audio` → `Headphones` i `Speaker`\n- `GET /products` → svih 8 proizvoda\n- `GET /products?category=toys` → `[]`",
+    "en": "**Requested by: Sofija, frontend**\n\n\"I am making a page for audio equipment. I need a list from that category only, not all products.\"\n\nWhere to look: the route `GET /products` in the file `routes/products.js`. The category comes in the address: `/products?category=audio`.\n\nDone when:\n- with the parameter `category` only products from that category are returned\n- without it all products are returned, as now\n- a category that does not exist gives an empty array\n- the order stays by `id`\n\nExamples:\n- `GET /products?category=audio` → `Headphones` and `Speaker`\n- `GET /products` → all 8 products\n- `GET /products?category=toys` → `[]`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, category FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst names = async (path) => (await request(createApp()).get(path)).body.map((p) => p.name);\ntest({ sr: 'samo audio', en: 'audio only' }, async () => {\n  expect(await names('/products?category=audio')).toEqual(['Headphones', 'Speaker']);\n});\ntest({ sr: 'bez kategorije su svi', en: 'without a category it is all of them' }, async () => {\n  expect((await names('/products')).length).toBe(8);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva upita",
+        "en": "Two queries"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { category } = req.query;\n  if (category) {\n    const { rows } = await pool.query('SELECT id, name, category FROM products WHERE category = $1 ORDER BY id', [\n      category,\n    ]);\n    return res.json(rows);\n  }\n\n  const { rows } = await pool.query('SELECT id, name, category FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Ovo je najjasnije dok je filter samo jedan. Kad ih bude tri ili četiri, upit se sklapa deo po deo.",
+        "en": "This is the clearest way while there is only one filter. With three or four of them, the query is put together part by part."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Kad kategorije nema u adresi, `category` je `undefined`, pa se ovaj deo preskače.",
+            "en": "When there is no category in the address, `category` is `undefined`, so this part is skipped."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            9,
+            13
+          ],
+          "text": {
+            "sr": "Kategorija ide kao parametar `$1`, nikad direktno u tekst upita. `return` završava funkciju, da se ne pošalju dva odgovora.",
+            "en": "The category is sent as the parameter `$1`, never directly in the text of the query. `return` ends the function, so two responses are not sent."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('others', async () => {\n  expect(await names('/products?category=toys')).toEqual([]);\n  expect(await names('/products?category=computers')).toEqual(['Laptop', 'Monitor', 'Tablet']);\n  expect(await names(`/products?category=${encodeURIComponent(\"' OR '1'='1\")}`)).toEqual([]);\n});"
+}

@@ -1,0 +1,67 @@
+{
+  "id": "shop-13-stray-zero",
+  "title": {
+    "sr": "Pored rasprodatog proizvoda piše 0",
+    "en": "A stray 0 next to a sold-out product"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "jsx",
+    "conditionals",
+    "props"
+  ],
+  "type": "ticket",
+  "key": "SHOP-13",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Pored miša stoji neka nula, kao da je cena 0. Kupci zovu i pitaju da li je besplatan.“\n\nGde da gledaš: fajl `components/Product.jsx`. Poruka o stanju se prikazuje pomoću `&&`.\n\nZnak `&&` u JSX-u prikazuje desnu stranu samo kad je leva tačna. Ali ako je leva strana broj 0, React prikaže tu nulu.\n\nGotovo je kad:\n- proizvod kojeg ima pokazuje koliko komada je ostalo, npr. `In stock: 5`, kao i sada\n- rasprodat proizvod (`stock` je 0) pokazuje `Sold out`\n- nigde nema usamljene nule\n\nPrimeri:\n- `Laptop`, `stock` je 5 → `In stock: 5`\n- `Mouse`, `stock` je 0 → `Sold out`",
+    "en": "**Reported by: Tea, support**\n\n\"There is some zero next to the mouse, as if the price were 0. Customers call and ask if it is free.\"\n\nWhere to look: the file `components/Product.jsx`. The stock message is shown with `&&`.\n\nIn JSX, `&&` shows the right side only when the left side is true. But if the left side is the number 0, React shows that zero.\n\nDone when:\n- a product we have shows how many pieces are left, for example `In stock: 5`, as it does now\n- a sold-out product (`stock` is 0) shows `Sold out`\n- there is no lonely zero anywhere\n\nExamples:\n- `Laptop`, `stock` is 5 → `In stock: 5`\n- `Mouse`, `stock` is 0 → `Sold out`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Product from './components/Product';\n\nexport default function App({ products }) {\n  return (\n    <main>\n      <h1>Shop</h1>\n      {products.map((p) => (\n        <Product key={p.id} name={p.name} stock={p.stock} />\n      ))}\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Product.jsx",
+      "code": "export default function Product({ name, stock }) {\n  return (\n    <article>\n      <h2>{name}</h2>\n      {stock && <p>In stock: {stock}</p>}\n    </article>\n  );\n}"
+    }
+  ],
+  "tests": "test({ sr: 'proizvod kojeg ima', en: 'a product we have' }, async () => {\n  await render(<App products={[{ id: 1, name: 'Laptop', stock: 5 }]} />);\n  screen.getByText('In stock: 5');\n  expect(screen.queryByText('Sold out')).toBe(null);\n});\ntest({ sr: 'rasprodat proizvod', en: 'a sold-out product' }, async () => {\n  await render(<App products={[{ id: 4, name: 'Mouse', stock: 0 }]} />);\n  screen.getByText('Sold out');\n  expect(screen.queryByText(/In stock/)).toBe(null);\n  expect(screen.getByRole('article').textContent.includes('0')).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov sa dve poruke",
+        "en": "A condition with two messages"
+      },
+      "files": [
+        {
+          "name": "components/Product.jsx",
+          "code": "export default function Product({ name, stock }) {\n  return (\n    <article>\n      <h2>{name}</h2>\n      {stock > 0 ? <p>In stock: {stock}</p> : <p>Sold out</p>}\n    </article>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Za `&&` važi isto pravilo: levo treba da stoji poređenje, npr. `stock > 0 &&`, a ne sam broj.",
+        "en": "The same rule holds for `&&`: put a comparison on the left, such as `stock > 0 &&`, not the number itself."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Product.jsx",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`stock > 0` je uvek `true` ili `false`, a njih React ne prikazuje, pa nula više ne može da se pojavi. Pošto sada postoje dve poruke, `? :` bira jednu od njih.",
+            "en": "`stock > 0` is always `true` or `false`, and React does not show those, so the zero can no longer appear. Since there are two messages now, `? :` picks one of them."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  products={[\n    { id: 1, name: 'Laptop', stock: 5 },\n    { id: 4, name: 'Mouse', stock: 0 },\n  ]}\n/>",
+  "hiddenTests": "test('several products', async () => {\n  await render(<App products={[{ id: 1, name: 'A', stock: 0 }, { id: 2, name: 'B', stock: 1 }, { id: 3, name: 'C', stock: 0 }]} />);\n  expect(screen.getAllByText('Sold out').length).toBe(2);\n  screen.getByText('In stock: 1');\n});"
+}

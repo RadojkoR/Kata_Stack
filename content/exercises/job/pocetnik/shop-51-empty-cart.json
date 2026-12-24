@@ -1,0 +1,67 @@
+{
+  "id": "shop-51-empty-cart",
+  "title": {
+    "sr": "Prazna korpa izgleda kao greška",
+    "en": "An empty cart looks like a mistake"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "conditionals",
+    "jsx",
+    "reduce"
+  ],
+  "type": "ticket",
+  "key": "SHOP-51",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Kad je korpa prazna, vidi se samo `Total: 0 EUR`. Kupci misle da se strana nije učitala. Hoću jasnu poruku.“\n\nGde da gledaš: fajl `components/Cart.jsx`.\n\nGotovo je kad:\n- za praznu korpu piše `Your cart is empty`, a spisak i `Total` se ne vide\n- korpa sa proizvodima izgleda kao i do sada, bez te poruke\n\nPrimeri:\n- `items` je `[]` → `Your cart is empty`\n- jedna tastatura od 50 EUR → `Keyboard` na spisku i `Total: 50 EUR`",
+    "en": "**Requested by: Nina, product owner**\n\n\"When the cart is empty, all you see is `Total: 0 EUR`. Customers think the page has not loaded. I want a clear message.\"\n\nWhere to look: the file `components/Cart.jsx`.\n\nDone when:\n- an empty cart says `Your cart is empty`, and the list and `Total` are not visible\n- a cart with products looks the same as before, without that message\n\nExamples:\n- `items` is `[]` → `Your cart is empty`\n- one keyboard for 50 EUR → `Keyboard` on the list and `Total: 50 EUR`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Cart from './components/Cart';\n\nexport default function App({ items }) {\n  return (\n    <main>\n      <h1>Cart</h1>\n      <Cart items={items} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Cart.jsx",
+      "code": "export default function Cart({ items }) {\n  const total = items.reduce((sum, item) => sum + item.price, 0);\n\n  return (\n    <section>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>{item.name}</li>\n        ))}\n      </ul>\n      <p>Total: {total} EUR</p>\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "test({ sr: 'prazna korpa ima poruku', en: 'an empty cart has a message' }, async () => {\n  await render(<App items={[]} />);\n  screen.getByText('Your cart is empty');\n  expect(screen.queryByText(/Total/)).toBe(null);\n});\ntest({ sr: 'korpa sa proizvodom ostaje ista', en: 'a cart with a product stays the same' }, async () => {\n  await render(<App items={[{ id: 3, name: 'Keyboard', price: 50 }]} />);\n  screen.getByText('Keyboard');\n  screen.getByText('Total: 50 EUR');\n  expect(screen.queryByText('Your cart is empty')).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Raniji return",
+        "en": "An early return"
+      },
+      "files": [
+        {
+          "name": "components/Cart.jsx",
+          "code": "export default function Cart({ items }) {\n  if (items.length === 0) return <p>Your cart is empty</p>;\n\n  const total = items.reduce((sum, item) => sum + item.price, 0);\n\n  return (\n    <section>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>{item.name}</li>\n        ))}\n      </ul>\n      <p>Total: {total} EUR</p>\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Proverava se broj proizvoda, a ne `total === 0`: u korpi može da bude i besplatan proizvod.",
+        "en": "The check is on the number of products, not `total === 0`: there can be a free product in the cart."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Poseban slučaj se reši odmah na početku. Ostatak komponente zna da u korpi ima bar jedan proizvod.",
+            "en": "The special case is handled right at the start. The rest of the component knows there is at least one product in the cart."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App items={[]} />",
+  "hiddenTests": "test('no empty list, and a free product still counts', async () => {\n  const { rerender } = await render(<App items={[]} />);\n  expect(screen.queryByRole('list')).toBe(null);\n  await rerender(<App items={[{ id: 9, name: 'Sticker', price: 0 }]} />);\n  screen.getByText('Sticker');\n  screen.getByText('Total: 0 EUR');\n  expect(screen.queryByText('Your cart is empty')).toBe(null);\n});"
+}

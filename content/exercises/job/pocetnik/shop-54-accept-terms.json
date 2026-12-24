@@ -1,0 +1,89 @@
+{
+  "id": "shop-54-accept-terms",
+  "title": {
+    "sr": "Porudžbina tek posle prihvatanja uslova",
+    "en": "An order only after accepting the terms"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "state",
+    "events"
+  ],
+  "type": "ticket",
+  "key": "SHOP-54",
+  "kind": "feature",
+  "priority": "high",
+  "description": {
+    "sr": "**Traži: Mira, finansije**\n\n„Kupac mora da prihvati uslove prodaje pre nego što poruči. Sada kućica postoji, ali može da se poruči i bez nje.“\n\nGde da gledaš: fajl `components/Checkout.jsx`. Kod kućice (`type=\"checkbox\"`) se čita `event.target.checked`, a ne `value`.\n\nGotovo je kad:\n- na početku kućica nije označena, a dugme `Place order` je isključeno (`disabled`)\n- kad se kućica označi, dugme se uključuje\n- kad se oznaka skine, dugme je opet isključeno\n- klik na uključeno dugme prikazuje `Order placed`, kao i do sada\n\nPrimeri:\n- otvori stranu → `Place order` ne može da se klikne\n- označi `I accept the terms`, klikni na `Place order` → `Order placed`",
+    "en": "**Requested by: Mira, finance**\n\n\"A customer has to accept the terms of sale before ordering. The checkbox is there now, but you can order without it too.\"\n\nWhere to look: the file `components/Checkout.jsx`. For a checkbox (`type=\"checkbox\"`) you read `event.target.checked`, not `value`.\n\nDone when:\n- at the start the box is not checked, and the button `Place order` is switched off (`disabled`)\n- when the box is checked, the button is switched on\n- when the box is unchecked, the button is off again\n- a click on the switched-on button shows `Order placed`, as before\n\nExamples:\n- open the page → `Place order` cannot be clicked\n- check `I accept the terms`, click `Place order` → `Order placed`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Checkout from './components/Checkout';\n\nexport default function App() {\n  return (\n    <main>\n      <h1>Checkout</h1>\n      <Checkout />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Checkout.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function Checkout() {\n  const [placed, setPlaced] = useState(false);\n\n  if (placed) return <p>Order placed</p>;\n\n  return (\n    <section>\n      <label>\n        <input type=\"checkbox\" /> I accept the terms\n      </label>\n      <button onClick={() => setPlaced(true)}>Place order</button>\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const button = () => screen.getByRole('button', { name: 'Place order' });\nconst box = () => screen.getByLabelText('I accept the terms');\ntest({ sr: 'na početku je dugme isključeno', en: 'the button is off at the start' }, async () => {\n  await render(<App />);\n  expect(box().checked).toBe(false);\n  expect(button().disabled).toBe(true);\n});\ntest({ sr: 'posle prihvatanja može da se poruči', en: 'after accepting you can order' }, async () => {\n  await render(<App />);\n  await user.click(box());\n  expect(button().disabled).toBe(false);\n  await user.click(button());\n  screen.getByText('Order placed');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje accepted",
+        "en": "The state accepted"
+      },
+      "files": [
+        {
+          "name": "components/Checkout.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function Checkout() {\n  const [accepted, setAccepted] = useState(false);\n  const [placed, setPlaced] = useState(false);\n\n  if (placed) return <p>Order placed</p>;\n\n  return (\n    <section>\n      <label>\n        <input type=\"checkbox\" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} /> I accept the terms\n      </label>\n      <button disabled={!accepted} onClick={() => setPlaced(true)}>\n        Place order\n      </button>\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Ovo pomaže kupcu, ali nije zaštita: zahtev može da se pošalje i bez strane. Zato na pravom projektu i server proverava da li su uslovi prihvaćeni.",
+        "en": "This helps the customer, but it is not protection: a request can be sent without the page. So in a real project the server also checks that the terms were accepted."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Checkout.jsx",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Komponenta mora da zna da li je kućica označena, pa to pamti u stanju.",
+            "en": "The component has to know whether the box is checked, so it keeps that in state."
+          }
+        },
+        {
+          "file": "components/Checkout.jsx",
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "`checked` prikazuje stanje, a `onChange` ga menja.",
+            "en": "`checked` shows the state, and `onChange` changes it."
+          }
+        },
+        {
+          "file": "components/Checkout.jsx",
+          "lines": [
+            14,
+            16
+          ],
+          "text": {
+            "sr": "Dugme je isključeno sve dok uslovi nisu prihvaćeni.",
+            "en": "The button is off as long as the terms are not accepted."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('unchecking turns it off again', async () => {\n  await render(<App />);\n  await user.click(box());\n  await user.click(box());\n  expect(box().checked).toBe(false);\n  expect(button().disabled).toBe(true);\n  await user.click(box());\n  expect(box().checked).toBe(true);\n  expect(button().disabled).toBe(false);\n});"
+}

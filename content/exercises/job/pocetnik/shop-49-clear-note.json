@@ -1,0 +1,78 @@
+{
+  "id": "shop-49-clear-note",
+  "title": {
+    "sr": "Polje treba da se isprazni posle dodavanja",
+    "en": "The field should be cleared after adding"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "state",
+    "lists"
+  ],
+  "type": "ticket",
+  "key": "SHOP-49",
+  "kind": "feature",
+  "priority": "low",
+  "description": {
+    "sr": "**Traži: Goran, prodaja**\n\n„Kad dodam belešku o kupcu, stari tekst ostane u polju. Svaki put ga brišem rukom.“\n\nGde da gledaš: fajl `components/Notes.jsx`, funkcija `addNote`. Tekst u polju je u stanju `text`.\n\nGotovo je kad:\n- posle klika na `Add` beleška je na kraju spiska, a polje je prazno\n- klik na `Add` dok je polje prazno, ili su u njemu samo razmaci, ne dodaje ništa\n\nPrimeri:\n- upiši `Call Ana`, klikni na `Add` → beleška `Call Ana`, polje je prazno\n- odmah ponovo klikni na `Add` → i dalje je samo jedna beleška",
+    "en": "**Requested by: Goran, sales**\n\n\"When I add a note about a customer, the old text stays in the field. I delete it by hand every time.\"\n\nWhere to look: the file `components/Notes.jsx`, the function `addNote`. The text in the field is in the state `text`.\n\nDone when:\n- after a click on `Add` the note is at the end of the list, and the field is empty\n- a click on `Add` while the field is empty, or has only spaces, adds nothing\n\nExamples:\n- type `Call Ana`, click `Add` → the note `Call Ana`, and the field is empty\n- click `Add` again right away → there is still only one note"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Notes from './components/Notes';\n\nexport default function App() {\n  return (\n    <main>\n      <h1>Customer notes</h1>\n      <Notes />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Notes.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function Notes() {\n  const [text, setText] = useState('');\n  const [notes, setNotes] = useState([]);\n\n  function addNote() {\n    setNotes([...notes, { id: crypto.randomUUID(), text }]);\n  }\n\n  return (\n    <section>\n      <label>\n        Note <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <button onClick={addNote}>Add</button>\n      <ul>\n        {notes.map((note) => (\n          <li key={note.id}>{note.text}</li>\n        ))}\n      </ul>\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const add = async (text) => {\n  if (text !== '') await user.type(screen.getByLabelText('Note'), text);\n  await user.click(screen.getByRole('button', { name: 'Add' }));\n};\nconst notes = () => screen.queryAllByRole('listitem').map((li) => li.textContent);\ntest({ sr: 'beleška se dodaje, a polje se prazni', en: 'the note is added and the field is cleared' }, async () => {\n  await render(<App />);\n  await add('Call Ana');\n  expect(notes()).toEqual(['Call Ana']);\n  expect(screen.getByLabelText('Note').value).toBe('');\n});\ntest({ sr: 'prazna beleška se ne dodaje', en: 'an empty note is not added' }, async () => {\n  await render(<App />);\n  await add('');\n  expect(notes()).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera i pražnjenje",
+        "en": "A check and clearing"
+      },
+      "files": [
+        {
+          "name": "components/Notes.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function Notes() {\n  const [text, setText] = useState('');\n  const [notes, setNotes] = useState([]);\n\n  function addNote() {\n    if (text.trim() === '') return;\n    setNotes([...notes, { id: crypto.randomUUID(), text }]);\n    setText('');\n  }\n\n  return (\n    <section>\n      <label>\n        Note <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <button onClick={addNote}>Add</button>\n      <ul>\n        {notes.map((note) => (\n          <li key={note.id}>{note.text}</li>\n        ))}\n      </ul>\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Zato se u React-u kaže da je polje „kontrolisano“: ne diraš sam element, nego stanje iz kog on čita.",
+        "en": "This is why in React such a field is called \"controlled\": you do not touch the element itself, but the state it reads from."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Notes.jsx",
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "`trim` uklanja razmake sa krajeva, pa i tekst od samih razmaka postaje prazan. `return` tada prekida funkciju.",
+            "en": "`trim` removes the spaces at the ends, so a text made only of spaces becomes empty too. `return` then stops the function."
+          }
+        },
+        {
+          "file": "components/Notes.jsx",
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Polje prikazuje ono što je u stanju, pa je dovoljno isprazniti stanje. Beleška je već zapamtila svoj tekst.",
+            "en": "The field shows what is in the state, so it is enough to clear the state. The note has already kept its text."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('spaces, and several notes in order', async () => {\n  await render(<App />);\n  await add('   ');\n  expect(notes()).toEqual([]);\n  await user.clear(screen.getByLabelText('Note'));\n  await add('First');\n  await add('');\n  await add('Second');\n  expect(notes()).toEqual(['First', 'Second']);\n});"
+}

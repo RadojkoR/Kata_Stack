@@ -1,0 +1,70 @@
+{
+  "id": "shop-15-order-filter",
+  "title": {
+    "sr": "Filter porudžbina ne radi",
+    "en": "The order filter does not work"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "query-params",
+    "routing",
+    "where"
+  ],
+  "type": "ticket",
+  "key": "SHOP-15",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Izaberem samo plaćene porudžbine, a spisak bude prazan. Šta god izaberem, nema ničega.“\n\nGde da gledaš: fajl `routes/orders.js`. Pogledaj odakle se čita `status`.\n\nPodsetnik: `req.params` ima delove putanje, npr. `:id`. Ono što u adresi stoji posle znaka `?` je u `req.query`.\n\nGotovo je kad:\n- `GET /orders?status=paid` vraća samo plaćene porudžbine\n- isto radi i za statuse `new` i `cancelled`\n- status kojeg nema u bazi daje prazan niz\n- redosled ostaje po `id`\n\nPrimeri:\n- `GET /orders?status=paid` → porudžbine 1, 2 i 4\n- `GET /orders?status=new` → porudžbine 5 i 6\n- `GET /orders?status=lost` → `[]`\n\nAdresa bez `status` nije deo ovog tiketa: frontend uvek šalje status.",
+    "en": "**Reported by: Goran, sales**\n\n\"I choose only paid orders and the list is empty. Whatever I choose, there is nothing.\"\n\nWhere to look: the file `routes/orders.js`. Check where `status` is read from.\n\nA reminder: `req.params` has the parts of the path, such as `:id`. What comes after the `?` in an address is in `req.query`.\n\nDone when:\n- `GET /orders?status=paid` returns only paid orders\n- it also works for the statuses `new` and `cancelled`\n- a status that is not in the database gives an empty array\n- the order stays by `id`\n\nExamples:\n- `GET /orders?status=paid` → orders 1, 2 and 4\n- `GET /orders?status=new` → orders 5 and 6\n- `GET /orders?status=lost` → `[]`\n\nAn address without `status` is not part of this ticket: the frontend always sends one."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { status } = req.params;\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE status = $1 ORDER BY id', [status]);\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst ids = async (status) => (await request(createApp()).get(`/orders?status=${status}`)).body.map((o) => o.id);\ntest({ sr: 'plaćene porudžbine', en: 'paid orders' }, async () => {\n  const res = await request(createApp()).get('/orders?status=paid');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([{ id: 1, status: 'paid' }, { id: 2, status: 'paid' }, { id: 4, status: 'paid' }]);\n});\ntest({ sr: 'nove porudžbine', en: 'new orders' }, async () => {\n  expect(await ids('new')).toEqual([5, 6]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čitanje iz req.query",
+        "en": "Reading from req.query"
+      },
+      "files": [
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { status } = req.query;\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE status = $1 ORDER BY id', [status]);\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Kad nešto „ne nalazi ništa“, ispiši vrednost pre upita: `console.log(status)`. Ovde bi odmah pisalo `undefined`.",
+        "en": "When something \"finds nothing\", print the value before the query: `console.log(status)`. Here it would have said `undefined` right away."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Status stoji posle `?`, pa je u `req.query`. U `req.params` ga nije bilo, `status` je bio `undefined`, i baza nije našla nijedan red.",
+            "en": "The status comes after the `?`, so it is in `req.query`. It was not in `req.params`, so `status` was `undefined` and the database found no rows."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('other statuses', async () => {\n  expect(await ids('cancelled')).toEqual([3, 7]);\n  expect(await ids('lost')).toEqual([]);\n});"
+}

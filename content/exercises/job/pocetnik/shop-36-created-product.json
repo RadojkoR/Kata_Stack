@@ -1,0 +1,81 @@
+{
+  "id": "shop-36-created-product",
+  "title": {
+    "sr": "Posle dodavanja proizvoda treba nam njegov broj",
+    "en": "We need the number of a newly added product"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "http",
+    "json"
+  ],
+  "type": "ticket",
+  "key": "SHOP-36",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Sofija, frontend**\n\n„Kad dodam proizvod, server kaže samo `ok`. Treba mi njegov `id`, da odmah otvorim njegovu stranu.“\n\nGde da gledaš: ruta `POST /products` u fajlu `routes/products.js`. Upit već na kraju ima `RETURNING`, pa vraća upisani red.\n\nGotovo je kad:\n- odgovor ima status 201, što znači „napravljeno“\n- u odgovoru je upisani proizvod sa poljima `id`, `name` i `price`\n\nPrimer:\n- `{ \"name\": \"Webcam\", \"price\": 45 }` → 201, `{ \"id\": 9, \"name\": \"Webcam\", \"price\": 45 }`\n\nPodatke ne moraš da proveravaš.",
+    "en": "**Requested by: Sofija, frontend**\n\n\"When I add a product, the server only says `ok`. I need its `id`, so I can open its page right away.\"\n\nWhere to look: the route `POST /products` in the file `routes/products.js`. The query already ends with `RETURNING`, so it returns the saved row.\n\nDone when:\n- the response has the status 201, which means \"created\"\n- the response contains the saved product with the fields `id`, `name` and `price`\n\nExample:\n- `{ \"name\": \"Webcam\", \"price\": 45 }` → 201, `{ \"id\": 9, \"name\": \"Webcam\", \"price\": 45 }`\n\nYou do not need to validate the data."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.post('/', async (req, res) => {\n  const { name, price } = req.body;\n  await pool.query(\n    `INSERT INTO products (id, name, category, price, stock)\n     SELECT max(id) + 1, $1, 'other', $2, 0 FROM products\n     RETURNING id, name, price`,\n    [name, price]\n  );\n  res.json({ ok: true });\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'odgovor je upisani proizvod', en: 'the response is the saved product' }, async () => {\n  const res = await request(createApp()).post('/products').send({ name: 'Webcam', price: 45 });\n  expect(res.body).toEqual({ id: 9, name: 'Webcam', price: 45 });\n});\ntest({ sr: 'status je 201', en: 'the status is 201' }, async () => {\n  const res = await request(createApp()).post('/products').send({ name: 'Webcam', price: 45 });\n  expect(res.status).toBe(201);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rezultat upita",
+        "en": "The result of the query"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.post('/', async (req, res) => {\n  const { name, price } = req.body;\n  const { rows } = await pool.query(\n    `INSERT INTO products (id, name, category, price, stock)\n     SELECT max(id) + 1, $1, 'other', $2, 0 FROM products\n     RETURNING id, name, price`,\n    [name, price]\n  );\n  res.status(201).json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Bez `RETURNING` bi trebao još jedan upit da se sazna novi `id`.",
+        "en": "Without `RETURNING` another query would be needed to find out the new `id`."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Rezultat upita je već stizao, samo ga niko nije čuvao. `rows` je niz redova.",
+            "en": "The result of the query was already arriving, but nobody kept it. `rows` is an array of rows."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Upisan je jedan red, pa je proizvod `rows[0]`. `status(201)` ide ispred `json`, jer `json` šalje odgovor.",
+            "en": "One row was saved, so the product is `rows[0]`. `status(201)` comes before `json`, because `json` sends the response."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('two in a row', async () => {\n  const app = createApp();\n  await request(app).post('/products').send({ name: 'A', price: 1 });\n  expect((await request(app).post('/products').send({ name: 'B', price: 2 })).body).toEqual({ id: 10, name: 'B', price: 2 });\n  expect((await db.query('SELECT name FROM products WHERE id > 8 ORDER BY id')).rows).toEqual([{ name: 'A' }, { name: 'B' }]);\n});"
+}

@@ -1,0 +1,67 @@
+{
+  "id": "shop-48-newsletter",
+  "title": {
+    "sr": "Prijava na novosti ponovo učita stranu",
+    "en": "Signing up for news reloads the page"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "events",
+    "state"
+  ],
+  "type": "ticket",
+  "key": "SHOP-48",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Luka, marketing**\n\n„Upišem mejl, kliknem na `Sign up`, a strana trepne i polje je opet prazno. Poruku o uspehu niko nikad nije video.“\n\nGde da gledaš: fajl `components/Newsletter.jsx`, funkcija `handleSubmit`.\n\nBrowser posle slanja forme sam ponovo učita stranu. To se sprečava pozivom `event.preventDefault()`.\n\nGotovo je kad:\n- slanje forme ne učitava stranu ponovo\n- umesto forme se vidi poruka sa upisanim mejlom, npr. `Thanks, ana@example.com!`\n\nPrimer:\n- upiši `ana@example.com` i klikni na `Sign up` → `Thanks, ana@example.com!`",
+    "en": "**Reported by: Luka, marketing**\n\n\"I type in an email, click `Sign up`, the page flashes and the field is empty again. Nobody has ever seen the success message.\"\n\nWhere to look: the file `components/Newsletter.jsx`, the function `handleSubmit`.\n\nAfter a form is submitted, the browser reloads the page by itself. You prevent that by calling `event.preventDefault()`.\n\nDone when:\n- submitting the form does not reload the page\n- instead of the form there is a message with the typed email, for example `Thanks, ana@example.com!`\n\nExample:\n- type `ana@example.com` and click `Sign up` → `Thanks, ana@example.com!`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Newsletter from './components/Newsletter';\n\nexport default function App() {\n  return (\n    <main>\n      <h1>Shop</h1>\n      <Newsletter />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Newsletter.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function Newsletter() {\n  const [email, setEmail] = useState('');\n  const [sent, setSent] = useState(false);\n\n  function handleSubmit() {\n    setSent(true);\n  }\n\n  if (sent) return <p>Thanks, {email}!</p>;\n\n  return (\n    <form onSubmit={handleSubmit}>\n      <label>\n        Email <input type=\"email\" value={email} onChange={(e) => setEmail(e.target.value)} />\n      </label>\n      <button>Sign up</button>\n    </form>\n  );\n}"
+    }
+  ],
+  "tests": "async function signUp(email) {\n  let reloads = null;\n  const watch = (event) => {\n    reloads = !event.defaultPrevented;\n    event.preventDefault();\n  };\n  window.addEventListener('submit', watch);\n  try {\n    await render(<App />);\n    await user.type(screen.getByLabelText('Email'), email);\n    await user.click(screen.getByRole('button', { name: 'Sign up' }));\n  } finally {\n    window.removeEventListener('submit', watch);\n  }\n  return reloads;\n}\ntest({ sr: 'strana se ne učitava ponovo', en: 'the page is not reloaded' }, async () => {\n  expect(await signUp('ana@example.com')).toBe(false);\n});\ntest({ sr: 'vidi se poruka sa mejlom', en: 'the message with the email is shown' }, async () => {\n  await signUp('ana@example.com');\n  screen.getByText('Thanks, ana@example.com!');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "preventDefault",
+        "en": "preventDefault"
+      },
+      "files": [
+        {
+          "name": "components/Newsletter.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function Newsletter() {\n  const [email, setEmail] = useState('');\n  const [sent, setSent] = useState(false);\n\n  function handleSubmit(event) {\n    event.preventDefault();\n    setSent(true);\n  }\n\n  if (sent) return <p>Thanks, {email}!</p>;\n\n  return (\n    <form onSubmit={handleSubmit}>\n      <label>\n        Email <input type=\"email\" value={email} onChange={(e) => setEmail(e.target.value)} />\n      </label>\n      <button>Sign up</button>\n    </form>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Stanje je i ranije postalo `true`, ali se strana odmah učitala ponovo i sve je krenulo od početka.",
+        "en": "The state became `true` before as well, but the page was reloaded right away and everything started over."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Newsletter.jsx",
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "React funkciji prosleđuje događaj. `preventDefault` zaustavlja ono što bi browser sam uradio, a ostatak funkcije se izvršava kao i pre.",
+            "en": "React passes the event to the function. `preventDefault` stops what the browser would do by itself, and the rest of the function runs as before."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('another email, and the form is gone', async () => {\n  expect(await signUp('marko@example.com')).toBe(false);\n  screen.getByText('Thanks, marko@example.com!');\n  expect(screen.queryByRole('button')).toBe(null);\n});"
+}

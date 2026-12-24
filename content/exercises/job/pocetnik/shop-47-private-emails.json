@@ -1,0 +1,81 @@
+{
+  "id": "shop-47-private-emails",
+  "title": {
+    "sr": "Mejlovi kupaca su javni",
+    "en": "Customer emails are public"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "security",
+    "select",
+    "json"
+  ],
+  "type": "ticket",
+  "key": "SHOP-47",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Vuk, bezbednost**\n\n„Strana sa kupcima je javna, a server uz ime šalje i mejl. Na ekranu se ne vidi, ali svako može da ga pročita u alatima browsera.“\n\nGde da gledaš: fajl `routes/customers.js`. `SELECT *` šalje sve kolone iz tabele.\n\nGotovo je kad:\n- `GET /customers` za svakog kupca šalje samo `id`, `name` i `city`\n- isto važi i za `GET /customers/:id`\n- ni jedan odgovor ne sadrži `email`\n\nPrimer:\n- `GET /customers/1` → `{ \"id\": 1, \"name\": \"Ana\", \"city\": \"Belgrade\" }`",
+    "en": "**Reported by: Vuk, security**\n\n\"The page with customers is public, and the server sends the email along with the name. It is not visible on the screen, but anyone can read it in the browser tools.\"\n\nWhere to look: the file `routes/customers.js`. `SELECT *` sends all the columns of a table.\n\nDone when:\n- `GET /customers` sends only `id`, `name` and `city` for each customer\n- the same goes for `GET /customers/:id`\n- neither response contains `email`\n\nExample:\n- `GET /customers/1` → `{ \"id\": 1, \"name\": \"Ana\", \"city\": \"Belgrade\" }`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT * FROM customers ORDER BY id');\n  res.json(rows);\n});\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT * FROM customers WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'jedan kupac', en: 'one customer' }, async () => {\n  const res = await request(createApp()).get('/customers/1');\n  expect(res.body).toEqual({ id: 1, name: 'Ana', city: 'Belgrade' });\n});\ntest({ sr: 'spisak kupaca', en: 'the list of customers' }, async () => {\n  const res = await request(createApp()).get('/customers');\n  expect(res.body.length).toBe(6);\n  expect(res.body[0]).toEqual({ id: 1, name: 'Ana', city: 'Belgrade' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Navedene kolone",
+        "en": "Listed columns"
+      },
+      "files": [
+        {
+          "name": "routes/customers.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, city FROM customers ORDER BY id');\n  res.json(rows);\n});\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, city FROM customers WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Brisanje polja `email` iz odgovora bi rešilo današnji problem, ali bi sutra nova kolona, npr. telefon, opet izašla napolje. Zato navodimo šta **sme**, a ne šta ne sme.",
+        "en": "Removing the field `email` from the response would solve today's problem, but tomorrow a new column, such as a phone number, would get out again. That is why we list what **may** be sent, not what may not."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Navedene su samo kolone koje smeju u javnost.",
+            "en": "Only the columns that may be public are listed."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Ista greška je bila i ovde, iako je prijava pominjala samo spisak. Kad nađeš grešku, potraži je i u ostalim rutama.",
+            "en": "The same mistake was here too, although the report only mentioned the list. When you find a mistake, look for it in the other routes as well."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('a new private column does not get out, and 404 works', async () => {\n  await db.query(\"ALTER TABLE customers ADD COLUMN phone text DEFAULT '060'\");\n  const app = createApp();\n  expect((await request(app).get('/customers')).text.includes('060')).toBe(false);\n  expect((await request(app).get('/customers/2')).body).toEqual({ id: 2, name: 'Marko', city: 'Novi Sad' });\n  expect((await request(app).get('/customers/99')).status).toBe(404);\n});"
+}

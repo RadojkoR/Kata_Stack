@@ -1,0 +1,61 @@
+{
+  "id": "shop-11-reorder",
+  "title": {
+    "sr": "Na spisku za nabavku nema rasprodate robe",
+    "en": "The reorder list leaves out sold-out goods"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "where",
+    "order-by"
+  ],
+  "type": "ticket",
+  "key": "SHOP-11",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Milan, magacin**\n\n„Svakog jutra gledam spisak šta treba naručiti. Miševa nemamo nijedan, a na spisku ih nema!“\n\nGde da gledaš: upit je u fajlu `reorder.sql`, a greška je u uslovu `WHERE`.\n\nGotovo je kad:\n- na spisku su svi proizvodi kojih ima manje od 6 komada\n- tu spadaju i proizvodi kojih nema uopšte (`stock` je 0)\n- kolone ostaju `name` i `stock`, a redosled ostaje isti: od najmanjeg stanja, pa po imenu\n\nPrimeri:\n- `Mouse` ima 0 komada → treba da bude na spisku, a sada nije\n- `Laptop` ima 5 komada → na spisku je i sada\n- `Tablet` ima 7 komada → nije na spisku\n\nPodatke možeš da vidiš ispod editora, u tabu `products`.",
+    "en": "**Reported by: Milan, warehouse**\n\n\"Every morning I check the list of what to order. We do not have a single mouse, and it is not on the list!\"\n\nWhere to look: the query is in the file `reorder.sql`, and the mistake is in the `WHERE` condition.\n\nDone when:\n- the list has all products with fewer than 6 pieces\n- that includes products we have none of (`stock` is 0)\n- the columns stay `name` and `stock`, and the order stays the same: lowest stock first, then by name\n\nExamples:\n- `Mouse` has 0 pieces → it should be on the list, but is not now\n- `Laptop` has 5 pieces → it is on the list already\n- `Tablet` has 7 pieces → it is not on the list\n\nYou can see the data below the editor, in the tab `products`."
+  },
+  "files": [
+    {
+      "name": "reorder.sql",
+      "code": "-- Products to order from the supplier\nSELECT name, stock\nFROM products\nWHERE stock > 0 AND stock < 6\nORDER BY stock, name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"i rasprodati proizvodi su na spisku\",\"en\":\"sold-out products are on the list too\"},\"ordered\":true,\"columns\":[\"name\",\"stock\"],\"rows\":[[\"Mouse\",0],[\"Speaker\",0],[\"Laptop\",5]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan uslov je dovoljan",
+        "en": "One condition is enough"
+      },
+      "files": [
+        {
+          "name": "reorder.sql",
+          "code": "-- Products to order from the supplier\nSELECT name, stock\nFROM products\nWHERE stock < 6\nORDER BY stock, name;"
+        }
+      ],
+      "note": {
+        "sr": "Kad na spisku nešto nedostaje, prvo pogledaj `WHERE`: neki uslov izbacuje i ono što ne bi smeo.",
+        "en": "When something is missing from a list, look at `WHERE` first: a condition is removing something it should not."
+      },
+      "walkthrough": [
+        {
+          "file": "reorder.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Uslov `stock > 0` je izbacivao baš proizvode kojih nema. Nula je manja od 6, pa je dovoljno samo `stock < 6`.",
+            "en": "The condition `stock > 0` removed exactly the products we have none of. Zero is less than 6, so `stock < 6` alone is enough."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"limit\",\"ordered\":true,\"setup\":\"UPDATE products SET stock = 6 WHERE id = 1; UPDATE products SET stock = 1 WHERE id = 8\",\"columns\":[\"name\",\"stock\"],\"rows\":[[\"Mouse\",0],[\"Speaker\",0],[\"Tablet\",1]]}]"
+}

@@ -1,0 +1,69 @@
+{
+  "id": "shop-18-cheapest",
+  "title": {
+    "sr": "Adresa za najjeftiniji proizvod ne radi",
+    "en": "The address for the cheapest product fails"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "middleware"
+  ],
+  "type": "ticket",
+  "key": "SHOP-18",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Sofija, frontend**\n\n„`GET /products/cheapest` mi vraća grešku 500. Kod za to postoji, video sam ga, ali kao da se ne izvršava.“\n\nGde da gledaš: redosled ruta u fajlu `routes/products.js`.\n\nExpress proverava rute odozgo nadole i uzima prvu koja odgovara. Ruta `/:id` odgovara **svakoj** jednoj reči, pa i reči `cheapest`.\n\nGotovo je kad:\n- `GET /products/cheapest` vraća najjeftiniji proizvod\n- `GET /products/:id` i dalje radi za brojeve\n- proizvod koji ne postoji i dalje daje status 404\n\nPrimeri:\n- `GET /products/cheapest` → `{ \"id\": 7, \"name\": \"USB cable\", \"price\": 10 }`\n- `GET /products/2` → `{ \"id\": 2, \"name\": \"Monitor\", \"price\": 200 }`\n- `GET /products/99` → 404",
+    "en": "**Reported by: Sofija, frontend**\n\n\"`GET /products/cheapest` gives me the error 500. The code for it exists, I have seen it, but it is as if it never runs.\"\n\nWhere to look: the order of the routes in the file `routes/products.js`.\n\nExpress checks routes from top to bottom and takes the first one that matches. The route `/:id` matches **any** single word, including the word `cheapest`.\n\nDone when:\n- `GET /products/cheapest` returns the cheapest product\n- `GET /products/:id` still works for numbers\n- a product that does not exist still gives the status 404\n\nExamples:\n- `GET /products/cheapest` → `{ \"id\": 7, \"name\": \"USB cable\", \"price\": 10 }`\n- `GET /products/2` → `{ \"id\": 2, \"name\": \"Monitor\", \"price\": 200 }`\n- `GET /products/99` → 404"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nrouter.get('/cheapest', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY price, id LIMIT 1');\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'najjeftiniji proizvod', en: 'the cheapest product' }, async () => {\n  const res = await request(createApp()).get('/products/cheapest');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 7, name: 'USB cable', price: 10 });\n});\ntest({ sr: 'proizvod po broju', en: 'a product by number' }, async () => {\n  const app = createApp();\n  expect((await request(app).get('/products/2')).body).toEqual({ id: 2, name: 'Monitor', price: 200 });\n  expect((await request(app).get('/products/99')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Posebna ruta ide prva",
+        "en": "The specific route comes first"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/cheapest', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY price, id LIMIT 1');\n  res.json(rows[0]);\n});\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Pravilo: rute sa tačnim rečima idu pre ruta sa `:nešto`.",
+        "en": "A rule: routes with exact words go before routes with `:something`."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Ista ruta, samo pomerena iznad `/:id`. Sada se prva proverava, pa `cheapest` više ne stigne do upita koji očekuje broj.",
+            "en": "The same route, only moved above `/:id`. Now it is checked first, so `cheapest` no longer reaches the query that expects a number."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('the cheapest comes from the database', async () => {\n  await db.query('UPDATE products SET price = 5 WHERE id = 1');\n  expect((await request(createApp()).get('/products/cheapest')).body).toEqual({ id: 1, name: 'Laptop', price: 5 });\n});"
+}

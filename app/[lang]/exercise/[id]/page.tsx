@@ -59,7 +59,7 @@ async function ExerciseContent({
       <Workspace
         key={exercise.id}
         locale={locale}
-        backHref={from ?? (exercise.area === "job" ? jobHref(locale) : areaHref(locale, exercise.area, exercise.level))}
+        backHref={from ?? (exercise.area === "job" ? jobHref(locale, exercise.level) : areaHref(locale, exercise.area, exercise.level))}
         nextHref={next ? exerciseHref(locale, next.id, from) : undefined}
         labels={dict.workspace}
         runnerLabels={dict.runner}
@@ -71,7 +71,7 @@ async function ExerciseContent({
             ...(isTicket
               ? [exercise.key, dict.ticketKinds[exercise.kind], dict.job.stacks[ticketStack(exercise.runtime)]]
               : [dict.areas[exercise.area]]),
-            dict.levels[exercise.level],
+            isTicket ? dict.job.levels[exercise.level] : dict.levels[exercise.level],
             ...exercise.tags.map((t) => tagLabel(dict, t)),
           ],
           runtime: exercise.runtime,

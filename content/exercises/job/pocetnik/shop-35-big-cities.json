@@ -1,0 +1,62 @@
+{
+  "id": "shop-35-big-cities",
+  "title": {
+    "sr": "Gradovi sa više kupaca",
+    "en": "Cities with several customers"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "group-by",
+    "having",
+    "aggregation"
+  ],
+  "type": "ticket",
+  "key": "SHOP-35",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Luka, marketing**\n\n„Dostava istog dana ima smisla samo u gradovima gde imamo bar dva kupca. Koji su to?“\n\nGde da gledaš: fajl `cities.sql`. Sada broji kupce u svakom gradu, ali prikazuje i one sa jednim kupcem. `WHERE` proverava redove **pre** grupisanja, a `HAVING` grupe **posle** njega.\n\nGotovo je kad:\n- na spisku su samo gradovi sa 2 ili više kupaca\n- kolone ostaju `city` i `customers`\n- redosled ostaje: od najviše kupaca, pa po imenu grada\n\nPrimeri:\n- `Belgrade` ima 3 kupca → na spisku je\n- `Novi Sad` ima 2 → na spisku je\n- `Nis` ima 1 → nije na spisku",
+    "en": "**Requested by: Luka, marketing**\n\n\"Same-day delivery only makes sense in cities where we have at least two customers. Which ones are they?\"\n\nWhere to look: the file `cities.sql`. It now counts the customers in every city, but also shows those with one customer. `WHERE` checks rows **before** grouping, and `HAVING` checks groups **after** it.\n\nDone when:\n- the list only has cities with 2 or more customers\n- the columns stay `city` and `customers`\n- the order stays: most customers first, then by the name of the city\n\nExamples:\n- `Belgrade` has 3 customers → on the list\n- `Novi Sad` has 2 → on the list\n- `Nis` has 1 → not on the list"
+  },
+  "files": [
+    {
+      "name": "cities.sql",
+      "code": "-- Cities for same-day delivery\nSELECT city, count(*) AS customers\nFROM customers\nGROUP BY city\nORDER BY customers DESC, city;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"samo gradovi sa bar dva kupca\",\"en\":\"only cities with at least two customers\"},\"ordered\":true,\"columns\":[\"city\",\"customers\"],\"rows\":[[\"Belgrade\",3],[\"Novi Sad\",2]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "HAVING",
+        "en": "HAVING"
+      },
+      "files": [
+        {
+          "name": "cities.sql",
+          "code": "-- Cities for same-day delivery\nSELECT city, count(*) AS customers\nFROM customers\nGROUP BY city\nHAVING count(*) >= 2\nORDER BY customers DESC, city;"
+        }
+      ],
+      "note": {
+        "sr": "U `HAVING` se ponavlja `count(*)`, jer PostgreSQL tu još ne zna za ime `customers`.",
+        "en": "`count(*)` is repeated in `HAVING`, because PostgreSQL does not know the name `customers` there yet."
+      },
+      "walkthrough": [
+        {
+          "file": "cities.sql",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Uslov se odnosi na broj kupaca u grupi, a on postoji tek posle grupisanja. Zato ide u `HAVING`, a ne u `WHERE`.",
+            "en": "The condition is about the number of customers in a group, which only exists after grouping. So it goes in `HAVING`, not in `WHERE`."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"new customers\",\"ordered\":true,\"setup\":\"INSERT INTO customers VALUES (7, 'Mila', 'Nis', NULL), (8, 'Oto', 'Subotica', NULL)\",\"columns\":[\"city\",\"customers\"],\"rows\":[[\"Belgrade\",3],[\"Nis\",2],[\"Novi Sad\",2]]}]"
+}

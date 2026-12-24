@@ -1,0 +1,92 @@
+{
+  "id": "shop-41-change-price",
+  "title": {
+    "sr": "Izmena cene proizvoda",
+    "en": "Changing the price of a product"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "validation",
+    "data-changes"
+  ],
+  "type": "ticket",
+  "key": "SHOP-41",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Mira, finansije**\n\n„Cene menjamo preko programera. Hoću sama da upišem novu cenu.“\n\nGde da gledaš: fajl `routes/products.js`. Dodaj rutu `PATCH /products/:id`, koja prima `{ \"price\": 25 }`.\n\nGotovo je kad:\n- nova cena se upisuje, a odgovor je proizvod sa poljima `id`, `name` i `price`\n- cena mora da bude ceo broj veći od nule; inače je odgovor status 400 i `{ \"error\": \"Invalid price\" }`, a u bazi se ništa ne menja\n- proizvod koji ne postoji daje status 404 i `{ \"error\": \"Product not found\" }`\n\nPrimeri:\n- `PATCH /products/4` sa `{ \"price\": 25 }` → 200, `{ \"id\": 4, \"name\": \"Mouse\", \"price\": 25 }`\n- cena `0`, `-5`, `2.5`, `\"25\"` (tekst) ili bez cene → 400\n- `PATCH /products/99` sa `{ \"price\": 25 }` → 404",
+    "en": "**Requested by: Mira, finance**\n\n\"We change prices through a developer. I want to type in a new price myself.\"\n\nWhere to look: the file `routes/products.js`. Add the route `PATCH /products/:id`, which accepts `{ \"price\": 25 }`.\n\nDone when:\n- the new price is saved, and the response is the product with the fields `id`, `name` and `price`\n- the price must be a whole number greater than zero; otherwise the response is the status 400 and `{ \"error\": \"Invalid price\" }`, and nothing changes in the database\n- a product that does not exist gives the status 404 and `{ \"error\": \"Product not found\" }`\n\nExamples:\n- `PATCH /products/4` with `{ \"price\": 25 }` → 200, `{ \"id\": 4, \"name\": \"Mouse\", \"price\": 25 }`\n- a price of `0`, `-5`, `2.5`, `\"25\"` (text) or no price → 400\n- `PATCH /products/99` with `{ \"price\": 25 }` → 404"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst change = (id, body) => request(createApp()).patch(`/products/${id}`).send(body);\ntest({ sr: 'nova cena se upisuje', en: 'the new price is saved' }, async () => {\n  const res = await change(4, { price: 25 });\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 4, name: 'Mouse', price: 25 });\n  expect((await db.query('SELECT price FROM products WHERE id = 4')).rows).toEqual([{ price: 25 }]);\n});\ntest({ sr: 'neispravna cena', en: 'an invalid price' }, async () => {\n  const res = await change(4, { price: 0 });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Invalid price' });\n});\ntest({ sr: 'proizvod koji ne postoji', en: 'a product that does not exist' }, async () => {\n  const res = await change(99, { price: 25 });\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Product not found' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "PATCH ruta",
+        "en": "A PATCH route"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nrouter.patch('/:id', async (req, res) => {\n  const { price } = req.body;\n  if (!Number.isInteger(price) || price <= 0) return res.status(400).json({ error: 'Invalid price' });\n\n  const { rows } = await pool.query('UPDATE products SET price = $1 WHERE id = $2 RETURNING id, name, price', [\n    price,\n    req.params.id,\n  ]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "`PATCH` se koristi kad se menja deo podatka, a `PUT` kad se šalje ceo.",
+        "en": "`PATCH` is used to change a part of something, and `PUT` when the whole thing is sent."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Provera ide prva. `Number.isInteger` je tačno samo za cele brojeve, pa odbija razlomke, tekst i `undefined`.",
+            "en": "The check comes first. `Number.isInteger` is true only for whole numbers, so it rejects fractions, text and `undefined`."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            16,
+            19
+          ],
+          "text": {
+            "sr": "`RETURNING` vraća izmenjen red, pa ne treba još jedan upit za odgovor.",
+            "en": "`RETURNING` returns the changed row, so no extra query is needed for the response."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            20,
+            22
+          ],
+          "text": {
+            "sr": "Isti odgovor kao u ruti `GET`: nijedan red znači da proizvoda nema.",
+            "en": "The same response as in the `GET` route: no row means there is no such product."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('other invalid prices, nothing changes', async () => {\n  for (const body of [{ price: -5 }, { price: 2.5 }, { price: '25' }, {}, { price: null }]) {\n    expect((await change(4, body)).status).toBe(400);\n  }\n  expect((await db.query('SELECT sum(price)::int AS total FROM products')).rows).toEqual([{ total: 1680 }]);\n});\ntest('only one product changes', async () => {\n  await change(1, { price: 1000 });\n  expect((await db.query('SELECT sum(price)::int AS total FROM products')).rows).toEqual([{ total: 1780 }]);\n});"
+}

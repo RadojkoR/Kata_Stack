@@ -1,0 +1,72 @@
+{
+  "id": "shop-20-price-update",
+  "title": {
+    "sr": "Poskupljenje je promenilo sve cene",
+    "en": "The price rise changed every price"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "where"
+  ],
+  "type": "ticket",
+  "key": "SHOP-20",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Mira, finansije**\n\n„Trebalo je da poskupi samo dodatna oprema, 10 posto. Umesto toga je i laptop skočio na 990! Vratili smo stare cene, a tebe molim da popraviš upit pre nego što ga ponovo pustimo.“\n\nGde da gledaš: fajl `raise-prices.sql`. Dodatna oprema ima kategoriju `accessories`.\n\n`UPDATE` bez uslova menja **svaki** red u tabeli.\n\nGotovo je kad:\n- cene u kategoriji `accessories` porastu za 10%\n- cene u ostalim kategorijama ostanu iste\n\nPrimeri:\n- `Keyboard`, `accessories`: 50 → 55\n- `Mouse`, `accessories`: 20 → 22\n- `Laptop`, `computers`: ostaje 900\n\nRačunanje `price * 110 / 100` je dobro i ne treba da se menja.",
+    "en": "**Reported by: Mira, finance**\n\n\"Only the accessories were supposed to go up, by 10 percent. Instead, even the laptop jumped to 990! We have put the old prices back, so please fix the query before we run it again.\"\n\nWhere to look: the file `raise-prices.sql`. Accessories have the category `accessories`.\n\nAn `UPDATE` without a condition changes **every** row in the table.\n\nDone when:\n- the prices in the category `accessories` go up by 10%\n- the prices in other categories stay the same\n\nExamples:\n- `Keyboard`, `accessories`: 50 → 55\n- `Mouse`, `accessories`: 20 → 22\n- `Laptop`, `computers`: stays 900\n\nThe calculation `price * 110 / 100` is right and does not need to change."
+  },
+  "files": [
+    {
+      "name": "raise-prices.sql",
+      "code": "-- Accessories cost 10% more from Monday\nUPDATE products\nSET price = price * 110 / 100;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"menja se samo dodatna oprema\",\"en\":\"only accessories change\"},\"ordered\":true,\"query\":\"SELECT name, price FROM products ORDER BY id\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",200],[\"Keyboard\",55],[\"Mouse\",22],[\"Headphones\",80],[\"Speaker\",120],[\"USB cable\",11],[\"Tablet\",300]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov za kategoriju",
+        "en": "A condition for the category"
+      },
+      "files": [
+        {
+          "name": "raise-prices.sql",
+          "code": "-- Accessories cost 10% more from Monday\nUPDATE products\nSET price = price * 110 / 100\nWHERE category = 'accessories';"
+        }
+      ],
+      "note": {
+        "sr": "Pre svake izmene pusti `SELECT` sa istim `WHERE` i pogledaj koje redove hvata. To je najjeftinija zaštita od ovakve greške.",
+        "en": "Before every change run a `SELECT` with the same `WHERE` and look at which rows it catches. That is the cheapest protection from a mistake like this."
+      },
+      "walkthrough": [
+        {
+          "file": "raise-prices.sql",
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Tačka-zarez je prešla na kraj, jer naredba sada ima još jedan red.",
+            "en": "The semicolon moved to the end, because the statement now has one more line."
+          }
+        },
+        {
+          "file": "raise-prices.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Menjaju se samo redovi za koje je uslov tačan.",
+            "en": "Only the rows for which the condition is true are changed."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"new products\",\"ordered\":true,\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id > 2; INSERT INTO products VALUES (20, 'Case', 'accessories', 300, 1), (21, 'Radio', 'audio', 50, 1)\",\"query\":\"SELECT name, price FROM products ORDER BY id\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",200],[\"Case\",330],[\"Radio\",50]]}]"
+}

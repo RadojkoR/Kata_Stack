@@ -1,0 +1,61 @@
+{
+  "id": "shop-27-stock-value",
+  "title": {
+    "sr": "Vrednost robe u magacinu je ogromna",
+    "en": "The value of the stock is enormous"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "math"
+  ],
+  "type": "ticket",
+  "key": "SHOP-27",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Mira, finansije**\n\n„Izveštaj kaže da u magacinu imamo robe za skoro 284.000 EUR. To je nemoguće.“\n\nGde da gledaš: fajl `stock-value.sql`. Pogledaj šta se množi, a šta sabira.\n\nGotovo je kad:\n- za svaki proizvod se cena množi sa brojem komada, pa se ti iznosi saberu\n- rezultat je jedan red, sa kolonom `value`\n\nPrimeri:\n- laptopovi vrede 900 * 5 = 4500, a miševi 20 * 0 = 0\n- za sve proizvode zajedno rezultat je 12700",
+    "en": "**Reported by: Mira, finance**\n\n\"The report says we have goods worth almost 284,000 EUR in the warehouse. That is impossible.\"\n\nWhere to look: the file `stock-value.sql`. Check what is multiplied and what is added up.\n\nDone when:\n- for every product the price is multiplied by the number of pieces, and then those amounts are added up\n- the result is one row, with the column `value`\n\nExamples:\n- the laptops are worth 900 * 5 = 4500, and the mice 20 * 0 = 0\n- for all products together the result is 12700"
+  },
+  "files": [
+    {
+      "name": "stock-value.sql",
+      "code": "-- Value of all goods in the warehouse\nSELECT sum(price) * sum(stock) AS value\nFROM products;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"vrednost cele robe\",\"en\":\"the value of all goods\"},\"columns\":[\"value\"],\"rows\":[[12700]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo množenje, pa zbir",
+        "en": "Multiply first, then add"
+      },
+      "files": [
+        {
+          "name": "stock-value.sql",
+          "code": "-- Value of all goods in the warehouse\nSELECT sum(price * stock) AS value\nFROM products;"
+        }
+      ],
+      "note": {
+        "sr": "Kad proveravaš zbir, uzmi dva ili tri reda i izračunaj ih rukom. Greška se tako vidi za minut.",
+        "en": "When you check a sum, take two or three rows and calculate them by hand. The mistake shows within a minute."
+      },
+      "walkthrough": [
+        {
+          "file": "stock-value.sql",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Izraz u zagradi se računa za svaki red posebno, a `sum` zatim sabira te iznose. Ranije je zbir svih cena množen brojem svih komada, pa je i kabl vredeo kao laptop.",
+            "en": "The expression in the parentheses is calculated for each row separately, and `sum` then adds those amounts. Before, the sum of all prices was multiplied by the number of all pieces, so even a cable was worth as much as a laptop."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"other stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE id > 1\",\"columns\":[\"value\"],\"rows\":[[4500]]}]"
+}

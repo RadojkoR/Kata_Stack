@@ -1,0 +1,62 @@
+{
+  "id": "shop-34-contact-list",
+  "title": {
+    "sr": "Prazna polja u spisku kontakata",
+    "en": "Empty fields in the contact list"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "null",
+    "select",
+    "aliases"
+  ],
+  "type": "ticket",
+  "key": "SHOP-34",
+  "kind": "feature",
+  "priority": "low",
+  "description": {
+    "sr": "**Traži: Tea, podrška**\n\n„U spisku kontakata neka polja su prazna, pa ne znam da li je greška ili kupac nema mejl. Neka tu lepo piše.“\n\nGde da gledaš: fajl `contacts.sql`. Funkcija `coalesce(a, b)` vraća `a`, a ako je `a` prazno (`NULL`), vraća `b`.\n\nGotovo je kad:\n- kolone su `name` i `contact`\n- `contact` je mejl kupca\n- kod kupca bez mejla u `contact` piše `no email`\n- redosled ostaje po imenu\n\nPrimeri:\n- Ana → `ana@example.com`\n- Jelena nema mejl → `no email`",
+    "en": "**Requested by: Tea, support**\n\n\"Some fields in the contact list are empty, so I do not know if it is a mistake or the customer has no email. Let it say so.\"\n\nWhere to look: the file `contacts.sql`. The function `coalesce(a, b)` returns `a`, and if `a` is empty (`NULL`), it returns `b`.\n\nDone when:\n- the columns are `name` and `contact`\n- `contact` is the customer's email\n- for a customer without an email `contact` says `no email`\n- the order stays by name\n\nExamples:\n- Ana → `ana@example.com`\n- Jelena has no email → `no email`"
+  },
+  "files": [
+    {
+      "name": "contacts.sql",
+      "code": "-- Contact list for support\nSELECT name, email\nFROM customers\nORDER BY name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"svi kupci imaju popunjen kontakt\",\"en\":\"every customer has a contact\"},\"ordered\":true,\"columns\":[\"name\",\"contact\"],\"rows\":[[\"Ana\",\"ana@example.com\"],[\"Ivan\",\"ivan@example.com\"],[\"Jelena\",\"no email\"],[\"Marko\",\"marko@example.com\"],[\"Petar\",\"petar@example.com\"],[\"Sara\",\"no email\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "coalesce",
+        "en": "coalesce"
+      },
+      "files": [
+        {
+          "name": "contacts.sql",
+          "code": "-- Contact list for support\nSELECT name, coalesce(email, 'no email') AS contact\nFROM customers\nORDER BY name;"
+        }
+      ],
+      "note": {
+        "sr": "Podaci u bazi se nisu promenili: `NULL` je i dalje tu, menja se samo prikaz.",
+        "en": "The data in the database has not changed: the `NULL` is still there, only what is shown is different."
+      },
+      "walkthrough": [
+        {
+          "file": "contacts.sql",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Kad mejl postoji, `coalesce` vraća njega, a inače tekst. Kolona je rezultat funkcije, pa joj ime daje `AS contact`.",
+            "en": "When there is an email, `coalesce` returns it, and otherwise the text. The column is the result of a function, so `AS contact` gives it a name."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"other data\",\"ordered\":true,\"setup\":\"DELETE FROM order_items; DELETE FROM orders; DELETE FROM customers WHERE id > 2; UPDATE customers SET email = NULL WHERE id = 1\",\"columns\":[\"name\",\"contact\"],\"rows\":[[\"Ana\",\"no email\"],[\"Marko\",\"marko@example.com\"]]}]"
+}

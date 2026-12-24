@@ -1,0 +1,127 @@
+{
+  "id": "shop-57-money-format",
+  "title": {
+    "sr": "Cene su na svakom mestu napisane drugačije",
+    "en": "Prices are written differently in every place"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "functions",
+    "components",
+    "strings"
+  ],
+  "type": "ticket",
+  "key": "SHOP-57",
+  "kind": "refactor",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Negde piše `20 EUR`, negde `EUR 20`, a negde `20.5`. Hoću da svuda bude isto: dve decimale, pa `EUR`.“\n\nGde da gledaš: svaka komponenta sama sklapa tekst cene. Napravi to na jednom mestu, u funkciji `formatMoney` u fajlu `lib/money.js`, pa je koristi u obe komponente.\n\nPodsetnik: `toFixed(2)` od broja pravi tekst sa dve decimale.\n\nGotovo je kad:\n- `formatMoney(20)` vraća `20.00 EUR`\n- `Product` i `Total` prikazuju cene u tom obliku\n\nPrimeri:\n- proizvod od 20 → `20.00 EUR`\n- ukupno 70.5 → `Total: 70.50 EUR`",
+    "en": "**Requested by: Nina, product owner**\n\n\"In one place it says `20 EUR`, in another `EUR 20`, and in a third `20.5`. I want it to be the same everywhere: two decimals, then `EUR`.\"\n\nWhere to look: every component builds the price text on its own. Do it in one place, in the function `formatMoney` in the file `lib/money.js`, and use it in both components.\n\nA reminder: `toFixed(2)` turns a number into text with two decimals.\n\nDone when:\n- `formatMoney(20)` returns `20.00 EUR`\n- `Product` and `Total` show prices in that form\n\nExamples:\n- a product for 20 → `20.00 EUR`\n- a total of 70.5 → `Total: 70.50 EUR`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Product from './components/Product';\nimport Total from './components/Total';\n\nexport default function App({ products }) {\n  return (\n    <main>\n      <h1>Cart</h1>\n      {products.map((p) => (\n        <Product key={p.id} name={p.name} price={p.price} />\n      ))}\n      <Total prices={products.map((p) => p.price)} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Product.jsx",
+      "code": "export default function Product({ name, price }) {\n  return (\n    <article>\n      <h2>{name}</h2>\n      <p>EUR {price}</p>\n    </article>\n  );\n}"
+    },
+    {
+      "name": "components/Total.jsx",
+      "code": "export default function Total({ prices }) {\n  const total = prices.reduce((sum, price) => sum + price, 0);\n\n  return <p>Total: {total}</p>;\n}"
+    },
+    {
+      "name": "lib/money.js",
+      "code": "export function formatMoney(amount) {\n  // One place for the price format\n}"
+    }
+  ],
+  "tests": "test({ sr: 'formatMoney', en: 'formatMoney' }, () => {\n  const { formatMoney } = load('lib/money.js');\n  expect(formatMoney(20)).toBe('20.00 EUR');\n  expect(formatMoney(70.5)).toBe('70.50 EUR');\n});\ntest({ sr: 'cene su svuda u istom obliku', en: 'prices have the same form everywhere' }, async () => {\n  await render(<App products={[{ id: 4, name: 'Mouse', price: 20 }, { id: 3, name: 'Keyboard', price: 50.5 }]} />);\n  screen.getByText('20.00 EUR');\n  screen.getByText('50.50 EUR');\n  screen.getByText('Total: 70.50 EUR');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedna funkcija za cene",
+        "en": "One function for prices"
+      },
+      "files": [
+        {
+          "name": "lib/money.js",
+          "code": "export function formatMoney(amount) {\n  return `${amount.toFixed(2)} EUR`;\n}"
+        },
+        {
+          "name": "components/Product.jsx",
+          "code": "import { formatMoney } from '../lib/money';\n\nexport default function Product({ name, price }) {\n  return (\n    <article>\n      <h2>{name}</h2>\n      <p>{formatMoney(price)}</p>\n    </article>\n  );\n}"
+        },
+        {
+          "name": "components/Total.jsx",
+          "code": "import { formatMoney } from '../lib/money';\n\nexport default function Total({ prices }) {\n  const total = prices.reduce((sum, price) => sum + price, 0);\n\n  return <p>Total: {formatMoney(total)}</p>;\n}"
+        }
+      ],
+      "note": {
+        "sr": "Ovo se zove refaktorisanje: isti posao se premešta na jedno mesto. Na velikom projektu bi se koristio `Intl.NumberFormat`, koji zna pravila za svaki jezik.",
+        "en": "This is called refactoring: the same work is moved to one place. A big project would use `Intl.NumberFormat`, which knows the rules for every language."
+      },
+      "walkthrough": [
+        {
+          "file": "lib/money.js",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Pravilo za prikaz cene je sada samo ovde. Ako sutra umesto `EUR` treba `€`, menja se jedan red.",
+            "en": "The rule for showing a price is now only here. If tomorrow it should be `€` instead of `EUR`, one line changes."
+          }
+        },
+        {
+          "file": "components/Product.jsx",
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`..` u putanji znači jedan folder iznad, jer je ovaj fajl u folderu `components`.",
+            "en": "`..` in the path means one folder up, because this file is in the folder `components`."
+          }
+        },
+        {
+          "file": "components/Product.jsx",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Komponenta više ne zna kako se cena piše, samo poziva funkciju.",
+            "en": "The component no longer knows how a price is written, it just calls the function."
+          }
+        },
+        {
+          "file": "components/Total.jsx",
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Ista funkcija se uvozi i ovde.",
+            "en": "The same function is imported here too."
+          }
+        },
+        {
+          "file": "components/Total.jsx",
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Prvo se sabiraju brojevi, a tek na kraju se pravi tekst.",
+            "en": "The numbers are added first, and the text is made only at the end."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  products={[\n    { id: 4, name: 'Mouse', price: 20 },\n    { id: 3, name: 'Keyboard', price: 50.5 },\n  ]}\n/>",
+  "hiddenTests": "test('zero and rounding', async () => {\n  const { formatMoney } = load('lib/money.js');\n  expect(formatMoney(0)).toBe('0.00 EUR');\n  expect(formatMoney(0.1 + 0.2)).toBe('0.30 EUR');\n  await render(<App products={[]} />);\n  screen.getByText('Total: 0.00 EUR');\n});"
+}

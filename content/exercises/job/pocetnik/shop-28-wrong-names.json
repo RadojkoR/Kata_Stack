@@ -1,0 +1,60 @@
+{
+  "id": "shop-28-wrong-names",
+  "title": {
+    "sr": "Porudžbine su na pogrešnim imenima",
+    "en": "Orders have the wrong names"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "joins"
+  ],
+  "type": "ticket",
+  "key": "SHOP-28",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Zovem Jelenu za porudžbinu broj 3, a ona kaže da nije ništa otkazala. To je zapravo Anina porudžbina!“\n\nGde da gledaš: fajl `orders.sql`, uslov posle reči `ON`. Kolona `customer_id` u tabeli `orders` kaže čija je porudžbina.\n\nGotovo je kad:\n- uz svaku porudžbinu stoji ime kupca koji ju je napravio\n- na spisku su sve porudžbine\n- kolone ostaju `id`, `name` i `status`, a redosled po `id`\n\nPrimeri:\n- porudžbina 3 → `Ana`, `cancelled`\n- porudžbina 7 → `Marko`, a sada je uopšte nema na spisku",
+    "en": "**Reported by: Tea, support**\n\n\"I call Jelena about order number 3, and she says she has not cancelled anything. It is actually Ana's order!\"\n\nWhere to look: the file `orders.sql`, the condition after the word `ON`. The column `customer_id` in the table `orders` says whose order it is.\n\nDone when:\n- every order has the name of the customer who made it\n- all orders are on the list\n- the columns stay `id`, `name` and `status`, sorted by `id`\n\nExamples:\n- order 3 → `Ana`, `cancelled`\n- order 7 → `Marko`, while now it is not on the list at all"
+  },
+  "files": [
+    {
+      "name": "orders.sql",
+      "code": "-- Orders for the support team\nSELECT o.id, c.name, o.status\nFROM orders o\nJOIN customers c ON c.id = o.id\nORDER BY o.id;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"svaka porudžbina ima pravog kupca\",\"en\":\"every order has the right customer\"},\"ordered\":true,\"columns\":[\"id\",\"name\",\"status\"],\"rows\":[[1,\"Ana\",\"paid\"],[2,\"Marko\",\"paid\"],[3,\"Ana\",\"cancelled\"],[4,\"Jelena\",\"paid\"],[5,\"Ivan\",\"new\"],[6,\"Ana\",\"new\"],[7,\"Marko\",\"cancelled\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spajanje preko customer_id",
+        "en": "Joining on customer_id"
+      },
+      "files": [
+        {
+          "name": "orders.sql",
+          "code": "-- Orders for the support team\nSELECT o.id, c.name, o.status\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nORDER BY o.id;"
+        }
+      ],
+      "note": {
+        "sr": "Obe kolone su celi brojevi, pa baza ne može da primeti grešku. Kod spajanja uvek proveri jedan red koji poznaješ.",
+        "en": "Both columns are whole numbers, so the database cannot notice the mistake. After a join always check one row you know."
+      },
+      "walkthrough": [
+        {
+          "file": "orders.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Broj kupca se poredi sa kolonom u kojoj porudžbina čuva kupca. Ranije je poređen sa brojem porudžbine, pa je porudžbina 3 dobila kupca broj 3.",
+            "en": "The customer number is compared with the column in which the order keeps its customer. Before, it was compared with the order number, so order 3 got customer number 3."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"new order\",\"ordered\":true,\"setup\":\"DELETE FROM order_items; DELETE FROM orders WHERE id > 1; INSERT INTO orders VALUES (50, 6, '2025-05-01', 'new')\",\"columns\":[\"id\",\"name\",\"status\"],\"rows\":[[1,\"Ana\",\"paid\"],[50,\"Petar\",\"new\"]]}]"
+}

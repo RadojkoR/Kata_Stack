@@ -1,0 +1,92 @@
+{
+  "id": "shop-23-customer-orders",
+  "title": {
+    "sr": "Porudžbine jednog kupca",
+    "en": "The orders of one customer"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "json",
+    "where"
+  ],
+  "type": "ticket",
+  "key": "SHOP-23",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Tea, podrška**\n\n„Kad kupac zove, hoću odmah da vidim njegove porudžbine, a ne da ih tražim po celom spisku.“\n\nGde da gledaš: fajl `routes/customers.js`. Tu već postoji ruta za jednog kupca, pa novu napiši po uzoru na nju. Porudžbine su u tabeli `orders`, a kupac je u koloni `customer_id`.\n\nGotovo je kad:\n- postoji ruta `GET /customers/:id/orders`\n- vraća niz porudžbina tog kupca, a svaka ima `id` i `status`\n- porudžbine idu po `id`, od najmanjeg\n- kupac bez porudžbina dobija prazan niz\n\nPrimeri:\n- `GET /customers/2/orders` → `[{ \"id\": 2, \"status\": \"paid\" }, { \"id\": 7, \"status\": \"cancelled\" }]`\n- `GET /customers/5/orders` → `[]`\n\nDa li kupac postoji ne treba da proveravaš: podrška ga bira sa spiska.",
+    "en": "**Requested by: Tea, support**\n\n\"When a customer calls, I want to see their orders right away, instead of looking through the whole list.\"\n\nWhere to look: the file `routes/customers.js`. It already has a route for one customer, so write the new one in the same way. Orders are in the table `orders`, and the customer is in the column `customer_id`.\n\nDone when:\n- there is a route `GET /customers/:id/orders`\n- it returns an array of that customer's orders, each with `id` and `status`\n- the orders go by `id`, smallest first\n- a customer without orders gets an empty array\n\nExamples:\n- `GET /customers/2/orders` → `[{ \"id\": 2, \"status\": \"paid\" }, { \"id\": 7, \"status\": \"cancelled\" }]`\n- `GET /customers/5/orders` → `[]`\n\nYou do not need to check whether the customer exists: support picks them from a list."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, city FROM customers WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'porudžbine kupca 2', en: 'the orders of customer 2' }, async () => {\n  const res = await request(createApp()).get('/customers/2/orders');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([{ id: 2, status: 'paid' }, { id: 7, status: 'cancelled' }]);\n});\ntest({ sr: 'kupac bez porudžbina', en: 'a customer without orders' }, async () => {\n  const res = await request(createApp()).get('/customers/5/orders');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Nova ruta",
+        "en": "A new route"
+      },
+      "files": [
+        {
+          "name": "routes/customers.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, city FROM customers WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nrouter.get('/:id/orders', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE customer_id = $1 ORDER BY id', [\n    req.params.id,\n  ]);\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Kad dodaješ nešto u postojeći kod, prvo pogledaj kako je slično već napisano, pa piši isto tako. Kolege će lakše čitati.",
+        "en": "When you add something to existing code, first look at how something similar is already written, and write it the same way. It is easier for colleagues to read."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Fajl je u `app.js` povezan na `/customers`, pa ovde pišemo samo nastavak putanje. Ova ruta ne smeta ruti `/:id`, jer ona hvata samo jedan deo putanje, a ne i `/orders` posle njega.",
+            "en": "The file is connected to `/customers` in `app.js`, so only the rest of the path is written here. This route does not clash with `/:id`, which matches a single part of the path and not the `/orders` after it."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            13,
+            15
+          ],
+          "text": {
+            "sr": "Broj kupca ide kao parametar `$1`. Bez `ORDER BY` baza sme da vrati redove bilo kojim redom.",
+            "en": "The customer number is sent as the parameter `$1`. Without `ORDER BY` the database may return the rows in any order."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            16,
+            17
+          ],
+          "text": {
+            "sr": "Šalje se ceo niz. Kad kupac nema porudžbina, `rows` je već prazan niz, pa ne treba poseban uslov.",
+            "en": "The whole array is sent. When a customer has no orders, `rows` is already an empty array, so no special condition is needed."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('order of rows, and the old route', async () => {\n  await db.query(\"INSERT INTO orders VALUES (9, 5, '2025-04-01', 'new'), (8, 5, '2025-04-02', 'paid')\");\n  const app = createApp();\n  expect((await request(app).get('/customers/5/orders')).body).toEqual([{ id: 8, status: 'paid' }, { id: 9, status: 'new' }]);\n  expect((await request(app).get('/customers/5')).body).toEqual({ id: 5, name: 'Sara', city: 'Novi Sad' });\n});"
+}

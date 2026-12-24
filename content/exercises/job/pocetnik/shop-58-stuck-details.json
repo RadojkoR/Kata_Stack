@@ -1,0 +1,67 @@
+{
+  "id": "shop-58-stuck-details",
+  "title": {
+    "sr": "Uvek se vide podaci prvog proizvoda",
+    "en": "The details of the first product are always shown"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "async",
+    "props"
+  ],
+  "type": "ticket",
+  "key": "SHOP-58",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kliknem na miša, a i dalje čitam opis laptopa. Tek kad osvežim stranu mogu da vidim drugi proizvod.“\n\nGde da gledaš: fajl `components/Details.jsx`, niz na kraju `useEffect`.\n\nU tom nizu piše od čega efekat zavisi. Prazan niz znači: izvrši samo jednom, kad se komponenta prvi put pojavi.\n\nGotovo je kad:\n- na početku se vidi opis prvog proizvoda, kao i do sada\n- posle klika na drugi proizvod se učitava i prikazuje njegov opis\n- svaki klik na drugi proizvod učitava podatke jednom\n\nPrimeri:\n- na početku → `A light computer`\n- klik na `Mouse` → `A quiet mouse`\n\n`loadProduct(id)` vraća promise sa podacima i ispravan je.",
+    "en": "**Reported by: Tea, support**\n\n\"I click the mouse and still read the description of the laptop. Only when I reload the page can I see another product.\"\n\nWhere to look: the file `components/Details.jsx`, the array at the end of `useEffect`.\n\nThat array says what the effect depends on. An empty array means: run only once, when the component first appears.\n\nDone when:\n- at the start the description of the first product is visible, as before\n- after a click on another product its description is loaded and shown\n- every click on another product loads the data once\n\nExamples:\n- at the start → `A light computer`\n- a click on `Mouse` → `A quiet mouse`\n\n`loadProduct(id)` returns a promise with the data, and it is fine."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport Details from './components/Details';\n\nexport default function App({ loadProduct }) {\n  const [id, setId] = useState(1);\n\n  return (\n    <main>\n      <h1>Shop</h1>\n      <button onClick={() => setId(1)}>Laptop</button>\n      <button onClick={() => setId(4)}>Mouse</button>\n      <Details id={id} loadProduct={loadProduct} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Details.jsx",
+      "code": "import { useEffect, useState } from 'react';\n\nexport default function Details({ id, loadProduct }) {\n  const [product, setProduct] = useState(null);\n\n  useEffect(() => {\n    loadProduct(id).then(setProduct);\n  }, []);\n\n  if (!product) return null;\n\n  return <p>{product.description}</p>;\n}"
+    }
+  ],
+  "tests": "const DATA = { 1: { description: 'A light computer' }, 4: { description: 'A quiet mouse' } };\nfunction setup() {\n  const calls = [];\n  const loadProduct = async (id) => {\n    calls.push(id);\n    return DATA[id];\n  };\n  return { calls, loadProduct };\n}\nconst open = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: 'prvi proizvod', en: 'the first product' }, async () => {\n  await render(<App loadProduct={setup().loadProduct} />);\n  await waitFor(() => screen.getByText('A light computer'));\n});\ntest({ sr: 'klik prikazuje drugi proizvod', en: 'a click shows another product' }, async () => {\n  await render(<App loadProduct={setup().loadProduct} />);\n  await open('Mouse');\n  await waitFor(() => screen.getByText('A quiet mouse'));\n  expect(screen.queryByText('A light computer')).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "id u nizu zavisnosti",
+        "en": "id in the dependency array"
+      },
+      "files": [
+        {
+          "name": "components/Details.jsx",
+          "code": "import { useEffect, useState } from 'react';\n\nexport default function Details({ id, loadProduct }) {\n  const [product, setProduct] = useState(null);\n\n  useEffect(() => {\n    loadProduct(id).then(setProduct);\n  }, [id, loadProduct]);\n\n  if (!product) return null;\n\n  return <p>{product.description}</p>;\n}"
+        }
+      ],
+      "note": {
+        "sr": "Pravilo: sve što efekat koristi, a dolazi iz komponente, ide u niz. Alat ESLint na to upozorava. Bez niza bi se efekat izvršavao posle svakog crtanja.",
+        "en": "The rule: everything the effect uses that comes from the component goes in the array. The tool ESLint warns you about it. Without the array the effect would run after every drawing."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Details.jsx",
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Efekat koristi `id` i `loadProduct`, pa oba idu u niz. Kad se `id` promeni, React ponovo izvrši efekat i učita nov proizvod.",
+            "en": "The effect uses `id` and `loadProduct`, so both go in the array. When `id` changes, React runs the effect again and loads the new product."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  loadProduct={async (id) => ({\n    description: id === 1 ? 'A light computer' : 'A quiet mouse',\n  })}\n/>",
+  "hiddenTests": "test('it loads once per product, and going back works', async () => {\n  const { calls, loadProduct } = setup();\n  await render(<App loadProduct={loadProduct} />);\n  await waitFor(() => screen.getByText('A light computer'));\n  await open('Mouse');\n  await waitFor(() => screen.getByText('A quiet mouse'));\n  await open('Laptop');\n  await waitFor(() => screen.getByText('A light computer'));\n  await wait(50);\n  expect(calls).toEqual([1, 4, 1]);\n});"
+}

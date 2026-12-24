@@ -1,0 +1,104 @@
+{
+  "id": "shop-24-cart-badge",
+  "title": {
+    "sr": "Broj proizvoda u zaglavlju",
+    "en": "The number of products in the header"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "props",
+    "components",
+    "reduce"
+  ],
+  "type": "ticket",
+  "key": "SHOP-24",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Kupci zaborave da im je nešto ostalo u korpi. Neka u zaglavlju piše koliko komada imaju.“\n\nGde da gledaš: `App.jsx` zna šta je u korpi, a `components/Header.jsx` crta zaglavlje. Treba da izmeniš oba: `App` računa broj i šalje ga komponenti `Header` kao prop.\n\nGotovo je kad:\n- u zaglavlju piše `Cart: ` i ukupan broj komada, npr. `Cart: 3`\n- broje se komadi, a ne različiti proizvodi\n- broj se menja čim se klikne na dugme `Add`\n- za praznu korpu piše `Cart: 0`\n\nPrimeri:\n- 2 miša i 1 laptop → `Cart: 3`\n- klik na `Add Mouse` → `Cart: 4`",
+    "en": "**Requested by: Nina, product owner**\n\n\"Customers forget that they left something in the cart. Let the header say how many pieces they have.\"\n\nWhere to look: `App.jsx` knows what is in the cart, and `components/Header.jsx` draws the header. You need to change both: `App` calculates the number and sends it to the component `Header` as a prop.\n\nDone when:\n- the header says `Cart: ` and the total number of pieces, for example `Cart: 3`\n- pieces are counted, not different products\n- the number changes as soon as an `Add` button is clicked\n- for an empty cart it says `Cart: 0`\n\nExamples:\n- 2 mice and 1 laptop → `Cart: 3`\n- a click on `Add Mouse` → `Cart: 4`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport Header from './components/Header';\n\nexport default function App({ start }) {\n  const [items, setItems] = useState(start);\n\n  function add(id) {\n    setItems(items.map((item) => (item.id === id ? { ...item, quantity: item.quantity + 1 } : item)));\n  }\n\n  return (\n    <main>\n      <Header />\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>\n            {item.name}: {item.quantity} <button onClick={() => add(item.id)}>Add {item.name}</button>\n          </li>\n        ))}\n      </ul>\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Header.jsx",
+      "code": "export default function Header() {\n  return (\n    <header>\n      <h1>Shop</h1>\n    </header>\n  );\n}"
+    }
+  ],
+  "tests": "const START = [\n  { id: 4, name: 'Mouse', quantity: 2 },\n  { id: 1, name: 'Laptop', quantity: 1 },\n];\nconst header = () => document.querySelector('header').textContent;\ntest({ sr: 'ukupan broj komada', en: 'the total number of pieces' }, async () => {\n  await render(<App start={START} />);\n  screen.getByText('Cart: 3');\n  expect(header().includes('Cart: 3')).toBe(true);\n});\ntest({ sr: 'broj prati dodavanje', en: 'the number follows adding' }, async () => {\n  await render(<App start={START} />);\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  screen.getByText('Cart: 4');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj kao prop",
+        "en": "The number as a prop"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\nimport Header from './components/Header';\n\nexport default function App({ start }) {\n  const [items, setItems] = useState(start);\n  const count = items.reduce((sum, item) => sum + item.quantity, 0);\n\n  function add(id) {\n    setItems(items.map((item) => (item.id === id ? { ...item, quantity: item.quantity + 1 } : item)));\n  }\n\n  return (\n    <main>\n      <Header count={count} />\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>\n            {item.name}: {item.quantity} <button onClick={() => add(item.id)}>Add {item.name}</button>\n          </li>\n        ))}\n      </ul>\n    </main>\n  );\n}"
+        },
+        {
+          "name": "components/Header.jsx",
+          "code": "export default function Header({ count }) {\n  return (\n    <header>\n      <h1>Shop</h1>\n      <p>Cart: {count}</p>\n    </header>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Da smo broj čuvali u posebnom `useState`, morali bismo da ga menjamo na svakom mestu na kom se menja korpa. Ko jedno zaboravi, napravi novu grešku.",
+        "en": "If the number were kept in its own `useState`, we would have to change it everywhere the cart changes. Forget one place and there is a new bug."
+      },
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Broj se računa iz korpe pri svakom crtanju, pa je uvek tačan. Nije potrebno novo stanje. Početna vrednost 0 pokriva praznu korpu.",
+            "en": "The number is calculated from the cart on every render, so it is always right. No new state is needed. The starting value 0 covers an empty cart."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "`App` zna broj, a `Header` ga prikazuje. Prop ga prenosi od jednog do drugog.",
+            "en": "`App` knows the number and `Header` shows it. The prop carries it from one to the other."
+          }
+        },
+        {
+          "file": "components/Header.jsx",
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Komponenta prima `count` i ne mora da zna kako izgleda korpa.",
+            "en": "The component receives `count` and does not need to know what the cart looks like."
+          }
+        },
+        {
+          "file": "components/Header.jsx",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Tekst i broj zajedno daju npr. `Cart: 3`.",
+            "en": "The text and the number together give, for example, `Cart: 3`."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  start={[\n    { id: 4, name: 'Mouse', quantity: 2 },\n    { id: 1, name: 'Laptop', quantity: 1 },\n  ]}\n/>",
+  "hiddenTests": "test('an empty cart and several clicks', async () => {\n  const view = await render(<App start={[]} />);\n  screen.getByText('Cart: 0');\n  await view.unmount();\n  await render(<App start={START} />);\n  await user.click(screen.getByRole('button', { name: 'Add Laptop' }));\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  screen.getByText('Cart: 5');\n});"
+}

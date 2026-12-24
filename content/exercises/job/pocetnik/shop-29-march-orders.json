@@ -1,0 +1,61 @@
+{
+  "id": "shop-29-march-orders",
+  "title": {
+    "sr": "U martovskom izveštaju nema poslednjeg dana",
+    "en": "The March report misses the last day"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "where",
+    "dates"
+  ],
+  "type": "ticket",
+  "key": "SHOP-29",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Mira, finansije**\n\n„Mart ima 31 dan, a porudžbine od 31. marta nema u izveštaju.“\n\nGde da gledaš: fajl `march.sql`, uslov `WHERE`.\n\nGotovo je kad:\n- izveštaj ima sve porudžbine od 1. do 31. marta 2025, uključujući oba dana\n- porudžbine iz aprila nisu u izveštaju\n- kolone ostaju `id` i `order_date`, a redosled po `id`\n\nPrimeri:\n- `2025-03-31` → u izveštaju je\n- `2025-04-01` → nije u izveštaju",
+    "en": "**Reported by: Mira, finance**\n\n\"March has 31 days, and the orders from 31 March are not in the report.\"\n\nWhere to look: the file `march.sql`, the `WHERE` condition.\n\nDone when:\n- the report has all orders from 1 to 31 March 2025, including both days\n- orders from April are not in the report\n- the columns stay `id` and `order_date`, sorted by `id`\n\nExamples:\n- `2025-03-31` → in the report\n- `2025-04-01` → not in the report"
+  },
+  "files": [
+    {
+      "name": "march.sql",
+      "code": "-- Orders from March\nSELECT id, order_date\nFROM orders\nWHERE order_date BETWEEN '2025-03-01' AND '2025-03-30'\nORDER BY id;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"i 31. mart je u izveštaju\",\"en\":\"31 March is in the report too\"},\"ordered\":true,\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-31', 'paid')\",\"columns\":[\"id\",\"order_date\"],\"rows\":[[5,\"2025-03-05\"],[6,\"2025-03-12\"],[7,\"2025-03-12\"],[8,\"2025-03-31\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Od prvog marta do prvog aprila",
+        "en": "From the first of March to the first of April"
+      },
+      "files": [
+        {
+          "name": "march.sql",
+          "code": "-- Orders from March\nSELECT id, order_date\nFROM orders\nWHERE order_date >= '2025-03-01' AND order_date < '2025-04-01'\nORDER BY id;"
+        }
+      ],
+      "note": {
+        "sr": "Ispravno je i `BETWEEN '2025-03-01' AND '2025-03-31'`. `BETWEEN` uključuje obe granice.",
+        "en": "`BETWEEN '2025-03-01' AND '2025-03-31'` is correct too. `BETWEEN` includes both ends."
+      },
+      "walkthrough": [
+        {
+          "file": "march.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Kraj je „pre 1. aprila“, pa ne moraš da pamtiš koliko mesec ima dana. Isti oblik radi i za februar.",
+            "en": "The end is \"before 1 April\", so you do not have to remember how many days a month has. The same form works for February too."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"limits\",\"ordered\":true,\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'paid'), (9, 5, '2025-03-01', 'paid'), (10, 5, '2025-02-28', 'paid')\",\"columns\":[\"id\",\"order_date\"],\"rows\":[[5,\"2025-03-05\"],[6,\"2025-03-12\"],[7,\"2025-03-12\"],[9,\"2025-03-01\"]]}]"
+}

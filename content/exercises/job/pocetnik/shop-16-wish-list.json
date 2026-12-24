@@ -1,0 +1,67 @@
+{
+  "id": "shop-16-wish-list",
+  "title": {
+    "sr": "Dugme Remove briše pogrešne proizvode",
+    "en": "The Remove button deletes the wrong products"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "events"
+  ],
+  "type": "ticket",
+  "key": "SHOP-16",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kupac je sa liste želja hteo da skine jedan proizvod, a nestali su svi ostali. Ostao je samo taj koji je hteo da obriše.“\n\nGde da gledaš: funkcija `remove` u fajlu `App.jsx`. Spisak u `components/WishList.jsx` radi dobro.\n\nPodsetnik: `filter` **zadržava** elemente za koje je uslov tačan.\n\nGotovo je kad:\n- klik na `Remove` briše samo taj proizvod\n- ostali proizvodi ostaju, istim redom\n- broj na vrhu prati listu, npr. `Wish list: 2`\n\nPrimeri (lista je `Laptop`, `Mouse`, `Tablet`):\n- obriši `Mouse` → ostaju `Laptop` i `Tablet`, a piše `Wish list: 2`\n- zatim obriši `Laptop` → ostaje `Tablet`, a piše `Wish list: 1`",
+    "en": "**Reported by: Tea, support**\n\n\"A customer wanted to take one product off the wish list, and all the others disappeared. Only the one they wanted to delete was left.\"\n\nWhere to look: the function `remove` in the file `App.jsx`. The list in `components/WishList.jsx` works well.\n\nA reminder: `filter` **keeps** the elements for which the condition is true.\n\nDone when:\n- a click on `Remove` deletes only that product\n- the other products stay, in the same order\n- the number at the top follows the list, for example `Wish list: 2`\n\nExamples (the list is `Laptop`, `Mouse`, `Tablet`):\n- delete `Mouse` → `Laptop` and `Tablet` stay, and it says `Wish list: 2`\n- then delete `Laptop` → `Tablet` stays, and it says `Wish list: 1`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport WishList from './components/WishList';\n\nconst START = [\n  { id: 1, name: 'Laptop' },\n  { id: 4, name: 'Mouse' },\n  { id: 8, name: 'Tablet' },\n];\n\nexport default function App() {\n  const [items, setItems] = useState(START);\n\n  function remove(id) {\n    setItems(items.filter((item) => item.id === id));\n  }\n\n  return (\n    <main>\n      <h1>Wish list: {items.length}</h1>\n      <WishList items={items} onRemove={remove} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/WishList.jsx",
+      "code": "export default function WishList({ items, onRemove }) {\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={item.id}>\n          <span>{item.name}</span>{' '}\n          <button aria-label={`Remove ${item.name}`} onClick={() => onRemove(item.id)}>\n            Remove\n          </button>\n        </li>\n      ))}\n    </ul>\n  );\n}"
+    }
+  ],
+  "tests": "const names = () => screen.queryAllByRole('listitem').map((li) => li.querySelector('span').textContent);\nconst remove = (name) => user.click(screen.getByRole('button', { name: `Remove ${name}` }));\ntest({ sr: 'briše samo izabrani proizvod', en: 'deletes only the chosen product' }, async () => {\n  await render(<App />);\n  await remove('Mouse');\n  expect(names()).toEqual(['Laptop', 'Tablet']);\n  screen.getByText('Wish list: 2');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zadrži sve osim jednog",
+        "en": "Keep all but one"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\nimport WishList from './components/WishList';\n\nconst START = [\n  { id: 1, name: 'Laptop' },\n  { id: 4, name: 'Mouse' },\n  { id: 8, name: 'Tablet' },\n];\n\nexport default function App() {\n  const [items, setItems] = useState(START);\n\n  function remove(id) {\n    setItems(items.filter((item) => item.id !== id));\n  }\n\n  return (\n    <main>\n      <h1>Wish list: {items.length}</h1>\n      <WishList items={items} onRemove={remove} />\n    </main>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Popravka je jedan znak, ali proveri i drugi klik: greške u brisanju se često vide tek kad se obriše više stvari zaredom.",
+        "en": "The fix is one character, but check the second click too: mistakes in deleting often show only when several things are deleted in a row."
+      },
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Uslov kaže šta ostaje: svaki proizvod čiji `id` **nije** onaj koji se briše. Sa `===` je ostajao samo on.",
+            "en": "The condition says what stays: every product whose `id` is **not** the one being deleted. With `===` only that one stayed."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('one after another', async () => {\n  await render(<App />);\n  await remove('Mouse');\n  await remove('Laptop');\n  expect(names()).toEqual(['Tablet']);\n  screen.getByText('Wish list: 1');\n  await remove('Tablet');\n  expect(names()).toEqual([]);\n  screen.getByText('Wish list: 0');\n});"
+}

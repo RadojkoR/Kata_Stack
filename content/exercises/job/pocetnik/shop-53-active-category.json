@@ -1,0 +1,67 @@
+{
+  "id": "shop-53-active-category",
+  "title": {
+    "sr": "Ne vidi se koja je kategorija izabrana",
+    "en": "You cannot see which category is chosen"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "props",
+    "lists"
+  ],
+  "type": "ticket",
+  "key": "SHOP-53",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Kliknem na kategoriju, spisak se promeni, ali sva dugmad izgledaju isto. Posle minut ne znam šta sam izabrala.“\n\nGde da gledaš: fajl `components/Categories.jsx`. Komponenta već dobija izabranu kategoriju kao `selected`.\n\nIzabrano dugme se označava atributom `aria-pressed`. Stil za `aria-pressed=\"true\"` već postoji, a čitači ekrana ga izgovaraju.\n\nGotovo je kad:\n- izabrano dugme ima `aria-pressed=\"true\"`\n- sva ostala imaju `aria-pressed=\"false\"`\n- posle klika na drugu kategoriju oznaka prelazi na nju\n\nPrimeri:\n- na početku je izabrano dugme `all`\n- klik na `audio` → `audio` ima `aria-pressed=\"true\"`, a `all` `aria-pressed=\"false\"`",
+    "en": "**Requested by: Nina, product owner**\n\n\"I click a category and the list changes, but all the buttons look the same. After a minute I no longer know what I chose.\"\n\nWhere to look: the file `components/Categories.jsx`. The component already gets the chosen category as `selected`.\n\nThe chosen button is marked with the attribute `aria-pressed`. The style for `aria-pressed=\"true\"` already exists, and screen readers read it out.\n\nDone when:\n- the chosen button has `aria-pressed=\"true\"`\n- all the others have `aria-pressed=\"false\"`\n- after a click on another category the mark moves to it\n\nExamples:\n- at the start the chosen button is `all`\n- a click on `audio` → `audio` has `aria-pressed=\"true\"`, and `all` has `aria-pressed=\"false\"`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport Categories from './components/Categories';\n\nconst PRODUCTS = [\n  { id: 1, name: 'Laptop', category: 'computers' },\n  { id: 4, name: 'Mouse', category: 'accessories' },\n  { id: 5, name: 'Headphones', category: 'audio' },\n];\n\nexport default function App() {\n  const [category, setCategory] = useState('all');\n  const visible = PRODUCTS.filter((p) => category === 'all' || p.category === category);\n\n  return (\n    <main>\n      <style>{'button[aria-pressed=\"true\"] { background: #2563eb; color: white; }'}</style>\n      <h1>Shop</h1>\n      <Categories selected={category} onSelect={setCategory} />\n      <ul>\n        {visible.map((p) => (\n          <li key={p.id}>{p.name}</li>\n        ))}\n      </ul>\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Categories.jsx",
+      "code": "const CATEGORIES = ['all', 'computers', 'accessories', 'audio'];\n\nexport default function Categories({ selected, onSelect }) {\n  return (\n    <nav>\n      {CATEGORIES.map((name) => (\n        <button key={name} onClick={() => onSelect(name)}>\n          {name}\n        </button>\n      ))}\n    </nav>\n  );\n}"
+    }
+  ],
+  "tests": "const pressed = () => screen.getAllByRole('button').map((b) => `${b.textContent}: ${b.getAttribute('aria-pressed')}`);\ntest({ sr: 'na početku je izabrano all', en: 'all is chosen at the start' }, async () => {\n  await render(<App />);\n  expect(pressed()).toEqual(['all: true', 'computers: false', 'accessories: false', 'audio: false']);\n});\ntest({ sr: 'oznaka prelazi na audio', en: 'the mark moves to audio' }, async () => {\n  await render(<App />);\n  await user.click(screen.getByRole('button', { name: 'audio' }));\n  expect(pressed()).toEqual(['all: false', 'computers: false', 'accessories: false', 'audio: true']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poređenje sa selected",
+        "en": "Comparing with selected"
+      },
+      "files": [
+        {
+          "name": "components/Categories.jsx",
+          "code": "const CATEGORIES = ['all', 'computers', 'accessories', 'audio'];\n\nexport default function Categories({ selected, onSelect }) {\n  return (\n    <nav>\n      {CATEGORIES.map((name) => (\n        <button key={name} aria-pressed={selected === name} onClick={() => onSelect(name)}>\n          {name}\n        </button>\n      ))}\n    </nav>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Novo stanje nije potrebno. Izabrana kategorija već postoji u `App`, a drugo stanje bi moglo da se razlikuje od nje.",
+        "en": "No new state is needed. The chosen category already exists in `App`, and a second state could end up different from it."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Categories.jsx",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Svako dugme poredi svoje ime sa izabranim. Rezultat je `true` samo za jedno od njih.",
+            "en": "Every button compares its name with the chosen one. The result is `true` for only one of them."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('the list still changes, and going back works', async () => {\n  await render(<App />);\n  await user.click(screen.getByRole('button', { name: 'computers' }));\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Laptop']);\n  await user.click(screen.getByRole('button', { name: 'all' }));\n  expect(pressed()[0]).toBe('all: true');\n  expect(screen.getAllByRole('listitem').length).toBe(3);\n});"
+}

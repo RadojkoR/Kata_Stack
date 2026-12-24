@@ -1,0 +1,66 @@
+{
+  "id": "shop-43-store-not-found",
+  "title": {
+    "sr": "Nijedna radnja ne može da se nađe",
+    "en": "No store can be found"
+  },
+  "area": "job",
+  "level": "pocetnik",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "conversion",
+    "find"
+  ],
+  "type": "ticket",
+  "key": "SHOP-43",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Spisak radnji se vidi, ali kad otvorim bilo koju, piše da ne postoji.“\n\nGde da gledaš: ruta `GET /stores/:id` u fajlu `routes/stores.js`. Ono što stigne iz adrese je uvek **tekst**, a `1 === '1'` nije tačno.\n\nGotovo je kad:\n- `GET /stores/:id` vraća radnju sa tim brojem\n- radnja koja ne postoji i dalje daje status 404 i `{ \"error\": \"Store not found\" }`\n\nPrimeri:\n- `GET /stores/1` → `{ \"id\": 1, \"city\": \"Belgrade\" }`\n- `GET /stores/9` → 404\n\nRadnje su za sada u samom fajlu, a ne u bazi.",
+    "en": "**Reported by: Goran, sales**\n\n\"The list of stores is visible, but when I open any of them, it says it does not exist.\"\n\nWhere to look: the route `GET /stores/:id` in the file `routes/stores.js`. What comes from an address is always **text**, and `1 === '1'` is not true.\n\nDone when:\n- `GET /stores/:id` returns the store with that number\n- a store that does not exist still gives the status 404 and `{ \"error\": \"Store not found\" }`\n\nExamples:\n- `GET /stores/1` → `{ \"id\": 1, \"city\": \"Belgrade\" }`\n- `GET /stores/9` → 404\n\nFor now the stores are in the file itself, not in the database."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst stores = require('./routes/stores');\n\nfunction createApp() {\n  const app = express();\n  app.use('/stores', stores);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "routes/stores.js",
+      "code": "const { Router } = require('express');\n\nconst router = Router();\n\nconst STORES = [\n  { id: 1, city: 'Belgrade' },\n  { id: 2, city: 'Nis' },\n  { id: 3, city: 'Novi Sad' },\n];\n\nrouter.get('/', (req, res) => {\n  res.json(STORES);\n});\n\nrouter.get('/:id', (req, res) => {\n  const store = STORES.find((s) => s.id === req.params.id);\n  if (!store) return res.status(404).json({ error: 'Store not found' });\n  res.json(store);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'radnja po broju', en: 'a store by number' }, async () => {\n  const res = await request(createApp()).get('/stores/1');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 1, city: 'Belgrade' });\n});\ntest({ sr: 'radnja koja ne postoji', en: 'a store that does not exist' }, async () => {\n  const res = await request(createApp()).get('/stores/9');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Store not found' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj umesto teksta",
+        "en": "A number instead of text"
+      },
+      "files": [
+        {
+          "name": "routes/stores.js",
+          "code": "const { Router } = require('express');\n\nconst router = Router();\n\nconst STORES = [\n  { id: 1, city: 'Belgrade' },\n  { id: 2, city: 'Nis' },\n  { id: 3, city: 'Novi Sad' },\n];\n\nrouter.get('/', (req, res) => {\n  res.json(STORES);\n});\n\nrouter.get('/:id', (req, res) => {\n  const store = STORES.find((s) => s.id === Number(req.params.id));\n  if (!store) return res.status(404).json({ error: 'Store not found' });\n  res.json(store);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "U rutama sa bazom ovo se ne primeti, jer PostgreSQL sam pretvara tekst u broj.",
+        "en": "You do not notice this in routes with a database, because PostgreSQL turns the text into a number itself."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/stores.js",
+          "lines": [
+            16,
+            16
+          ],
+          "text": {
+            "sr": "`Number` pretvara tekst iz adrese u broj, pa se sada porede dva broja. Za `abc` se dobije `NaN`, koji nije jednak ničemu, i odgovor je 404.",
+            "en": "`Number` turns the text from the address into a number, so now two numbers are compared. For `abc` the result is `NaN`, which equals nothing, and the response is 404."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('others', async () => {\n  const app = createApp();\n  expect((await request(app).get('/stores/3')).body).toEqual({ id: 3, city: 'Novi Sad' });\n  expect((await request(app).get('/stores/abc')).status).toBe(404);\n  expect((await request(app).get('/stores')).body.length).toBe(3);\n});"
+}
