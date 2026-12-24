@@ -122,12 +122,13 @@ describe("dostupne opcije filtera", () => {
 });
 
 describe("isPlayable", () => {
-  it("radni ekran postoji samo za klasične zadatke sa podržanim okruženjem", () => {
+  it("radni ekran postoji za klasične zadatke i tikete sa podržanim okruženjem", () => {
     expect(isPlayable({ type: "classic", runtime: "worker" })).toBe(true);
     expect(isPlayable({ type: "classic", runtime: "types" })).toBe(true);
     expect(isPlayable({ type: "classic", runtime: "webcontainer" })).toBe(false);
     expect(isPlayable({ type: "bug-hunt", runtime: "worker" })).toBe(false);
-    expect(SUPPORTED_RUNTIMES).toEqual(["worker", "worker-ts", "types", "sql", "express", "iframe-react"]);
+    expect(isPlayable({ type: "ticket", runtime: "express-pg" })).toBe(true);
+    expect(SUPPORTED_RUNTIMES).toEqual(["worker", "worker-ts", "types", "sql", "express", "express-pg", "iframe-react"]);
   });
 });
 

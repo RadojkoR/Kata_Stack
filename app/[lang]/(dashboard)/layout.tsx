@@ -1,7 +1,7 @@
 import { Sidebar } from "@/components/layout/Sidebar";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { getExercises } from "@/lib/content";
-import { AREAS } from "@/types/exercise";
+import { LEARNING_AREAS } from "@/types/exercise";
 
 /** Stranice sa bočnim menijem (pregled, oblasti, podešavanja). Radni ekran je van ove grupe: treba mu cela širina. */
 export default async function DashboardLayout({ children }: LayoutProps<"/[lang]">) {
@@ -9,7 +9,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/[lang]
   const dict = await getDictionary();
   const exercises = getExercises();
 
-  const areas = AREAS.map((area) => ({
+  const areas = LEARNING_AREAS.map((area) => ({
     area,
     ids: exercises.filter((e) => e.area === area).map((e) => e.id),
   }));

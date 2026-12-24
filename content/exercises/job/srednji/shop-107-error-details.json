@@ -1,0 +1,148 @@
+{
+  "id": "shop-107-error-details",
+  "title": {
+    "sr": "Greška servera otkriva podatke o bazi",
+    "en": "A server error reveals details of the database"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "errors",
+    "middleware",
+    "security"
+  ],
+  "type": "ticket",
+  "key": "SHOP-107",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Vuk, bezbednost**\n\n„Kad nešto pukne, odgovor sadrži poruku iz baze, sa imenima tabela. To ne sme da vidi niko spolja. Nama treba u logu, a kupcu samo da je došlo do greške.“\n\nU `routes/orders.js` svaka ruta ima svoj `try/catch` koji šalje `err.message`. Umesto toga, greške treba da obrađuje jedno mesto: `middleware/errors.js`.\n\nGotovo je kad:\n- neočekivana greška daje status 500 i `{ \"error\": \"Something went wrong\" }`\n- ta greška se ispisuje u logu preko `console.error`\n- neispravan JSON u telu zahteva daje status 400 i `{ \"error\": \"Invalid JSON\" }`\n- adresa koja ne postoji daje status 404 i `{ \"error\": \"Not found\" }`\n- rute koje rade ostaju iste, i porudžbina koja ne postoji i dalje daje `{ \"error\": \"Order not found\" }`\n\nPrimeri:\n- `GET /orders/1` → 200, `{ \"id\": 1, \"status\": \"paid\" }`\n- `GET /orders/999` → 404, `{ \"error\": \"Order not found\" }`\n- `GET /nothing` → 404, `{ \"error\": \"Not found\" }`\n- `POST /orders/1/notes` sa telom `{ \"text\": ` → 400\n\nExpress 5 sam hvata greške iz `async` ruta i predaje ih funkciji sa četiri parametra. Funkcije `notFound` i `errorHandler` već postoje, ali su prazne i nisu uključene u `app.js`. Greška koju napravi `express.json()` ima polje `type` sa vrednošću `entity.parse.failed`.",
+    "en": "**Reported by: Vuk, security**\n\n\"When something breaks, the response contains the message from the database, with table names. Nobody outside may see that. We need it in the log, and the customer only needs to know that something went wrong.\"\n\nIn `routes/orders.js` every route has its own `try/catch` that sends `err.message`. Instead, errors should be handled in one place: `middleware/errors.js`.\n\nDone when:\n- an unexpected error gives the status 500 and `{ \"error\": \"Something went wrong\" }`\n- that error is written to the log with `console.error`\n- invalid JSON in the request body gives the status 400 and `{ \"error\": \"Invalid JSON\" }`\n- an address that does not exist gives the status 404 and `{ \"error\": \"Not found\" }`\n- the routes that work stay the same, and an order that does not exist still gives `{ \"error\": \"Order not found\" }`\n\nExamples:\n- `GET /orders/1` → 200, `{ \"id\": 1, \"status\": \"paid\" }`\n- `GET /orders/999` → 404, `{ \"error\": \"Order not found\" }`\n- `GET /nothing` → 404, `{ \"error\": \"Not found\" }`\n- `POST /orders/1/notes` with the body `{ \"text\": ` → 400\n\nExpress 5 catches errors from `async` routes by itself and passes them to a function with four parameters. The functions `notFound` and `errorHandler` already exist, but they are empty and not used in `app.js`. The error made by `express.json()` has a field `type` with the value `entity.parse.failed`."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "middleware/errors.js",
+      "code": "function notFound(req, res, next) {\n  next();\n}\n\nfunction errorHandler(err, req, res, next) {\n  next(err);\n}\n\nmodule.exports = { notFound, errorHandler };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  try {\n    const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1', [req.params.id]);\n    if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n    res.json(rows[0]);\n  } catch (err) {\n    res.status(500).json({ error: err.message });\n  }\n});\n\nrouter.get('/:id/items', async (req, res) => {\n  try {\n    const { rows } = await pool.query(\n      'SELECT product_id, quantity FROM order_items WHERE order_id = $1 ORDER BY product_id',\n      [req.params.id]\n    );\n    res.json(rows);\n  } catch (err) {\n    res.status(500).json({ error: err.message });\n  }\n});\n\nrouter.post('/:id/notes', (req, res) => {\n  res.status(201).json({ orderId: Number(req.params.id), text: req.body.text });\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'rute i dalje rade', en: 'the routes still work' }, async () => {\n  const app = createApp();\n  const order = await request(app).get('/orders/1');\n  expect(order.status).toBe(200);\n  expect(order.body).toEqual({ id: 1, status: 'paid' });\n  const missing = await request(app).get('/orders/999');\n  expect(missing.status).toBe(404);\n  expect(missing.body).toEqual({ error: 'Order not found' });\n});\ntest({ sr: 'greška baze ne izlazi napolje', en: 'a database error does not get out' }, async () => {\n  await db.query('DROP TABLE order_items');\n  const res = await request(createApp()).get('/orders/1/items');\n  expect(res.status).toBe(500);\n  expect(res.body).toEqual({ error: 'Something went wrong' });\n});\ntest({ sr: 'neispravan JSON daje 400', en: 'invalid JSON gives 400' }, async () => {\n  const res = await request(createApp()).post('/orders/1/notes').set('Content-Type', 'application/json').send('{ \"text\": ');\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Invalid JSON' });\n});\ntest({ sr: 'nepoznata adresa daje 404', en: 'an unknown address gives 404' }, async () => {\n  const res = await request(createApp()).get('/nothing');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Not found' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedno mesto za greške",
+        "en": "One place for errors"
+      },
+      "files": [
+        {
+          "name": "app.js",
+          "code": "const express = require('express');\nconst { notFound, errorHandler } = require('./middleware/errors');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  app.use(notFound);\n  app.use(errorHandler);\n  return app;\n}\n\nmodule.exports = { createApp };"
+        },
+        {
+          "name": "middleware/errors.js",
+          "code": "function notFound(req, res) {\n  res.status(404).json({ error: 'Not found' });\n}\n\nfunction errorHandler(err, req, res, next) {\n  if (err.type === 'entity.parse.failed') {\n    return res.status(400).json({ error: 'Invalid JSON' });\n  }\n  console.error(err);\n  res.status(500).json({ error: 'Something went wrong' });\n}\n\nmodule.exports = { notFound, errorHandler };"
+        },
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});\n\nrouter.get('/:id/items', async (req, res) => {\n  const { rows } = await pool.query(\n    'SELECT product_id, quantity FROM order_items WHERE order_id = $1 ORDER BY product_id',\n    [req.params.id]\n  );\n  res.json(rows);\n});\n\nrouter.post('/:id/notes', (req, res) => {\n  res.status(201).json({ orderId: Number(req.params.id), text: req.body.text });\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "U Express-u 4 greška iz `async` rute nije stizala do `errorHandler`-a, pa su firme pisale `try { ... } catch (err) { next(err); }` u svakoj ruti. To ćeš viđati u starijem kodu, i ovde bi takođe radilo.",
+        "en": "In Express 4 an error from an `async` route did not reach `errorHandler`, so companies wrote `try { ... } catch (err) { next(err); }` in every route. You will see that in older code, and it would work here too."
+      },
+      "walkthrough": [
+        {
+          "file": "app.js",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Aplikacija uzima obe funkcije iz `middleware/errors.js`.",
+            "en": "The application takes both functions from `middleware/errors.js`."
+          }
+        },
+        {
+          "file": "app.js",
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Redosled je bitan. `notFound` stiže na red samo ako nijedna ruta iznad nije odgovorila. `errorHandler` je poslednji, pa do njega dolaze greške iz svega iznad, i iz `express.json()`.",
+            "en": "The order matters. `notFound` gets its turn only if no route above has answered. `errorHandler` is last, so errors from everything above reach it, including `express.json()`."
+          }
+        },
+        {
+          "file": "middleware/errors.js",
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Zahtev je stigao dovde, znači da ga niko nije prepoznao. Zato ova funkcija odgovara i ne zove `next()`.",
+            "en": "The request got this far, so nobody recognized it. That is why this function answers and does not call `next()`."
+          }
+        },
+        {
+          "file": "middleware/errors.js",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Express po broju parametara zna da je ovo obrada greške, pa moraju da stoje sva četiri, iako se `next` ne koristi.",
+            "en": "Express knows from the number of parameters that this handles errors, so all four have to be there, even though `next` is not used."
+          }
+        },
+        {
+          "file": "middleware/errors.js",
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "Neispravan JSON je greška onoga ko šalje zahtev, pa je status 400 i ne piše se u log.",
+            "en": "Invalid JSON is a mistake of whoever sent the request, so the status is 400 and it is not logged."
+          }
+        },
+        {
+          "file": "middleware/errors.js",
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Sve ostalo je naša greška. Cela greška ide u log, a napolje samo opšta poruka.",
+            "en": "Everything else is our mistake. The whole error goes to the log, and only a general message goes out."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Rute više nemaju `try/catch`. Kad `await` baci grešku, Express 5 je sam predaje funkciji `errorHandler`. Ostao je samo posao koji ruta zaista radi.",
+            "en": "The routes no longer have `try/catch`. When `await` throws an error, Express 5 passes it to `errorHandler` by itself. Only the work the route really does is left."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('the error is logged and hidden in the first route too', async () => {\n  const logged = [];\n  const original = console.error;\n  console.error = (...args) => logged.push(args.map((a) => String(a?.message ?? a)).join(' '));\n  try {\n    await db.query('DROP TABLE orders CASCADE');\n    const res = await request(createApp()).get('/orders/1');\n    expect(res.status).toBe(500);\n    expect(res.body).toEqual({ error: 'Something went wrong' });\n    expect(logged.join(' ').includes('orders')).toBe(true);\n  } finally {\n    console.error = original;\n  }\n});\ntest('working routes and unknown methods', async () => {\n  const app = createApp();\n  const items = await request(app).get('/orders/1/items');\n  expect(items.body).toEqual([{ product_id: 1, quantity: 1 }, { product_id: 4, quantity: 2 }]);\n  const note = await request(app).post('/orders/1/notes').send({ text: 'hi' });\n  expect(note.status).toBe(201);\n  expect(note.body).toEqual({ orderId: 1, text: 'hi' });\n  const other = await request(app).delete('/orders/1');\n  expect(other.status).toBe(404);\n  expect(other.body).toEqual({ error: 'Not found' });\n});"
+}

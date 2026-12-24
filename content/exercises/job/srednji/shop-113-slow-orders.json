@@ -1,0 +1,128 @@
+{
+  "id": "shop-113-slow-orders",
+  "title": {
+    "sr": "Spisak porudžbina šalje previše upita",
+    "en": "The order list sends too many queries"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "joins",
+    "lists",
+    "objects"
+  ],
+  "type": "ticket",
+  "key": "SHOP-113",
+  "kind": "refactor",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Strana sa porudžbinama je sve sporija. U logu vidim da za 7 porudžbina šaljemo 15 upita. Kad ih bude 1000, stajaće sve.“\n\nKod je u `routes/orders.js`: za svaku porudžbinu posebno traži kupca, a zatim i stavke.\n\nGotovo je kad:\n- odgovor ostaje potpuno isti\n- `GET /orders` šalje najviše 2 upita, bez obzira na broj porudžbina\n- porudžbina bez stavki i dalje postoji u odgovoru, sa praznim `items`\n\nPrimer jedne porudžbine u odgovoru:\n\n```\n{\n  \"id\": 1,\n  \"status\": \"paid\",\n  \"customer\": \"Ana\",\n  \"items\": [\n    { \"name\": \"Laptop\", \"quantity\": 1 },\n    { \"name\": \"Mouse\", \"quantity\": 2 }\n  ]\n}\n```\n\nPorudžbine idu po `id`, a stavke u njima po `id` proizvoda.",
+    "en": "**Reported by: Dejan, operations**\n\n\"The orders page keeps getting slower. In the log I see that we send 15 queries for 7 orders. With 1000 of them everything will stop.\"\n\nThe code is in `routes/orders.js`: for each order separately it looks for the customer, and then for the items.\n\nDone when:\n- the response stays exactly the same\n- `GET /orders` sends at most 2 queries, no matter how many orders there are\n- an order without items is still in the response, with empty `items`\n\nAn example of one order in the response:\n\n```\n{\n  \"id\": 1,\n  \"status\": \"paid\",\n  \"customer\": \"Ana\",\n  \"items\": [\n    { \"name\": \"Laptop\", \"quantity\": 1 },\n    { \"name\": \"Mouse\", \"quantity\": 2 }\n  ]\n}\n```\n\nOrders go by `id`, and the items in them by the `id` of the product."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows: orders } = await pool.query('SELECT id, customer_id, status FROM orders ORDER BY id');\n  const result = [];\n\n  for (const order of orders) {\n    const customer = await pool.query('SELECT name FROM customers WHERE id = $1', [order.customer_id]);\n    const items = await pool.query(\n      `SELECT p.name, oi.quantity\n       FROM order_items oi\n       JOIN products p ON p.id = oi.product_id\n       WHERE oi.order_id = $1\n       ORDER BY p.id`,\n      [order.id]\n    );\n    result.push({ id: order.id, status: order.status, customer: customer.rows[0].name, items: items.rows });\n  }\n\n  res.json(result);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'odgovor je isti kao pre', en: 'the response is the same as before' }, async () => {\n  const res = await request(createApp()).get('/orders');\n  expect(res.status).toBe(200);\n  expect(res.body.map((o) => o.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);\n  expect(res.body[0]).toEqual({\n    id: 1,\n    status: 'paid',\n    customer: 'Ana',\n    items: [{ name: 'Laptop', quantity: 1 }, { name: 'Mouse', quantity: 2 }],\n  });\n});\ntest({ sr: 'najviše 2 upita', en: 'at most 2 queries' }, async () => {\n  await request(createApp()).get('/orders');\n  expect(db.queries.length <= 2).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva upita i grupisanje",
+        "en": "Two queries and grouping"
+      },
+      "files": [
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows: orders } = await pool.query(\n    `SELECT o.id, o.status, c.name AS customer\n     FROM orders o\n     JOIN customers c ON c.id = o.customer_id\n     ORDER BY o.id`\n  );\n  const { rows: items } = await pool.query(\n    `SELECT oi.order_id, p.name, oi.quantity\n     FROM order_items oi\n     JOIN products p ON p.id = oi.product_id\n     WHERE oi.order_id = ANY($1)\n     ORDER BY p.id`,\n    [orders.map((o) => o.id)]\n  );\n  const itemsByOrder = Map.groupBy(items, (item) => item.order_id);\n\n  res.json(\n    orders.map((order) => ({\n      ...order,\n      items: (itemsByOrder.get(order.id) ?? []).map(({ name, quantity }) => ({ name, quantity })),\n    }))\n  );\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Ovaj problem se zove „N+1 upita“: jedan upit za spisak i još po jedan za svaki red. Na maloj bazi se ne primećuje, pa ga je dobro prepoznati po izgledu: `await` upit unutar petlje.",
+        "en": "This problem is called \"N+1 queries\": one query for the list and one more for each row. It goes unnoticed on a small database, so it helps to know what it looks like: an `await` query inside a loop."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            7,
+            12
+          ],
+          "text": {
+            "sr": "Ime kupca dolazi odmah uz porudžbinu, jednim spajanjem tabela.",
+            "en": "The customer name comes along with the order, with one join."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            13,
+            20
+          ],
+          "text": {
+            "sr": "Drugi upit uzima stavke svih porudžbina odjednom. `ANY($1)` prima niz, pa upit ostaje jedan bez obzira na to koliko je porudžbina.",
+            "en": "The second query takes the items of all orders at once. `ANY($1)` accepts an array, so it stays one query no matter how many orders there are."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            21,
+            21
+          ],
+          "text": {
+            "sr": "`Map.groupBy` pravi mapu: broj porudžbine → njene stavke. Tako se stavke nalaze odmah, umesto da se niz pretražuje za svaku porudžbinu.",
+            "en": "`Map.groupBy` builds a map: order number → its items. That way items are found right away, instead of searching the array for every order."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            23,
+            28
+          ],
+          "text": {
+            "sr": "Porudžbina bez stavki nema svoj ključ u mapi, pa `??` daje prazan niz. `order_id` je služio samo za grupisanje i ne ide u odgovor.",
+            "en": "An order without items has no key in the map, so `??` gives an empty array. `order_id` was only needed for grouping and does not go into the response."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Jedan upit sa json_agg",
+        "en": "One query with json_agg"
+      },
+      "files": [
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query(\n    `SELECT o.id, o.status, c.name AS customer,\n       coalesce(\n         json_agg(json_build_object('name', p.name, 'quantity', oi.quantity) ORDER BY p.id)\n           FILTER (WHERE p.id IS NOT NULL),\n         '[]'\n       ) AS items\n     FROM orders o\n     JOIN customers c ON c.id = o.customer_id\n     LEFT JOIN order_items oi ON oi.order_id = o.id\n     LEFT JOIN products p ON p.id = oi.product_id\n     GROUP BY o.id, c.name\n     ORDER BY o.id`\n  );\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            7,
+            21
+          ],
+          "text": {
+            "sr": "`json_agg` skuplja stavke u JSON niz u samoj bazi, a paket `pg` ga vraća kao pravi niz. `LEFT JOIN` čuva porudžbine bez stavki, `FILTER` izbacuje prazan red koji tada nastane, a `coalesce` umesto `NULL` daje prazan niz.",
+            "en": "`json_agg` collects the items into a JSON array in the database itself, and the package `pg` returns it as a real array. `LEFT JOIN` keeps orders without items, `FILTER` removes the empty row that then appears, and `coalesce` gives an empty array instead of `NULL`."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('orders without items', async () => {\n  await db.query(\"INSERT INTO orders VALUES (9, 5, '2025-04-02', 'new'), (8, 6, '2025-04-01', 'new')\");\n  const res = await request(createApp()).get('/orders');\n  expect(res.body.slice(7)).toEqual([\n    { id: 8, status: 'new', customer: 'Petar', items: [] },\n    { id: 9, status: 'new', customer: 'Sara', items: [] },\n  ]);\n  expect(res.body[3]).toEqual({\n    id: 4, status: 'paid', customer: 'Jelena',\n    items: [{ name: 'Headphones', quantity: 1 }, { name: 'USB cable', quantity: 2 }],\n  });\n  expect(db.queries.length <= 2).toBe(true);\n});\ntest('items are sorted by product, and no orders at all', async () => {\n  await db.query('DELETE FROM order_items WHERE order_id = 2');\n  await db.query('INSERT INTO order_items VALUES (2, 7, 1), (2, 1, 1), (2, 3, 4)');\n  const res = await request(createApp()).get('/orders');\n  expect(res.body[1].items.map((i) => i.name)).toEqual(['Laptop', 'Keyboard', 'USB cable']);\n  await db.query('DELETE FROM order_items');\n  await db.query('DELETE FROM orders');\n  expect((await request(createApp()).get('/orders')).body).toEqual([]);\n});"
+}

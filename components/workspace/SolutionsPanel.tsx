@@ -8,10 +8,11 @@ import { SimpleMarkdown } from "./SimpleMarkdown";
 
 export type WorkspaceSolution = {
   label: string;
-  code: string;
+  /** Klasično rešenje: jedan fajl bez imena. Tiket: samo izmenjeni fajlovi. */
+  files: { name: string; code: string }[];
   note?: string;
   /** Objašnjenje po linijama (već na izabranom jeziku); izostavljeno ako ga rešenje nema. */
-  steps?: { from: number; to: number; text: string }[];
+  steps?: { file?: string; from: number; to: number; text: string }[];
 };
 
 export type ActiveStep = { solution: number; step: number };
@@ -94,7 +95,7 @@ export function SolutionsPanel({ solutions, unlocked, onReveal, helped, activeSt
       )}
 
       {solutions.map((solution, index) => {
-        const lines = solution.code.split("\n");
+        const linesOf = (file = "") => (solution.files.find((f) => f.name === file)?.code ?? "").split("\n");
         return (
           <article key={index} className="space-y-4">
             <h3 className="font-semibold">
@@ -119,6 +120,7 @@ export function SolutionsPanel({ solutions, unlocked, onReveal, helped, activeSt
                       >
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                            {step.file && <span className="block font-mono normal-case tracking-normal">{step.file}</span>}
                             {step.from === step.to
                               ? interpolate(labels.linesOne, { from: step.from })
                               : interpolate(labels.linesRange, { from: step.from, to: step.to })}
@@ -135,7 +137,7 @@ export function SolutionsPanel({ solutions, unlocked, onReveal, helped, activeSt
                             {labels.openInEditor} →
                           </button>
                         </div>
-                        <CodeLines lines={lines.slice(step.from - 1, step.to)} start={step.from} />
+                        <CodeLines lines={linesOf(step.file).slice(step.from - 1, step.to)} start={step.from} />
                         <SimpleMarkdown source={firstParagraph(step.text)} />
                       </li>
                     );
@@ -147,8 +149,15 @@ export function SolutionsPanel({ solutions, unlocked, onReveal, helped, activeSt
             )}
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{labels.fullCode}</p>
-              <CodeLines lines={lines} start={1} />
+              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                {solution.files[0].name === "" ? labels.fullCode : labels.changedFiles}
+              </p>
+              {solution.files.map((f) => (
+                <div key={f.name} className="space-y-1">
+                  {f.name && <p className="font-mono text-xs">{f.name}</p>}
+                  <CodeLines lines={linesOf(f.name)} start={1} />
+                </div>
+              ))}
             </div>
 
             {solution.note && (

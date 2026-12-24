@@ -10,6 +10,7 @@ import {
   type Exercise,
   type Order,
   type Solution,
+  type TicketExercise,
   type Track,
 } from "@/types/exercise";
 
@@ -60,10 +61,16 @@ export function parseExerciseFile(file: string, raw: string): Exercise {
     }
   }
 
-  if (exercise.type === "classic") {
+  if (exercise.type !== "bug-hunt") {
     if ((exercise.runtime === "iframe-react") !== (exercise.preview !== undefined)) {
       throw new ContentError(`${file}: polje "preview" je obavezno za iframe-react, a u drugim okruženjima ne postoji`);
     }
+  }
+  if (exercise.type === "ticket") {
+    const problem = ticketProblem(exercise);
+    if (problem) throw new ContentError(`${file}: ${problem}`);
+  }
+  if (exercise.type === "classic") {
     for (const [i, solution] of exercise.solutions.entries()) {
       const problem = walkthroughProblem(solution.code, solution.walkthrough);
       if (problem) throw new ContentError(`${file}: rešenje ${i + 1}, objašnjenje po linijama: ${problem}`);
@@ -90,6 +97,32 @@ export function walkthroughProblem(code: string, walkthrough: Solution["walkthro
 
   const missing = lines.flatMap((line, i) => (line.trim() !== "" && !covered.has(i + 1) ? [i + 1] : []));
   return missing.length ? `nema objašnjenja za linije: ${missing.join(", ")}` : null;
+}
+
+/** Tiket: rešenje menja bar jedan fajl, a objašnjenje pokriva svaku novu ili izmenjenu liniju. */
+export function ticketProblem({ files, solutions }: Pick<TicketExercise, "files" | "solutions">): string | null {
+  const starter = new Map(files.map((f) => [f.name, f.code]));
+  if (starter.size !== files.length) return "dva fajla imaju isto ime";
+
+  for (const [i, solution] of solutions.entries()) {
+    const at = `rešenje ${i + 1}`;
+    const unknown = solution.walkthrough.find((w) => !solution.files.some((f) => f.name === w.file));
+    if (unknown) return `${at}: objašnjenje pominje fajl "${unknown.file}" koji rešenje ne menja`;
+    for (const f of solution.files) {
+      if (starter.get(f.name) === f.code) return `${at}: fajl "${f.name}" nije izmenjen`;
+      const old = new Set((starter.get(f.name) ?? "").split("\n").map((l) => l.trim()));
+      const lines = f.code.split("\n");
+      const covered = new Set<number>();
+      for (const { file, lines: [from, to] } of solution.walkthrough) {
+        if (file !== f.name) continue;
+        if (from > to || to > lines.length) return `${at}, ${f.name}: opseg ${from}–${to} ne postoji`;
+        for (let n = from; n <= to; n++) covered.add(n);
+      }
+      const missing = lines.flatMap((l, n) => (l.trim() !== "" && !old.has(l.trim()) && !covered.has(n + 1) ? [n + 1] : []));
+      if (missing.length) return `${at}, ${f.name}: nema objašnjenja za izmenjene linije: ${missing.join(", ")}`;
+    }
+  }
+  return null;
 }
 
 export function parseTrackFile(file: string, raw: string): Track {

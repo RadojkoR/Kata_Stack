@@ -4,12 +4,12 @@ import { AreaBrowser } from "@/components/home/AreaBrowser";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { toBrowseItem } from "@/lib/browse";
 import { getExercises } from "@/lib/content";
-import { AREAS, AreaSchema, LevelSchema } from "@/types/exercise";
+import { AreaSchema, LEARNING_AREAS, LevelSchema } from "@/types/exercise";
 
 type Params = PageProps<"/[lang]/area/[area]">["params"];
 
 export function generateStaticParams() {
-  return AREAS.map((area) => ({ area }));
+  return LEARNING_AREAS.map((area) => ({ area }));
 }
 
 // `params` se ne čita u samoj stranici nego unutar <Suspense>, da navigacija ostane "instant" (Cache Components).
@@ -31,7 +31,7 @@ async function AreaContent({
   searchParams: PageProps<"/[lang]/area/[area]">["searchParams"];
 }) {
   const parsed = AreaSchema.safeParse((await params).area);
-  if (!parsed.success) notFound();
+  if (!parsed.success || parsed.data === "job") notFound();
   const area = parsed.data;
 
   // Izabrani nivo je u adresi (?level=), da se pri povratku sa zadatka lista otvori na istom nivou.

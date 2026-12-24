@@ -9,8 +9,16 @@ import type { SqlCell } from "@/lib/sql/shop";
 /** Ime testa: običan string ili po jedan tekst za svaki jezik. */
 export type TestName = string | LocalizedString;
 
+/** Jedan fajl tiketa; `name` je putanja, npr. `routes/orders.js`. */
+export interface SourceFile {
+  name: string;
+  code: string;
+}
+
 export interface RunInput {
   code: string;
+  /** Tiketi: fajlovi umesto `code`. */
+  files?: SourceFile[];
   tests: string;
   /** Skriveni testovi se šalju samo pri Submit-u. */
   hiddenTests?: string;

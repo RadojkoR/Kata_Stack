@@ -1,0 +1,149 @@
+{
+  "id": "shop-112-order-total",
+  "title": {
+    "sr": "Iznos u korpi i na plaćanju nije isti",
+    "en": "The cart and the checkout show different totals"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "functions",
+    "math"
+  ],
+  "type": "ticket",
+  "key": "SHOP-112",
+  "kind": "refactor",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„U korpi piše jedan iznos, a na plaćanju drugi. Kupci zovu i pitaju koji je tačan. Video sam i `30.299999999999997 EUR`.“\n\nIznos računaju dve komponente, `components/Cart.jsx` i `components/Checkout.jsx`, svaka na svoj način. Napravi jedno mesto za računanje, u fajlu `lib/pricing.js`, i neka ga koriste obe.\n\nFinansije su potvrdile pravila:\n- roba (`subtotal`) je zbir cena puta količina\n- popust (`discount`) je 10% od robe, ako je roba 100 EUR ili više; inače je 0\n- dostava (`delivery`) je 5 EUR ako je roba posle popusta manja od 50 EUR; inače je 0\n- za praznu korpu dostava je 0\n- ukupno (`total`) je roba minus popust plus dostava\n- popust se zaokružuje na najbliži cent\n\nGotovo je kad:\n- `getTotals(items)` u `lib/pricing.js` vraća `{ subtotal, discount, delivery, total }`, sve u **centima**, kao cele brojeve\n- `formatMoney(cents)` vraća tekst sa dve decimale, npr. `30.30 EUR`\n- korpa prikazuje `Total: ... EUR`, a plaćanje `To pay: ... EUR`, sa istim iznosom\n- plaćanje prikazuje i `Discount: ... EUR` i `Delivery: ... EUR`\n\nCene u `items` su u evrima, npr. `10.1`.\n\nPrimeri:\n- 3 komada po 10.10 → roba je `3030` centi, dostava `500`, ukupno `35.30 EUR`\n- 1 komad od 120 → popust `12.00 EUR`, dostava `0.00 EUR`, ukupno `108.00 EUR`\n- 1 komad od 100 → popust `10.00 EUR`, jer popust važi od tačno 100",
+    "en": "**Reported by: Goran, sales**\n\n\"The cart shows one amount and the checkout another. Customers call and ask which one is right. I have even seen `30.299999999999997 EUR`.\"\n\nThe amount is calculated by two components, `components/Cart.jsx` and `components/Checkout.jsx`, each in its own way. Create one place for the calculation, in the file `lib/pricing.js`, and let both use it.\n\nFinance has confirmed the rules:\n- the goods (`subtotal`) are the sum of prices times quantities\n- the discount (`discount`) is 10% of the goods, if the goods are 100 EUR or more; otherwise it is 0\n- delivery (`delivery`) is 5 EUR if the goods after the discount are less than 50 EUR; otherwise it is 0\n- for an empty cart delivery is 0\n- the total (`total`) is the goods minus the discount plus delivery\n- the discount is rounded to the nearest cent\n\nDone when:\n- `getTotals(items)` in `lib/pricing.js` returns `{ subtotal, discount, delivery, total }`, all in **cents**, as whole numbers\n- `formatMoney(cents)` returns text with two decimals, for example `30.30 EUR`\n- the cart shows `Total: ... EUR` and the checkout `To pay: ... EUR`, with the same amount\n- the checkout also shows `Discount: ... EUR` and `Delivery: ... EUR`\n\nThe prices in `items` are in euros, for example `10.1`.\n\nExamples:\n- 3 pieces at 10.10 → the goods are `3030` cents, delivery `500`, the total `35.30 EUR`\n- 1 piece at 120 → discount `12.00 EUR`, delivery `0.00 EUR`, total `108.00 EUR`\n- 1 piece at 100 → discount `10.00 EUR`, because the discount applies from exactly 100"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Cart from './components/Cart';\nimport Checkout from './components/Checkout';\n\nexport default function App({ items }) {\n  return (\n    <main>\n      <Cart items={items} />\n      <Checkout items={items} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Cart.jsx",
+      "code": "export default function Cart({ items }) {\n  let total = 0;\n  for (const item of items) total += item.price * item.quantity;\n  if (total > 100) total = total * 0.9;\n\n  return (\n    <section>\n      <h2>Cart</h2>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>\n            {item.name} x {item.quantity}\n          </li>\n        ))}\n      </ul>\n      <p>Total: {total} EUR</p>\n    </section>\n  );\n}"
+    },
+    {
+      "name": "components/Checkout.jsx",
+      "code": "export default function Checkout({ items }) {\n  const goods = items.reduce((sum, item) => sum + item.price * item.quantity, 0);\n  const discount = goods >= 100 ? Math.floor(goods * 0.1) : 0;\n  const delivery = goods < 50 ? 5 : 0;\n\n  return (\n    <section>\n      <h2>Checkout</h2>\n      <p>Discount: {discount} EUR</p>\n      <p>Delivery: {delivery} EUR</p>\n      <p>To pay: {goods - discount + delivery} EUR</p>\n    </section>\n  );\n}"
+    },
+    {
+      "name": "lib/pricing.js",
+      "code": "export function getTotals(items) {\n}\n\nexport function formatMoney(cents) {\n}"
+    }
+  ],
+  "tests": "const item = (price, quantity = 1, id = 1) => ({ id, name: `Item ${id}`, price, quantity });\ntest({ sr: 'korpa i plaćanje pokazuju isti iznos', en: 'the cart and the checkout show the same amount' }, async () => {\n  await render(<App items={[item(10.1, 3)]} />);\n  screen.getByText('Total: 35.30 EUR');\n  screen.getByText('To pay: 35.30 EUR');\n  screen.getByText('Delivery: 5.00 EUR');\n});\ntest({ sr: 'popust važi od tačno 100', en: 'the discount applies from exactly 100' }, async () => {\n  await render(<App items={[item(100)]} />);\n  screen.getByText('Discount: 10.00 EUR');\n  screen.getByText('Delivery: 0.00 EUR');\n  screen.getByText('Total: 90.00 EUR');\n  screen.getByText('To pay: 90.00 EUR');\n});\ntest({ sr: 'getTotals računa u centima', en: 'getTotals calculates in cents' }, () => {\n  const { getTotals } = load('lib/pricing.js');\n  expect(getTotals([item(10.1, 3)])).toEqual({ subtotal: 3030, discount: 0, delivery: 500, total: 3530 });\n  expect(getTotals([item(120)])).toEqual({ subtotal: 12000, discount: 1200, delivery: 0, total: 10800 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Računanje na jednom mestu",
+        "en": "The calculation in one place"
+      },
+      "files": [
+        {
+          "name": "lib/pricing.js",
+          "code": "const DISCOUNT_FROM = 100_00;\nconst DISCOUNT_RATE = 0.1;\nconst FREE_DELIVERY_FROM = 50_00;\nconst DELIVERY = 5_00;\n\nconst toCents = (euros) => Math.round(euros * 100);\n\nexport function getTotals(items) {\n  const subtotal = items.reduce((sum, item) => sum + toCents(item.price) * item.quantity, 0);\n  const discount = subtotal >= DISCOUNT_FROM ? Math.round(subtotal * DISCOUNT_RATE) : 0;\n  const goods = subtotal - discount;\n  const delivery = goods > 0 && goods < FREE_DELIVERY_FROM ? DELIVERY : 0;\n  return { subtotal, discount, delivery, total: goods + delivery };\n}\n\nexport function formatMoney(cents) {\n  return `${(cents / 100).toFixed(2)} EUR`;\n}"
+        },
+        {
+          "name": "components/Cart.jsx",
+          "code": "import { formatMoney, getTotals } from '../lib/pricing';\n\nexport default function Cart({ items }) {\n  const { total } = getTotals(items);\n\n  return (\n    <section>\n      <h2>Cart</h2>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>\n            {item.name} x {item.quantity}\n          </li>\n        ))}\n      </ul>\n      <p>Total: {formatMoney(total)}</p>\n    </section>\n  );\n}"
+        },
+        {
+          "name": "components/Checkout.jsx",
+          "code": "import { formatMoney, getTotals } from '../lib/pricing';\n\nexport default function Checkout({ items }) {\n  const { discount, delivery, total } = getTotals(items);\n\n  return (\n    <section>\n      <h2>Checkout</h2>\n      <p>Discount: {formatMoney(discount)}</p>\n      <p>Delivery: {formatMoney(delivery)}</p>\n      <p>To pay: {formatMoney(total)}</p>\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Isto pravilo napisano na dva mesta pre ili kasnije postane dva različita pravila. Kad u pregledu koda vidiš kopiju, pitaj gde bi trebalo da živi jedna verzija. Isti proračun mora da uradi i server: iznos koji stigne iz browsera može da promeni svako.",
+        "en": "The same rule written in two places sooner or later becomes two different rules. When you see a copy in a code review, ask where the single version should live. The server has to do the same calculation too: anyone can change an amount that comes from the browser."
+      },
+      "walkthrough": [
+        {
+          "file": "lib/pricing.js",
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Pravila firme su ovde, sa imenima, i nigde drugde. Kad finansije promene popust, menja se jedan red. Crta u `100_00` ne menja broj, samo odvaja cente: to je 10000.",
+            "en": "The company rules are here, with names, and nowhere else. When finance changes the discount, one line changes. The underscore in `100_00` does not change the number, it only separates the cents: it is 10000."
+          }
+        },
+        {
+          "file": "lib/pricing.js",
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Računar razlomke kao `10.1` ne pamti tačno, pa `10.1 * 3` nije tačno `30.3`. Zato se cena odmah pretvori u cente i zaokruži, a dalje se računa sa celim brojevima, koji su tačni.",
+            "en": "A computer does not store fractions such as `10.1` exactly, so `10.1 * 3` is not exactly `30.3`. That is why the price is turned into cents and rounded right away, and the rest is calculated with whole numbers, which are exact."
+          }
+        },
+        {
+          "file": "lib/pricing.js",
+          "lines": [
+            9,
+            13
+          ],
+          "text": {
+            "sr": "Pravila idu istim redom kao u tiketu: roba, popust, dostava, ukupno. Dostava gleda iznos **posle** popusta, a prazna korpa je nema.",
+            "en": "The rules follow the same order as in the ticket: goods, discount, delivery, total. Delivery looks at the amount **after** the discount, and an empty cart has none."
+          }
+        },
+        {
+          "file": "lib/pricing.js",
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "U evre se vraća tek pri prikazu. `toFixed(2)` uvek ispiše dve decimale.",
+            "en": "It goes back to euros only when it is shown. `toFixed(2)` always writes two decimals."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Komponenta više ništa ne računa, samo prikazuje.",
+            "en": "The component no longer calculates anything, it only shows."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            16,
+            16
+          ],
+          "text": {
+            "sr": "Iznos je već zajedno sa valutom, iz `formatMoney`.",
+            "en": "The amount already comes with the currency, from `formatMoney`."
+          }
+        },
+        {
+          "file": "components/Checkout.jsx",
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "Ista funkcija kao u korpi, pa iznosi više ne mogu da se razlikuju.",
+            "en": "The same function as in the cart, so the amounts can no longer differ."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  items={[\n    { id: 1, name: 'Cable', price: 10.1, quantity: 3 },\n    { id: 2, name: 'Mouse pad', price: 7.35, quantity: 1 },\n  ]}\n/>",
+  "hiddenTests": "test('rules at the limits', () => {\n  const { getTotals } = load('lib/pricing.js');\n  expect(getTotals([])).toEqual({ subtotal: 0, discount: 0, delivery: 0, total: 0 });\n  expect(getTotals([item(99.99)])).toEqual({ subtotal: 9999, discount: 0, delivery: 0, total: 9999 });\n  expect(getTotals([item(50)])).toEqual({ subtotal: 5000, discount: 0, delivery: 0, total: 5000 });\n  expect(getTotals([item(49.99)])).toEqual({ subtotal: 4999, discount: 0, delivery: 500, total: 5499 });\n  expect(getTotals([item(100.06)])).toEqual({ subtotal: 10006, discount: 1001, delivery: 0, total: 9005 });\n});\ntest('prices that are not exact in binary', () => {\n  const { getTotals } = load('lib/pricing.js');\n  expect(getTotals([item(19.99, 3), item(0.07, 3, 2)]).subtotal).toBe(6018);\n  expect(getTotals([item(1.15, 1), item(4.35, 1, 2)]).subtotal).toBe(550);\n});\ntest('formatMoney', async () => {\n  const { formatMoney } = load('lib/pricing.js');\n  expect(['3030', 0, 5, 100000].map((c) => formatMoney(Number(c)))).toEqual(['30.30 EUR', '0.00 EUR', '0.05 EUR', '1000.00 EUR']);\n  await render(<App items={[]} />);\n  screen.getByText('Total: 0.00 EUR');\n  screen.getByText('To pay: 0.00 EUR');\n});"
+}

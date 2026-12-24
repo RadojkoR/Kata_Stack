@@ -1,0 +1,147 @@
+{
+  "id": "shop-106-search-order",
+  "title": {
+    "sr": "Pretraga prikazuje pogrešne rezultate",
+    "en": "The search shows the wrong results"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "async",
+    "state"
+  ],
+  "type": "ticket",
+  "key": "SHOP-106",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Kucam `mouse`, a na ekranu ostanu monitori. Ne dešava se uvek, najčešće na slabijem internetu.“\n\nKomponenta `components/Search.jsx` za svaku izmenu polja zove funkciju `search(query)`, koja vraća promise sa spiskom imena. Odgovori ne stižu uvek redom kojim su traženi: odgovor za `mo` može da stigne posle odgovora za `mouse`.\n\nGotovo je kad:\n- na ekranu su uvek rezultati za tekst koji je trenutno u polju\n- odgovor koji zakasni se ne prikazuje\n- kad je polje prazno, nema rezultata i `search` se ne poziva\n- dok odgovor za trenutni tekst ne stigne, piše `Searching...`\n- kad nema rezultata, piše `No results`\n\nPrimeri:\n- upiši `mo`, pa `mouse`; stigne odgovor za `mouse`, a zatim za `mo` → na ekranu ostaje samo `Mouse`\n- upiši `mo`, pa obriši; odgovor stigne kasnije → na ekranu nema ničega\n\nU prikazu ispod editora se kraći tekst namerno traži duže, pa grešku možeš i da vidiš: brzo upiši `mouse`.\n\nPoruke `Searching...` i `No results` već rade u običnom slučaju.",
+    "en": "**Reported by: Goran, sales**\n\n\"I type `mouse` and the monitors stay on the screen. It does not always happen, mostly on a slower connection.\"\n\nThe component `components/Search.jsx` calls the function `search(query)` for every change of the field. It returns a promise with a list of names. The responses do not always arrive in the order they were asked for: the response for `mo` can arrive after the one for `mouse`.\n\nDone when:\n- the screen always shows the results for the text that is in the field now\n- a response that comes late is not shown\n- when the field is empty there are no results and `search` is not called\n- until the response for the current text arrives, it says `Searching...`\n- when there are no results, it says `No results`\n\nExamples:\n- type `mo`, then `mouse`; the response for `mouse` arrives, and then the one for `mo` → only `Mouse` stays on the screen\n- type `mo`, then delete it; the response arrives later → there is nothing on the screen\n\nIn the preview below the editor a shorter text takes longer on purpose, so you can see the bug: type `mouse` quickly.\n\nThe messages `Searching...` and `No results` already work in the ordinary case."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Search from './components/Search';\n\nexport default function App({ search }) {\n  return (\n    <main>\n      <h1>Shop</h1>\n      <Search search={search} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Search.jsx",
+      "code": "import { useEffect, useState } from 'react';\n\nexport default function Search({ search }) {\n  const [query, setQuery] = useState('');\n  const [results, setResults] = useState([]);\n  const [loading, setLoading] = useState(false);\n\n  useEffect(() => {\n    if (query === '') {\n      setResults([]);\n      return;\n    }\n    setLoading(true);\n    search(query).then((names) => {\n      setResults(names);\n      setLoading(false);\n    });\n  }, [query, search]);\n\n  return (\n    <section>\n      <label>\n        Search <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      </label>\n      {loading && <p>Searching...</p>}\n      {!loading && query !== '' && results.length === 0 && <p>No results</p>}\n      <ul>\n        {results.map((name) => (\n          <li key={name}>{name}</li>\n        ))}\n      </ul>\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "function fakeSearch() {\n  const pending = new Map();\n  const search = (query) => new Promise((resolve) => pending.set(query, resolve));\n  const answer = async (query, names) => {\n    pending.get(query)?.(names);\n    await wait(0);\n  };\n  return { search, answer, asked: pending };\n}\nconst names = () => screen.queryAllByRole('listitem').map((li) => li.textContent);\nasync function change(from, to) {\n  if (from) await user.clear(screen.getByLabelText('Search'));\n  if (to) await user.type(screen.getByLabelText('Search'), to);\n}\ntest({ sr: 'običan slučaj', en: 'the ordinary case' }, async () => {\n  const { search, answer } = fakeSearch();\n  await render(<App search={search} />);\n  await change('', 'mo');\n  screen.getByText('Searching...');\n  await answer('mo', ['Monitor', 'Mouse']);\n  expect(names()).toEqual(['Monitor', 'Mouse']);\n  expect(screen.queryByText('Searching...')).toBe(null);\n});\ntest({ sr: 'odgovor koji zakasni se ne prikazuje', en: 'a late response is not shown' }, async () => {\n  const { search, answer } = fakeSearch();\n  await render(<App search={search} />);\n  await change('', 'mouse');\n  await answer('mouse', ['Mouse']);\n  await answer('mo', ['Monitor', 'Mouse']);\n  expect(names()).toEqual(['Mouse']);\n});\ntest({ sr: 'prazno polje nema rezultata', en: 'an empty field has no results' }, async () => {\n  const { search, answer } = fakeSearch();\n  await render(<App search={search} />);\n  await change('', 'mo');\n  await change('mo', '');\n  await answer('mo', ['Monitor']);\n  expect(names()).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čišćenje u useEffect",
+        "en": "Cleanup in useEffect"
+      },
+      "files": [
+        {
+          "name": "components/Search.jsx",
+          "code": "import { useEffect, useState } from 'react';\n\nexport default function Search({ search }) {\n  const [query, setQuery] = useState('');\n  const [results, setResults] = useState([]);\n  const [loading, setLoading] = useState(false);\n\n  useEffect(() => {\n    if (query === '') {\n      setResults([]);\n      setLoading(false);\n      return;\n    }\n    let current = true;\n    setLoading(true);\n    search(query).then((names) => {\n      if (!current) return;\n      setResults(names);\n      setLoading(false);\n    });\n    return () => {\n      current = false;\n    };\n  }, [query, search]);\n\n  return (\n    <section>\n      <label>\n        Search <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      </label>\n      {loading && <p>Searching...</p>}\n      {!loading && query !== '' && results.length === 0 && <p>No results</p>}\n      <ul>\n        {results.map((name) => (\n          <li key={name}>{name}</li>\n        ))}\n      </ul>\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Ovo se zove „race condition“: ishod zavisi od toga koji odgovor stigne prvi. Kod pravih zahteva uz ovo ide i `AbortController`, koji prekida stari `fetch`, da ne troši mrežu.",
+        "en": "This is called a race condition: the outcome depends on which response arrives first. With real requests you would also use an `AbortController`, which stops the old `fetch` so it does not waste the network."
+      },
+      "walkthrough": [
+        {
+          "file": "components/Search.jsx",
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Ako korisnik obriše tekst dok se još traži, zakasneli odgovor se više ne računa, pa `loading` mora da se ugasi ovde.",
+            "en": "If the user deletes the text while a search is running, the late response no longer counts, so `loading` has to be switched off here."
+          }
+        },
+        {
+          "file": "components/Search.jsx",
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Svako pokretanje efekta ima svoju promenljivu `current`. Kad odgovor stigne, ona kaže da li je taj efekat još uvek važeći.",
+            "en": "Every run of the effect has its own variable `current`. When a response arrives, it says whether that effect still counts."
+          }
+        },
+        {
+          "file": "components/Search.jsx",
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "Odgovor na staro pitanje se odbacuje: ne menja ni rezultate ni poruku.",
+            "en": "A response to an old question is dropped: it changes neither the results nor the message."
+          }
+        },
+        {
+          "file": "components/Search.jsx",
+          "lines": [
+            21,
+            23
+          ],
+          "text": {
+            "sr": "Funkciju koju efekat vrati React poziva pre sledećeg pokretanja, dakle čim se `query` promeni, i kad komponenta nestane sa ekrana.",
+            "en": "React calls the function returned by an effect before the next run, so as soon as `query` changes, and also when the component leaves the screen."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Rezultat pamti svoje pitanje",
+        "en": "The result remembers its question"
+      },
+      "files": [
+        {
+          "name": "components/Search.jsx",
+          "code": "import { useEffect, useState } from 'react';\n\nconst NOTHING = { query: '', names: [] };\n\nexport default function Search({ search }) {\n  const [query, setQuery] = useState('');\n  const [answer, setAnswer] = useState(NOTHING);\n\n  useEffect(() => {\n    if (query === '') return;\n    let current = true;\n    search(query).then((names) => {\n      if (current) setAnswer({ query, names });\n    });\n    return () => {\n      current = false;\n    };\n  }, [query, search]);\n\n  const loading = query !== '' && answer.query !== query;\n  const results = query !== '' && !loading ? answer.names : [];\n\n  return (\n    <section>\n      <label>\n        Search <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      </label>\n      {loading && <p>Searching...</p>}\n      {!loading && query !== '' && results.length === 0 && <p>No results</p>}\n      <ul>\n        {results.map((name) => (\n          <li key={name}>{name}</li>\n        ))}\n      </ul>\n    </section>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "components/Search.jsx",
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "Uz rezultate se čuva i tekst za koji važe.",
+            "en": "The text the results belong to is kept together with them."
+          }
+        },
+        {
+          "file": "components/Search.jsx",
+          "lines": [
+            9,
+            18
+          ],
+          "text": {
+            "sr": "Odgovor se čuva zajedno sa pitanjem. Zastareli odgovori se i dalje odbacuju, da ne pregaze noviji.",
+            "en": "The response is stored together with its question. Stale responses are still dropped, so they do not overwrite a newer one."
+          }
+        },
+        {
+          "file": "components/Search.jsx",
+          "lines": [
+            20,
+            21
+          ],
+          "text": {
+            "sr": "Ostalo se računa: ako sačuvan odgovor nije za trenutni tekst, još se traži. Zato nema posebnog stanja `loading` koje može da ostane pogrešno.",
+            "en": "The rest is calculated: if the stored answer is not for the current text, the search is still running. So there is no separate `loading` state that could stay wrong."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  search={(query) =>\n    new Promise((resolve) => {\n      const names = ['Laptop', 'Monitor', 'Mouse', 'Keyboard', 'Tablet'];\n      const found = names.filter((n) => n.toLowerCase().includes(query.toLowerCase()));\n      // A shorter text takes longer, so an old response arrives after a new one.\n      setTimeout(() => resolve(found), Math.max(200, 1500 - query.length * 300));\n    })\n  }\n/>",
+  "hiddenTests": "test('an early response does not hide the message', async () => {\n  const { search, answer } = fakeSearch();\n  await render(<App search={search} />);\n  await change('', 'mo');\n  await answer('m', ['Monitor', 'Mouse', 'Lamp']);\n  screen.getByText('Searching...');\n  expect(names().includes('Lamp')).toBe(false);\n  await answer('mo', []);\n  screen.getByText('No results');\n});\ntest('empty field: no call and no message', async () => {\n  const { search, asked } = fakeSearch();\n  await render(<App search={search} />);\n  await change('', 'm');\n  await change('m', '');\n  expect(asked.has('')).toBe(false);\n  expect(screen.queryByText('Searching...')).toBe(null);\n  expect(screen.queryByText('No results')).toBe(null);\n});"
+}

@@ -1,0 +1,125 @@
+{
+  "id": "shop-110-pagination",
+  "title": {
+    "sr": "Stranice i sortiranje u spisku proizvoda",
+    "en": "Pages and sorting in the product list"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "query-params",
+    "validation",
+    "sorting"
+  ],
+  "type": "ticket",
+  "key": "SHOP-110",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Spisak proizvoda raste i stranica se sve sporije otvara. Hoću da se učitava deo po deo i da kupac bira redosled.“\n\nRuta je `GET /products`, u fajlu `routes/products.js`. Frontend je već dogovorio oblik odgovora.\n\nGotovo je kad ruta prima `page`, `limit` i `sort`, i vraća objekat:\n\n```\n{\n  \"items\": [{ \"id\": 7, \"name\": \"USB cable\", \"price\": 10 }],\n  \"page\": 1,\n  \"pages\": 8,\n  \"total\": 8\n}\n```\n\nPravila:\n- `page` kreće od 1; bez njega je 1\n- `limit` je broj proizvoda na strani, od 1 do 50; bez njega je 20\n- `sort` može biti `name`, `price` ili `-price` (od najskupljeg); bez njega je po `id`\n- proizvodi sa istom vrednošću idu po `id`\n- `page` ili `limit` koji nije ispravan daje status 400 i `{ \"error\": \"Invalid page or limit\" }`\n- `sort` koji nije na spisku daje status 400 i `{ \"error\": \"Invalid sort\" }`\n- strana posle poslednje daje prazan `items`, a `pages` i `total` ostaju tačni\n- `page`, `pages` i `total` su brojevi\n\nPrimeri:\n- `?limit=3&page=3` → proizvodi 7 i 8, `pages` je 3, `total` je 8\n- `?sort=-price&limit=2` → `Laptop`, `Tablet`\n- `?limit=0`, `?limit=51`, `?page=abc` i `?page=1.5` → 400\n- `?sort=stock` → 400\n\nPaket `pg` vraća rezultat funkcije `count` kao tekst, jer može da bude veći od najvećeg tačnog broja u JavaScript-u.",
+    "en": "**Requested by: Nina, product owner**\n\n\"The product list is growing and the page opens more and more slowly. I want it to load part by part, and customers to choose the order.\"\n\nThe route is `GET /products`, in the file `routes/products.js`. The frontend has already agreed on the shape of the response.\n\nDone when the route takes `page`, `limit` and `sort`, and returns an object:\n\n```\n{\n  \"items\": [{ \"id\": 7, \"name\": \"USB cable\", \"price\": 10 }],\n  \"page\": 1,\n  \"pages\": 8,\n  \"total\": 8\n}\n```\n\nRules:\n- `page` starts at 1; without it, it is 1\n- `limit` is the number of products per page, from 1 to 50; without it, it is 20\n- `sort` can be `name`, `price` or `-price` (most expensive first); without it, the order is by `id`\n- products with the same value go by `id`\n- an invalid `page` or `limit` gives the status 400 and `{ \"error\": \"Invalid page or limit\" }`\n- a `sort` that is not on the list gives the status 400 and `{ \"error\": \"Invalid sort\" }`\n- a page after the last one gives empty `items`, while `pages` and `total` stay correct\n- `page`, `pages` and `total` are numbers\n\nExamples:\n- `?limit=3&page=3` → products 7 and 8, `pages` is 3, `total` is 8\n- `?sort=-price&limit=2` → `Laptop`, `Tablet`\n- `?limit=0`, `?limit=51`, `?page=abc` and `?page=1.5` → 400\n- `?sort=stock` → 400\n\nThe package `pg` returns the result of `count` as text, because it can be larger than the largest exact number in JavaScript."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst list = (query) => request(createApp()).get(`/products${query}`);\ntest({ sr: 'treća strana po tri proizvoda', en: 'the third page of three products' }, async () => {\n  const res = await list('?limit=3&page=3');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({\n    items: [{ id: 7, name: 'USB cable', price: 10 }, { id: 8, name: 'Tablet', price: 300 }],\n    page: 3,\n    pages: 3,\n    total: 8,\n  });\n});\ntest({ sr: 'sortiranje od najskupljeg', en: 'most expensive first' }, async () => {\n  const res = await list('?sort=-price&limit=2');\n  expect(res.body.items.map((p) => p.name)).toEqual(['Laptop', 'Tablet']);\n  expect(res.body.pages).toBe(4);\n});\ntest({ sr: 'neispravni parametri daju 400', en: 'invalid parameters give 400' }, async () => {\n  const page = await list('?page=abc');\n  expect(page.status).toBe(400);\n  expect(page.body).toEqual({ error: 'Invalid page or limit' });\n  const sort = await list('?sort=stock');\n  expect(sort.status).toBe(400);\n  expect(sort.body).toEqual({ error: 'Invalid sort' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spisak dozvoljenih redosleda",
+        "en": "A list of allowed orders"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nconst SORTS = new Map([\n  ['id', 'id'],\n  ['name', 'name, id'],\n  ['price', 'price, id'],\n  ['-price', 'price DESC, id'],\n]);\nconst MAX_LIMIT = 50;\n\nrouter.get('/', async (req, res) => {\n  const { sort = 'id' } = req.query;\n  const page = Number(req.query.page ?? 1);\n  const limit = Number(req.query.limit ?? 20);\n\n  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {\n    return res.status(400).json({ error: 'Invalid page or limit' });\n  }\n  if (!SORTS.has(sort)) return res.status(400).json({ error: 'Invalid sort' });\n\n  const counted = await pool.query('SELECT count(*) AS total FROM products');\n  const total = Number(counted.rows[0].total);\n  const { rows: items } = await pool.query(\n    `SELECT id, name, price FROM products ORDER BY ${SORTS.get(sort)} LIMIT $1 OFFSET $2`,\n    [limit, (page - 1) * limit]\n  );\n\n  res.json({ items, page, pages: Math.ceil(total / limit), total });\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "U upitu i dalje stoji `${}`, ali je bezbedno, jer vrednost uvek dolazi iz mape `SORTS`. Kolega koji pregleda tvoj kod će baš to mesto prvo pogledati.",
+        "en": "The query still has `${}`, but it is safe, because the value always comes from the map `SORTS`. A colleague who reviews your code will look at exactly that place first."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            6,
+            12
+          ],
+          "text": {
+            "sr": "Ime kolone ne može da se pošalje kao parametar `$1`; mora da bude deo upita. Zato u upit ide samo tekst odavde, a nikad ono što je poslao korisnik. `Map` je bolji od običnog objekta, jer nema nasleđenih imena kao `constructor`.",
+            "en": "A column name cannot be sent as a parameter `$1`; it has to be part of the query. So only text from here goes into the query, never what the user sent. A `Map` is better than a plain object, because it has no inherited names such as `constructor`."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            15,
+            17
+          ],
+          "text": {
+            "sr": "Vrednosti iz adrese su tekst, pa se pretvaraju u brojeve. Podrazumevane vrednosti važe samo kad parametra nema.",
+            "en": "Values from the address are text, so they are turned into numbers. The defaults only apply when a parameter is missing."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            19,
+            22
+          ],
+          "text": {
+            "sr": "`Number.isInteger` odbija i `NaN` i razlomke. Gornja granica štiti server od `?limit=1000000`.",
+            "en": "`Number.isInteger` rejects both `NaN` and fractions. The upper limit protects the server from `?limit=1000000`."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            24,
+            25
+          ],
+          "text": {
+            "sr": "Ukupan broj ide posebnim upitom, da bude tačan i na strani na kojoj nema proizvoda. `count` stiže kao tekst, pa ga `Number` pretvara u broj.",
+            "en": "The total comes from a separate query, so it is right even on a page with no products. `count` arrives as text, so `Number` turns it into a number."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            26,
+            29
+          ],
+          "text": {
+            "sr": "`OFFSET` preskače sve prethodne strane. Uz svaki redosled ide i `id`, inače bi proizvodi iste cene mogli da menjaju mesta između strana.",
+            "en": "`OFFSET` skips all the previous pages. Every order also has `id`, otherwise products with the same price could change places between pages."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            31,
+            31
+          ],
+          "text": {
+            "sr": "Nepuna poslednja strana je takođe strana, pa se zaokružuje naviše.",
+            "en": "An incomplete last page is still a page, so the number is rounded up."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('defaults', async () => {\n  const res = await list('');\n  expect(res.body.items.map((p) => p.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);\n  expect([res.body.page, res.body.pages, res.body.total]).toEqual([1, 1, 8]);\n});\ntest('limits', async () => {\n  for (const q of ['?limit=0', '?limit=51', '?page=0', '?page=1.5', '?limit=-1', '?limit=abc']) {\n    const res = await list(q);\n    expect(res.status).toBe(400);\n    expect(res.body).toEqual({ error: 'Invalid page or limit' });\n  }\n  expect((await list('?limit=50')).status).toBe(200);\n  expect((await list('?limit=1')).body.pages).toBe(8);\n});\ntest('after the last page', async () => {\n  const res = await list('?page=9&limit=5');\n  expect(res.body).toEqual({ items: [], page: 9, pages: 2, total: 8 });\n});\ntest('ties and other sorts', async () => {\n  await db.query(\"INSERT INTO products VALUES (9, 'Laptop', 'computers', 900, 1), (10, 'Case', 'accessories', 10, 1)\");\n  expect((await list('?sort=-price&limit=2')).body.items.map((p) => p.id)).toEqual([1, 9]);\n  expect((await list('?sort=price&limit=2')).body.items.map((p) => p.id)).toEqual([7, 10]);\n  expect((await list('?sort=name&limit=4')).body.items.map((p) => p.id)).toEqual([10, 5, 3, 1]);\n});\ntest('sort is not taken from the object prototype', async () => {\n  expect((await list('?sort=constructor')).status).toBe(400);\n  expect((await list('?sort=price;DROP')).status).toBe(400);\n});"
+}

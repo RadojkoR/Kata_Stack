@@ -1,0 +1,85 @@
+{
+  "id": "shop-111-foreign-orders",
+  "title": {
+    "sr": "Kupac vidi tuđe porudžbine",
+    "en": "A customer can see other people's orders"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "security",
+    "middleware",
+    "routing"
+  ],
+  "type": "ticket",
+  "key": "SHOP-111",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kupac nam je poslao sliku ekrana sa porudžbinom koja nije njegova. Kaže da je samo promenio broj u adresi. Ovo je hitno, reč je o ličnim podacima.“\n\nPrijava (`middleware/auth.js`) radi dobro: za ispravan token upiše broj kupca u `req.customerId`. Problem je u `routes/orders.js`: rute proveravaju da li je neko prijavljen, ali ne i čija je porudžbina.\n\nGotovo je kad:\n- `GET /orders` vraća samo porudžbine prijavljenog kupca, šta god da piše u adresi\n- `GET /orders/:id` vraća samo njegovu porudžbinu\n- tuđa porudžbina daje isti odgovor kao ona koja ne postoji: status 404 i `{ \"error\": \"Order not found\" }`\n- bez ispravnog tokena odgovor je i dalje 401\n\nPrimeri (token `ana-token` je Ana, broj kupca 1):\n- `GET /orders` → porudžbine 1, 3 i 6\n- `GET /orders?customerId=2` → opet 1, 3 i 6\n- `GET /orders/1` → 200\n- `GET /orders/2` → 404, jer je to Markova porudžbina",
+    "en": "**Reported by: Tea, support**\n\n\"A customer sent us a screenshot of an order that is not theirs. They say they only changed the number in the address. This is urgent, it is personal data.\"\n\nSigning in (`middleware/auth.js`) works well: for a valid token it puts the customer number in `req.customerId`. The problem is in `routes/orders.js`: the routes check that someone is signed in, but not whose order it is.\n\nDone when:\n- `GET /orders` returns only the orders of the signed-in customer, whatever the address says\n- `GET /orders/:id` returns only their own order\n- someone else's order gives the same response as one that does not exist: the status 404 and `{ \"error\": \"Order not found\" }`\n- without a valid token the response is still 401\n\nExamples (the token `ana-token` is Ana, customer number 1):\n- `GET /orders` → orders 1, 3 and 6\n- `GET /orders?customerId=2` → again 1, 3 and 6\n- `GET /orders/1` → 200\n- `GET /orders/2` → 404, because it is Marko's order"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst { requireCustomer } = require('./middleware/auth');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', requireCustomer, orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "middleware/auth.js",
+      "code": "const sessions = new Map([\n  ['ana-token', 1],\n  ['marko-token', 2],\n]);\n\nfunction requireCustomer(req, res, next) {\n  const token = req.get('Authorization')?.replace('Bearer ', '');\n  const customerId = sessions.get(token);\n  if (!customerId) return res.status(401).json({ error: 'Sign in first' });\n  req.customerId = customerId;\n  next();\n}\n\nmodule.exports = { requireCustomer };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const customerId = req.query.customerId ?? req.customerId;\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE customer_id = $1 ORDER BY id', [customerId]);\n  res.json(rows);\n});\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst get = (path, token = 'ana-token') => request(createApp()).get(path).set('Authorization', `Bearer ${token}`);\ntest({ sr: 'spisak je uvek svoj', en: 'the list is always your own' }, async () => {\n  expect((await get('/orders')).body.map((o) => o.id)).toEqual([1, 3, 6]);\n  expect((await get('/orders?customerId=2')).body.map((o) => o.id)).toEqual([1, 3, 6]);\n});\ntest({ sr: 'svoja porudžbina se vidi', en: 'your own order is visible' }, async () => {\n  const res = await get('/orders/1');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 1, status: 'paid' });\n});\ntest({ sr: 'tuđa porudžbina daje 404', en: \"someone else's order gives 404\" }, async () => {\n  const res = await get('/orders/2');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Order not found' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov u upitu",
+        "en": "A condition in the query"
+      },
+      "files": [
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE customer_id = $1 ORDER BY id', [\n    req.customerId,\n  ]);\n  res.json(rows);\n});\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1 AND customer_id = $2', [\n    req.params.id,\n    req.customerId,\n  ]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Ovo je jedna od najčešćih rupa u pravim aplikacijama. Status 403 bi priznao da porudžbina postoji, pa bi neko redom mogao da saznaje koji brojevi su zauzeti. Zato je dogovoreno 404.",
+        "en": "This is one of the most common holes in real applications. The status 403 would admit that the order exists, so someone could go through the numbers and learn which are taken. That is why 404 was agreed."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Broj kupca dolazi samo iz prijave. Sve iz adrese, tela i zaglavlja korisnik može da promeni, pa to ne sme da odlučuje čiji se podaci vraćaju.",
+            "en": "The customer number only comes from signing in. A user can change anything in the address, the body and the headers, so none of that may decide whose data is returned."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            14,
+            17
+          ],
+          "text": {
+            "sr": "Uslov za vlasnika je deo upita, pa tuđa porudžbina uopšte ne stigne iz baze. Posle toga kod ne razlikuje „tuđa“ i „ne postoji“, i odgovor je u oba slučaja 404.",
+            "en": "The owner condition is part of the query, so someone else's order never leaves the database. After that the code cannot tell \"someone else's\" from \"does not exist\", and the response is 404 in both cases."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('another customer', async () => {\n  expect((await get('/orders', 'marko-token')).body.map((o) => o.id)).toEqual([2, 7]);\n  expect((await get('/orders?customerId=1', 'marko-token')).body.map((o) => o.id)).toEqual([2, 7]);\n  expect((await get('/orders/2', 'marko-token')).status).toBe(200);\n  expect((await get('/orders/1', 'marko-token')).status).toBe(404);\n  expect((await get('/orders/1?customerId=1', 'marko-token')).status).toBe(404);\n  expect((await get('/orders/999')).body).toEqual({ error: 'Order not found' });\n});\ntest('no token', async () => {\n  expect((await request(createApp()).get('/orders')).status).toBe(401);\n  expect((await get('/orders/1', 'wrong')).status).toBe(401);\n});"
+}

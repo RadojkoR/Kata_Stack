@@ -1,0 +1,103 @@
+{
+  "id": "shop-102-product-page",
+  "title": {
+    "sr": "Stranica proizvoda puca za pogrešan broj",
+    "en": "The product page breaks for a wrong number"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "errors",
+    "validation"
+  ],
+  "type": "ticket",
+  "key": "SHOP-102",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kupac je otvorio stari link iz mejla i dobio praznu stranicu. Drugi je pogrešno prekucao adresu i dobio grešku servera.“\n\nRuta `GET /products/:id` je u fajlu `routes/products.js`. Za proizvod koji postoji radi dobro.\n\nGotovo je kad:\n- proizvod koji ne postoji daje status 404 i `{ \"error\": \"Product not found\" }`\n- `id` koji nije ceo broj veći od nule daje status 400 i `{ \"error\": \"Invalid id\" }`\n- isto važi i za broj veći od `2147483647`, jer toliki `id` ne staje u kolonu tipa `integer`\n- odgovor za proizvod koji postoji ostaje isti\n\nPrimeri:\n- `GET /products/2` → 200, `{ \"id\": 2, \"name\": \"Monitor\", \"price\": 200, \"stock\": 12 }`\n- `GET /products/999` → 404\n- `GET /products/abc`, `GET /products/1.5` i `GET /products/0` → 400\n- `GET /products/99999999999` → 400\n\nTabele i podaci su u fajlu `schema.sql`.",
+    "en": "**Reported by: Tea, support**\n\n\"A customer opened an old link from an email and got a blank page. Another one mistyped the address and got a server error.\"\n\nThe route `GET /products/:id` is in the file `routes/products.js`. It works well for a product that exists.\n\nDone when:\n- a product that does not exist gives the status 404 and `{ \"error\": \"Product not found\" }`\n- an `id` that is not a whole number greater than zero gives the status 400 and `{ \"error\": \"Invalid id\" }`\n- the same goes for a number greater than `2147483647`, because such an `id` does not fit a column of type `integer`\n- the response for a product that exists stays the same\n\nExamples:\n- `GET /products/2` → 200, `{ \"id\": 2, \"name\": \"Monitor\", \"price\": 200, \"stock\": 12 }`\n- `GET /products/999` → 404\n- `GET /products/abc`, `GET /products/1.5` and `GET /products/0` → 400\n- `GET /products/99999999999` → 400\n\nThe tables and the data are in the file `schema.sql`."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY id');\n  res.json(rows);\n});\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price, stock FROM products WHERE id = $1', [req.params.id]);\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\ntest({ sr: 'proizvod koji postoji', en: 'a product that exists' }, async () => {\n  const res = await request(createApp()).get('/products/2');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 2, name: 'Monitor', price: 200, stock: 12 });\n});\ntest({ sr: 'proizvod koji ne postoji daje 404', en: 'a missing product gives 404' }, async () => {\n  const res = await request(createApp()).get('/products/999');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Product not found' });\n});\ntest({ sr: 'neispravan id daje 400', en: 'an invalid id gives 400' }, async () => {\n  const res = await request(createApp()).get('/products/abc');\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Invalid id' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera pre upita",
+        "en": "Check before the query"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\nconst MAX_ID = 2147483647;\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY id');\n  res.json(rows);\n});\n\nrouter.get('/:id', async (req, res) => {\n  const id = Number(req.params.id);\n  if (!Number.isInteger(id) || id < 1 || id > MAX_ID) {\n    return res.status(400).json({ error: 'Invalid id' });\n  }\n\n  const { rows } = await pool.query('SELECT id, name, price, stock FROM products WHERE id = $1', [id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "400 znači „zahtev nije ispravan“, 404 „zahtev je u redu, ali toga nema“, a 500 „mi smo pogrešili“. Kad kupac pogreši adresu, ne sme da izgleda kao da je server pokvaren.",
+        "en": "400 means \"the request is not valid\", 404 \"the request is fine, but there is no such thing\", and 500 \"we made a mistake\". When a customer mistypes an address, it must not look like the server is broken."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Granica je najveća vrednost tipa `integer` u PostgreSQL-u. Sa imenom se odmah vidi šta taj broj znači.",
+            "en": "The limit is the largest value of the PostgreSQL type `integer`. A name makes it clear what the number means."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            13,
+            16
+          ],
+          "text": {
+            "sr": "`req.params.id` je uvek tekst. `Number('abc')` daje `NaN`, a `Number('1.5')` razlomak, pa `Number.isInteger` odbija oba. Provera ide pre upita, jer bi baza za `abc` prijavila grešku i kupac bi dobio status 500.",
+            "en": "`req.params.id` is always text. `Number('abc')` gives `NaN` and `Number('1.5')` a fraction, so `Number.isInteger` rejects both. The check comes before the query, because the database would report an error for `abc` and the customer would get a 500."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            18,
+            18
+          ],
+          "text": {
+            "sr": "U upit ide proveren broj, a ne tekst iz adrese.",
+            "en": "The checked number goes into the query, not the text from the address."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            19,
+            19
+          ],
+          "text": {
+            "sr": "Kad nema reda, `rows[0]` je `undefined`, a `res.json(undefined)` šalje prazan odgovor sa statusom 200. To je bila prazna stranica iz prijave.",
+            "en": "With no row, `rows[0]` is `undefined`, and `res.json(undefined)` sends an empty response with the status 200. That was the blank page from the report."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "for (const id of ['1.5', '0', '-3', '99999999999', '2147483648', '2abc']) {\n  test(`id ${id}`, async () => {\n    const res = await request(createApp()).get(`/products/${id}`);\n    expect(res.status).toBe(400);\n    expect(res.body).toEqual({ error: 'Invalid id' });\n  });\n}\ntest('the list still works, and the largest id', async () => {\n  const list = await request(createApp()).get('/products');\n  expect(list.body.length).toBe(8);\n  expect((await request(createApp()).get('/products/2147483647')).status).toBe(404);\n});"
+}

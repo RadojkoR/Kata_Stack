@@ -16,7 +16,7 @@ import {
 } from "@/lib/browse";
 import { interpolate } from "@/lib/runner/messages";
 import { useProgressMap } from "@/lib/storage/use-progress";
-import { AREAS, LEVELS } from "@/types/exercise";
+import { LEARNING_AREAS, LEVELS } from "@/types/exercise";
 import { isSolved } from "@/types/progress";
 import { Bar } from "./Bar";
 
@@ -52,7 +52,7 @@ export function Overview({ items, locale, labels }: Props) {
       </header>
 
       <section aria-label={labels.nav.areas} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-5">
-        {AREAS.map((area) => {
+        {LEARNING_AREAS.map((area) => {
           const soon = COMING_SOON_AREAS.includes(area);
           const areaStats = countSolved(
             items.filter((i) => i.area === area),

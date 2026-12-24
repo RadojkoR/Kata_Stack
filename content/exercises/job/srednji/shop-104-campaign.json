@@ -1,0 +1,143 @@
+{
+  "id": "shop-104-campaign",
+  "title": {
+    "sr": "Spisak kupaca za kampanju",
+    "en": "Customer list for a campaign"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "group-by",
+    "having",
+    "null"
+  ],
+  "type": "ticket",
+  "key": "SHOP-104",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Luka, marketing**\n\n„Šaljemo mejl kupcima koji dugo nisu ništa kupili. Treba mi spisak svih koji nisu poručivali od 1. februara 2025, zajedno sa datumom poslednje porudžbine. Uključi i one koji su se samo registrovali.“\n\nU `campaign.sql` je za sada samo spisak kupaca koji imaju mejl.\n\nGotovo je kad upit vraća kolone `name`, `email` i `last_order`, uz ova pravila:\n- samo kupci koji imaju mejl\n- `last_order` je datum poslednje porudžbine; otkazane (`cancelled`) se ne računaju\n- na spisku su kupci čija je poslednja porudžbina **pre** `2025-02-01`\n- na spisku su i kupci koji nemaju nijednu takvu porudžbinu; njima je `last_order` prazan (`NULL`)\n- prvo idu kupci bez porudžbine, zatim od najstarijeg datuma; ako je isto, po imenu\n\nPrimeri:\n- Marko ima porudžbinu od 15. januara i otkazanu od 12. marta, pa je na spisku, sa datumom `2025-01-15`\n- Petar nije ništa poručio, pa je na spisku, sa praznim datumom\n- Jelena nije na spisku, jer nema mejl",
+    "en": "**Requested by: Luka, marketing**\n\n\"We are emailing customers who have not bought anything for a while. I need a list of everyone who has not ordered since 1 February 2025, with the date of their last order. Include those who only signed up.\"\n\nFor now `campaign.sql` is just a list of customers who have an email.\n\nDone when the query returns the columns `name`, `email` and `last_order`, with these rules:\n- only customers who have an email\n- `last_order` is the date of the last order; cancelled ones (`cancelled`) do not count\n- the list has customers whose last order is **before** `2025-02-01`\n- customers with no such order at all are on the list too; their `last_order` is empty (`NULL`)\n- customers without an order come first, then from the oldest date; if equal, by name\n\nExamples:\n- Marko has an order from 15 January and a cancelled one from 12 March, so he is on the list, with the date `2025-01-15`\n- Petar has never ordered, so he is on the list, with an empty date\n- Jelena is not on the list, because she has no email"
+  },
+  "files": [
+    {
+      "name": "campaign.sql",
+      "code": "-- List for the email campaign\nSELECT c.name, c.email\nFROM customers c\nWHERE c.email IS NOT NULL;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"kupci bez skorašnje porudžbine\",\"en\":\"customers with no recent order\"},\"ordered\":true,\"columns\":[\"name\",\"email\",\"last_order\"],\"rows\":[[\"Petar\",\"petar@example.com\",null],[\"Marko\",\"marko@example.com\",\"2025-01-15\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "LEFT JOIN i HAVING",
+        "en": "LEFT JOIN and HAVING"
+      },
+      "files": [
+        {
+          "name": "campaign.sql",
+          "code": "-- List for the email campaign\nSELECT c.name, c.email, max(o.order_date) AS last_order\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled'\nWHERE c.email IS NOT NULL\nGROUP BY c.id\nHAVING max(o.order_date) < '2025-02-01' OR max(o.order_date) IS NULL\nORDER BY last_order NULLS FIRST, c.name;"
+        }
+      ],
+      "note": {
+        "sr": "Zahtev kaže „nisu poručivali od 1. februara“, pa ko je poručio baš tog dana nije na spisku. Kad granica nije jasna, na poslu se pita pre nego što se napiše kod.",
+        "en": "The request says \"not ordered since 1 February\", so someone who ordered on that very day is not on the list. When a limit is not clear, at work you ask before you write the code."
+      },
+      "walkthrough": [
+        {
+          "file": "campaign.sql",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`max` daje poslednji datum za svakog kupca. Ako kupac nema nijedan red iz `orders`, rezultat je `NULL`.",
+            "en": "`max` gives the latest date for each customer. If a customer has no row from `orders`, the result is `NULL`."
+          }
+        },
+        {
+          "file": "campaign.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`LEFT JOIN` zadržava i kupce bez porudžbina. Uslov za status mora da stoji u `ON`: da je u `WHERE`, kupci bez porudžbine bi ispali, jer je njihov `status` `NULL`.",
+            "en": "`LEFT JOIN` keeps customers without orders. The status condition has to be in `ON`: in `WHERE` it would remove customers without orders, because their `status` is `NULL`."
+          }
+        },
+        {
+          "file": "campaign.sql",
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Grupa je jedan kupac. Dovoljan je `c.id`, jer je primarni ključ i određuje ime i mejl.",
+            "en": "One group is one customer. `c.id` is enough, because it is the primary key and determines the name and the email."
+          }
+        },
+        {
+          "file": "campaign.sql",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "`HAVING` proverava grupu, pošto se `max` izračuna. Poređenje sa `NULL` nije tačno, pa kupci bez porudžbine traže poseban uslov.",
+            "en": "`HAVING` checks a group, after `max` is calculated. Comparing with `NULL` is not true, so customers without an order need their own condition."
+          }
+        },
+        {
+          "file": "campaign.sql",
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "PostgreSQL `NULL` podrazumevano stavlja na kraj, a traženo je na početku.",
+            "en": "PostgreSQL puts `NULL` last by default, and the ticket wants it first."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Podupit",
+        "en": "Subquery"
+      },
+      "files": [
+        {
+          "name": "campaign.sql",
+          "code": "-- List for the email campaign\nSELECT name, email, last_order\nFROM (\n  SELECT c.name, c.email,\n    (SELECT max(o.order_date) FROM orders o WHERE o.customer_id = c.id AND o.status <> 'cancelled') AS last_order\n  FROM customers c\n  WHERE c.email IS NOT NULL\n) AS contacts\nWHERE last_order < '2025-02-01' OR last_order IS NULL\nORDER BY last_order NULLS FIRST, name;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "campaign.sql",
+          "lines": [
+            2,
+            8
+          ],
+          "text": {
+            "sr": "Podupit prvo svakom kupcu nađe poslednju porudžbinu, pa se spoljašnji upit čita kao rečenica iz tiketa.",
+            "en": "The inner query first finds the last order of every customer, so the outer query reads like the sentence from the ticket."
+          }
+        },
+        {
+          "file": "campaign.sql",
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Isti uslov i isti redosled kao u prvom rešenju, ali bez `HAVING`, jer je `last_order` ovde obična kolona.",
+            "en": "The same condition and order as in the first solution, but without `HAVING`, because `last_order` is an ordinary column here."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"limits\",\"ordered\":true,\"setup\":\"INSERT INTO customers VALUES (7, 'Bojan', 'Nis', 'bojan@example.com'), (8, 'Zoran', 'Nis', 'zoran@example.com'); INSERT INTO orders VALUES (8, 7, '2025-02-01', 'paid'), (9, 8, '2025-01-15', 'new'), (10, 6, '2025-03-01', 'cancelled')\",\"columns\":[\"name\",\"email\",\"last_order\"],\"rows\":[[\"Petar\",\"petar@example.com\",null],[\"Marko\",\"marko@example.com\",\"2025-01-15\"],[\"Zoran\",\"zoran@example.com\",\"2025-01-15\"]]}]"
+}

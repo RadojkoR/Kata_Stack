@@ -1,0 +1,197 @@
+{
+  "id": "shop-114-checkout-form",
+  "title": {
+    "sr": "Forma za poručivanje",
+    "en": "The order form"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "validation",
+    "async",
+    "errors"
+  ],
+  "type": "ticket",
+  "key": "SHOP-114",
+  "kind": "feature",
+  "priority": "high",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Treba nam poslednji korak kupovine. Prošla verzija je slala porudžbinu dvaput kad kupac dva puta klikne, i to ne sme da se ponovi.“\n\nForma je u `components/CheckoutForm.jsx`, ali za sada samo crta polja. Provera polja ide u `lib/validate.js`. `App` dobija funkciju `placeOrder(data)`: ona vraća promise sa objektom `{ id }`, ili baca grešku čiju poruku treba prikazati.\n\nGotovo je kad:\n- posle klika na `Place order` neispravna polja dobiju poruku, a `placeOrder` se ne poziva\n- `Name` ne sme da bude prazno ili samo razmaci: `Enter your name`\n- `Email` mora da ima tekst, `@` i tekst posle njega, bez razmaka: `Enter a valid email`\n- `Address` mora da ima bar 5 znakova, ne računajući razmake na početku i kraju: `Enter your address`\n- kad je sve ispravno, `placeOrder` dobija `{ name, email, address }`, bez razmaka na početku i kraju\n- dok se čeka odgovor, dugme je isključeno i na njemu piše `Sending...`; drugi klik ne šalje ništa\n- posle uspeha umesto forme piše `Order 8 received`, sa brojem iz odgovora\n- ako `placeOrder` baci grešku, njena poruka se prikazuje, uneti podaci ostaju i može da se pokuša ponovo\n- stara poruka o grešci nestaje kad se ponovo pošalje\n\nPrimeri:\n- prazna forma → sve tri poruke\n- `ana@example` je ispravan, a `ana@` i `an a@example.com` nisu\n- `placeOrder` baci `Not enough stock` → na ekranu piše `Not enough stock`, a dugme je opet uključeno\n\nU prikazu ispod editora odgovor stiže posle sekunde i po, a ime `Error` izaziva grešku servera.",
+    "en": "**Requested by: Nina, product owner**\n\n\"We need the last step of the purchase. The previous version sent an order twice when the customer clicked twice, and that must not happen again.\"\n\nThe form is in `components/CheckoutForm.jsx`, but for now it only draws the fields. Checking the fields goes into `lib/validate.js`. `App` receives a function `placeOrder(data)`: it returns a promise with an object `{ id }`, or throws an error whose message should be shown.\n\nDone when:\n- after a click on `Place order` invalid fields get a message, and `placeOrder` is not called\n- `Name` must not be empty or only spaces: `Enter your name`\n- `Email` must have text, `@` and text after it, with no spaces: `Enter a valid email`\n- `Address` must have at least 5 characters, not counting spaces at the start and the end: `Enter your address`\n- when everything is valid, `placeOrder` gets `{ name, email, address }`, without spaces at the start and the end\n- while waiting for the response the button is disabled and says `Sending...`; a second click sends nothing\n- after success, instead of the form it says `Order 8 received`, with the number from the response\n- if `placeOrder` throws an error, its message is shown, the entered data stays and it can be tried again\n- the old error message disappears when the form is sent again\n\nExamples:\n- an empty form → all three messages\n- `ana@example` is valid, while `ana@` and `an a@example.com` are not\n- `placeOrder` throws `Not enough stock` → the screen says `Not enough stock`, and the button is enabled again\n\nIn the preview below the editor the response takes a second and a half, and the name `Error` causes a server error."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import CheckoutForm from './components/CheckoutForm';\n\nexport default function App({ placeOrder }) {\n  return (\n    <main>\n      <h1>Checkout</h1>\n      <CheckoutForm placeOrder={placeOrder} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/CheckoutForm.jsx",
+      "code": "const FIELDS = [\n  { name: 'name', label: 'Name' },\n  { name: 'email', label: 'Email' },\n  { name: 'address', label: 'Address' },\n];\n\nexport default function CheckoutForm({ placeOrder }) {\n  return (\n    <form noValidate onSubmit={(e) => e.preventDefault()}>\n      {FIELDS.map((field) => (\n        <p key={field.name}>\n          <label>\n            {field.label} <input name={field.name} />\n          </label>\n        </p>\n      ))}\n      <button>Place order</button>\n    </form>\n  );\n}"
+    },
+    {
+      "name": "lib/validate.js",
+      "code": "// Returns an object with messages for invalid fields, e.g. { name: 'Enter your name' }.\nexport function validateOrder(data) {\n  return {};\n}"
+    }
+  ],
+  "tests": "function fakeOrders() {\n  const calls = [];\n  const placeOrder = (data) =>\n    new Promise((resolve, reject) => {\n      calls.push({ data, resolve, reject });\n    });\n  return { calls, placeOrder };\n}\nconst settle = () => wait(0);\nasync function fill({ name = 'Ana', email = 'ana@example.com', address = 'Main Street 5' } = {}) {\n  await user.type(screen.getByLabelText('Name'), name);\n  await user.type(screen.getByLabelText('Email'), email);\n  await user.type(screen.getByLabelText('Address'), address);\n}\nconst submit = () => user.click(screen.getByRole('button'));\ntest({ sr: 'prazna forma pokazuje sve poruke', en: 'an empty form shows all messages' }, async () => {\n  const { calls, placeOrder } = fakeOrders();\n  await render(<App placeOrder={placeOrder} />);\n  await submit();\n  screen.getByText('Enter your name');\n  screen.getByText('Enter a valid email');\n  screen.getByText('Enter your address');\n  expect(calls.length).toBe(0);\n});\ntest({ sr: 'uspešna porudžbina se šalje jednom', en: 'a successful order is sent once' }, async () => {\n  const { calls, placeOrder } = fakeOrders();\n  await render(<App placeOrder={placeOrder} />);\n  await fill();\n  await submit();\n  const button = screen.getByRole('button', { name: 'Sending...' });\n  expect(button.disabled).toBe(true);\n  await user.click(button);\n  expect(calls.map((c) => c.data)).toEqual([{ name: 'Ana', email: 'ana@example.com', address: 'Main Street 5' }]);\n  calls[0].resolve({ id: 8 });\n  await settle();\n  screen.getByText('Order 8 received');\n  expect(screen.queryByLabelText('Name')).toBe(null);\n});\ntest({ sr: 'greška servera se vidi i može ponovo', en: 'a server error is visible and it can be tried again' }, async () => {\n  const { calls, placeOrder } = fakeOrders();\n  await render(<App placeOrder={placeOrder} />);\n  await fill();\n  await submit();\n  calls[0].reject(new Error('Not enough stock'));\n  await settle();\n  screen.getByText('Not enough stock');\n  expect(screen.getByLabelText('Name').value).toBe('Ana');\n  expect(screen.getByRole('button', { name: 'Place order' }).disabled).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje slanja i provera",
+        "en": "Sending state and validation"
+      },
+      "files": [
+        {
+          "name": "lib/validate.js",
+          "code": "const EMAIL = /^[^\\s@]+@[^\\s@]+$/;\n\n// Returns an object with messages for invalid fields, e.g. { name: 'Enter your name' }.\nexport function validateOrder(data) {\n  const errors = {};\n  if (data.name === '') errors.name = 'Enter your name';\n  if (!EMAIL.test(data.email)) errors.email = 'Enter a valid email';\n  if (data.address.length < 5) errors.address = 'Enter your address';\n  return errors;\n}"
+        },
+        {
+          "name": "components/CheckoutForm.jsx",
+          "code": "import { useState } from 'react';\nimport { validateOrder } from '../lib/validate';\n\nconst FIELDS = [\n  { name: 'name', label: 'Name' },\n  { name: 'email', label: 'Email' },\n  { name: 'address', label: 'Address' },\n];\n\nexport default function CheckoutForm({ placeOrder }) {\n  const [errors, setErrors] = useState({});\n  const [serverError, setServerError] = useState('');\n  const [sending, setSending] = useState(false);\n  const [orderId, setOrderId] = useState(null);\n\n  async function handleSubmit(event) {\n    event.preventDefault();\n    const form = new FormData(event.currentTarget);\n    const data = Object.fromEntries(FIELDS.map(({ name }) => [name, form.get(name).trim()]));\n\n    const found = validateOrder(data);\n    setErrors(found);\n    if (Object.keys(found).length > 0) return;\n\n    setServerError('');\n    setSending(true);\n    try {\n      const order = await placeOrder(data);\n      setOrderId(order.id);\n    } catch (error) {\n      setServerError(error.message);\n    } finally {\n      setSending(false);\n    }\n  }\n\n  if (orderId !== null) return <p>Order {orderId} received</p>;\n\n  return (\n    <form noValidate onSubmit={handleSubmit}>\n      {FIELDS.map((field) => (\n        <p key={field.name}>\n          <label>\n            {field.label} <input name={field.name} />\n          </label>\n          {errors[field.name] && <span role=\"alert\"> {errors[field.name]}</span>}\n        </p>\n      ))}\n      {serverError && <p role=\"alert\">{serverError}</p>}\n      <button disabled={sending}>{sending ? 'Sending...' : 'Place order'}</button>\n    </form>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Isključeno dugme štiti kupca, ali ne i server: zahtev može da se ponovi i zbog loše veze. Zato se na poslu uz porudžbinu često šalje i jedinstven ključ, po kome server prepoznaje da je istu već dobio.",
+        "en": "A disabled button protects the customer, but not the server: a request can also be repeated because of a bad connection. So at work a unique key is often sent with the order, which lets the server recognize that it already has it."
+      },
+      "walkthrough": [
+        {
+          "file": "lib/validate.js",
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Šablon čita ovako: jedan ili više znakova koji nisu razmak ni `@`, pa `@`, pa opet takvi znakovi. Namerno je blag: da li adresa zaista postoji zna se tek kad se pošalje mejl.",
+            "en": "The pattern reads: one or more characters that are neither a space nor `@`, then `@`, then such characters again. It is lenient on purpose: whether the address really exists is only known once an email is sent."
+          }
+        },
+        {
+          "file": "lib/validate.js",
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Funkcija ne zna ništa o React-u: prima podatke i vraća poruke. Zato može posebno da se testira, a ista pravila može da koristi i server.",
+            "en": "The function knows nothing about React: it takes data and returns messages. So it can be tested separately, and the server can use the same rules."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`useState` čuva ono što se vidi na ekranu, a provera je u svom fajlu.",
+            "en": "`useState` holds what is visible on the screen, and the validation has its own file."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            11,
+            14
+          ],
+          "text": {
+            "sr": "Četiri stvari se menjaju: poruke uz polja, greška servera, da li se šalje i broj porudžbine. Sam tekst u poljima čuva browser, pa ne treba stanje za svako polje.",
+            "en": "Four things change: the messages next to the fields, the server error, whether it is sending, and the order number. The text in the fields is kept by the browser, so no state is needed for each field."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            16,
+            19
+          ],
+          "text": {
+            "sr": "`FormData` čita sva polja po njihovom atributu `name`. Razmaci se skidaju ovde, pa i provera i server dobijaju iste, čiste podatke.",
+            "en": "`FormData` reads all fields by their `name` attribute. Spaces are removed here, so the validation and the server get the same clean data."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            21,
+            23
+          ],
+          "text": {
+            "sr": "Poruke se postavljaju i kad ih nema, jer tako nestaju one stare. Ako ima bar jedna, ne šalje se ništa.",
+            "en": "The messages are set even when there are none, because that is how the old ones disappear. If there is at least one, nothing is sent."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            25,
+            26
+          ],
+          "text": {
+            "sr": "Pre slanja se briše stara greška i isključuje dugme.",
+            "en": "Before sending, the old error is cleared and the button is disabled."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            27,
+            35
+          ],
+          "text": {
+            "sr": "`finally` uključuje dugme i posle uspeha i posle greške. Da je to samo na kraju bloka `try`, posle prve greške bi dugme ostalo isključeno zauvek.",
+            "en": "`finally` enables the button both after success and after an error. If that were only at the end of the `try` block, the button would stay disabled forever after the first error."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            37,
+            37
+          ],
+          "text": {
+            "sr": "Kad porudžbina ima broj, forma više nije potrebna.",
+            "en": "Once the order has a number, the form is no longer needed."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            40,
+            40
+          ],
+          "text": {
+            "sr": "Forma se šalje i klikom na dugme i tasterom Enter, pa funkcija ide na `onSubmit`, a ne na `onClick` dugmeta.",
+            "en": "The form is sent both by clicking the button and by pressing Enter, so the function goes on `onSubmit` and not on the button's `onClick`."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            46,
+            46
+          ],
+          "text": {
+            "sr": "Poruka stoji odmah uz svoje polje. `role=\"alert\"` kaže čitaču ekrana da je pročita čim se pojavi.",
+            "en": "The message is right next to its field. `role=\"alert\"` tells a screen reader to read it as soon as it appears."
+          }
+        },
+        {
+          "file": "components/CheckoutForm.jsx",
+          "lines": [
+            49,
+            50
+          ],
+          "text": {
+            "sr": "Isključeno dugme sprečava i drugi klik i ponovno slanje tasterom Enter.",
+            "en": "A disabled button prevents both a second click and sending again with Enter."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  placeOrder={(data) =>\n    new Promise((resolve, reject) => {\n      // The name Error makes the server refuse the order.\n      setTimeout(() => (data.name === 'Error' ? reject(new Error('Not enough stock')) : resolve({ id: 8 })), 1500);\n    })\n  }\n/>",
+  "hiddenTests": "test('two submits before the screen is drawn again', async () => {\n  const { calls, placeOrder } = fakeOrders();\n  const { container } = await render(<App placeOrder={placeOrder} />);\n  await fill();\n  await submit();\n  await user.click(container.querySelector('button'));\n  expect(calls.length).toBe(1);\n});\ntest('spaces are removed and spaces only are not a name', async () => {\n  const { calls, placeOrder } = fakeOrders();\n  await render(<App placeOrder={placeOrder} />);\n  await fill({ name: '   ', address: ' 1234 ' });\n  await submit();\n  screen.getByText('Enter your name');\n  screen.getByText('Enter your address');\n  expect(screen.queryByText('Enter a valid email')).toBe(null);\n  expect(calls.length).toBe(0);\n  await user.type(screen.getByLabelText('Name'), 'Ana ');\n  await user.type(screen.getByLabelText('Address'), '5');\n  await submit();\n  expect(screen.queryByText('Enter your name')).toBe(null);\n});\ntest('trimmed data', async () => {\n  const { calls, placeOrder } = fakeOrders();\n  await render(<App placeOrder={placeOrder} />);\n  await fill({ name: ' Ana ', email: ' ana@example ', address: '  Main 5 ' });\n  await submit();\n  expect(calls[0].data).toEqual({ name: 'Ana', email: 'ana@example', address: 'Main 5' });\n});\nfor (const email of ['ana@', '@example.com', 'an a@example.com', 'ana', 'ana@exa mple']) {\n  test(`email ${email}`, async () => {\n    const { calls, placeOrder } = fakeOrders();\n    await render(<App placeOrder={placeOrder} />);\n    await fill({ email });\n    await submit();\n    screen.getByText('Enter a valid email');\n    expect(calls.length).toBe(0);\n  });\n}\ntest('a second try hides the old error and can succeed', async () => {\n  const { calls, placeOrder } = fakeOrders();\n  await render(<App placeOrder={placeOrder} />);\n  await fill();\n  await submit();\n  calls[0].reject(new Error('Not enough stock'));\n  await settle();\n  await submit();\n  expect(screen.queryByText('Not enough stock')).toBe(null);\n  calls[1].resolve({ id: 12 });\n  await settle();\n  screen.getByText('Order 12 received');\n});"
+}

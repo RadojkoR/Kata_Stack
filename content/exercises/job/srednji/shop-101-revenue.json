@@ -1,0 +1,62 @@
+{
+  "id": "shop-101-revenue",
+  "title": {
+    "sr": "Prihod po kategorijama je prevelik",
+    "en": "Revenue by category is too high"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "aggregation",
+    "where"
+  ],
+  "type": "ticket",
+  "key": "SHOP-101",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Mira, finansije**\n\n„Izveštaj o prihodu po kategorijama pokazuje više novca nego što je leglo na račun. Mislim da računa i porudžbine koje još nisu plaćene.“\n\nUpit iz izveštaja je u fajlu `revenue.sql`. Porudžbina ima status `new`, `paid` ili `cancelled`, a uskoro stiže i `returned` (vraćena roba). Novac imamo samo za plaćene.\n\nGotovo je kad:\n- prihod računa samo porudžbine sa statusom `paid`\n- isto važi i za statuse koji će se tek pojaviti, kao `returned`\n- kolone ostaju `category` i `revenue`, a redosled ostaje od najvećeg prihoda\n\nPrimer:\n- `computers` treba da ima 900, a sada pokazuje 1200, jer je uračunata porudžbina broj 5, koja je `new`",
+    "en": "**Reported by: Mira, finance**\n\n\"The revenue by category report shows more money than what reached our account. I think it also counts orders that have not been paid yet.\"\n\nThe query behind the report is in `revenue.sql`. An order has the status `new`, `paid` or `cancelled`, and `returned` is coming soon. We only have the money for paid ones.\n\nDone when:\n- revenue only counts orders with the status `paid`\n- the same holds for statuses that will be added later, such as `returned`\n- the columns stay `category` and `revenue`, still sorted from the highest revenue\n\nExample:\n- `computers` should have 900, but it shows 1200 now, because it includes order number 5, which is `new`"
+  },
+  "files": [
+    {
+      "name": "revenue.sql",
+      "code": "-- Finance report: revenue by category\nSELECT p.category, sum(oi.quantity * p.price) AS revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status <> 'cancelled'\nGROUP BY p.category\nORDER BY revenue DESC;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"računa samo plaćene porudžbine\",\"en\":\"counts only paid orders\"},\"ordered\":true,\"columns\":[\"category\",\"revenue\"],\"rows\":[[\"computers\",900],[\"accessories\",140],[\"audio\",80]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Samo plaćene",
+        "en": "Paid only"
+      },
+      "files": [
+        {
+          "name": "revenue.sql",
+          "code": "-- Finance report: revenue by category\nSELECT p.category, sum(oi.quantity * p.price) AS revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'paid'\nGROUP BY p.category\nORDER BY revenue DESC;"
+        }
+      ],
+      "note": {
+        "sr": "Popravka je jedna linija, ali pravi posao je bio da nađeš zašto broj nije dobar. U opisu izmene (commit) napiši razlog, ne samo šta si promenio: „Prihod računa samo plaćene porudžbine“.",
+        "en": "The fix is one line; the real work was finding out why the number was wrong. In the commit message write the reason, not just the change: \"Revenue counts only paid orders\"."
+      },
+      "walkthrough": [
+        {
+          "file": "revenue.sql",
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Upit je nabrajao šta **ne** ulazi u prihod, pa je svaki drugi status prolazio: i `new` i svaki koji se doda kasnije. Sada piše šta **ulazi**. Takav uslov ostaje tačan i kad se pojavi nov status.",
+            "en": "The query listed what does **not** count as revenue, so every other status got through: `new`, and any status added later. Now it says what **does** count. That condition stays right when a new status appears."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"returned\",\"ordered\":true,\"setup\":\"UPDATE orders SET status = 'returned' WHERE id = 1\",\"columns\":[\"category\",\"revenue\"],\"rows\":[[\"accessories\",100],[\"audio\",80]]}]"
+}

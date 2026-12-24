@@ -6,11 +6,13 @@ import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from "react-re
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
+import { changedFiles, joinForAttempt, packEdits, unpackEdits, type Edits, type WorkspaceFile } from "@/lib/files";
 import { createMonacoTypeChecker } from "@/lib/monaco/setup";
 import { createSolutionViewer, type SolutionViewer } from "@/lib/monaco/solution-view";
 import { interpolate } from "@/lib/runner/messages";
-import { createBrowserWorker, createExpressWorker, createSqlWorkers } from "@/lib/runner/browser-worker";
+import { createBrowserWorker, createExpressWorker, createSqlWorkers, newExpressPgWorker } from "@/lib/runner/browser-worker";
 import { createReactFrame } from "@/lib/runner/react/frame";
+import { applyFiles, bundleFiles } from "@/lib/runner/bundle";
 import { transpileJsx, transpileReactModule } from "@/lib/runner/transpile";
 import { runCode, UnsupportedRuntimeError, type RunnerDeps } from "@/lib/runner";
 import { allPassed, type LogEntry } from "@/lib/runner/types";
@@ -21,6 +23,7 @@ import { useTheme } from "@/lib/use-theme";
 import type { Runtime } from "@/types/exercise";
 import { isSolved } from "@/types/progress";
 import { CodeEditor, type CodeEditorHandle } from "./CodeEditor";
+import { FileTabs } from "./FileTabs";
 import { NotesPanel } from "./NotesPanel";
 import { SolutionsPanel, type ActiveStep, type WorkspaceSolution } from "./SolutionsPanel";
 import { OutputConsole } from "./OutputConsole";
@@ -37,7 +40,8 @@ export type WorkspaceExercise = {
   /** Oblast, nivo i tagovi, već prevedeni. */
   meta: string[];
   runtime: Runtime;
-  starterCode: string;
+  /** Klasičan zadatak ima jedan fajl bez imena, a tiket ceo mali projekat. */
+  files: WorkspaceFile[];
   tests: string;
   hiddenTests?: string;
   /** React: element za živi prikaz. */
@@ -56,6 +60,7 @@ type Props = {
 };
 
 const DRAFT_SAVE_DELAY_MS = 500;
+const NO_EDITS: Edits = {};
 
 const subscribeNothing = () => () => {};
 const useIsClient = () =>
@@ -88,6 +93,7 @@ function ViewingBar({
     step.from === step.to
       ? interpolate(labels.linesOne, { from: step.from })
       : interpolate(labels.linesRange, { from: step.from, to: step.to });
+  const place = step.file ? `${step.file} · ${lines}` : lines;
   const nav =
     "rounded border border-blue-500/40 px-2 py-0.5 text-sm hover:bg-blue-500/10 disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -102,7 +108,7 @@ function ViewingBar({
         </span>
         <span className="text-zinc-500">
           {" · "}
-          {lines}
+          {place}
           {" · "}
           {interpolate(labels.stepOf, { i: view.step + 1, n: steps.length })}
         </span>
@@ -136,9 +142,11 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
   const progress = useExerciseProgress(exercise.id);
 
   // Kod se čita tek na klijentu (localStorage), pa se editor iscrtava posle toga.
-  const initialCode = useMemo(
-    () => (isClient ? (loadDraft(storage, exercise.id) ?? exercise.starterCode) : null),
-    [isClient, storage, exercise.id, exercise.starterCode],
+  const { files } = exercise;
+  const isTicket = files[0].name !== "";
+  const initialEdits = useMemo<Edits | null>(
+    () => (isClient ? unpackEdits(files, loadDraft(storage, exercise.id)) : null),
+    [isClient, storage, exercise.id, files],
   );
 
   const horizontal = useDefaultLayout({ id: "workspace-h", storage });
@@ -147,8 +155,11 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
   const feedbackPanel = usePanelRef();
   const consolePanel = usePanelRef();
 
-  const [code, setCode] = useState<string | null>(null);
-  const currentCode = code ?? initialCode ?? exercise.starterCode;
+  const [edited, setEdited] = useState<Edits | null>(null);
+  const edits = edited ?? initialEdits ?? NO_EDITS;
+  const [activeName, setActiveName] = useState(files[0].name);
+  const activeFile = files.find((f) => f.name === activeName) ?? files[0];
+  const setCode = (code: string) => setEdited({ ...edits, [activeFile.name]: code });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [running, setRunning] = useState<"run" | "submit" | null>(null);
@@ -170,12 +181,15 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
   const openedAt = useRef(0);
   const isSql = exercise.runtime === "sql";
   const isReact = exercise.runtime === "iframe-react";
-  const language = isSql
-    ? "pgsql"
-    : isReact || exercise.runtime === "worker" || exercise.runtime === "express"
-      ? "javascript"
-      : "typescript";
+  const isPg = exercise.runtime === "express-pg";
+  const language =
+    isSql || activeFile.name.endsWith(".sql")
+      ? "pgsql"
+      : exercise.runtime === "worker-ts" || exercise.runtime === "types"
+        ? "typescript"
+        : "javascript";
   const extension = isReact ? "jsx" : { pgsql: "sql", javascript: "js", typescript: "ts" }[language];
+  const modelPath = (name: string) => `file:///exercises/${exercise.id}${name === "" ? `.${extension}` : `/${name}`}`;
   const [preview, setPreview] = useState<Preview | null>(null);
 
   useEffect(() => {
@@ -192,11 +206,12 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     }
     const solution = exercise.solutions[view.solution];
     const step = solution?.steps?.[view.step];
-    if (!solution || !step) return;
+    const file = solution?.files.find((f) => f.name === (step?.file ?? ""));
+    if (!solution || !step || !file) return;
     viewer.show({
-      code: solution.code,
-      language,
-      path: `file:///solutions/${exercise.id}-${view.solution}.${extension}`,
+      code: file.code,
+      language: file.name.endsWith(".sql") ? "pgsql" : file.name === "" ? language : "javascript",
+      path: `file:///solutions/${exercise.id}-${view.solution}${file.name === "" ? `.${extension}` : `/${file.name}`}`,
       from: step.from,
       to: step.to,
       text: step.text,
@@ -238,32 +253,47 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
 
   // --- nacrt koda: čuva se sa zakašnjenjem; kod jednak početnom nema nacrt
   useEffect(() => {
-    if (code === null) return;
+    if (edited === null) return;
     const id = setTimeout(() => {
-      if (code === exercise.starterCode) clearDraft(storage, exercise.id);
-      else saveDraft(storage, exercise.id, code);
+      const draft = packEdits(files, edited);
+      if (draft === null) clearDraft(storage, exercise.id);
+      else saveDraft(storage, exercise.id, draft);
     }, DRAFT_SAVE_DELAY_MS);
     return () => clearTimeout(id);
-  }, [code, storage, exercise.id, exercise.starterCode]);
+  }, [edited, storage, exercise.id, files]);
+
+  // Modeli tiketa ostaju u editoru dok se prelazi sa fajla na fajl (istorija izmena), a ovde se gase.
+  useEffect(() => {
+    if (!isTicket) return;
+    const prefix = `/exercises/${exercise.id}/`;
+    return () => {
+      for (const model of editorRef.current?.monaco.editor.getModels() ?? []) {
+        if (model.uri.path.startsWith(prefix)) model.dispose();
+      }
+    };
+  }, [isTicket, exercise.id]);
 
   const [sqlWorkers] = useState(() => createSqlWorkers());
+  const [pgWorkers] = useState(() => createSqlWorkers(newExpressPgWorker));
   const deps = useMemo<RunnerDeps>(
     () => ({
       createWorker: createBrowserWorker,
       typeCheck: createMonacoTypeChecker(() => loader.init()),
       createSqlWorker: sqlWorkers.create,
       createExpressWorker,
+      createExpressPgWorker: pgWorkers.create,
       createReactFrame,
     }),
-    [sqlWorkers],
+    [sqlWorkers, pgWorkers],
   );
 
-  // Baza se učitava samo na SQL zadacima, odmah po otvaranju, da prvo pokretanje ne čeka.
+  // Baza se učitava samo na zadacima koji je koriste, odmah po otvaranju, da prvo pokretanje ne čeka.
   useEffect(() => {
-    if (!isSql) return;
-    sqlWorkers.warmUp();
-    return () => sqlWorkers.dispose();
-  }, [isSql, sqlWorkers]);
+    const workers = isSql ? sqlWorkers : isPg ? pgWorkers : null;
+    if (!workers) return;
+    workers.warmUp();
+    return () => workers.dispose();
+  }, [isSql, isPg, sqlWorkers, pgWorkers]);
 
   const run = useCallback(
     async (kind: "run" | "submit") => {
@@ -272,11 +302,17 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
       setNotice(null);
       try {
         // Dok je otvoreno rešenje u editoru, izvršava se korisnikov kod, ne kod rešenja.
-        const submittedCode = viewerRef.current?.getUserCode() ?? editorRef.current?.editor.getValue() ?? currentCode;
+        const shown = viewerRef.current?.getUserCode() ?? editorRef.current?.editor.getValue();
+        const submitted = shown === undefined ? edits : { ...edits, [activeFile.name]: shown };
+        const submittedCode = joinForAttempt(files, submitted);
+        const submittedFiles = isTicket
+          ? applyFiles(files.filter((f) => !f.readonly), changedFiles(files, submitted))
+          : undefined;
         const result = await runCode(
           exercise.runtime,
           {
             code: submittedCode,
+            files: submittedFiles,
             tests: exercise.tests,
             hiddenTests: kind === "submit" ? exercise.hiddenTests : undefined,
           },
@@ -287,8 +323,12 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         if (exercise.preview) {
           const element = exercise.preview;
           const ok = result.error?.code !== "transpile" && !result.timedOut;
+          const source = () =>
+            submittedFiles
+              ? bundleFiles(submittedFiles.map((f) => ({ ...f, code: transpileReactModule(f.code) })))
+              : transpileReactModule(submittedCode);
           setPreview((p) =>
-            ok ? { run: (p?.run ?? 0) + 1, code: transpileReactModule(submittedCode), element: transpileJsx(element) } : null,
+            ok ? { run: (p?.run ?? 0) + 1, code: source(), element: transpileJsx(element) } : null,
           );
         }
         // Pokušaj se beleži u napredak; uspešan Submit označava zadatak kao rešen.
@@ -308,7 +348,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         setRunning(null);
       }
     },
-    [running, exercise, currentCode, deps, labels.unsupportedRuntime, consolePanel],
+    [running, exercise, files, isTicket, edits, activeFile.name, deps, labels.unsupportedRuntime, consolePanel],
   );
 
   const toggleFocus = useCallback(() => {
@@ -329,16 +369,23 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     }
     setResetArmed(false);
     closeView();
-    editorRef.current?.editor.setValue(exercise.starterCode);
+    // Svi modeli se vraćaju, i oni koji trenutno nisu otvoreni.
+    const monaco = editorRef.current?.monaco;
+    if (isTicket) {
+      for (const f of files) {
+        monaco?.editor.getModel(monaco.Uri.parse(`file:///exercises/${exercise.id}/${f.name}`))?.setValue(f.code);
+      }
+    } else editorRef.current?.editor.setValue(files[0].code);
+    setEdited({});
     clearDraft(storage, exercise.id);
     setOutcome(null);
     setLogs([]);
     setSolved(false);
-  }, [resetArmed, exercise.starterCode, exercise.id, storage, closeView]);
+  }, [resetArmed, files, isTicket, exercise.id, storage, closeView]);
 
   const format = useCallback(async () => {
     const handle = editorRef.current;
-    if (!handle) return;
+    if (!handle || activeFile.readonly) return;
     closeView();
     try {
       const [prettier, babel, estree, typescript] = await Promise.all([
@@ -357,7 +404,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     } catch {
       setNotice(labels.formatFailed);
     }
-  }, [language, labels.formatFailed, closeView]);
+  }, [language, activeFile.readonly, labels.formatFailed, closeView]);
 
   const gotoLine = useCallback(
     (line: number) => {
@@ -403,7 +450,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         onRun={() => void run("run")}
         onSubmit={() => void run("submit")}
         onReset={reset}
-        onFormat={isSql ? undefined : () => void format()}
+        onFormat={language === "pgsql" ? undefined : () => void format()}
         onToggleFocus={toggleFocus}
       />
       {notice && (
@@ -412,7 +459,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         </p>
       )}
 
-      {initialCode === null ? (
+      {initialEdits === null ? (
         <div className="p-4 text-sm text-zinc-500">{labels.loading}</div>
       ) : (
         <Group
@@ -480,6 +527,18 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
             >
               <Panel id="code" minSize="30%" defaultSize="75%">
                 <div className="flex h-full min-h-0 flex-col">
+                  {isTicket && (
+                    <FileTabs
+                      files={files}
+                      active={(view && exercise.solutions[view.solution]?.steps?.[view.step]?.file) ?? activeFile.name}
+                      changed={new Set(changedFiles(files, edits).map((f) => f.name))}
+                      onSelect={(name) => {
+                        closeView();
+                        setActiveName(name);
+                      }}
+                      labels={labels}
+                    />
+                  )}
                   {view && (
                     <ViewingBar
                       view={view}
@@ -491,9 +550,10 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
                   )}
                   <div className="min-h-0 flex-1">
                     <CodeEditor
-                      path={`file:///exercises/${exercise.id}.${extension}`}
+                      path={modelPath(activeFile.name)}
                       language={language}
-                      initialValue={initialCode}
+                      initialValue={edits[activeFile.name] ?? activeFile.code}
+                      readOnly={activeFile.readonly}
                       theme={theme}
                       loadingLabel={labels.loading}
                       onChange={setCode}

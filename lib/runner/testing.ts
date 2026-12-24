@@ -3,9 +3,10 @@ import { Worker } from "node:worker_threads";
 import { PGlite } from "@electric-sql/pglite";
 import ts from "typescript";
 import { executeTests, type ExecInput, type ExtraGlobals } from "./execute";
-import { executeSql, type SqlInput } from "./sql/execute";
+import { executeSql, resetShop, type SqlInput } from "./sql/execute";
 import { createServer } from "node:http";
 import { expressGlobals } from "./express/globals";
+import { expressPgGlobals } from "./express/pg";
 import type { Transport } from "./express/request";
 import type { TypeChecker } from "./adapters/worker-ts";
 import type { WorkerFactory, WorkerLike } from "./adapters/worker";
@@ -27,6 +28,35 @@ const httpTransport: Transport = async (app, { method, path, headers, body }) =>
 
 /** Express zadaci u istom procesu, preko pravog HTTP-a na slobodnom portu. */
 export const createInProcessExpressWorker: WorkerFactory = () => inProcessWorker(expressGlobals(httpTransport));
+
+/** Express sa bazom: ista baza kao za SQL zadatke u procesu, vraćena na početak pre svakog pokretanja. */
+export function createInProcessExpressPgWorker(): WorkerFactory {
+  let db: Promise<PGlite> | undefined;
+  return () => {
+    let inner: WorkerLike | undefined;
+    let terminated = false;
+    const w: WorkerLike = {
+      onmessage: null,
+      onerror: null,
+      postMessage(message) {
+        void (async () => {
+          const ready = await (db ??= PGlite.create());
+          await resetShop(ready);
+          if (terminated) return;
+          w.onmessage?.({ data: { type: "started" } });
+          inner = inProcessWorker(expressPgGlobals(httpTransport, ready));
+          inner.onmessage = (e) => w.onmessage?.(e);
+          inner.postMessage(message);
+        })();
+      },
+      terminate() {
+        terminated = true;
+        inner?.terminate();
+      },
+    };
+    return w;
+  };
+}
 
 /** "Worker" koji izvršava test u istom procesu. Ne može da prekine beskonačnu petlju. */
 export const createInProcessWorker: WorkerFactory = () => inProcessWorker();

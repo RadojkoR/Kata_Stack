@@ -1,0 +1,163 @@
+{
+  "id": "shop-108-catalog-filters",
+  "title": {
+    "sr": "Filteri u katalogu",
+    "en": "Filters in the catalogue"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "forms"
+  ],
+  "type": "ticket",
+  "key": "SHOP-108",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Kupci hoće da vide samo jednu kategoriju, samo ono što imamo i najjeftinije prvo. Dizajner je već nacrtao tri polja iznad spiska.“\n\nNapravi komponentu u `components/Filters.jsx` (sada je prazna) i poveži je u `App.jsx`. Spisak u `components/ProductList.jsx` je gotov i ne treba da se menja.\n\nGotovo je kad:\n- polje za izbor `Category` ima opciju `All` i po jednu za svaku kategoriju iz proizvoda, bez ponavljanja, po abecedi\n- vrednost opcije `All` je `all`, a ostalih je ime kategorije\n- polje za potvrdu `In stock only` ostavlja samo proizvode kojima je `stock` veći od nule\n- polje za izbor `Sort` ima opcije `Name` (vrednost `name`) i `Price` (vrednost `price`), a izabrano je `Name`\n- `Name` ređa po abecedi, a `Price` od najjeftinijeg\n- filteri rade zajedno\n- iznad spiska piše koliko proizvoda se vidi, npr. `Products: 3`\n- niz `products` se ne menja\n\nPrimeri:\n- na početku se vide svi proizvodi, po abecedi\n- `accessories` i `Price` → `USB cable`, `Mouse`, `Keyboard`\n- `accessories`, `Price` i `In stock only` → `USB cable`, `Keyboard`",
+    "en": "**Requested by: Nina, product owner**\n\n\"Customers want to see one category only, only what we have, and the cheapest first. The designer has already drawn three fields above the list.\"\n\nCreate the component in `components/Filters.jsx` (it is empty now) and connect it in `App.jsx`. The list in `components/ProductList.jsx` is finished and does not need to change.\n\nDone when:\n- the select field `Category` has the option `All` and one for each category found in the products, without repeating, in alphabetical order\n- the value of the option `All` is `all`, and of the others the name of the category\n- the checkbox `In stock only` keeps only products whose `stock` is greater than zero\n- the select field `Sort` has the options `Name` (value `name`) and `Price` (value `price`), and `Name` is selected\n- `Name` sorts alphabetically, and `Price` from the cheapest\n- the filters work together\n- above the list it says how many products are shown, for example `Products: 3`\n- the array `products` is not changed\n\nExamples:\n- at the start all products are visible, in alphabetical order\n- `accessories` and `Price` → `USB cable`, `Mouse`, `Keyboard`\n- `accessories`, `Price` and `In stock only` → `USB cable`, `Keyboard`"
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import ProductList from './components/ProductList';\n\nexport default function App({ products }) {\n  return (\n    <main>\n      <h1>Catalogue</h1>\n      <ProductList products={products} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Filters.jsx",
+      "code": "export default function Filters() {\n  return null;\n}"
+    },
+    {
+      "name": "components/ProductList.jsx",
+      "code": "export default function ProductList({ products }) {\n  return (\n    <ul>\n      {products.map((p) => (\n        <li key={p.id}>\n          {p.name} - {p.price} EUR\n        </li>\n      ))}\n    </ul>\n  );\n}"
+    }
+  ],
+  "tests": "const PRODUCTS = [\n  { id: 1, name: 'Laptop', category: 'computers', price: 900, stock: 5 },\n  { id: 3, name: 'Keyboard', category: 'accessories', price: 50, stock: 30 },\n  { id: 4, name: 'Mouse', category: 'accessories', price: 20, stock: 0 },\n  { id: 5, name: 'Headphones', category: 'audio', price: 80, stock: 15 },\n  { id: 7, name: 'USB cable', category: 'accessories', price: 10, stock: 100 },\n];\nconst names = () => screen.queryAllByRole('listitem').map((li) => li.textContent.split(' - ')[0]);\ntest({ sr: 'na početku svi proizvodi, po abecedi', en: 'all products at the start, alphabetically' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  expect(names()).toEqual(['Headphones', 'Keyboard', 'Laptop', 'Mouse', 'USB cable']);\n  screen.getByText('Products: 5');\n});\ntest({ sr: 'kategorije iz proizvoda', en: 'categories from the products' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  const options = [...screen.getByLabelText('Category').options];\n  expect(options.map((o) => o.textContent)).toEqual(['All', 'accessories', 'audio', 'computers']);\n  expect(options[0].value).toBe('all');\n});\ntest({ sr: 'filteri rade zajedno', en: 'the filters work together' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  await user.selectOptions(screen.getByLabelText('Category'), 'accessories');\n  await user.selectOptions(screen.getByLabelText('Sort'), 'price');\n  expect(names()).toEqual(['USB cable', 'Mouse', 'Keyboard']);\n  await user.click(screen.getByLabelText('In stock only'));\n  expect(names()).toEqual(['USB cable', 'Keyboard']);\n  screen.getByText('Products: 2');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedno stanje za filtere",
+        "en": "One state for the filters"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\nimport Filters from './components/Filters';\nimport ProductList from './components/ProductList';\n\nconst START = { category: 'all', inStock: false, sort: 'name' };\n\nconst COMPARE = {\n  name: (a, b) => a.name.localeCompare(b.name),\n  price: (a, b) => a.price - b.price,\n};\n\nexport default function App({ products }) {\n  const [filters, setFilters] = useState(START);\n\n  const categories = [...new Set(products.map((p) => p.category))].toSorted();\n  const visible = products\n    .filter((p) => filters.category === 'all' || p.category === filters.category)\n    .filter((p) => !filters.inStock || p.stock > 0)\n    .toSorted(COMPARE[filters.sort]);\n\n  return (\n    <main>\n      <h1>Catalogue</h1>\n      <Filters filters={filters} onChange={setFilters} categories={categories} />\n      <p>Products: {visible.length}</p>\n      <ProductList products={visible} />\n    </main>\n  );\n}"
+        },
+        {
+          "name": "components/Filters.jsx",
+          "code": "export default function Filters({ filters, onChange, categories }) {\n  const set = (change) => onChange({ ...filters, ...change });\n\n  return (\n    <div>\n      <label>\n        Category{' '}\n        <select value={filters.category} onChange={(e) => set({ category: e.target.value })}>\n          <option value=\"all\">All</option>\n          {categories.map((c) => (\n            <option key={c} value={c}>\n              {c}\n            </option>\n          ))}\n        </select>\n      </label>{' '}\n      <label>\n        <input type=\"checkbox\" checked={filters.inStock} onChange={(e) => set({ inStock: e.target.checked })} /> In\n        stock only\n      </label>{' '}\n      <label>\n        Sort{' '}\n        <select value={filters.sort} onChange={(e) => set({ sort: e.target.value })}>\n          <option value=\"name\">Name</option>\n          <option value=\"price\">Price</option>\n        </select>\n      </label>\n    </div>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Sličan zahtev na poslu često dobije nastavak: „neka filteri ostanu kad podelim link“. Tada bi se `filters` čuvao u adresi umesto u `useState`, a ostatak koda bi ostao isti.",
+        "en": "At work a request like this often gets a follow-up: \"keep the filters when I share the link\". Then `filters` would live in the address instead of `useState`, and the rest of the code would stay the same."
+      },
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Stanje je u `App`, jer ga koriste i filteri i spisak: jedan ga menja, a drugi po njemu prikazuje.",
+            "en": "The state is in `App`, because both the filters and the list use it: one changes it, the other is shown based on it."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Pravila za poređenje imaju ista imena kao opcije u polju `Sort`, pa nije potreban `if` za svaku. `localeCompare` ređa tekst kao u rečniku.",
+            "en": "The comparison rules have the same names as the options in the `Sort` field, so no `if` is needed for each. `localeCompare` sorts text like a dictionary."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "U stanju je samo ono što je korisnik izabrao.",
+            "en": "The state only holds what the user has chosen."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            15,
+            19
+          ],
+          "text": {
+            "sr": "Kategorije i vidljivi proizvodi se računaju pri svakom crtanju. Da su i oni u stanju, morali bismo da ih ručno usklađujemo kad stigne nov spisak. `Set` izbacuje ponavljanja, a `toSorted` vraća nov niz i ne dira `products`.",
+            "en": "The categories and the visible products are calculated on every render. If they were in state too, we would have to keep them in sync by hand when a new list arrives. `Set` removes repeats, and `toSorted` returns a new array and leaves `products` alone."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            24,
+            26
+          ],
+          "text": {
+            "sr": "Filteri dobijaju trenutni izbor i funkciju za izmenu, a spisak samo proizvode koje treba da prikaže. Zato `ProductList` nije morao da se menja.",
+            "en": "The filters get the current choice and a function to change it, and the list only the products it should show. That is why `ProductList` did not have to change."
+          }
+        },
+        {
+          "file": "components/Filters.jsx",
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Komponenta nema svoje stanje: prikazuje ono što dobije i javlja izmenu. `set` menja jedno polje, a ostala prepisuje.",
+            "en": "The component has no state of its own: it shows what it gets and reports a change. `set` changes one field and copies the others."
+          }
+        },
+        {
+          "file": "components/Filters.jsx",
+          "lines": [
+            4,
+            16
+          ],
+          "text": {
+            "sr": "Polje je unutar oznake `label`, pa klik na tekst radi, a čitač ekrana zna kako se polje zove.",
+            "en": "The field is inside a `label`, so a click on the text works, and a screen reader knows what the field is called."
+          }
+        },
+        {
+          "file": "components/Filters.jsx",
+          "lines": [
+            17,
+            20
+          ],
+          "text": {
+            "sr": "Polje za potvrdu svoju vrednost drži u `checked`, a ne u `value`.",
+            "en": "A checkbox keeps its value in `checked`, not in `value`."
+          }
+        },
+        {
+          "file": "components/Filters.jsx",
+          "lines": [
+            21,
+            30
+          ],
+          "text": {
+            "sr": "Vrednosti opcija su ključevi iz `COMPARE`.",
+            "en": "The option values are the keys from `COMPARE`."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  products={[\n    { id: 1, name: 'Laptop', category: 'computers', price: 900, stock: 5 },\n    { id: 2, name: 'Monitor', category: 'computers', price: 200, stock: 12 },\n    { id: 3, name: 'Keyboard', category: 'accessories', price: 50, stock: 30 },\n    { id: 4, name: 'Mouse', category: 'accessories', price: 20, stock: 0 },\n    { id: 5, name: 'Headphones', category: 'audio', price: 80, stock: 15 },\n    { id: 7, name: 'USB cable', category: 'accessories', price: 10, stock: 100 },\n  ]}\n/>",
+  "hiddenTests": "test('filters can be switched off', async () => {\n  await render(<App products={PRODUCTS} />);\n  await user.selectOptions(screen.getByLabelText('Category'), 'audio');\n  expect(names()).toEqual(['Headphones']);\n  await user.selectOptions(screen.getByLabelText('Category'), 'all');\n  await user.click(screen.getByLabelText('In stock only'));\n  await user.click(screen.getByLabelText('In stock only'));\n  await user.selectOptions(screen.getByLabelText('Sort'), 'price');\n  await user.selectOptions(screen.getByLabelText('Sort'), 'name');\n  expect(names()).toEqual(['Headphones', 'Keyboard', 'Laptop', 'Mouse', 'USB cable']);\n});\ntest('the array is not changed and new products are visible', async () => {\n  const products = structuredClone(PRODUCTS);\n  const view = await render(<App products={products} />);\n  await user.selectOptions(screen.getByLabelText('Sort'), 'price');\n  expect(products).toEqual(PRODUCTS);\n  await view.rerender(<App products={[...products, { id: 9, name: 'Lamp', category: 'home', price: 5, stock: 1 }]} />);\n  expect(names()[0]).toBe('Lamp');\n  await user.click(screen.getByLabelText('In stock only'));\n  expect(names()[0]).toBe('Lamp');\n  expect([...screen.getByLabelText('Category').options].map((o) => o.value).includes('home')).toBe(true);\n});\ntest('no products', async () => {\n  await render(<App products={[]} />);\n  screen.getByText('Products: 0');\n  expect(screen.getByLabelText('Category').options.length).toBe(1);\n});"
+}

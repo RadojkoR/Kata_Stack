@@ -36,6 +36,7 @@ export function createSolutionViewer({ editor, monaco }: CodeEditorHandle): Solu
   const jsDefaults = monaco.typescript.javascriptDefaults;
   type Diagnostics = ReturnType<typeof tsDefaults.getDiagnosticsOptions>;
 
+  let wasReadOnly = false;
   let userModel: MonacoEditor.ITextModel | null = null;
   let created: MonacoEditor.ITextModel[] = [];
   let decorations: MonacoEditor.IEditorDecorationsCollection | null = null;
@@ -63,6 +64,7 @@ export function createSolutionViewer({ editor, monaco }: CodeEditorHandle): Solu
     show(step) {
       if (!userModel) {
         userModel = editor.getModel();
+        wasReadOnly = editor.getOption(monaco.editor.EditorOption.readOnly);
         editor.updateOptions({ readOnly: true });
 
         // Rešenje i korisnikov kod su u istom TypeScript projektu i oba su "skripte", pa bi se ista imena prijavljivala
@@ -91,6 +93,9 @@ export function createSolutionViewer({ editor, monaco }: CodeEditorHandle): Solu
 
       const node = document.createElement("div");
       node.className = "ks-step-zone";
+      // Zona je široka koliko i najduža linija koda; tekst mora da stane u vidljivi deo.
+      const layout = editor.getLayoutInfo();
+      node.style.maxWidth = `${layout.contentWidth - layout.verticalScrollbarWidth}px`;
       // Točak miša skroluje objašnjenje, a ne editor ispod njega.
       node.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
       root = createRoot(node);
@@ -123,7 +128,7 @@ export function createSolutionViewer({ editor, monaco }: CodeEditorHandle): Solu
       try {
         clearStep();
         editor.setModel(userModel);
-        editor.updateOptions({ readOnly: false });
+        editor.updateOptions({ readOnly: wasReadOnly });
         for (const model of created) model.dispose();
       } catch {
         // editor je već uništen (npr. napuštena stranica); nema šta da se vraća

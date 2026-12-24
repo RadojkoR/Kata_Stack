@@ -50,7 +50,7 @@ export function createSqlRunner(createWorker: WorkerFactory, loadTimeoutMs = SQL
         };
         worker.onerror = (e) => finish({ code: "worker", message: e.message || "Worker error" });
 
-        worker.postMessage({ code: input.code, tests: input.tests, hiddenTests: input.hiddenTests });
+        worker.postMessage({ code: input.files?.[0].code ?? input.code, tests: input.tests, hiddenTests: input.hiddenTests });
       });
     },
   };

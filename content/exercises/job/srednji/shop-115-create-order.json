@@ -1,0 +1,162 @@
+{
+  "id": "shop-115-create-order",
+  "title": {
+    "sr": "Kupac poručuje iz korpe",
+    "en": "A customer orders from the cart"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "validation",
+    "data-changes"
+  ],
+  "type": "ticket",
+  "key": "SHOP-115",
+  "kind": "feature",
+  "priority": "high",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Korpa je gotova na frontendu. Treba nam `POST /orders` koji upisuje porudžbinu i smanjuje stanje u magacinu. Najgore što može da se desi je da prodamo nešto što nemamo.“\n\nRuta već postoji u `routes/orders.js`. Ti pišeš funkciju `createOrder` u `services/orders.js`.\n\nTelo zahteva:\n\n```\n{ \"customerId\": 1, \"items\": [{ \"productId\": 3, \"quantity\": 2 }] }\n```\n\nGotovo je kad:\n- uspešna porudžbina daje status 201 i `{ \"id\": 8, \"total\": 100 }`; `total` je zbir cena puta količina\n- upisuje se red u `orders`, sa statusom `new` i današnjim datumom, i po jedan red u `order_items` za svaku stavku\n- `stock` svakog proizvoda se smanjuje za poručenu količinu\n- prazan ili izostavljen `items` i `quantity` koji nije ceo broj veći od nule daju status 400 i `{ \"error\": \"Invalid items\" }`\n- ako nekog proizvoda nema dovoljno ili ne postoji, odgovor je status 409 i `{ \"error\": \"Not enough stock\" }`\n- posle odgovora 409 u bazi nije promenjeno **ništa**, ni za ostale stavke\n- posle neuspele porudžbine sledeća radi normalno\n\nPrimeri:\n- 2 tastature (proizvod 3) → 201, `total` je 100, a na stanju ostaje 28\n- 1 monitor i 1 miš (proizvod 4, nema ga na stanju) → 409, a monitora i dalje ima 12\n\nMožeš da računaš na to da kupac postoji i da se proizvod u `items` ne ponavlja: to proverava frontend. Kolona `orders.id` nema automatski broj, pa sledeći daje funkcija `nextOrderId`.",
+    "en": "**Requested by: Nina, product owner**\n\n\"The cart is ready on the frontend. We need a `POST /orders` that saves the order and reduces the stock. The worst thing that can happen is selling something we do not have.\"\n\nThe route already exists in `routes/orders.js`. You write the function `createOrder` in `services/orders.js`.\n\nThe request body:\n\n```\n{ \"customerId\": 1, \"items\": [{ \"productId\": 3, \"quantity\": 2 }] }\n```\n\nDone when:\n- a successful order gives the status 201 and `{ \"id\": 8, \"total\": 100 }`; `total` is the sum of prices times quantities\n- a row is saved in `orders`, with the status `new` and today's date, and one row in `order_items` for every item\n- the `stock` of every product is reduced by the ordered quantity\n- empty or missing `items`, and a `quantity` that is not a whole number greater than zero, give the status 400 and `{ \"error\": \"Invalid items\" }`\n- if there is not enough of a product, or it does not exist, the response is the status 409 and `{ \"error\": \"Not enough stock\" }`\n- after a 409 **nothing** in the database has changed, not even for the other items\n- after a failed order the next one works normally\n\nExamples:\n- 2 keyboards (product 3) → 201, `total` is 100, and 28 are left in stock\n- 1 monitor and 1 mouse (product 4, out of stock) → 409, and there are still 12 monitors\n\nYou can count on the customer existing and on a product not repeating in `items`: the frontend checks that. The column `orders.id` has no automatic number, so the function `nextOrderId` gives the next one."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { createOrder } = require('../services/orders');\n\nconst router = Router();\n\nrouter.post('/', async (req, res) => {\n  const { customerId, items } = req.body;\n  const result = await createOrder(customerId, items);\n  if (result.error) return res.status(result.status).json({ error: result.error });\n  res.status(201).json(result);\n});\n\nmodule.exports = router;"
+    },
+    {
+      "name": "services/orders.js",
+      "code": "const { pool } = require('../db');\n\nasync function nextOrderId(client) {\n  const { rows } = await client.query('SELECT max(id) + 1 AS id FROM orders');\n  return rows[0].id;\n}\n\n// Returns { id, total } or { status, error }.\nasync function createOrder(customerId, items) {\n  return { status: 501, error: 'Not implemented' };\n}\n\nmodule.exports = { createOrder };"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst order = (items, app = createApp()) => request(app).post('/orders').send({ customerId: 1, items });\nconst stock = async (id) => (await db.query('SELECT stock FROM products WHERE id = $1', [id])).rows[0].stock;\nconst counts = async () => (await db.query('SELECT (SELECT count(*)::int FROM orders) AS orders, (SELECT count(*)::int FROM order_items) AS items')).rows[0];\ntest({ sr: 'porudžbina se upisuje i stanje se smanjuje', en: 'the order is saved and the stock is reduced' }, async () => {\n  const res = await order([{ productId: 3, quantity: 2 }]);\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ id: 8, total: 100 });\n  expect(await stock(3)).toBe(28);\n  const saved = await db.query('SELECT customer_id, status, order_date = current_date AS today FROM orders WHERE id = 8');\n  expect(saved.rows).toEqual([{ customer_id: 1, status: 'new', today: true }]);\n  const items = await db.query('SELECT product_id, quantity FROM order_items WHERE order_id = 8');\n  expect(items.rows).toEqual([{ product_id: 3, quantity: 2 }]);\n});\ntest({ sr: 'ako jedne stavke nema, ne menja se ništa', en: 'if one item is missing, nothing changes' }, async () => {\n  const res = await order([{ productId: 2, quantity: 1 }, { productId: 4, quantity: 1 }]);\n  expect(res.status).toBe(409);\n  expect(res.body).toEqual({ error: 'Not enough stock' });\n  expect(await stock(2)).toBe(12);\n  expect(await counts()).toEqual({ orders: 7, items: 10 });\n});\ntest({ sr: 'neispravne stavke daju 400', en: 'invalid items give 400' }, async () => {\n  for (const items of [[], undefined, [{ productId: 3, quantity: 0 }]]) {\n    const res = await order(items);\n    expect(res.status).toBe(400);\n    expect(res.body).toEqual({ error: 'Invalid items' });\n  }\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Transakcija",
+        "en": "A transaction"
+      },
+      "files": [
+        {
+          "name": "services/orders.js",
+          "code": "const { pool } = require('../db');\n\nasync function nextOrderId(client) {\n  const { rows } = await client.query('SELECT max(id) + 1 AS id FROM orders');\n  return rows[0].id;\n}\n\nconst validItems = (items) =>\n  Array.isArray(items) &&\n  items.length > 0 &&\n  items.every(({ quantity }) => Number.isInteger(quantity) && quantity > 0);\n\n// Returns { id, total } or { status, error }.\nasync function createOrder(customerId, items) {\n  if (!validItems(items)) return { status: 400, error: 'Invalid items' };\n\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const id = await nextOrderId(client);\n    await client.query(\"INSERT INTO orders VALUES ($1, $2, current_date, 'new')\", [id, customerId]);\n\n    let total = 0;\n    for (const { productId, quantity } of items) {\n      const { rows } = await client.query(\n        'UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1 RETURNING price',\n        [quantity, productId]\n      );\n      if (rows.length === 0) {\n        await client.query('ROLLBACK');\n        return { status: 409, error: 'Not enough stock' };\n      }\n      await client.query('INSERT INTO order_items VALUES ($1, $2, $3)', [id, productId, quantity]);\n      total += rows[0].price * quantity;\n    }\n\n    await client.query('COMMIT');\n    return { id, total };\n  } catch (err) {\n    await client.query('ROLLBACK');\n    throw err;\n  } finally {\n    client.release();\n  }\n}\n\nmodule.exports = { createOrder };"
+        }
+      ],
+      "note": {
+        "sr": "`max(id) + 1` je slabo mesto starog sistema: dve porudžbine u istom trenutku mogu da dobiju isti broj, pa druga pukne na primarnom ključu. U novoj tabeli bi kolona bila `GENERATED ALWAYS AS IDENTITY`. Na poslu bi za to otvorio poseban tiket.",
+        "en": "`max(id) + 1` is a weak spot of the old system: two orders at the same moment can get the same number, and the second one fails on the primary key. In a new table the column would be `GENERATED ALWAYS AS IDENTITY`. At work you would open a separate ticket for that."
+      },
+      "walkthrough": [
+        {
+          "file": "services/orders.js",
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Provera ulaza ide pre baze. `Array.isArray` hvata i izostavljen `items`. `Number.isInteger` odbija razlomke i tekst kao `'2'`.",
+            "en": "The input is checked before the database is used. `Array.isArray` also catches missing `items`. `Number.isInteger` rejects fractions and text such as `'2'`."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            15,
+            15
+          ],
+          "text": {
+            "sr": "Ako ulaz nije ispravan, ne otvara se ni veza sa bazom.",
+            "en": "If the input is not valid, no database connection is opened at all."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            17,
+            19
+          ],
+          "text": {
+            "sr": "Transakcija živi na jednoj vezi. Zato se veza uzima sa `pool.connect()` i svi upiti idu preko `client`; `pool.query` bi mogao da ode na drugu vezu, van transakcije.",
+            "en": "A transaction lives on one connection. So the connection is taken with `pool.connect()` and all queries go through `client`; `pool.query` could go to another connection, outside the transaction."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            20,
+            21
+          ],
+          "text": {
+            "sr": "Porudžbina se upisuje prva, jer se stavke pozivaju na nju. Ako kasnije nešto ne uspe, `ROLLBACK` će obrisati i ovaj red.",
+            "en": "The order is saved first, because the items refer to it. If something fails later, `ROLLBACK` removes this row too."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            23,
+            28
+          ],
+          "text": {
+            "sr": "Provera i smanjenje stanja su jedna naredba. Da prvo čitamo `stock`, pa ga tek onda menjamo, dva kupca bi mogla istovremeno da pročitaju isti broj i kupe isti poslednji komad.",
+            "en": "Checking and reducing the stock is one statement. If we read `stock` first and changed it afterwards, two customers could read the same number at the same time and buy the same last piece."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            29,
+            32
+          ],
+          "text": {
+            "sr": "Nijedan izmenjen red znači da proizvoda nema dovoljno ili ne postoji. `ROLLBACK` vraća i stavke koje su pre toga već prošle.",
+            "en": "No changed row means there is not enough of the product, or it does not exist. `ROLLBACK` also undoes the items that had already gone through."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            33,
+            35
+          ],
+          "text": {
+            "sr": "`RETURNING` je već dao cenu, pa ne treba još jedan upit.",
+            "en": "`RETURNING` has already given the price, so no extra query is needed."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            37,
+            38
+          ],
+          "text": {
+            "sr": "Tek `COMMIT` upisuje sve izmene odjednom.",
+            "en": "Only `COMMIT` saves all the changes, all at once."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            39,
+            44
+          ],
+          "text": {
+            "sr": "Neočekivana greška takođe poništava izmene, pa se baca dalje da je obradi aplikacija. `finally` vraća vezu u svakom slučaju; bez toga bi posle nekoliko grešaka nestalo slobodnih veza i sajt bi stao.",
+            "en": "An unexpected error also undoes the changes, and is then thrown on for the application to handle. `finally` gives the connection back in every case; without it the free connections would run out after a few errors and the site would stop."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('several items and the exact stock', async () => {\n  const res = await order([{ productId: 1, quantity: 5 }, { productId: 7, quantity: 3 }]);\n  expect(res.body).toEqual({ id: 8, total: 4530 });\n  expect(await stock(1)).toBe(0);\n  expect(await stock(7)).toBe(97);\n  expect(await counts()).toEqual({ orders: 8, items: 12 });\n});\ntest('one more than there is, and a product that does not exist', async () => {\n  expect((await order([{ productId: 1, quantity: 6 }])).status).toBe(409);\n  expect((await order([{ productId: 3, quantity: 1 }, { productId: 99, quantity: 1 }])).status).toBe(409);\n  expect(await stock(1)).toBe(5);\n  expect(await stock(3)).toBe(30);\n  expect(await counts()).toEqual({ orders: 7, items: 10 });\n});\ntest('invalid quantities change nothing', async () => {\n  for (const quantity of [-1, 1.5, '2', null]) {\n    expect((await order([{ productId: 3, quantity: 1 }, { productId: 2, quantity }])).status).toBe(400);\n  }\n  expect(await stock(3)).toBe(30);\n});\ntest('the next order works after a failed one', async () => {\n  const app = createApp();\n  expect((await order([{ productId: 4, quantity: 1 }], app)).status).toBe(409);\n  expect((await order([{ productId: 8, quantity: 1 }], app)).body).toEqual({ id: 8, total: 300 });\n  expect((await order([{ productId: 8, quantity: 1 }], app)).body).toEqual({ id: 9, total: 300 });\n});\ntest('two customers want the last pieces at the same time', async () => {\n  const app = createApp();\n  const both = await Promise.all([order([{ productId: 1, quantity: 3 }], app), order([{ productId: 1, quantity: 3 }], app)]);\n  expect(both.map((r) => r.status).toSorted()).toEqual([201, 409]);\n  expect(await stock(1)).toBe(2);\n});"
+}

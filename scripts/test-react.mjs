@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { applyFiles, bundleFiles } from "../lib/runner/bundle.ts";
 import { transpileJsx, transpileReactModule } from "../lib/runner/transpile.ts";
 
 const PARALLEL = 4;
@@ -26,18 +27,19 @@ if (!browserPath) {
 
 /** Zadaci: iz foldera sa sadržajem, ili iz JSON fajla `[{ id, runs: [{ label, code, shouldPass }], tests, hiddenTests }]`. */
 function loadJobs() {
-  const root = "content/exercises/react";
   if (process.argv[2]) return JSON.parse(readFileSync(process.argv[2], "utf8"));
-  return readdirSync(root, { recursive: true, encoding: "utf8" })
+  return ["content/exercises/react", "content/exercises/job"]
+    .flatMap((root) => readdirSync(root, { recursive: true, encoding: "utf8" }).map((f) => path.join(root, f)))
     .filter((f) => f.endsWith(".json"))
-    .map((f) => JSON.parse(readFileSync(path.join(root, f), "utf8")))
+    .map((f) => JSON.parse(readFileSync(f, "utf8")))
+    .filter((e) => e.runtime === "iframe-react")
     .map((e) => ({
       id: e.id,
       tests: e.tests,
       hiddenTests: e.hiddenTests,
       runs: [
-        ...e.solutions.map((s) => ({ label: s.label.sr, code: s.code, shouldPass: true })),
-        { label: "početni kod", code: e.starterCode, shouldPass: false },
+        ...e.solutions.map((s) => ({ label: s.label.sr, code: s.code, files: s.files && applyFiles(e.files, s.files), shouldPass: true })),
+        { label: "početni kod", code: e.starterCode, files: e.files, shouldPass: false },
       ],
     }));
 }
@@ -125,7 +127,9 @@ try {
         let result;
         try {
           const input = {
-            code: transpileReactModule(run.code),
+            code: run.files
+              ? bundleFiles(run.files.map((f) => ({ name: f.name, code: transpileReactModule(f.code) })))
+              : transpileReactModule(run.code),
             tests: transpileJsx(job.tests),
             hiddenTests: job.hiddenTests && transpileJsx(job.hiddenTests),
           };
@@ -141,7 +145,7 @@ try {
         failed++;
         console.log(`✗ ${job.id} (${run.label}): ${run.shouldPass ? "ne prolazi" : "PROLAZI, a ne bi smelo"}`);
         if (run.shouldPass) console.log("  ", JSON.stringify({ ...result, tests: result.tests.filter((t) => !t.passed) }).slice(0, 700));
-        else console.log(run.code);
+        else console.log(run.code ?? run.files.map((f) => `// ${f.name}\n${f.code}`).join("\n"));
       }
     }),
   );

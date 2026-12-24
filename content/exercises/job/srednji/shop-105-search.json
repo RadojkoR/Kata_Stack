@@ -1,0 +1,106 @@
+{
+  "id": "shop-105-search",
+  "title": {
+    "sr": "Pretraga proizvoda je nesigurna",
+    "en": "The product search is not safe"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "security",
+    "query-params",
+    "searching"
+  ],
+  "type": "ticket",
+  "key": "SHOP-105",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Vuk, bezbednost**\n\n„Tekst iz pretrage ide pravo u SQL. Ko u polje upiše deo SQL naredbe, menja naš upit. Ovo mora danas.“\n\nUz to, podrška odavno javlja da pretraga za `laptop` ne nalazi `Laptop`. Pošto se menja isti red, uradi oba.\n\nRuta `GET /products?q=...` je u fajlu `routes/products.js`.\n\nGotovo je kad:\n- tekst iz pretrage ne može da promeni upit; traži se tačno ono što je upisano\n- pretraga ne razlikuje velika i mala slova\n- znaci `%` i `_` se traže kao obični znaci\n- bez parametra `q` vraćaju se svi proizvodi, kao i do sada\n- redosled ostaje po `id`\n\nPrimeri:\n- `?q=top` → `Laptop`\n- `?q=MO` → `Monitor` i `Mouse`\n- `?q=%25` → prazan niz (`%25` je znak `%` u adresi)\n- `?q=' OR '1'='1` → prazan niz, a sada vraća sve proizvode",
+    "en": "**Reported by: Vuk, security**\n\n\"The search text goes straight into SQL. Anyone who types a piece of an SQL statement into the field changes our query. This has to be fixed today.\"\n\nOn top of that, support has long been reporting that a search for `laptop` does not find `Laptop`. It is the same line, so do both.\n\nThe route `GET /products?q=...` is in the file `routes/products.js`.\n\nDone when:\n- the search text cannot change the query; it looks for exactly what was typed\n- the search does not distinguish upper and lower case\n- the characters `%` and `_` are searched for as ordinary characters\n- without the parameter `q` all products are returned, as before\n- the order stays by `id`\n\nExamples:\n- `?q=top` → `Laptop`\n- `?q=MO` → `Monitor` and `Mouse`\n- `?q=%25` → an empty array (`%25` is the character `%` in an address)\n- `?q=' OR '1'='1` → an empty array, while it returns all products now"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { q = '' } = req.query;\n  const { rows } = await pool.query(\n    `SELECT id, name, price FROM products WHERE name LIKE '%${q}%' ORDER BY id`\n  );\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst search = async (q) => {\n  const res = await request(createApp()).get(`/products?q=${encodeURIComponent(q)}`);\n  expect(res.status).toBe(200);\n  return res.body.map((p) => p.name);\n};\ntest({ sr: 'velika i mala slova su ista', en: 'upper and lower case are the same' }, async () => {\n  expect(await search('top')).toEqual(['Laptop']);\n  expect(await search('MO')).toEqual(['Monitor', 'Mouse']);\n});\ntest({ sr: 'SQL u pretrazi je običan tekst', en: 'SQL in the search is plain text' }, async () => {\n  expect(await search(\"' OR '1'='1\")).toEqual([]);\n});\ntest({ sr: 'znak % je običan znak', en: 'the character % is an ordinary one' }, async () => {\n  expect(await search('%')).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Parametar i strpos",
+        "en": "A parameter and strpos"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { q = '' } = req.query;\n  const { rows } = await pool.query(\n    'SELECT id, name, price FROM products WHERE strpos(lower(name), lower($1)) > 0 ORDER BY id',\n    [q]\n  );\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Prazan `q` radi bez posebnog uslova: prazan tekst se nalazi na početku svakog imena, pa `strpos` vraća 1. Pravilo za posao: vrednost od korisnika nikad ne ulazi u SQL preko `${}` ili `+`.",
+        "en": "An empty `q` works without a special condition: empty text is found at the start of every name, so `strpos` returns 1. A rule for work: a value from a user never goes into SQL through `${}` or `+`."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Tekst više nije deo upita: u SQL-u stoji `$1`, a vrednost ide odvojeno. Baza je nikad ne čita kao naredbu. `strpos` vraća mesto jednog teksta u drugom, ili 0 ako ga nema, i nema posebnih znakova kao `LIKE`. `lower` sa obe strane briše razliku između velikih i malih slova.",
+            "en": "The text is no longer part of the query: the SQL has `$1` and the value travels separately. The database never reads it as a statement. `strpos` returns the position of one text in another, or 0 if it is not there, and has no special characters like `LIKE` does. `lower` on both sides removes the difference between upper and lower case."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Parametar i ILIKE",
+        "en": "A parameter and ILIKE"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nconst escapeLike = (text) => text.replace(/[\\\\%_]/g, '\\\\$&');\n\nrouter.get('/', async (req, res) => {\n  const { q = '' } = req.query;\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE name ILIKE $1 ORDER BY id', [\n    `%${escapeLike(q)}%`,\n  ]);\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "U `LIKE` šablonu `%` znači „bilo šta“, a `_` „jedan znak“. Obrnuta kosa crta ispred njih kaže da su obični znaci, pa i ona sama mora da se označi.",
+            "en": "In a `LIKE` pattern `%` means \"anything\" and `_` \"one character\". A backslash before them says they are ordinary characters, so the backslash itself has to be marked too."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "`ILIKE` je `LIKE` koji ne razlikuje velika i mala slova. Znaci `%` oko teksta su naši, pa se dodaju u vrednost, a ne u upit.",
+            "en": "`ILIKE` is `LIKE` that ignores case. The `%` characters around the text are ours, so they are added to the value and not to the query."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('no q', async () => {\n  const res = await request(createApp()).get('/products');\n  expect(res.body.length).toBe(8);\n  expect(res.body[0]).toEqual({ id: 1, name: 'Laptop', price: 900 });\n});\ntest('special characters', async () => {\n  expect(await search('_')).toEqual([]);\n  expect(await search(\"'\")).toEqual([]);\n  await db.query(\"INSERT INTO products VALUES (9, 'O''Neill 100% pad', 'audio', 5, 1), (10, 'USB_C hub', 'accessories', 5, 1)\");\n  expect(await search(\"o'n\")).toEqual([\"O'Neill 100% pad\"]);\n  expect(await search('100%')).toEqual([\"O'Neill 100% pad\"]);\n  expect(await search('usb_')).toEqual(['USB_C hub']);\n});"
+}

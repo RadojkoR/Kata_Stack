@@ -7,16 +7,24 @@ export function createReactRunner(createFrame: WorkerFactory, options: Parameter
   const inner = createWorkerRunner(createFrame, options);
   return {
     async run(input: RunInput): Promise<RunResult> {
-      let code: string;
+      let code = "";
+      let files: RunInput["files"];
+      let current = "";
       try {
-        code = transpileReactModule(input.code);
+        if (input.files) {
+          files = input.files.map((f) => {
+            current = `${f.name}: `;
+            return { name: f.name, code: transpileReactModule(f.code) };
+          });
+        } else code = transpileReactModule(input.code);
       } catch (e) {
-        const error = { code: "transpile", message: (e as Error).message } as const;
+        const error = { code: "transpile", message: current + (e as Error).message } as const;
         return { tests: [], logs: [], error, timedOut: false, durationMs: 0 };
       }
       return inner.run({
         ...input,
         code,
+        files,
         tests: transpileJsx(input.tests),
         hiddenTests: input.hiddenTests && transpileJsx(input.hiddenTests),
       });

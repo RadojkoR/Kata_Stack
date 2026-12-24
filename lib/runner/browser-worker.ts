@@ -10,6 +10,9 @@ export const createExpressWorker: WorkerFactory = () =>
 const newSqlWorker: WorkerFactory = () =>
   new Worker(new URL("./sql/worker-entry.ts", import.meta.url), { type: "module" }) as unknown as ReturnType<WorkerFactory>;
 
+export const newExpressPgWorker: WorkerFactory = () =>
+  new Worker(new URL("./express/pg-worker-entry.ts", import.meta.url), { type: "module" }) as unknown as ReturnType<WorkerFactory>;
+
 export type SqlWorkers = { create: WorkerFactory; warmUp(): void; dispose(): void };
 
 /**

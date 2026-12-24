@@ -1,0 +1,133 @@
+{
+  "id": "shop-116-cancel-order",
+  "title": {
+    "sr": "Otkazivanje porudžbine",
+    "en": "Cancelling an order"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "data-changes",
+    "routing"
+  ],
+  "type": "ticket",
+  "key": "SHOP-116",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Tea, podrška**\n\n„Kupci nas svaki dan zovu da otkažemo porudžbinu, a mi to radimo ručno u bazi. Neka mogu sami. I molim vas da se roba vrati na stanje, to stalno zaboravljamo.“\n\nDodaj rutu `POST /orders/:id/cancel`. Funkcija `cancelOrder` u `services/orders.js` je prazna, a u `db.js` te čeka pomoćna funkcija `withTransaction`: ona otvara transakciju, predaje ti `client` i sama radi `COMMIT`, ili `ROLLBACK` ako tvoj kod baci grešku.\n\nGotovo je kad:\n- otkazuje se samo porudžbina sa statusom `new`; ona dobija status `cancelled`\n- količine iz porudžbine se vraćaju u `stock`\n- uspeh daje status 200 i `{ \"id\": 5, \"status\": \"cancelled\" }`\n- porudžbina koja ne postoji daje status 404 i `{ \"error\": \"Order not found\" }`\n- plaćena ili već otkazana daje status 409 i `{ \"error\": \"Order cannot be cancelled\" }`, i ništa se ne menja\n- ako se otkazivanje pošalje dvaput, roba se vraća samo jednom\n\nPrimeri:\n- `POST /orders/6/cancel` → 200, a tastatura (proizvod 3) ima 32 umesto 30\n- ponovo `POST /orders/6/cancel` → 409, a tastatura i dalje ima 32\n- `POST /orders/1/cancel` → 409, jer je plaćena",
+    "en": "**Requested by: Tea, support**\n\n\"Customers call us every day to cancel an order, and we do it by hand in the database. Let them do it themselves. And please put the goods back in stock, we keep forgetting that.\"\n\nAdd the route `POST /orders/:id/cancel`. The function `cancelOrder` in `services/orders.js` is empty, and in `db.js` there is a helper `withTransaction` waiting for you: it opens a transaction, gives you a `client`, and does the `COMMIT` itself, or a `ROLLBACK` if your code throws an error.\n\nDone when:\n- only an order with the status `new` can be cancelled; its status becomes `cancelled`\n- the quantities from the order go back to `stock`\n- success gives the status 200 and `{ \"id\": 5, \"status\": \"cancelled\" }`\n- an order that does not exist gives the status 404 and `{ \"error\": \"Order not found\" }`\n- a paid or already cancelled one gives the status 409 and `{ \"error\": \"Order cannot be cancelled\" }`, and nothing changes\n- if the cancellation is sent twice, the goods are returned only once\n\nExamples:\n- `POST /orders/6/cancel` → 200, and there are 32 keyboards (product 3) instead of 30\n- again `POST /orders/6/cancel` → 409, and there are still 32 keyboards\n- `POST /orders/1/cancel` → 409, because it is paid"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nasync function withTransaction(work) {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const result = await work(client);\n    await client.query('COMMIT');\n    return result;\n  } catch (err) {\n    await client.query('ROLLBACK');\n    throw err;\n  } finally {\n    client.release();\n  }\n}\n\nmodule.exports = { pool, withTransaction };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    },
+    {
+      "name": "services/orders.js",
+      "code": "const { withTransaction } = require('../db');\n\nasync function cancelOrder(id) {\n}\n\nmodule.exports = { cancelOrder };"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst cancel = (id, app = createApp()) => request(app).post(`/orders/${id}/cancel`);\nconst stock = async (id) => (await db.query('SELECT stock FROM products WHERE id = $1', [id])).rows[0].stock;\nconst status = async (id) => (await db.query('SELECT status FROM orders WHERE id = $1', [id])).rows[0].status;\ntest({ sr: 'nova porudžbina se otkazuje i roba se vraća', en: 'a new order is cancelled and the goods return' }, async () => {\n  const res = await cancel(6);\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 6, status: 'cancelled' });\n  expect(await status(6)).toBe('cancelled');\n  expect(await stock(3)).toBe(32);\n});\ntest({ sr: 'drugo otkazivanje ne vraća robu ponovo', en: 'a second cancellation does not return the goods again' }, async () => {\n  const app = createApp();\n  await cancel(6, app);\n  const res = await cancel(6, app);\n  expect(res.status).toBe(409);\n  expect(res.body).toEqual({ error: 'Order cannot be cancelled' });\n  expect(await stock(3)).toBe(32);\n});\ntest({ sr: 'plaćena i nepostojeća porudžbina', en: 'a paid and a missing order' }, async () => {\n  const paid = await cancel(1);\n  expect(paid.status).toBe(409);\n  expect(await status(1)).toBe('paid');\n  expect(await stock(1)).toBe(5);\n  const missing = await cancel(999);\n  expect(missing.status).toBe(404);\n  expect(missing.body).toEqual({ error: 'Order not found' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov u UPDATE naredbi",
+        "en": "A condition in the UPDATE"
+      },
+      "files": [
+        {
+          "name": "services/orders.js",
+          "code": "const { withTransaction } = require('../db');\n\nconst cancelOrder = (id) =>\n  withTransaction(async (client) => {\n    const cancelled = await client.query(\n      \"UPDATE orders SET status = 'cancelled' WHERE id = $1 AND status = 'new' RETURNING id, status\",\n      [id]\n    );\n    if (cancelled.rows.length === 0) {\n      const { rows } = await client.query('SELECT id FROM orders WHERE id = $1', [id]);\n      return rows.length === 0\n        ? { status: 404, body: { error: 'Order not found' } }\n        : { status: 409, body: { error: 'Order cannot be cancelled' } };\n    }\n    await client.query(\n      `UPDATE products p SET stock = p.stock + oi.quantity\n       FROM order_items oi\n       WHERE oi.product_id = p.id AND oi.order_id = $1`,\n      [id]\n    );\n    return { status: 200, body: cancelled.rows[0] };\n  });\n\nmodule.exports = { cancelOrder };"
+        },
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\nconst { cancelOrder } = require('../services/orders');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});\n\nrouter.post('/:id/cancel', async (req, res) => {\n  const { status, body } = await cancelOrder(req.params.id);\n  res.status(status).json(body);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Ljudi klikću dvaput, a telefon ponovi zahtev kad je veza slaba. Zato svaku izmenu u bazi zamisli kako stiže dva puta.",
+        "en": "People click twice, and a phone repeats a request when the connection is weak. So imagine every change to the database arriving twice."
+      },
+      "walkthrough": [
+        {
+          "file": "services/orders.js",
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Obe izmene, status i stanje, idu u istu transakciju: ili se dese obe, ili nijedna.",
+            "en": "Both changes, the status and the stock, go into the same transaction: either both happen or neither does."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "Uslov `status = 'new'` je u samoj naredbi. Kad dva zahteva stignu zajedno, samo jedan može da promeni red; drugi ne nađe ništa.",
+            "en": "The condition `status = 'new'` is in the statement itself. When two requests arrive together, only one can change the row; the other finds nothing."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            9,
+            14
+          ],
+          "text": {
+            "sr": "Ako ništa nije promenjeno, još treba saznati zašto: porudžbina ne postoji (404) ili nije više nova (409).",
+            "en": "If nothing was changed, we still have to find out why: the order does not exist (404) or it is no longer new (409)."
+          }
+        },
+        {
+          "file": "services/orders.js",
+          "lines": [
+            15,
+            22
+          ],
+          "text": {
+            "sr": "`UPDATE ... FROM` vraća količine svih stavki jednim upitom.",
+            "en": "`UPDATE ... FROM` returns the quantities of all items with one query."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ruta poziva servis umesto da sama piše SQL.",
+            "en": "The route calls the service instead of writing SQL itself."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            13,
+            16
+          ],
+          "text": {
+            "sr": "Pravila su u servisu, a ruta samo prenosi odgovor. Metoda je `POST`, jer otkazivanje menja podatke.",
+            "en": "The rules are in the service, and the route only passes the answer on. The method is `POST`, because cancelling changes data."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('several items, and only this order', async () => {\n  await db.query('INSERT INTO order_items VALUES (5, 1, 2), (5, 7, 10)');\n  const res = await cancel(5);\n  expect(res.body).toEqual({ id: 5, status: 'cancelled' });\n  expect([await stock(8), await stock(1), await stock(7), await stock(3)]).toEqual([8, 7, 110, 30]);\n  expect(await status(6)).toBe('new');\n});\ntest('two clicks at the same time', async () => {\n  const app = createApp();\n  const both = await Promise.all([cancel(6, app), cancel(6, app)]);\n  expect(both.map((r) => r.status).toSorted()).toEqual([200, 409]);\n  expect(await stock(3)).toBe(32);\n});\ntest('if returning the goods fails, the order stays new', async () => {\n  await db.query('ALTER TABLE products ADD CONSTRAINT full_shelf CHECK (stock <= 30 OR id = 7)');\n  const res = await cancel(6);\n  expect(res.status).toBe(500);\n  expect(await status(6)).toBe('new');\n});\ntest('reading an order still works', async () => {\n  expect((await request(createApp()).get('/orders/5')).body).toEqual({ id: 5, status: 'new' });\n});"
+}

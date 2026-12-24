@@ -50,7 +50,15 @@ export function SiteHeader({ locale, total, labels }: Props) {
   const home = `/${locale}`;
   // Pregled i oblasti su u bočnom meniju (na telefonu u traci iznad sadržaja). Na računaru su tamo i
   // Podešavanja, a na telefonu bočnog menija nema, pa su ovde, u meniju ☰.
+  const job = `${home}/job`;
+  const inJob = pathname === job;
+  const inLearning = pathname === home || pathname.startsWith(`${home}/area/`);
+  const mainItems = [
+    { href: home, label: labels.nav.exercises, active: inLearning },
+    { href: job, label: labels.nav.job, active: inJob },
+  ];
   const mobileItems = [
+    ...mainItems,
     { href: `${home}/settings`, label: labels.nav.settings, active: pathname === `${home}/settings` },
   ];
 
@@ -75,6 +83,14 @@ export function SiteHeader({ locale, total, labels }: Props) {
           <Logo className="size-6 shrink-0" />
           {labels.meta.title}
         </Link>
+
+        <nav aria-label={labels.nav.main} className="hidden items-center gap-1 sm:flex">
+          {mainItems.map((item) => (
+            <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined} className={linkClass(item.active)}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
 
         <div className="ml-auto flex items-center gap-2">
           <Link

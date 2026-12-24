@@ -24,6 +24,8 @@ export interface RunnerDeps {
   createSqlWorker?: WorkerFactory;
   /** Obavezan za `express`: Worker u kome je učitan Express. */
   createExpressWorker?: WorkerFactory;
+  /** Obavezan za `express-pg`: Worker sa Express-om i bazom. */
+  createExpressPgWorker?: WorkerFactory;
   /** Obavezan za `iframe-react`: izolovani okvir sa React-om, sa istim sučeljem kao Worker. */
   createReactFrame?: WorkerFactory;
 }
@@ -46,6 +48,9 @@ export function getRunner(runtime: Runtime, deps: RunnerDeps): Runner {
     case "express":
       if (!deps.createExpressWorker) throw new Error('Runtime "express" requires createExpressWorker');
       return createWorkerRunner(deps.createExpressWorker, { timeoutMs: 8000, loadMs: LOAD_TIMEOUT_MS });
+    case "express-pg":
+      if (!deps.createExpressPgWorker) throw new Error('Runtime "express-pg" requires createExpressPgWorker');
+      return createWorkerRunner(deps.createExpressPgWorker, { timeoutMs: 8000, loadMs: LOAD_TIMEOUT_MS });
     case "iframe-react":
       if (!deps.createReactFrame) throw new Error('Runtime "iframe-react" requires createReactFrame');
       return createReactRunner(deps.createReactFrame, { timeoutMs: 5000, loadMs: LOAD_TIMEOUT_MS });

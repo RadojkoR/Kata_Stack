@@ -56,7 +56,7 @@ function lastTable(results: RawResult[]): SqlTable | undefined {
 }
 
 /** Vraća bazu na početno stanje, šta god da je prethodni kod uradio (i nezavršenu transakciju). */
-async function reset(db: Db): Promise<void> {
+export async function resetShop(db: Db): Promise<void> {
   await db.exec("ROLLBACK");
   await db.exec("DISCARD ALL");
   await db.exec(`
@@ -97,7 +97,7 @@ const errorText = (e: unknown) => (e as Error).message ?? String(e);
 async function runCheck(db: Db, code: string, check: SqlCheck, hiddenIndex?: number): Promise<TestResult> {
   const hidden = hiddenIndex !== undefined;
   const secret = { name: "", hidden: true, hiddenIndex };
-  await reset(db);
+  await resetShop(db);
   // Greška u pripremi je greška zadatka, ne korisnika, pa se ne hvata ovde.
   if (check.setup) await db.exec(check.setup);
 
@@ -122,7 +122,7 @@ export async function executeSql(db: Db, input: SqlInput, emit: (message: SqlOut
     const hidden = input.hiddenTests ? (JSON.parse(input.hiddenTests) as SqlCheck[]) : [];
 
     // Prvo nad početnim podacima, da korisnik vidi svoj rezultat i kad test ne prolazi.
-    await reset(db);
+    await resetShop(db);
     try {
       const results = await run(db, input.code);
       const table = lastTable(results);

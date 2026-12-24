@@ -1,0 +1,84 @@
+{
+  "id": "shop-109-customer-report",
+  "title": {
+    "sr": "Izveštaj o kupcima broji porudžbine duplo",
+    "en": "The customer report counts orders twice"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "aggregation",
+    "group-by"
+  ],
+  "type": "ticket",
+  "key": "SHOP-109",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, prodaja**\n\n„Za Anu piše da ima 3 porudžbine, a ja u sistemu vidim 2. I gde su kupci koji još ništa nisu kupili? Treba da ih zovem.“\n\nUpit je u `customers.sql`. Otkazane porudžbine se ne računaju i to već radi.\n\nGotovo je kad:\n- `orders` je broj porudžbina, bez obzira na to koliko različitih proizvoda ima u njima\n- u izveštaju su svi kupci; ko nema porudžbina ima 0 u obe kolone (`orders` i `spent`)\n- kolone su `name`, `orders` i `spent`\n- redosled je od kupca koji je najviše potrošio, a ako je isto, po imenu\n\nPrimeri:\n- Ana: 2 porudžbine, potrošila 1040\n- Sara: 0 porudžbina, potrošila 0",
+    "en": "**Reported by: Goran, sales**\n\n\"It says Ana has 3 orders, but I can see 2 in the system. And where are the customers who have not bought anything yet? I need to call them.\"\n\nThe query is in `customers.sql`. Cancelled orders do not count, and that part already works.\n\nDone when:\n- `orders` is the number of orders, no matter how many different products they contain\n- all customers are in the report; those without orders have 0 in both columns (`orders` and `spent`)\n- the columns are `name`, `orders` and `spent`\n- the customer who spent the most comes first; if equal, sort by name\n\nExamples:\n- Ana: 2 orders, spent 1040\n- Sara: 0 orders, spent 0"
+  },
+  "files": [
+    {
+      "name": "customers.sql",
+      "code": "-- Sales report: how much each customer ordered and spent\nSELECT c.name, count(*) AS orders, sum(oi.quantity * p.price) AS spent\nFROM customers c\nJOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled'\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nGROUP BY c.id\nORDER BY spent DESC, c.name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"svi kupci i pravi broj porudžbina\",\"en\":\"all customers and the right number of orders\"},\"ordered\":true,\"columns\":[\"name\",\"orders\",\"spent\"],\"rows\":[[\"Ana\",2,1040],[\"Ivan\",1,300],[\"Jelena\",1,100],[\"Marko\",1,80],[\"Petar\",0,0],[\"Sara\",0,0]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "DISTINCT i LEFT JOIN",
+        "en": "DISTINCT and LEFT JOIN"
+      },
+      "files": [
+        {
+          "name": "customers.sql",
+          "code": "-- Sales report: how much each customer ordered and spent\nSELECT c.name, count(DISTINCT o.id) AS orders,\n  coalesce(sum(oi.quantity * p.price), 0) AS spent\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled'\nLEFT JOIN order_items oi ON oi.order_id = o.id\nLEFT JOIN products p ON p.id = oi.product_id\nGROUP BY c.id\nORDER BY spent DESC, c.name;"
+        }
+      ],
+      "note": {
+        "sr": "Kad izveštaj pokazuje previše, prvo izbaci `GROUP BY` i pogledaj redove pre sabiranja. Duplirani redovi se tada odmah vide.",
+        "en": "When a report shows too much, first remove `GROUP BY` and look at the rows before they are added up. Duplicate rows are then easy to see."
+      },
+      "walkthrough": [
+        {
+          "file": "customers.sql",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Spajanje sa stavkama daje po jedan red za svaki proizvod, pa je `count(*)` brojao stavke. `count(DISTINCT o.id)` broji različite porudžbine, a za kupca bez porudžbine daje 0.",
+            "en": "Joining the items gives one row per product, so `count(*)` was counting items. `count(DISTINCT o.id)` counts different orders, and gives 0 for a customer without orders."
+          }
+        },
+        {
+          "file": "customers.sql",
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zbir je bio dobar, jer stavke zaista treba sabrati. Za kupca bez porudžbina `sum` daje `NULL`, a `coalesce` to menja u 0.",
+            "en": "The sum was right, because items do have to be added up. For a customer without orders `sum` gives `NULL`, and `coalesce` turns it into 0."
+          }
+        },
+        {
+          "file": "customers.sql",
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "Sva tri spajanja su `LEFT JOIN`. Da je samo jedno ostalo obično, ponovo bi izbacilo kupce bez porudžbina.",
+            "en": "All three joins are `LEFT JOIN`. If just one stayed a plain join, it would again remove customers without orders."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"more\",\"ordered\":true,\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'cancelled'), (9, 6, '2025-04-01', 'paid'), (10, 6, '2025-04-02', 'new'); INSERT INTO order_items VALUES (8, 1, 1), (9, 7, 1), (9, 4, 1), (10, 7, 5)\",\"columns\":[\"name\",\"orders\",\"spent\"],\"rows\":[[\"Ana\",2,1040],[\"Ivan\",1,300],[\"Jelena\",1,100],[\"Marko\",1,80],[\"Petar\",2,80],[\"Sara\",0,0]]}]"
+}

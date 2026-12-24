@@ -22,6 +22,10 @@ export function configureMonaco(monaco: Monaco): void {
   typescriptDefaults.setCompilerOptions(options);
   javascriptDefaults.setCompilerOptions({ ...options, strict: false });
 
+  // Predlozi koji ovde zbunjuju: "prebaci u ES modul" (Express zadaci namerno koriste require) i "ne koristi se" za
+  // komponente i funkcije koje pozivaju testovi.
+  javascriptDefaults.setDiagnosticsOptions({ ...javascriptDefaults.getDiagnosticsOptions(), diagnosticCodesToIgnore: [80001, 6133] });
+
   for (const defaults of [typescriptDefaults, javascriptDefaults]) {
     defaults.addExtraLib(TEST_API_DTS, "ts:test-api.d.ts");
     defaults.addExtraLib(WEB_API_DTS, "ts:web-api.d.ts");

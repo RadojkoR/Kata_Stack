@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCatalog, ContentError, parseExerciseFile, parseOrderFile, parseTrackFile } from "./catalog";
+import { buildCatalog, ContentError, parseExerciseFile, parseOrderFile, parseTrackFile, ticketProblem } from "./catalog";
 
 const classic = {
   id: "sum-01",
@@ -231,5 +231,31 @@ describe("redosled zadataka", () => {
     expect(() => parseOrderFile("python.json", "{}")).toThrow(/ime fajla/);
     expect(() => parseOrderFile("javascript.json", raw({ lak: [] }))).toThrow(ContentError);
     expect(() => parseOrderFile("javascript.json", raw({ pocetnik: ["Veliko Slovo"] }))).toThrow(/pocetnik/);
+  });
+});
+
+describe("ticketProblem", () => {
+  const files = [{ name: "app.js", code: "const a = 1;\nmodule.exports = a;" }];
+  const text = { sr: "s", en: "e" };
+  const solution = (code: string, lines: [number, number], file = "app.js") => ({
+    label: text,
+    files: [{ name: "app.js", code }],
+    walkthrough: [{ file, lines, text }],
+  });
+
+  it("dovoljno je objasniti izmenjene linije", () => {
+    expect(ticketProblem({ files, solutions: [solution("const a = 2;\nmodule.exports = a;", [1, 1])] })).toBeNull();
+  });
+
+  it("prijavljuje izmenjenu liniju bez objašnjenja", () => {
+    const problem = ticketProblem({ files, solutions: [solution("const a = 2;\nconst b = 3;\nmodule.exports = a;", [1, 1])] });
+    expect(problem).toMatch(/izmenjene linije: 2/);
+  });
+
+  it("prijavljuje fajl bez izmene, nepoznat fajl i opseg van koda", () => {
+    expect(ticketProblem({ files, solutions: [solution(files[0].code, [1, 1])] })).toMatch(/nije izmenjen/);
+    expect(ticketProblem({ files, solutions: [solution("x", [1, 1], "b.js")] })).toMatch(/"b.js"/);
+    expect(ticketProblem({ files, solutions: [solution("x", [1, 5])] })).toMatch(/ne postoji/);
+    expect(ticketProblem({ files: [...files, ...files], solutions: [] })).toMatch(/isto ime/);
   });
 });

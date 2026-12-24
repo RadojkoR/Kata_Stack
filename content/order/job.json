@@ -1,0 +1,20 @@
+{
+  "srednji": [
+    "shop-101-revenue",
+    "shop-102-product-page",
+    "shop-103-cart-quantity",
+    "shop-104-campaign",
+    "shop-105-search",
+    "shop-106-search-order",
+    "shop-107-error-details",
+    "shop-108-catalog-filters",
+    "shop-109-customer-report",
+    "shop-110-pagination",
+    "shop-111-foreign-orders",
+    "shop-112-order-total",
+    "shop-113-slow-orders",
+    "shop-114-checkout-form",
+    "shop-115-create-order",
+    "shop-116-cancel-order"
+  ]
+}

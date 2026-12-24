@@ -16,6 +16,7 @@ type Props = {
   path: string;
   language: "javascript" | "typescript" | "pgsql";
   initialValue: string;
+  readOnly?: boolean;
   theme: Theme;
   loadingLabel: string;
   onChange: (value: string) => void;
@@ -29,6 +30,7 @@ export function CodeEditor({
   path,
   language,
   initialValue,
+  readOnly = false,
   theme,
   loadingLabel,
   onChange,
@@ -62,6 +64,7 @@ export function CodeEditor({
         onReady({ editor, monaco });
       }}
       options={{
+        readOnly,
         minimap: { enabled: false },
         fontSize: 14,
         tabSize: 2,

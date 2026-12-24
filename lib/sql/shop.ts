@@ -106,3 +106,12 @@ export function shopSql(): string {
     return `CREATE TABLE ${t.name} (${definitions.join(", ")});\nINSERT INTO ${t.name} VALUES ${rows.join(", ")};`;
   }).join("\n");
 }
+
+/** Čitljiv opis baze (tabele i primer reda) za zadatke u kojima korisnik nema prikaz tabela. */
+export function shopSchema(): string {
+  return SHOP_TABLES.map((t) => {
+    const definitions = [...t.columns.map((c) => `${c.name} ${c.type}`), ...(t.constraints ?? [])];
+    const rows = t.rows.map((r) => `-- ${r.map((v) => (v === null ? "NULL" : String(v))).join(" | ")}`);
+    return `CREATE TABLE ${t.name} (\n${definitions.map((d) => `  ${d}`).join(",\n")}\n);\n${rows.join("\n")}`;
+  }).join("\n\n");
+}

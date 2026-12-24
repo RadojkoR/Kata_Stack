@@ -1,3 +1,4 @@
+import { bundleFiles } from "../bundle";
 import type { OutMessage } from "../execute";
 import {
   DEFAULT_TIMEOUT_MS,
@@ -77,7 +78,8 @@ export function createWorkerRunner(
         };
         worker.onerror = (e) => finish({ error: { code: "worker", message: e.message || "Worker error" } });
 
-        worker.postMessage({ code: input.code, tests: input.tests, hiddenTests: input.hiddenTests });
+        const code = input.files ? bundleFiles(input.files) : input.code;
+        worker.postMessage({ code, tests: input.tests, hiddenTests: input.hiddenTests });
       });
     },
   };

@@ -17,6 +17,7 @@
     "settings": "Podešavanja",
     "overview": "Pregled",
     "exercises": "Zadaci",
+    "job": "Na poslu",
     "menu": "Meni",
     "closeMenu": "Zatvori meni",
     "main": "Glavna navigacija",
@@ -45,6 +46,29 @@
     "inProgress": "U toku",
     "solvedWithHelp": "Rešeno uz pomoć"
   },
+  "job": {
+    "intro": "Radiš u maloj firmi koja održava internet prodavnicu. Tiketi stižu od kolega iz podrške, prodaje i finansija, a ti menjaš kod koji je neko drugi već napisao.",
+    "how": "Otvori tiket, pročitaj ko ga je prijavio i kada je gotov, nađi pravi fajl, izmeni ga i predaj. Tiket sam prelazi u sledeću kolonu.",
+    "filter": "Deo sistema",
+    "all": "Sve",
+    "empty": "Nema tiketa.",
+    "priority": "Prioritet",
+    "priorities": {
+      "low": "nizak",
+      "medium": "srednji",
+      "high": "visok"
+    },
+    "stacks": {
+      "database": "SQL",
+      "backend": "Express + PostgreSQL",
+      "frontend": "React"
+    },
+    "columns": {
+      "todo": "Za rad",
+      "doing": "U toku",
+      "done": "Završeno"
+    }
+  },
   "workspace": {
     "back": "Nazad",
     "next": "Sledeći zadatak",
@@ -57,6 +81,10 @@
     "exitFocus": "Izađi iz fokusa",
     "loading": "Učitavanje editora…",
     "statusRunning": "Izvršavanje…",
+    "files": "Fajlovi",
+    "fileChanged": "izmenjen",
+    "fileReadonly": "samo za čitanje",
+    "changedFiles": "Izmenjeni fajlovi",
     "tabTask": "Zadatak",
     "tabTests": "Testovi",
     "console": "Konzola",
@@ -165,7 +193,8 @@
     "react": "React",
     "node": "Node.js",
     "express": "Express",
-    "sql": "SQL (PostgreSQL)"
+    "sql": "SQL (PostgreSQL)",
+    "job": "Na poslu"
   },
   "levels": {
     "pocetnik": "početnik",
@@ -174,7 +203,13 @@
   },
   "types": {
     "classic": "klasični",
-    "bug-hunt": "nađi bag"
+    "bug-hunt": "nađi bag",
+    "ticket": "tiket"
+  },
+  "ticketKinds": {
+    "bug": "prijava greške",
+    "feature": "nova funkcija",
+    "refactor": "sređivanje koda"
   },
   "tags": {
     "arrays": "nizovi",
