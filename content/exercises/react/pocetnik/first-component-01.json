@@ -1,0 +1,54 @@
+{
+  "id": "first-component-01",
+  "title": {
+    "sr": "Prva komponenta",
+    "en": "The first component"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "jsx"
+  ],
+  "description": {
+    "sr": "**React** je biblioteka za pravljenje stranica od delova. Svaki deo je **komponenta**: obična funkcija koja vraća ono što treba da se vidi.\n\n```\nfunction Footer() {\n  return <p>Thanks for visiting</p>;\n}\n```\n\nOvo što liči na HTML usred JavaScript-a zove se **JSX**. Ime komponente mora da počne velikim slovom, jer React po tome razlikuje tvoju komponentu od HTML oznake.\n\nNapravi komponentu `Welcome`.\n\nPravila:\n- vraća naslov `h1` sa tekstom `Welcome to the shop`\n- pored naslova nema ničega drugog\n\nPrimer:\n- `<Welcome />` prikazuje `<h1>Welcome to the shop</h1>`\n\nPosle pokretanja komponentu vidiš uživo u panelu ispod editora.",
+    "en": "**React** is a library for building pages out of parts. Every part is a **component**: an ordinary function that returns what should be seen.\n\n```\nfunction Footer() {\n  return <p>Thanks for visiting</p>;\n}\n```\n\nThis thing that looks like HTML in the middle of JavaScript is called **JSX**. The name of a component has to start with a capital letter, because that is how React tells your component from an HTML tag.\n\nCreate a component `Welcome`.\n\nRules:\n- it returns an `h1` heading with the text `Welcome to the shop`\n- there is nothing else besides the heading\n\nExample:\n- `<Welcome />` shows `<h1>Welcome to the shop</h1>`\n\nAfter running, you see the component live in the panel below the editor."
+  },
+  "starterCode": "function Welcome() {\n  return <p>Hello</p>;\n}",
+  "tests": "test({ sr: \"prikazuje naslov\", en: \"shows the heading\" }, async () => {\n  await render(<Welcome />);\n  expect(screen.getByRole('heading').textContent).toBe('Welcome to the shop');\n});",
+  "hiddenTests": "test(\"an h1 and nothing else\", async () => {\n  const { container } = await render(<Welcome />);\n  expect(container.innerHTML).toBe('<h1>Welcome to the shop</h1>');\n});",
+  "preview": "<Welcome />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija koja vraća JSX",
+        "en": "A function that returns JSX"
+      },
+      "code": "function Welcome() {\n  return <h1>Welcome to the shop</h1>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Komponenta je obična funkcija. Veliko `W` je obavezno: `<welcome />` bi React shvatio kao nepoznatu HTML oznaku.",
+            "en": "A component is an ordinary function. The capital `W` is required: React would take `<welcome />` for an unknown HTML tag."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Vraćamo JSX, bez navodnika, jer to nije tekst. React od njega pravi pravi `h1` na stranici.",
+            "en": "We return JSX, without quotes, because it is not text. React makes a real `h1` on the page from it."
+          }
+        }
+      ]
+    }
+  ]
+}

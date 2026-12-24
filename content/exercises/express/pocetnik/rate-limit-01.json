@@ -1,0 +1,108 @@
+{
+  "id": "rate-limit-01",
+  "title": {
+    "sr": "Previše zahteva",
+    "en": "Too many requests"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "middleware",
+    "security",
+    "http"
+  ],
+  "description": {
+    "sr": "Neko može da šalje hiljade zahteva u minutu, na primer da pogađa lozinke. Zato server broji zahteve po korisniku i posle granice ih odbija, sa statusom `429` („previše zahteva“).\n\nNapiši middleware koji dozvoljava najviše 3 zahteva po klijentu.\n\nPravila:\n- klijent se prepoznaje po zaglavlju `X-Client`\n- prva 3 zahteva istog klijenta prolaze\n- četvrti i svaki sledeći dobija status `429` i `{ \"error\": \"Too many requests\" }`\n- klijenti se broje odvojeno\n- svaki odgovor koji prolazi ima zaglavlje `X-Remaining`: koliko zahteva je još ostalo, posle ovog\n\nPrimeri, za klijenta `a`:\n- prvi zahtev → status 200, `X-Remaining: 2`\n- treći → status 200, `X-Remaining: 0`\n- četvrti → status 429, a klijent `b` i dalje prolazi",
+    "en": "Someone can send thousands of requests a minute, for example to guess passwords. That is why a server counts the requests of each user and refuses them after a limit, with the status `429` (“too many requests”).\n\nWrite a middleware that allows at most 3 requests per client.\n\nRules:\n- a client is recognized by the header `X-Client`\n- the first 3 requests of the same client pass\n- the fourth and every following one gets the status `429` and `{ \"error\": \"Too many requests\" }`\n- clients are counted separately\n- every response that passes has the header `X-Remaining`: how many requests are left after this one\n\nExamples, for the client `a`:\n- the first request → status 200, `X-Remaining: 2`\n- the third → status 200, `X-Remaining: 0`\n- the fourth → status 429, while the client `b` still passes"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  const LIMIT = 3;\n\n  // your middleware\n\n  app.get('/products', (req, res) => {\n    res.json([]);\n  });\n\n  return app;\n}",
+  "tests": "test({ sr: \"četvrti zahtev se odbija\", en: \"the fourth request is refused\" }, async () => {\n  const app = createApp();\n  const call = (client) => request(app).get('/products').set('X-Client', client);\n  const first = await call('a');\n  expect(first.status).toBe(200);\n  expect(first.headers['x-remaining']).toBe('2');\n  await call('a');\n  expect((await call('a')).headers['x-remaining']).toBe('0');\n  const fourth = await call('a');\n  expect(fourth.status).toBe(429);\n  expect(fourth.body).toEqual({ error: 'Too many requests' });\n});",
+  "hiddenTests": "test(\"clients are separate and stay blocked\", async () => {\n  const app = createApp();\n  const call = (client) => request(app).get('/products').set('X-Client', client);\n  for (let i = 0; i < 5; i++) await call('a');\n  expect((await call('a')).status).toBe(429);\n  const b = await call('b');\n  expect(b.status).toBe(200);\n  expect(b.headers['x-remaining']).toBe('2');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map sa brojačima",
+        "en": "A Map with counters"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  const LIMIT = 3;\n  const counts = new Map();\n\n  app.use((req, res, next) => {\n    const client = req.get('X-Client');\n    const count = (counts.get(client) ?? 0) + 1;\n    counts.set(client, count);\n    if (count > LIMIT) {\n      return res.status(429).json({ error: 'Too many requests' });\n    }\n    res.set('X-Remaining', String(LIMIT - count));\n    next();\n  });\n\n  app.get('/products', (req, res) => {\n    res.json([]);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Granica i brojači. Ključ u mapi je klijent, a vrednost koliko je zahteva poslao.",
+            "en": "The limit and the counters. The key in the map is the client and the value is how many requests they sent."
+          }
+        },
+        {
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Uzimamo dosadašnji broj, ili 0 za novog klijenta, i odmah ga uvećavamo za ovaj zahtev.",
+            "en": "We take the count so far, or 0 for a new client, and increase it right away for this request."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Preko granice odgovaramo sami, pa ruta i ne radi svoj posao. To i štiti server.",
+            "en": "Over the limit we respond ourselves, so the route does not do its work. That is what protects the server."
+          }
+        },
+        {
+          "lines": [
+            15,
+            17
+          ],
+          "text": {
+            "sr": "Klijent iz zaglavlja vidi koliko mu je ostalo.",
+            "en": "From the header the client sees how much is left."
+          }
+        },
+        {
+          "lines": [
+            19,
+            21
+          ],
+          "text": {
+            "sr": "Obična ruta, bez ikakvog brojanja.",
+            "en": "An ordinary route, without any counting."
+          }
+        },
+        {
+          "lines": [
+            23,
+            24
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U praksi se broji po vremenu, na primer 100 zahteva u minutu, pa se brojači povremeno vraćaju na nulu. Obično se koristi paket `express-rate-limit`.",
+        "en": "In practice requests are counted over time, for example 100 requests a minute, so the counters are reset now and then. The package `express-rate-limit` is usually used."
+      }
+    }
+  ]
+}

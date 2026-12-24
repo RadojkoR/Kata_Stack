@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Kata Stack",
-    "description": "A platform for practicing JavaScript, TypeScript, React, Node.js and SQL"
+    "description": "A platform for practicing JavaScript, TypeScript, React, Node.js, Express and SQL"
   },
   "language": {
     "label": "Language",
@@ -110,7 +110,9 @@
       "truncated": "Showing the first {shown} of {n} rows",
       "expected": "Expected",
       "actual": "Your result"
-    }
+    },
+    "preview": "Preview",
+    "previewEmpty": "Run the code (Ctrl+Enter) to see your component live."
   },
   "settings": {
     "title": "Settings",
@@ -141,7 +143,10 @@
       "negated": "The value must not be {expected}",
       "notThrown": "Expected an error to be thrown",
       "resolvedUnexpectedly": "Expected the promise to reject, but it resolved with {actual}",
-      "rejectedUnexpectedly": "Expected the promise to resolve, but it rejected: {actual}"
+      "rejectedUnexpectedly": "Expected the promise to resolve, but it rejected: {actual}",
+      "noResponse": "The server did not send a response to {expected}. Check that the route always calls res.send, res.json, res.end or next().",
+      "noElement": "The element was not found on the screen: {expected}.",
+      "severalElements": "One element was expected ({expected}), but there are {actual}."
     },
     "sql": {
       "error": "SQL error",
@@ -157,8 +162,9 @@
   "areas": {
     "javascript": "JavaScript",
     "typescript": "TypeScript",
-    "react-next": "React/Next.js",
+    "react": "React",
     "node": "Node.js",
+    "express": "Express",
     "sql": "SQL (PostgreSQL)"
   },
   "levels": {
@@ -249,6 +255,22 @@
     "like": "LIKE",
     "having": "HAVING",
     "subqueries": "subqueries",
-    "create-table": "CREATE TABLE"
+    "create-table": "CREATE TABLE",
+    "state": "state",
+    "json": "JSON",
+    "query-params": "query parameters",
+    "middleware": "middleware",
+    "crud": "CRUD",
+    "cookies": "cookies",
+    "jsx": "JSX",
+    "props": "props",
+    "lists": "lists",
+    "forms": "forms",
+    "effects": "useEffect",
+    "hooks": "hooks",
+    "components": "components",
+    "refs": "useRef",
+    "context": "context",
+    "reducer": "useReducer"
   }
 }

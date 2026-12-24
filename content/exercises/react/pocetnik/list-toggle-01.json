@@ -1,0 +1,86 @@
+{
+  "id": "list-toggle-01",
+  "title": {
+    "sr": "Izmena stavke u listi",
+    "en": "Changing an item in a list"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "map",
+    "spread"
+  ],
+  "description": {
+    "sr": "Da bi se promenila jedna stavka, pravi se nov niz u kom je ta stavka zamenjena novim objektom, a ostale su iste. To radi `map`:\n\n```\nitems.map((item) => (item.id === id ? { ...item, done: true } : item))\n```\n\nNapravi komponentu `TodoList`.\n\nPravila:\n- prima `initial`, niz zadataka `{ id, text, done }`\n- za svaki prikazuje `li` sa poljem za potvrdu (checkbox) čija je oznaka tekst zadatka; uključeno je kad je `done` tačno\n- klik menja `done` samo tog zadatka\n- iznad liste je `p` sa tekstom oblika `1 of 3 done`\n- objekti iz `initial` se ne menjaju\n\nPrimer:\n- tri zadatka, jedan urađen → `1 of 3 done`; klik na neurađeni → `2 of 3 done`",
+    "en": "To change one item, a new array is made in which that item is replaced by a new object, and the others are the same. `map` does that:\n\n```\nitems.map((item) => (item.id === id ? { ...item, done: true } : item))\n```\n\nCreate a component `TodoList`.\n\nRules:\n- it takes `initial`, an array of tasks `{ id, text, done }`\n- for each it shows an `li` with a checkbox whose label is the text of the task; it is on when `done` is true\n- a click changes `done` of only that task\n- above the list there is a `p` with a text like `1 of 3 done`\n- the objects from `initial` are not changed\n\nExample:\n- three tasks, one done → `1 of 3 done`; a click on one that is not done → `2 of 3 done`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction TodoList({ initial }) {\n  const [tasks, setTasks] = useState(initial);\n\n  return (\n    <div>\n      <p>0 of {tasks.length} done</p>\n      <ul>\n        {tasks.map((task) => (\n          <li key={task.id}>{task.text}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"menja jedan zadatak\", en: \"changes one task\" }, async () => {\n  await render(<TodoList initial={[{ id: 1, text: 'Pack', done: true }, { id: 2, text: 'Call', done: false }, { id: 3, text: 'Send', done: false }]} />);\n  screen.getByText('1 of 3 done');\n  await user.click(screen.getByLabelText('Call'));\n  screen.getByText('2 of 3 done');\n  expect(screen.getAllByRole('checkbox').map((c) => c.checked)).toEqual([true, true, false]);\n});",
+  "hiddenTests": "test(\"off again, and the given objects\", async () => {\n  const initial = [{ id: 1, text: 'Pack', done: true }, { id: 2, text: 'Call', done: false }];\n  await render(<TodoList initial={initial} />);\n  await user.click(screen.getByLabelText('Pack'));\n  screen.getByText('0 of 2 done');\n  await user.click(screen.getByLabelText('Pack'));\n  screen.getByText('1 of 2 done');\n  await user.click(screen.getByLabelText('Call'));\n  expect(initial.map((t) => t.done)).toEqual([true, false]);\n});",
+  "preview": "<TodoList initial={[{ id: 1, text: 'Pack the order', done: true }, { id: 2, text: 'Call the courier', done: false }, { id: 3, text: 'Send the bill', done: false }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "map sa novim objektom",
+        "en": "map with a new object"
+      },
+      "code": "import { useState } from 'react';\n\nfunction TodoList({ initial }) {\n  const [tasks, setTasks] = useState(initial);\n\n  const toggle = (id) => setTasks(tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));\n\n  return (\n    <div>\n      <p>\n        {tasks.filter((t) => t.done).length} of {tasks.length} done\n      </p>\n      <ul>\n        {tasks.map((task) => (\n          <li key={task.id}>\n            <label>\n              <input type=\"checkbox\" checked={task.done} onChange={() => toggle(task.id)} />\n              {task.text}\n            </label>\n          </li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Zadaci su u stanju.",
+            "en": "The tasks are in state."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Za traženi zadatak pravimo nov objekat sa suprotnim `done`, a ostale vraćamo kakvi jesu. `t.done = !t.done` bi promenilo stari objekat, koji pripada i onome ko je poslao `initial`.",
+            "en": "For the wanted task we make a new object with the opposite `done`, and return the others as they are. `t.done = !t.done` would change the old object, which also belongs to whoever sent `initial`."
+          }
+        },
+        {
+          "lines": [
+            8,
+            12
+          ],
+          "text": {
+            "sr": "Broj urađenih računamo iz liste, ne čuvamo ga posebno.",
+            "en": "We calculate the number of finished tasks from the list, we do not keep it separately."
+          }
+        },
+        {
+          "lines": [
+            13,
+            25
+          ],
+          "text": {
+            "sr": "Oznaka oko polja povezuje tekst sa poljem, pa radi i klik na tekst.",
+            "en": "The label around the box connects the text with it, so clicking the text works too."
+          }
+        }
+      ]
+    }
+  ]
+}

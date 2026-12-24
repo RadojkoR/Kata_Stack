@@ -1,0 +1,55 @@
+{
+  "id": "click-handler-01",
+  "title": {
+    "sr": "Klik na dugme",
+    "en": "A click on a button"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "events",
+    "props",
+    "functions"
+  ],
+  "description": {
+    "sr": "Na klik se odgovara propom `onClick`, kom se daje **funkcija**:\n\n```\n<button onClick={() => alert('Hi')}>Say hi</button>\n```\n\nBez `() =>`, `onClick={alert('Hi')}` bi pozvalo funkciju odmah pri prikazu, a ne na klik.\n\nKomponenta često ne zna šta klik treba da uradi, pa funkciju dobije od onoga ko je koristi, kao prop.\n\nNapravi komponentu `AddButton`.\n\nPravila:\n- prima `product`, objekat sa `id` i `name`, i funkciju `onAdd`\n- prikazuje dugme sa tekstom oblika `Add Mouse`\n- na svaki klik poziva `onAdd` sa `id` proizvoda\n- `onAdd` se ne poziva pri prikazu\n\nPrimer:\n- klik na dugme za proizvod `{ id: 7, name: 'Mouse' }` → poziv `onAdd(7)`",
+    "en": "You respond to a click with the prop `onClick`, which is given a **function**:\n\n```\n<button onClick={() => alert('Hi')}>Say hi</button>\n```\n\nWithout `() =>`, `onClick={alert('Hi')}` would call the function right away while rendering, not on a click.\n\nA component often does not know what the click should do, so it gets the function from whoever uses it, as a prop.\n\nCreate a component `AddButton`.\n\nRules:\n- it takes `product`, an object with `id` and `name`, and a function `onAdd`\n- it shows a button with a text like `Add Mouse`\n- on every click it calls `onAdd` with the `id` of the product\n- `onAdd` is not called while rendering\n\nExample:\n- a click on the button for the product `{ id: 7, name: 'Mouse' }` → the call `onAdd(7)`"
+  },
+  "starterCode": "function AddButton({ product, onAdd }) {\n  return <button>Add</button>;\n}",
+  "tests": "test({ sr: \"poziva onAdd na klik\", en: \"calls onAdd on a click\" }, async () => {\n  const calls = [];\n  await render(<AddButton product={{ id: 7, name: 'Mouse' }} onAdd={(id) => calls.push(id)} />);\n  expect(calls).toEqual([]);\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  expect(calls).toEqual([7]);\n});",
+  "hiddenTests": "test(\"several clicks and buttons\", async () => {\n  const calls = [];\n  const onAdd = (...args) => calls.push(args);\n  await render(<div><AddButton product={{ id: 1, name: 'A' }} onAdd={onAdd} /><AddButton product={{ id: 2, name: 'B' }} onAdd={onAdd} /></div>);\n  await user.click(screen.getByRole('button', { name: 'Add B' }));\n  await user.click(screen.getByRole('button', { name: 'Add A' }));\n  await user.click(screen.getByRole('button', { name: 'Add B' }));\n  expect(calls.map((c) => c[0])).toEqual([2, 1, 2]);\n});",
+  "preview": "<AddButton product={{ id: 7, name: 'Mouse' }} onAdd={(id) => alert('Added: ' + id)} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija u onClick",
+        "en": "A function in onClick"
+      },
+      "code": "function AddButton({ product, onAdd }) {\n  return <button onClick={() => onAdd(product.id)}>Add {product.name}</button>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`onAdd` je funkcija koju smo dobili kao prop. Uobičajeno je da ime takvog propa počinje sa `on`.",
+            "en": "`onAdd` is a function we got as a prop. It is customary for the name of such a prop to start with `on`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Dajemo novu funkciju koja će se izvršiti tek na klik. U njoj pozivamo `onAdd` i kažemo koji je proizvod u pitanju. Sa `onClick={onAdd}` bi stigao podatak o kliku, a ne `id`.",
+            "en": "We give a new function that will run only on a click. In it we call `onAdd` and say which product it is. With `onClick={onAdd}` the data about the click would arrive, not the `id`."
+          }
+        }
+      ]
+    }
+  ]
+}

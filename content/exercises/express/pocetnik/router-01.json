@@ -1,0 +1,77 @@
+{
+  "id": "router-01",
+  "title": {
+    "sr": "Rute u grupama",
+    "en": "Routes in groups"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "middleware"
+  ],
+  "description": {
+    "sr": "Kad ruta ima mnogo, dele se u grupe pomoću objekta `Router`. On izgleda kao mala aplikacija, a priključuje se na neku početnu putanju:\n\n```\nconst users = express.Router();\nusers.get('/', ...);      // GET /users\nusers.get('/:id', ...);   // GET /users/:id\napp.use('/users', users);\n```\n\nU grupi se piše samo ostatak putanje, bez početka.\n\nNapravi ruter `products` i priključi ga na `/api/products`.\n\nPravila:\n- `GET /api/products` vraća `[\"Laptop\", \"Mouse\"]`\n- `GET /api/products/count` vraća `{ \"count\": 2 }`\n- `GET /products`, bez `/api`, ne postoji i vraća status 404\n\nPrimeri:\n- `GET /api/products/count` → `{ \"count\": 2 }`\n- `GET /products` → status 404",
+    "en": "When there are many routes, they are divided into groups with a `Router` object. It looks like a small application, and is attached to a starting path:\n\n```\nconst users = express.Router();\nusers.get('/', ...);      // GET /users\nusers.get('/:id', ...);   // GET /users/:id\napp.use('/users', users);\n```\n\nIn the group you write only the rest of the path, without the start.\n\nCreate a router `products` and attach it to `/api/products`.\n\nRules:\n- `GET /api/products` returns `[\"Laptop\", \"Mouse\"]`\n- `GET /api/products/count` returns `{ \"count\": 2 }`\n- `GET /products`, without `/api`, does not exist and returns the status 404\n\nExamples:\n- `GET /api/products/count` → `{ \"count\": 2 }`\n- `GET /products` → status 404"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\nconst names = ['Laptop', 'Mouse'];\n\nconst products = express.Router();\n// your routes",
+  "tests": "test({ sr: \"obe rute\", en: \"both routes\" }, async () => {\n  expect((await request(app).get('/api/products')).body).toEqual(['Laptop', 'Mouse']);\n  expect((await request(app).get('/api/products/count')).body).toEqual({ count: 2 });\n});",
+  "hiddenTests": "test(\"the path without /api\", async () => {\n  expect((await request(app).get('/products')).status).toBe(404);\n  expect((await request(app).get('/count')).status).toBe(404);\n});\ntest(\"the routes are on the router\", async () => {\n  expect(products.stack.length >= 2).toBe(true);\n  names.push('Monitor');\n  expect((await request(app).get('/api/products/count')).body).toEqual({ count: 3 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "express.Router",
+        "en": "express.Router"
+      },
+      "code": "const express = require('express');\nconst app = express();\nconst names = ['Laptop', 'Mouse'];\n\nconst products = express.Router();\nproducts.get('/', (req, res) => {\n  res.json(names);\n});\nproducts.get('/count', (req, res) => {\n  res.json({ count: names.length });\n});\n\napp.use('/api/products', products);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Pravimo aplikaciju i podatke.",
+            "en": "We create the application and the data."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Pravimo ruter: grupu ruta koja sama još ništa ne radi.",
+            "en": "We create a router: a group of routes that does nothing by itself yet."
+          }
+        },
+        {
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "Na ruter dodajemo rute kao na aplikaciju. `'/'` je početak grupe, a ne početak celog sajta.",
+            "en": "We add routes to the router the same way as to the application. `'/'` is the start of the group, not the start of the whole site."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Priključujemo grupu. Express skida `/api/products` sa početka putanje, a ostatak (`/` ili `/count`) prosleđuje ruteru. Ako se početna putanja promeni, menja se samo ovaj red.",
+            "en": "We attach the group. Express removes `/api/products` from the start of the path and passes the rest (`/` or `/count`) to the router. If the starting path changes, only this line changes."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U pravom projektu je svaki ruter u svom fajlu, na primer `routes/products.js`.",
+        "en": "In a real project every router is in its own file, for example `routes/products.js`."
+      }
+    }
+  ]
+}

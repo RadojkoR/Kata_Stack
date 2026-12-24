@@ -1,0 +1,96 @@
+{
+  "id": "category-tabs-01",
+  "title": {
+    "sr": "Kategorije",
+    "en": "Categories"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "sets",
+    "filter"
+  ],
+  "description": {
+    "sr": "Dugmad za kategorije ne treba pisati ručno: mogu da se naprave iz samih proizvoda. `Set` izbacuje ponavljanja, pa `[...new Set(niz)]` daje jedinstvene vrednosti, redom kojim se prvi put pojavljuju.\n\nNapravi komponentu `Catalog`.\n\nPravila:\n- prima niz `products` sa `id`, `name` i `category`\n- prikazuje dugme `All`, pa po jedno dugme za svaku kategoriju, redom kojim se javljaju u podacima\n- klik na dugme prikazuje u `ul` samo proizvode te kategorije, a `All` prikazuje sve; na početku je izabrano `All`\n- izabrano dugme ima `aria-pressed=\"true\"`, a ostala `\"false\"`\n\nPrimer, za Laptop (computers), Headphones (audio) i Monitor (computers):\n- dugmad su `All`, `computers`, `audio`\n- klik na `computers` → `Laptop`, `Monitor`",
+    "en": "The buttons for the categories do not have to be written by hand: they can be made from the products themselves. A `Set` removes repeated values, so `[...new Set(array)]` gives the unique ones, in the order in which they first appear.\n\nCreate a component `Catalog`.\n\nRules:\n- it takes an array `products` with an `id`, `name` and `category`\n- it shows a button `All`, then one button for every category, in the order in which they appear in the data\n- a click on a button shows in a `ul` only the products of that category, and `All` shows all of them; `All` is chosen at the start\n- the chosen button has `aria-pressed=\"true\"`, and the others `\"false\"`\n\nExample, for Laptop (computers), Headphones (audio) and Monitor (computers):\n- the buttons are `All`, `computers`, `audio`\n- a click on `computers` → `Laptop`, `Monitor`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Catalog({ products }) {\n  return (\n    <div>\n      <button aria-pressed=\"true\">All</button>\n      <ul>\n        {products.map((p) => (\n          <li key={p.id}>{p.name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"dugmad i filter\", en: \"the buttons and the filter\" }, async () => {\n  await render(<Catalog products={[{ id: 1, name: 'Laptop', category: 'computers' }, { id: 2, name: 'Headphones', category: 'audio' }, { id: 3, name: 'Monitor', category: 'computers' }]} />);\n  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'computers', 'audio']);\n  await user.click(screen.getByRole('button', { name: 'computers' }));\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Laptop', 'Monitor']);\n});\ntest({ sr: \"izabrano dugme\", en: \"the chosen button\" }, async () => {\n  await render(<Catalog products={[{ id: 1, name: 'Laptop', category: 'computers' }]} />);\n  const pressed = () => screen.getAllByRole('button').map((b) => b.getAttribute('aria-pressed'));\n  expect(pressed()).toEqual(['true', 'false']);\n  await user.click(screen.getByRole('button', { name: 'computers' }));\n  expect(pressed()).toEqual(['false', 'true']);\n});",
+  "hiddenTests": "test(\"back to all, other categories\", async () => {\n  await render(<Catalog products={[{ id: 1, name: 'Pen', category: 'office' }, { id: 2, name: 'Desk', category: 'home' }]} />);\n  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'office', 'home']);\n  await user.click(screen.getByRole('button', { name: 'home' }));\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Desk']);\n  await user.click(screen.getByRole('button', { name: 'All' }));\n  expect(screen.getAllByRole('listitem')).toHaveLength(2);\n});",
+  "preview": "<Catalog products={[{ id: 1, name: 'Laptop', category: 'computers' }, { id: 2, name: 'Headphones', category: 'audio' }, { id: 3, name: 'Monitor', category: 'computers' }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Kategorije iz podataka",
+        "en": "Categories from the data"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Catalog({ products }) {\n  const [selected, setSelected] = useState('All');\n  const categories = ['All', ...new Set(products.map((p) => p.category))];\n  const visible = selected === 'All' ? products : products.filter((p) => p.category === selected);\n\n  return (\n    <div>\n      {categories.map((category) => (\n        <button key={category} aria-pressed={category === selected} onClick={() => setSelected(category)}>\n          {category}\n        </button>\n      ))}\n      <ul>\n        {visible.map((p) => (\n          <li key={p.id}>{p.name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "U stanju je samo ime izabrane kategorije.",
+            "en": "Only the name of the chosen category is in state."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Iz proizvoda uzimamo kategorije, `Set` izbacuje ponovljene, a na početak dodajemo `All`. Kad stigne proizvod nove kategorije, dugme se pojavi samo.",
+            "en": "We take the categories from the products, the `Set` removes the repeated ones, and we add `All` at the start. When a product of a new category arrives, the button appears by itself."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Lista koja se vidi, izračunata iz izbora.",
+            "en": "The list that is seen, calculated from the choice."
+          }
+        },
+        {
+          "lines": [
+            8,
+            14
+          ],
+          "text": {
+            "sr": "Sva dugmad, i `All`, nastaju na isti način. `aria-pressed` čitaču ekrana kaže koje je izabrano, a po njemu može i CSS da ga oboji.",
+            "en": "All the buttons, `All` included, are made the same way. `aria-pressed` tells a screen reader which one is chosen, and CSS can colour it by that too."
+          }
+        },
+        {
+          "lines": [
+            15,
+            22
+          ],
+          "text": {
+            "sr": "Prikazujemo proizvode izabrane kategorije.",
+            "en": "We show the products of the chosen category."
+          }
+        }
+      ]
+    }
+  ]
+}

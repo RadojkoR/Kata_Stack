@@ -1,0 +1,77 @@
+{
+  "id": "route-middleware-01",
+  "title": {
+    "sr": "Middleware samo za neke rute",
+    "en": "Middleware for some routes only"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "middleware",
+    "security"
+  ],
+  "description": {
+    "sr": "Middleware ne mora da važi za sve. Ako ga staviš između putanje i funkcije rute, važi samo za nju:\n\n```\napp.get('/secret', check, (req, res) => { ... });\n```\n\nTako ista provera može da se koristi na više ruta, a da ostale ostanu slobodne.\n\nStatus `403` znači da server zna ko si, ali ti to nije dozvoljeno.\n\nNapravi funkciju `requireAdmin` i stavi je na rute koje menjaju podatke.\n\nPravila:\n- `requireAdmin` pušta dalje samo ako je zaglavlje `X-Role` jednako `admin`\n- inače je status `403`, a odgovor `{ \"error\": \"Admins only\" }`\n- zaštićene su `POST /products` i `DELETE /products/:id`\n- `GET /products` ostaje slobodna za sve\n\nPrimeri:\n- `POST /products` sa `X-Role: admin` → status 201\n- `POST /products` sa `X-Role: customer` → status 403\n- `GET /products` bez zaglavlja → status 200",
+    "en": "A middleware does not have to apply to everything. If you put it between the path and the route's function, it applies only to that route:\n\n```\napp.get('/secret', check, (req, res) => { ... });\n```\n\nThat way the same check can be used on several routes, while the others stay free.\n\nThe status `403` means that the server knows who you are, but you are not allowed to do that.\n\nCreate a function `requireAdmin` and put it on the routes that change data.\n\nRules:\n- `requireAdmin` lets the request continue only if the header `X-Role` is equal to `admin`\n- otherwise the status is `403` and the response `{ \"error\": \"Admins only\" }`\n- `POST /products` and `DELETE /products/:id` are protected\n- `GET /products` stays free for everyone\n\nExamples:\n- `POST /products` with `X-Role: admin` → status 201\n- `POST /products` with `X-Role: customer` → status 403\n- `GET /products` without the header → status 200"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.get('/products', (req, res) => {\n  res.json(['Laptop']);\n});\napp.post('/products', (req, res) => {\n  res.status(201).json({ created: true });\n});\napp.delete('/products/:id', (req, res) => {\n  res.status(204).end();\n});",
+  "tests": "test({ sr: \"samo administrator dodaje\", en: \"only an admin can add\" }, async () => {\n  const ok = await request(app).post('/products').set('X-Role', 'admin');\n  expect(ok.status).toBe(201);\n  const res = await request(app).post('/products').set('X-Role', 'customer');\n  expect(res.status).toBe(403);\n  expect(res.body).toEqual({ error: 'Admins only' });\n});\ntest({ sr: \"čitanje je slobodno\", en: \"reading is free\" }, async () => {\n  expect((await request(app).get('/products')).body).toEqual(['Laptop']);\n});",
+  "hiddenTests": "test(\"deleting\", async () => {\n  expect((await request(app).delete('/products/1')).status).toBe(403);\n  expect((await request(app).delete('/products/1').set('X-Role', 'admin')).status).toBe(204);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija na dve rute",
+        "en": "A function on two routes"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nfunction requireAdmin(req, res, next) {\n  if (req.get('X-Role') !== 'admin') {\n    return res.status(403).json({ error: 'Admins only' });\n  }\n  next();\n}\n\napp.get('/products', (req, res) => {\n  res.json(['Laptop']);\n});\napp.post('/products', requireAdmin, (req, res) => {\n  res.status(201).json({ created: true });\n});\napp.delete('/products/:id', requireAdmin, (req, res) => {\n  res.status(204).end();\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            9
+          ],
+          "text": {
+            "sr": "Običan middleware, samo što ima ime, pa može da se koristi na više mesta. Ili šalje 403, ili pušta dalje, nikad oboje.",
+            "en": "An ordinary middleware, except that it has a name, so it can be used in several places. It either sends 403 or lets the request continue, never both."
+          }
+        },
+        {
+          "lines": [
+            11,
+            13
+          ],
+          "text": {
+            "sr": "Ova ruta nema proveru i dostupna je svima.",
+            "en": "This route has no check and is available to everyone."
+          }
+        },
+        {
+          "lines": [
+            14,
+            19
+          ],
+          "text": {
+            "sr": "`requireAdmin` prosleđujemo kao vrednost, bez zagrada. Express je poziva pre funkcije rute. Sa `requireAdmin()` bismo je sami pozvali prilikom pokretanja, bez zahteva.",
+            "en": "We pass `requireAdmin` as a value, without parentheses. Express calls it before the route's function. With `requireAdmin()` we would call it ourselves at startup, without a request."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Zaglavlje `X-Role` može da pošalje bilo ko, pa je ovo samo vežba. Prava aplikacija ulogu čita iz podataka o prijavljenom korisniku, koje čuva server.",
+        "en": "Anyone can send the header `X-Role`, so this is only an exercise. A real application reads the role from the data about the signed-in user, which the server keeps."
+      }
+    }
+  ]
+}

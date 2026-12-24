@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createTsChecker, createInProcessWorker, createNodeWorker } from "../testing";
 import { allPassed } from "../types";
 import { createTypesRunner } from "./types-only";
-import { createWorkerRunner } from "./worker";
+import { createWorkerRunner, type WorkerLike } from "./worker";
 import { createWorkerTsRunner } from "./worker-ts";
 
 describe("adapter worker", () => {
@@ -53,6 +53,40 @@ describe("adapter worker", () => {
     });
     const r = await broken.run({ code: "", tests: "" });
     expect(r.error).toEqual({ code: "worker", message: "nema workera" });
+  });
+});
+
+describe("adapter worker: okruženje koje se dugo učitava", () => {
+  /** Worker koji posle `loadMs` javi da je spreman, a posle još `runMs` da je gotov. */
+  const slowWorker = (loadMs: number, runMs: number) => () => {
+    const w: WorkerLike = {
+      onmessage: null,
+      onerror: null,
+      terminate() {},
+      postMessage() {
+        setTimeout(() => {
+          w.onmessage?.({ data: { type: "started" } });
+          setTimeout(() => w.onmessage?.({ data: { type: "done" } }), runMs);
+        }, loadMs);
+      },
+    };
+    return w;
+  };
+
+  it("učitavanje se ne računa u vreme izvršavanja", async () => {
+    const r = await createWorkerRunner(slowWorker(150, 5), { timeoutMs: 80, loadMs: 2000 }).run({ code: "", tests: "" });
+    expect(r.error).toBeUndefined();
+    expect(r.durationMs).toBeLessThan(80);
+  });
+
+  it("posle učitavanja važi obično ograničenje", async () => {
+    const r = await createWorkerRunner(slowWorker(5, 2000), { timeoutMs: 50, loadMs: 2000 }).run({ code: "", tests: "" });
+    expect(r.timedOut).toBe(true);
+  });
+
+  it("prekida i učitavanje koje se nikad ne završi", async () => {
+    const r = await createWorkerRunner(slowWorker(5000, 0), { timeoutMs: 50, loadMs: 60 }).run({ code: "", tests: "" });
+    expect(r.error).toMatchObject({ code: "worker" });
   });
 });
 

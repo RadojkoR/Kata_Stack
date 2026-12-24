@@ -1,0 +1,114 @@
+{
+  "id": "product-reviews-01",
+  "title": {
+    "sr": "Ocene proizvoda",
+    "en": "Product reviews"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "routing",
+    "validation"
+  ],
+  "description": {
+    "sr": "Podaci koji pripadaju nečemu drugom obično dobiju putanju ispod njega: ocene proizvoda 1 su na `/products/1/reviews`. Iz adrese se odmah vidi čije su.\n\nNapravi dve rute za ocene.\n\nPravila:\n- `POST /products/:id/reviews` prima `{ \"stars\": broj }`, dodaje ocenu i vraća je sa statusom `201`, kao `{ \"stars\": broj }`\n- `stars` mora da bude ceo broj od 1 do 5, inače je status `400` i `{ \"error\": \"Stars must be 1-5\" }`\n- `GET /products/:id/reviews` vraća `{ \"count\": broj ocena, \"average\": prosek }`; bez ocena je `average` jednako `null`\n- za nepostojeći proizvod obe rute vraćaju `404` i `{ \"error\": \"Product not found\" }`\n\nPrimeri:\n- posle ocena 5 i 4 → `{ \"count\": 2, \"average\": 4.5 }`\n- bez ocena → `{ \"count\": 0, \"average\": null }`",
+    "en": "Data that belongs to something else usually gets a path below it: the reviews of product 1 are at `/products/1/reviews`. The address shows at once whose they are.\n\nCreate two routes for reviews.\n\nRules:\n- `POST /products/:id/reviews` takes `{ \"stars\": number }`, adds the review and returns it with the status `201`, as `{ \"stars\": number }`\n- `stars` has to be a whole number from 1 to 5, otherwise the status is `400` and `{ \"error\": \"Stars must be 1-5\" }`\n- `GET /products/:id/reviews` returns `{ \"count\": the number of reviews, \"average\": the average }`; without reviews `average` is `null`\n- for a product that does not exist both routes return `404` and `{ \"error\": \"Product not found\" }`\n\nExamples:\n- after the reviews 5 and 4 → `{ \"count\": 2, \"average\": 4.5 }`\n- without reviews → `{ \"count\": 0, \"average\": null }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const products = [\n    { id: 1, name: 'Laptop', reviews: [] },\n    { id: 2, name: 'Mouse', reviews: [] },\n  ];\n\n  // your routes\n\n  return app;\n}",
+  "tests": "test({ sr: \"dodaje ocene i računa prosek\", en: \"adds reviews and calculates the average\" }, async () => {\n  const app = createApp();\n  const res = await request(app).post('/products/1/reviews').send({ stars: 5 });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ stars: 5 });\n  await request(app).post('/products/1/reviews').send({ stars: 4 });\n  expect((await request(app).get('/products/1/reviews')).body).toEqual({ count: 2, average: 4.5 });\n});\ntest({ sr: \"neispravna ocena\", en: \"an invalid review\" }, async () => {\n  const res = await request(createApp()).post('/products/1/reviews').send({ stars: 6 });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Stars must be 1-5' });\n});",
+  "hiddenTests": "test(\"no reviews, and products are separate\", async () => {\n  const app = createApp();\n  expect((await request(app).get('/products/1/reviews')).body).toEqual({ count: 0, average: null });\n  await request(app).post('/products/1/reviews').send({ stars: 3 });\n  expect((await request(app).get('/products/2/reviews')).body).toEqual({ count: 0, average: null });\n});\ntest(\"other invalid values and a missing product\", async () => {\n  const app = createApp();\n  for (const stars of [0, 2.5, '5', undefined]) {\n    expect((await request(app).post('/products/1/reviews').send({ stars })).status).toBe(400);\n  }\n  expect((await request(app).get('/products/1/reviews')).body.count).toBe(0);\n  expect((await request(app).get('/products/9/reviews')).status).toBe(404);\n  expect((await request(app).post('/products/9/reviews').send({ stars: 5 })).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zajednička pretraga proizvoda",
+        "en": "A shared search for the product"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const products = [\n    { id: 1, name: 'Laptop', reviews: [] },\n    { id: 2, name: 'Mouse', reviews: [] },\n  ];\n\n  app.param('id', (req, res, next, id) => {\n    req.product = products.find((p) => p.id === Number(id));\n    if (!req.product) {\n      return res.status(404).json({ error: 'Product not found' });\n    }\n    next();\n  });\n\n  app.post('/products/:id/reviews', (req, res) => {\n    const { stars } = req.body;\n    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {\n      return res.status(400).json({ error: 'Stars must be 1-5' });\n    }\n    req.product.reviews.push(stars);\n    res.status(201).json({ stars });\n  });\n\n  app.get('/products/:id/reviews', (req, res) => {\n    const { reviews } = req.product;\n    const sum = reviews.reduce((total, stars) => total + stars, 0);\n    res.json({\n      count: reviews.length,\n      average: reviews.length > 0 ? sum / reviews.length : null,\n    });\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Svaki proizvod ima svoj niz ocena, pa se ne mogu pomešati.",
+            "en": "Every product has its own array of reviews, so they cannot get mixed up."
+          }
+        },
+        {
+          "lines": [
+            11,
+            17
+          ],
+          "text": {
+            "sr": "Obe rute imaju parametar `id`, pa proizvod tražimo na jednom mestu, i tu rešavamo i 404.",
+            "en": "Both routes have the parameter `id`, so we look for the product in one place, and handle 404 there too."
+          }
+        },
+        {
+          "lines": [
+            19,
+            23
+          ],
+          "text": {
+            "sr": "`Number.isInteger` odbija i tekst `'5'` i `2.5` i polje koje nedostaje. Zatim proveravamo granice.",
+            "en": "`Number.isInteger` refuses the text `'5'`, `2.5` and a missing field. Then we check the limits."
+          }
+        },
+        {
+          "lines": [
+            24,
+            26
+          ],
+          "text": {
+            "sr": "Dodajemo ocenu i vraćamo je.",
+            "en": "We add the review and return it."
+          }
+        },
+        {
+          "lines": [
+            28,
+            30
+          ],
+          "text": {
+            "sr": "Sabiramo sve ocene tog proizvoda.",
+            "en": "We add up all the reviews of that product."
+          }
+        },
+        {
+          "lines": [
+            31,
+            35
+          ],
+          "text": {
+            "sr": "Bez ocena bismo delili nulom i dobili `NaN`, zato taj slučaj vraća `null`.",
+            "en": "Without reviews we would divide by zero and get `NaN`, so that case returns `null`."
+          }
+        },
+        {
+          "lines": [
+            37,
+            38
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

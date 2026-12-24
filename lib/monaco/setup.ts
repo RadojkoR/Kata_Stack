@@ -10,10 +10,11 @@ export function configureMonaco(monaco: Monaco): void {
   if (configured) return;
   configured = true;
 
-  const { typescriptDefaults, javascriptDefaults, ScriptTarget } = monaco.typescript;
+  const { typescriptDefaults, javascriptDefaults, ScriptTarget, JsxEmit } = monaco.typescript;
   const options = {
     target: ScriptTarget.ESNext,
     allowNonTsExtensions: true,
+    jsx: JsxEmit.Preserve,
     strict: true,
     noEmit: true,
     lib: ["esnext"],

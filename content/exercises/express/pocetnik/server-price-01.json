@@ -1,0 +1,98 @@
+{
+  "id": "server-price-01",
+  "title": {
+    "sr": "Cenu određuje server",
+    "en": "The server sets the price"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "validation",
+    "reduce"
+  ],
+  "description": {
+    "sr": "Sve što stigne iz browsera korisnik može da promeni pre slanja. Ako server prihvati cenu iz zahteva, neko će laptop kupiti za 1 dinar. Zato se iz zahteva uzima samo šta se kupuje i koliko, a cena se čita sa servera.\n\nNapravi rutu `POST /orders` koja računa cenu porudžbine.\n\nPravila:\n- telo je `{ \"items\": [{ \"productId\", \"quantity\" }] }`; ako stavka ima i polje `price`, ono se zanemaruje\n- ako `items` nije niz ili je prazan, status je `400` i `{ \"error\": \"Cart is empty\" }`\n- ako neki proizvod ne postoji, status je `400` i `{ \"error\": \"Unknown product\" }`\n- inače je status `201` i `{ \"total\": zbir cena puta količina }`\n\nPrimeri:\n- 1 laptop i 2 miša → `{ \"total\": 940 }`\n- laptop sa `\"price\": 1` → i dalje `{ \"total\": 900 }`\n- `{ \"items\": [] }` → status 400",
+    "en": "Everything that arrives from a browser can be changed by the user before it is sent. If the server accepts the price from the request, someone will buy a laptop for 1 dollar. That is why only what is bought and how much of it is taken from the request, and the price is read from the server.\n\nCreate a route `POST /orders` that calculates the price of an order.\n\nRules:\n- the body is `{ \"items\": [{ \"productId\", \"quantity\" }] }`; if an item also has the field `price`, it is ignored\n- if `items` is not an array or is empty, the status is `400` and `{ \"error\": \"Cart is empty\" }`\n- if a product does not exist, the status is `400` and `{ \"error\": \"Unknown product\" }`\n- otherwise the status is `201` and `{ \"total\": the sum of price times quantity }`\n\nExamples:\n- 1 laptop and 2 mice → `{ \"total\": 940 }`\n- a laptop with `\"price\": 1` → still `{ \"total\": 900 }`\n- `{ \"items\": [] }` → status 400"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Mouse', price: 20 },\n];\n\napp.post('/orders', (req, res) => {\n  const total = req.body.items.reduce((sum, i) => sum + i.price * i.quantity, 0);\n  res.status(201).json({ total });\n});",
+  "tests": "test({ sr: \"cene sa servera\", en: \"prices from the server\" }, async () => {\n  const res = await request(app).post('/orders').send({ items: [{ productId: 1, quantity: 1 }, { productId: 2, quantity: 2 }] });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ total: 940 });\n});\ntest({ sr: \"poslata cena se zanemaruje\", en: \"a sent price is ignored\" }, async () => {\n  const res = await request(app).post('/orders').send({ items: [{ productId: 1, quantity: 1, price: 1 }] });\n  expect(res.body).toEqual({ total: 900 });\n});",
+  "hiddenTests": "test(\"empty and missing cart\", async () => {\n  const res = await request(app).post('/orders').send({ items: [] });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Cart is empty' });\n  expect((await request(app).post('/orders').send({})).status).toBe(400);\n  expect((await request(app).post('/orders').send({ items: 'all' })).body).toEqual({ error: 'Cart is empty' });\n});\ntest(\"an unknown product\", async () => {\n  const res = await request(app).post('/orders').send({ items: [{ productId: 1, quantity: 1 }, { productId: 9, quantity: 1 }] });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Unknown product' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja kroz stavke",
+        "en": "A loop through the items"
+      },
+      "code": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Mouse', price: 20 },\n];\n\napp.post('/orders', (req, res) => {\n  const { items } = req.body;\n  if (!Array.isArray(items) || items.length === 0) {\n    return res.status(400).json({ error: 'Cart is empty' });\n  }\n  let total = 0;\n  for (const item of items) {\n    const product = products.find((p) => p.id === item.productId);\n    if (!product) {\n      return res.status(400).json({ error: 'Unknown product' });\n    }\n    total += product.price * item.quantity;\n  }\n  res.status(201).json({ total });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Učitavamo Express, pravimo aplikaciju i uključujemo čitanje JSON tela, da bi `req.body` postojao.",
+            "en": "We load Express, create the application and turn on reading of JSON bodies, so that `req.body` exists."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "Jedino mesto na kom piše prava cena.",
+            "en": "The only place where the real price is written."
+          }
+        },
+        {
+          "lines": [
+            10,
+            14
+          ],
+          "text": {
+            "sr": "Proveravamo da je `items` zaista niz i da nije prazan. Bez toga bi petlja nad pogrešnim podatkom bacila grešku.",
+            "en": "We check that `items` really is an array and that it is not empty. Without that, a loop over wrong data would throw an error."
+          }
+        },
+        {
+          "lines": [
+            15,
+            20
+          ],
+          "text": {
+            "sr": "Za svaku stavku nalazimo proizvod na serveru. `return` unutar petlje prekida celu funkciju, pa se za nepoznat proizvod šalje samo greška.",
+            "en": "For every item we find the product on the server. `return` inside the loop stops the whole function, so for an unknown product only the error is sent."
+          }
+        },
+        {
+          "lines": [
+            21,
+            22
+          ],
+          "text": {
+            "sr": "Cena je `product.price`, sa servera. Polje `item.price` nigde ne koristimo, pa nije važno šta je korisnik u njega upisao.",
+            "en": "The price is `product.price`, from the server. We never use the field `item.price`, so it does not matter what the user wrote in it."
+          }
+        },
+        {
+          "lines": [
+            23,
+            24
+          ],
+          "text": {
+            "sr": "Vraćamo zbir.",
+            "en": "We return the sum."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Isto važi i za količinu: prava prodavnica bi odbila i negativan broj.",
+        "en": "The same is true for the quantity: a real shop would also refuse a negative number."
+      }
+    }
+  ]
+}

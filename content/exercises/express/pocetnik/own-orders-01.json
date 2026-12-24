@@ -1,0 +1,94 @@
+{
+  "id": "own-orders-01",
+  "title": {
+    "sr": "Samo moje porudžbine",
+    "en": "Only my orders"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "middleware",
+    "filter"
+  ],
+  "description": {
+    "sr": "Nije dovoljno da znaš ko je korisnik; moraš i da paziš šta mu vraćaš. Ako ruta `/orders/2` vrati porudžbinu bilo kome ko je prijavljen, dovoljno je promeniti broj u adresi da se vide tuđe kupovine. To je jedna od najčešćih sigurnosnih rupa.\n\nMiddleware je već tu i upisuje ime korisnika u `req.user`. Napiši dve rute.\n\nPravila:\n- `GET /orders` vraća samo porudžbine prijavljenog korisnika\n- `GET /orders/:id` vraća porudžbinu samo ako pripada njemu\n- za tuđu porudžbinu, isto kao i za nepostojeću, status je `404`, a odgovor `{ \"error\": \"Order not found\" }`; tako se ne odaje ni da ona postoji\n\nPrimeri, za korisnika `Ana`:\n- `GET /orders` → porudžbine 1 i 3\n- `GET /orders/1` → status 200\n- `GET /orders/2` → status 404, jer je Markova",
+    "en": "It is not enough to know who the user is; you also have to watch what you return to them. If the route `/orders/2` returns the order to anyone who is signed in, changing the number in the address is enough to see someone else's purchases. That is one of the most common security holes.\n\nThe middleware is already there and writes the user's name into `req.user`. Write two routes.\n\nRules:\n- `GET /orders` returns only the orders of the signed-in user\n- `GET /orders/:id` returns the order only if it belongs to them\n- for someone else's order, the same as for a missing one, the status is `404` and the response `{ \"error\": \"Order not found\" }`; that way not even its existence is given away\n\nExamples, for the user `Ana`:\n- `GET /orders` → orders 1 and 3\n- `GET /orders/1` → status 200\n- `GET /orders/2` → status 404, because it is Marko's"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst orders = [\n  { id: 1, user: 'Ana', total: 900 },\n  { id: 2, user: 'Marko', total: 50 },\n  { id: 3, user: 'Ana', total: 20 },\n];\n\napp.use((req, res, next) => {\n  req.user = req.get('X-User');\n  next();\n});\n\napp.get('/orders', (req, res) => {\n  res.json(orders);\n});",
+  "tests": "test({ sr: \"samo svoje porudžbine\", en: \"only their own orders\" }, async () => {\n  const res = await request(app).get('/orders').set('X-User', 'Ana');\n  expect(res.body.map((o) => o.id)).toEqual([1, 3]);\n  expect((await request(app).get('/orders/1').set('X-User', 'Ana')).body).toEqual({ id: 1, user: 'Ana', total: 900 });\n});\ntest({ sr: \"tuđa porudžbina\", en: \"someone else's order\" }, async () => {\n  const res = await request(app).get('/orders/2').set('X-User', 'Ana');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Order not found' });\n});",
+  "hiddenTests": "test(\"another user and a missing order\", async () => {\n  expect((await request(app).get('/orders').set('X-User', 'Marko')).body).toEqual([{ id: 2, user: 'Marko', total: 50 }]);\n  expect((await request(app).get('/orders/2').set('X-User', 'Marko')).status).toBe(200);\n  expect((await request(app).get('/orders/1').set('X-User', 'Marko')).status).toBe(404);\n  expect((await request(app).get('/orders/9').set('X-User', 'Ana')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Korisnik je deo uslova",
+        "en": "The user is part of the condition"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst orders = [\n  { id: 1, user: 'Ana', total: 900 },\n  { id: 2, user: 'Marko', total: 50 },\n  { id: 3, user: 'Ana', total: 20 },\n];\n\napp.use((req, res, next) => {\n  req.user = req.get('X-User');\n  next();\n});\n\napp.get('/orders', (req, res) => {\n  res.json(orders.filter((o) => o.user === req.user));\n});\napp.get('/orders/:id', (req, res) => {\n  const id = Number(req.params.id);\n  const order = orders.find((o) => o.id === id && o.user === req.user);\n  if (!order) {\n    return res.status(404).json({ error: 'Order not found' });\n  }\n  res.json(order);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            13
+          ],
+          "text": {
+            "sr": "Radi kratkoće, ime ovde stiže direktno u zaglavlju. U pravoj aplikaciji bi se našlo preko tokena, kao u prethodnom zadatku.",
+            "en": "To keep it short, the name arrives here directly in a header. In a real application it would be found through a token, as in the previous exercise."
+          }
+        },
+        {
+          "lines": [
+            15,
+            17
+          ],
+          "text": {
+            "sr": "Listu suzimamo na porudžbine onoga ko pita.",
+            "en": "We narrow the list down to the orders of whoever is asking."
+          }
+        },
+        {
+          "lines": [
+            18,
+            20
+          ],
+          "text": {
+            "sr": "Oba uslova su u istoj pretrazi: porudžbina mora da ima taj `id` i da pripada korisniku. Zato tuđu porudžbinu `find` ne nalazi, baš kao da je nema.",
+            "en": "Both conditions are in the same search: the order has to have that `id` and belong to the user. That is why `find` does not find someone else's order, just as if it did not exist."
+          }
+        },
+        {
+          "lines": [
+            21,
+            25
+          ],
+          "text": {
+            "sr": "Jedan odgovor pokriva oba slučaja, i nepostojeću i tuđu porudžbinu.",
+            "en": "One response covers both cases, a missing order and someone else's."
+          }
+        }
+      ]
+    }
+  ]
+}

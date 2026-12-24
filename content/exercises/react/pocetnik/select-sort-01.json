@@ -1,0 +1,76 @@
+{
+  "id": "select-sort-01",
+  "title": {
+    "sr": "Izbor redosleda",
+    "en": "Choosing the order"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "forms",
+    "sorting",
+    "lists"
+  ],
+  "description": {
+    "sr": "Lista za izbor (`select`) u React-u radi kao polje za unos: izabrana vrednost je u `value` na samom `select`, a menja se u `onChange`.\n\nMetoda `sort` menja niz nad kojim se pozove, a props i stanje se ne smeju menjati. Zato se koristi `toSorted`, koja vraća nov, poređan niz. U starijem kodu se isto postiže sa `[...niz].sort()`.\n\nNapravi komponentu `SortedList`.\n\nPravila:\n- prima niz `products` sa poljima `id`, `name` i `price`\n- ima `select` sa oznakom `Sort by` i opcijama vrednosti `name` i `price`; na početku je izabrano `name`\n- prikazuje `ul` sa imenima proizvoda: po abecedi, ili od najniže cene\n- niz `products` ostaje kakav je bio\n\nPrimer, za Mouse 20, Cable 30 i Adapter 25:\n- `name` → `Adapter`, `Cable`, `Mouse`\n- `price` → `Mouse`, `Adapter`, `Cable`",
+    "en": "A drop-down list (`select`) works like an input field in React: the chosen value is in `value` on the `select` itself, and it is changed in `onChange`.\n\nThe method `sort` changes the array it is called on, and props and state must not be changed. That is why `toSorted` is used, which returns a new, ordered array. In older code the same is done with `[...array].sort()`.\n\nCreate a component `SortedList`.\n\nRules:\n- it takes an array `products` with the fields `id`, `name` and `price`\n- it has a `select` with the label `Sort by` and options with the values `name` and `price`; `name` is chosen at the start\n- it shows a `ul` with the names of the products: alphabetically, or from the lowest price\n- the array `products` stays as it was\n\nExample, for Mouse 20, Cable 30 and Adapter 25:\n- `name` → `Adapter`, `Cable`, `Mouse`\n- `price` → `Mouse`, `Adapter`, `Cable`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction SortedList({ products }) {\n  return (\n    <div>\n      <label>\n        Sort by\n        <select>\n          <option value=\"name\">Name</option>\n          <option value=\"price\">Price</option>\n        </select>\n      </label>\n      <ul>\n        {products.map((p) => (\n          <li key={p.id}>{p.name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"po imenu i po ceni\", en: \"by name and by price\" }, async () => {\n  await render(<SortedList products={[{ id: 1, name: 'Mouse', price: 20 }, { id: 2, name: 'Cable', price: 30 }, { id: 3, name: 'Adapter', price: 25 }]} />);\n  const names = () => screen.getAllByRole('listitem').map((li) => li.textContent);\n  expect(names()).toEqual(['Adapter', 'Cable', 'Mouse']);\n  await user.selectOptions(screen.getByRole('combobox'), 'price');\n  expect(names()).toEqual(['Mouse', 'Adapter', 'Cable']);\n  expect(screen.getByRole('combobox').value).toBe('price');\n});",
+  "hiddenTests": "test(\"back to name, prices as numbers, the array is untouched\", async () => {\n  const products = [{ id: 1, name: 'B', price: 100 }, { id: 2, name: 'A', price: 9 }];\n  await render(<SortedList products={products} />);\n  const names = () => screen.getAllByRole('listitem').map((li) => li.textContent);\n  await user.selectOptions(screen.getByRole('combobox'), 'price');\n  expect(names()).toEqual(['A', 'B']);\n  await user.selectOptions(screen.getByRole('combobox'), 'name');\n  expect(names()).toEqual(['A', 'B']);\n  expect(products.map((p) => p.name)).toEqual(['B', 'A']);\n});",
+  "preview": "<SortedList products={[{ id: 1, name: 'Mouse', price: 20 }, { id: 2, name: 'Cable', price: 30 }, { id: 3, name: 'Adapter', price: 25 }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "toSorted",
+        "en": "toSorted"
+      },
+      "code": "import { useState } from 'react';\n\nfunction SortedList({ products }) {\n  const [by, setBy] = useState('name');\n  const sorted = products.toSorted((a, b) => (by === 'price' ? a.price - b.price : a.name.localeCompare(b.name)));\n\n  return (\n    <div>\n      <label>\n        Sort by\n        <select value={by} onChange={(e) => setBy(e.target.value)}>\n          <option value=\"name\">Name</option>\n          <option value=\"price\">Price</option>\n        </select>\n      </label>\n      <ul>\n        {sorted.map((p) => (\n          <li key={p.id}>{p.name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "U stanju je samo izbor korisnika. Poređana lista se iz njega izračuna pri svakom prikazu. Brojevi se porede oduzimanjem, a tekst sa `localeCompare`.",
+            "en": "Only the user's choice is in state. The ordered list is calculated from it on every render. Numbers are compared by subtracting, and text with `localeCompare`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            15
+          ],
+          "text": {
+            "sr": "`value` na `select` određuje koja je opcija izabrana. U običnom HTML-u se za to piše `selected` na opciji.",
+            "en": "`value` on the `select` decides which option is chosen. In plain HTML `selected` is written on the option for that."
+          }
+        },
+        {
+          "lines": [
+            16,
+            23
+          ],
+          "text": {
+            "sr": "Prikazujemo `sorted`, a ne `products`.",
+            "en": "We show `sorted`, not `products`."
+          }
+        }
+      ]
+    }
+  ]
+}

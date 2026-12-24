@@ -1,0 +1,62 @@
+{
+  "id": "several-routes-01",
+  "title": {
+    "sr": "Više ruta",
+    "en": "Several routes"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing"
+  ],
+  "description": {
+    "sr": "Aplikacija ima onoliko ruta koliko ti treba. Express ih proverava odozgo nadole i izvršava prvu koja odgovara vrsti zahteva i putanji.\n\nNapravi tri rute koje vraćaju tekst:\n\n- `GET /` → `Home`\n- `GET /about` → `About us`\n- `GET /contact` → `Contact`\n\nPravila:\n- tekstovi moraju da budu tačno ovakvi\n- za svaku drugu putanju status je 404; to Express radi sam\n\nPrimeri:\n- `GET /about` → `About us`\n- `GET /about/team` → status 404, jer je to druga putanja",
+    "en": "An application has as many routes as you need. Express checks them from top to bottom and runs the first one that matches the kind of request and the path.\n\nCreate three routes that return text:\n\n- `GET /` → `Home`\n- `GET /about` → `About us`\n- `GET /contact` → `Contact`\n\nRules:\n- the texts have to be exactly like this\n- for every other path the status is 404; Express does that by itself\n\nExamples:\n- `GET /about` → `About us`\n- `GET /about/team` → status 404, because that is a different path"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.get('/', (req, res) => {\n  res.send('Home');\n});",
+  "tests": "test({ sr: \"tri stranice\", en: \"three pages\" }, async () => {\n  expect((await request(app).get('/')).text).toBe('Home');\n  expect((await request(app).get('/about')).text).toBe('About us');\n  expect((await request(app).get('/contact')).text).toBe('Contact');\n});",
+  "hiddenTests": "test(\"unknown paths\", async () => {\n  expect((await request(app).get('/about/team')).status).toBe(404);\n  expect((await request(app).get('/shop')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tri rute",
+        "en": "Three routes"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.get('/', (req, res) => {\n  res.send('Home');\n});\napp.get('/about', (req, res) => {\n  res.send('About us');\n});\napp.get('/contact', (req, res) => {\n  res.send('Contact');\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            6
+          ],
+          "text": {
+            "sr": "Ruta za početnu stranicu. Putanja `'/'` odgovara samo početnoj, a ne svemu što počinje kosom crtom.",
+            "en": "The route for the home page. The path `'/'` matches only the home page, not everything that starts with a slash."
+          }
+        },
+        {
+          "lines": [
+            7,
+            12
+          ],
+          "text": {
+            "sr": "Još dve rute, svaka sa svojom putanjom i svojom funkcijom. Za jedan zahtev izvrši se samo ona čija se putanja poklapa.",
+            "en": "Two more routes, each with its own path and its own function. For one request only the one whose path matches runs."
+          }
+        }
+      ]
+    }
+  ]
+}

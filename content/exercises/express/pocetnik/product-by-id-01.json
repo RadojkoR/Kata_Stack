@@ -1,0 +1,94 @@
+{
+  "id": "product-by-id-01",
+  "title": {
+    "sr": "Jedan proizvod",
+    "en": "A single product"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "errors",
+    "find"
+  ],
+  "description": {
+    "sr": "Status odgovora je broj koji kaže kako je zahtev prošao. Postavlja se sa `res.status(broj)`, pre slanja:\n\n```\nres.status(404).json({ error: 'Order not found' });\n```\n\n`200` znači da je sve u redu i podrazumeva se. `404` znači da traženo ne postoji.\n\nNapravi rutu `GET /products/:id` koja vraća jedan proizvod iz niza `products`.\n\nPravila:\n- ako proizvod sa tim `id` postoji, vraća se kao JSON\n- ako ne postoji, status je `404`, a odgovor `{ \"error\": \"Product not found\" }`\n- `req.params.id` je tekst, a `id` u nizu je broj, pa ih treba uskladiti pre poređenja\n\nPrimeri:\n- `GET /products/2` → `{ \"id\": 2, \"name\": \"Monitor\", \"price\": 200 }`\n- `GET /products/99` → status 404\n- `GET /products/abc` → status 404, jer takav proizvod ne postoji",
+    "en": "The response status is a number that says how the request went. It is set with `res.status(number)`, before sending:\n\n```\nres.status(404).json({ error: 'Order not found' });\n```\n\n`200` means that everything is fine and is the default. `404` means that what was asked for does not exist.\n\nCreate a route `GET /products/:id` that returns one product from the array `products`.\n\nRules:\n- if a product with that `id` exists, it is returned as JSON\n- if it does not exist, the status is `404` and the response `{ \"error\": \"Product not found\" }`\n- `req.params.id` is text, while `id` in the array is a number, so they have to be brought to the same type before comparing\n\nExamples:\n- `GET /products/2` → `{ \"id\": 2, \"name\": \"Monitor\", \"price\": 200 }`\n- `GET /products/99` → status 404\n- `GET /products/abc` → status 404, because there is no such product"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Monitor', price: 200 },\n];\n\napp.get('/products/:id', (req, res) => {\n  res.json(products[0]);\n});",
+  "tests": "test({ sr: \"postojeći proizvod\", en: \"an existing product\" }, async () => {\n  const res = await request(app).get('/products/2');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 2, name: 'Monitor', price: 200 });\n});\ntest({ sr: \"nepostojeći proizvod\", en: \"a missing product\" }, async () => {\n  const res = await request(app).get('/products/99');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Product not found' });\n});",
+  "hiddenTests": "test(\"not a number\", async () => {\n  expect((await request(app).get('/products/abc')).status).toBe(404);\n});\ntest(\"id is not the position in the array\", async () => {\n  products.push({ id: 10, name: 'Mouse', price: 20 });\n  expect((await request(app).get('/products/10')).body.name).toBe('Mouse');\n  expect((await request(app).get('/products/3')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "find i rani izlaz",
+        "en": "find and an early return"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Monitor', price: 200 },\n];\n\napp.get('/products/:id', (req, res) => {\n  const id = Number(req.params.id);\n  const product = products.find((p) => p.id === id);\n  if (!product) {\n    return res.status(404).json({ error: 'Product not found' });\n  }\n  res.json(product);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Iz putanje uzimamo `id` i pretvaramo ga u broj. Bez `Number` bismo poredili tekst `'2'` sa brojem `2`, a `===` ih smatra različitim. Za `abc` dobijamo `NaN`, koji nije jednak ničemu.",
+            "en": "We take the `id` from the path and turn it into a number. Without `Number` we would compare the text `'2'` with the number `2`, and `===` treats them as different. For `abc` we get `NaN`, which equals nothing."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "`find` vraća prvi proizvod sa tim `id`, ili `undefined` ako ga nema.",
+            "en": "`find` returns the first product with that `id`, or `undefined` if there is none."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Ako proizvoda nema, šaljemo 404 i izlazimo iz funkcije. `return` je bitan: bez njega bi se izvršila i linija 15, pa bismo pokušali da pošaljemo dva odgovora na isti zahtev.",
+            "en": "If there is no product, we send 404 and leave the function. `return` is important: without it line 15 would run too, and we would try to send two responses to the same request."
+          }
+        },
+        {
+          "lines": [
+            15,
+            16
+          ],
+          "text": {
+            "sr": "Do ovde stižemo samo kad proizvod postoji, pa ga šaljemo.",
+            "en": "We get here only when the product exists, so we send it."
+          }
+        }
+      ]
+    }
+  ]
+}

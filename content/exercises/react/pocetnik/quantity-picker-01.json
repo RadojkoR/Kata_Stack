@@ -1,0 +1,85 @@
+{
+  "id": "quantity-picker-01",
+  "title": {
+    "sr": "Izbor količine",
+    "en": "The quantity picker"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "conditionals",
+    "events"
+  ],
+  "description": {
+    "sr": "Na stranici proizvoda količina se bira dugmićima `-` i `+`. Stanje ne sme da izađe iz dozvoljenih granica, pa je najbolje da korisnik takav klik i ne može da napravi: dugme se tada onemogući.\n\nNapravi komponentu `QuantityPicker`.\n\nPravila:\n- počinje od 1 i prikazuje broj u oznaci `span`\n- `+` povećava, a `-` smanjuje broj za 1\n- najmanja vrednost je 1; tada je dugme `-` onemogućeno (`disabled`)\n- najveća je prop `max`; tada je dugme `+` onemogućeno\n\nPrimeri, za `max={3}`:\n- na početku → `1`, dugme `-` onemogućeno\n- posle dva klika na `+` → `3`, dugme `+` onemogućeno\n- zatim klik na `-` → `2`, oba dugmeta rade",
+    "en": "On a product page the quantity is chosen with the buttons `-` and `+`. The state must not leave the allowed limits, so it is best that the user cannot even make such a click: the button is then disabled.\n\nCreate a component `QuantityPicker`.\n\nRules:\n- it starts from 1 and shows the number in a `span` tag\n- `+` increases and `-` decreases the number by 1\n- the smallest value is 1; the button `-` is then disabled (`disabled`)\n- the largest is the prop `max`; the button `+` is then disabled\n\nExamples, for `max={3}`:\n- at the start → `1`, the button `-` disabled\n- after two clicks on `+` → `3`, the button `+` disabled\n- then a click on `-` → `2`, both buttons work"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction QuantityPicker({ max }) {\n  const [quantity, setQuantity] = useState(1);\n\n  return (\n    <div>\n      <button>-</button>\n      <span>{quantity}</span>\n      <button>+</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"povećava i smanjuje\", en: \"increases and decreases\" }, async () => {\n  const { container } = await render(<QuantityPicker max={3} />);\n  const value = () => container.querySelector('span').textContent;\n  expect(value()).toBe('1');\n  await user.click(screen.getByRole('button', { name: '+' }));\n  await user.click(screen.getByRole('button', { name: '+' }));\n  expect(value()).toBe('3');\n  await user.click(screen.getByRole('button', { name: '-' }));\n  expect(value()).toBe('2');\n});\ntest({ sr: \"granice\", en: \"the limits\" }, async () => {\n  await render(<QuantityPicker max={2} />);\n  const minus = screen.getByRole('button', { name: '-' }), plus = screen.getByRole('button', { name: '+' });\n  expect([minus.disabled, plus.disabled]).toEqual([true, false]);\n  await user.click(plus);\n  expect([minus.disabled, plus.disabled]).toEqual([false, true]);\n});",
+  "hiddenTests": "test(\"max 1\", async () => {\n  await render(<QuantityPicker max={1} />);\n  expect(screen.getAllByRole('button').every((b) => b.disabled)).toBe(true);\n});\ntest(\"back from the limit\", async () => {\n  const { container } = await render(<QuantityPicker max={4} />);\n  for (let i = 0; i < 6; i++) await user.click(screen.getByRole('button', { name: '+' }));\n  expect(container.querySelector('span').textContent).toBe('4');\n  for (let i = 0; i < 6; i++) await user.click(screen.getByRole('button', { name: '-' }));\n  expect(container.querySelector('span').textContent).toBe('1');\n});",
+  "preview": "<QuantityPicker max={3} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "disabled na granicama",
+        "en": "disabled at the limits"
+      },
+      "code": "import { useState } from 'react';\n\nfunction QuantityPicker({ max }) {\n  const [quantity, setQuantity] = useState(1);\n\n  return (\n    <div>\n      <button disabled={quantity === 1} onClick={() => setQuantity(quantity - 1)}>\n        -\n      </button>\n      <span>{quantity}</span>\n      <button disabled={quantity >= max} onClick={() => setQuantity(quantity + 1)}>\n        +\n      </button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "U stanju je samo jedan broj. Da li je dugme onemogućeno ne čuvamo posebno, jer se to vidi iz broja.",
+            "en": "There is only one number in the state. Whether a button is disabled is not kept separately, because it can be seen from the number."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Na najmanjoj vrednosti dugme `-` je onemogućeno, pa browser klik na njega ne prosleđuje.",
+            "en": "At the smallest value the button `-` is disabled, so the browser does not pass on a click on it."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Trenutna količina.",
+            "en": "The current quantity."
+          }
+        },
+        {
+          "lines": [
+            12,
+            17
+          ],
+          "text": {
+            "sr": "Isto za gornju granicu. `>=` je sigurnije od `===`: radi i ako `max` nekad postane manji od izabranog broja.",
+            "en": "The same for the upper limit. `>=` is safer than `===`: it also works if `max` at some point becomes smaller than the chosen number."
+          }
+        }
+      ]
+    }
+  ]
+}

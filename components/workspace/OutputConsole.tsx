@@ -12,6 +12,15 @@ type Props = {
   logs: LogEntry[];
 };
 
+export function LogList({ logs, emptyLabel }: Pick<Props, "logs" | "emptyLabel">) {
+  if (logs.length === 0) return <p className="text-zinc-500">{emptyLabel}</p>;
+  return logs.map((log, i) => (
+    <div key={i} className={`whitespace-pre-wrap break-words ${COLORS[log.level]}`}>
+      {log.text}
+    </div>
+  ));
+}
+
 export function OutputConsole({ title, emptyLabel, logs }: Props) {
   return (
     <section aria-label={title} className="flex h-full min-h-0 flex-col">
@@ -19,15 +28,7 @@ export function OutputConsole({ title, emptyLabel, logs }: Props) {
         {title}
       </h2>
       <div className="min-h-0 flex-1 overflow-auto p-3 font-mono text-sm">
-        {logs.length === 0 ? (
-          <p className="text-zinc-500">{emptyLabel}</p>
-        ) : (
-          logs.map((log, i) => (
-            <div key={i} className={`whitespace-pre-wrap break-words ${COLORS[log.level]}`}>
-              {log.text}
-            </div>
-          ))
-        )}
+        <LogList logs={logs} emptyLabel={emptyLabel} />
       </div>
     </section>
   );

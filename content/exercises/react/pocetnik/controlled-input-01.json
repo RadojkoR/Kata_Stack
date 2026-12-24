@@ -1,0 +1,75 @@
+{
+  "id": "controlled-input-01",
+  "title": {
+    "sr": "Polje za unos",
+    "en": "An input field"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "forms",
+    "events"
+  ],
+  "description": {
+    "sr": "Da bi React znao šta je u polju, vrednost se čuva u stanju. Polje je prikazuje preko `value`, a menja je preko `onChange`:\n\n```\n<input value={city} onChange={(e) => setCity(e.target.value)} />\n```\n\n`e` je događaj, a `e.target` polje u kom se desio. Ovakvo polje se zove **kontrolisano**.\n\nNapravi komponentu `NameTag`.\n\nPravila:\n- ima polje sa oznakom: `<label>Name <input /></label>`\n- ispod je `p` sa tekstom oblika `Hello, Ana!`, koji se menja dok kucaš\n- dok je polje prazno, ili su u njemu samo razmaci, piše `Hello, guest!`\n\nPrimeri:\n- na početku → `Hello, guest!`\n- posle unosa `Ana` → `Hello, Ana!`",
+    "en": "For React to know what is in a field, the value is kept in state. The field shows it through `value`, and changes it through `onChange`:\n\n```\n<input value={city} onChange={(e) => setCity(e.target.value)} />\n```\n\n`e` is the event, and `e.target` the field in which it happened. Such a field is called **controlled**.\n\nCreate a component `NameTag`.\n\nRules:\n- it has a field with a label: `<label>Name <input /></label>`\n- below it is a `p` with a text like `Hello, Ana!`, which changes while you type\n- while the field is empty, or has only spaces in it, it says `Hello, guest!`\n\nExamples:\n- at the start → `Hello, guest!`\n- after typing `Ana` → `Hello, Ana!`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction NameTag() {\n  return (\n    <div>\n      <label>\n        Name <input />\n      </label>\n      <p>Hello, guest!</p>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"prati kucanje\", en: \"follows the typing\" }, async () => {\n  await render(<NameTag />);\n  screen.getByText('Hello, guest!');\n  await user.type(screen.getByLabelText('Name'), 'Ana');\n  screen.getByText('Hello, Ana!');\n  expect(screen.getByLabelText('Name').value).toBe('Ana');\n});",
+  "hiddenTests": "test(\"cleared field and spaces\", async () => {\n  await render(<NameTag />);\n  const input = screen.getByLabelText('Name');\n  await user.type(input, 'Iva');\n  await user.clear(input);\n  screen.getByText('Hello, guest!');\n  await user.type(input, '  ');\n  screen.getByText('Hello, guest!');\n});",
+  "preview": "<NameTag />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "value i onChange",
+        "en": "value and onChange"
+      },
+      "code": "import { useState } from 'react';\n\nfunction NameTag() {\n  const [name, setName] = useState('');\n\n  return (\n    <div>\n      <label>\n        Name <input value={name} onChange={(e) => setName(e.target.value)} />\n      </label>\n      <p>Hello, {name.trim() || 'guest'}!</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Tekst iz polja je u stanju, a na početku je prazan.",
+            "en": "The text from the field is in state, and is empty at the start."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Krug je zatvoren: kucanje menja stanje, stanje menja prikaz polja. Samo `value`, bez `onChange`, bi dalo polje u koje ne može da se kuca.",
+            "en": "The circle is closed: typing changes the state, the state changes what the field shows. `value` alone, without `onChange`, would give a field you cannot type into."
+          }
+        },
+        {
+          "lines": [
+            11,
+            14
+          ],
+          "text": {
+            "sr": "`trim` uklanja razmake. Ako ne ostane ništa, prazan tekst je „netačan“, pa `||` uzima `guest`.",
+            "en": "`trim` removes the spaces. If nothing is left, an empty text is “falsy”, so `||` takes `guest`."
+          }
+        }
+      ]
+    }
+  ]
+}

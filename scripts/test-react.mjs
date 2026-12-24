@@ -1,0 +1,159 @@
+// Proverava sve React zadatke u pravom browseru (Edge ili Chrome): rešenja prolaze, a početni kod ne.
+// Putanja do browsera se može zadati sa CHROME_PATH. Pokretanje: `npm run test:react`.
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { transpileJsx, transpileReactModule } from "../lib/runner/transpile.ts";
+
+const PARALLEL = 4;
+const RUN_TIMEOUT_MS = 8000;
+
+const browserPath = [
+  process.env.CHROME_PATH,
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+].find((p) => p && existsSync(p));
+if (!browserPath) {
+  console.error("Nije nađen Edge ni Chrome. Zadaj putanju sa CHROME_PATH.");
+  process.exit(1);
+}
+
+/** Zadaci: iz foldera sa sadržajem, ili iz JSON fajla `[{ id, runs: [{ label, code, shouldPass }], tests, hiddenTests }]`. */
+function loadJobs() {
+  const root = "content/exercises/react";
+  if (process.argv[2]) return JSON.parse(readFileSync(process.argv[2], "utf8"));
+  return readdirSync(root, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(path.join(root, f), "utf8")))
+    .map((e) => ({
+      id: e.id,
+      tests: e.tests,
+      hiddenTests: e.hiddenTests,
+      runs: [
+        ...e.solutions.map((s) => ({ label: s.label.sr, code: s.code, shouldPass: true })),
+        { label: "početni kod", code: e.starterCode, shouldPass: false },
+      ],
+    }));
+}
+
+const server = createServer((req, res) => {
+  if (req.url === "/") return res.setHeader("content-type", "text/html").end("<!doctype html><title>t</title>");
+  const file = path.join("public", path.normalize(new URL(req.url, "http://x").pathname));
+  if (!existsSync(file)) return res.writeHead(404).end();
+  res.setHeader("content-type", file.endsWith(".js") ? "text/javascript" : "text/html").end(readFileSync(file));
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+const profile = mkdtempSync(path.join(tmpdir(), "kata-react-"));
+const browser = spawn(browserPath, ["--headless", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], {
+  stdio: ["ignore", "ignore", "pipe"],
+});
+const port = await new Promise((resolve, reject) => {
+  let out = "";
+  browser.on("exit", () => reject(new Error("browser se ugasio")));
+  browser.stderr.on("data", (d) => {
+    out += d;
+    const match = out.match(/ws:\/\/[^:]+:(\d+)/);
+    if (match) resolve(match[1]);
+  });
+});
+const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page");
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((resolve) => (ws.onopen = resolve));
+let nextId = 0;
+const waiting = new Map();
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  waiting.get(m.id)?.(m);
+  waiting.delete(m.id);
+};
+const send = (method, params = {}) =>
+  new Promise((resolve) => {
+    waiting.set(++nextId, resolve);
+    ws.send(JSON.stringify({ id: nextId, method, params }));
+  });
+async function evaluate(expression) {
+  const { result } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+  return result.result.value;
+}
+
+/** Izvršava se u stranici: isto što i `createReactFrame`, samo bez aplikacije oko njega. */
+function runInPage(input, timeoutMs) {
+  return new Promise((resolve) => {
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts allow-forms");
+    frame.style.cssText = "position:fixed;inset:0;width:800px;height:600px;opacity:0";
+    const result = { tests: [], logs: [] };
+    const finish = (error) => {
+      clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+      frame.remove();
+      resolve({ ...result, error });
+    };
+    const timer = setTimeout(() => finish("timeout"), timeoutMs);
+    const onMessage = (e) => {
+      if (e.source !== frame.contentWindow) return;
+      if (e.data.type === "ready") frame.contentWindow.postMessage({ type: "run", input }, "*");
+      else if (e.data.type === "test") result.tests.push(e.data.test);
+      else if (e.data.type === "log") result.logs.push(e.data.log);
+      else if (e.data.type === "done") finish(e.data.error);
+    };
+    window.addEventListener("message", onMessage);
+    frame.src = "/react-frame/index.html";
+    document.body.append(frame);
+  });
+}
+
+let failed = 0;
+let count = 0;
+try {
+  await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` });
+  while (!(await evaluate("location.port !== '' && document.readyState === 'complete'"))) await new Promise((r) => setTimeout(r, 50));
+
+  const queue = loadJobs().flatMap((job) => job.runs.map((run) => ({ job, run })));
+  await Promise.all(
+    Array.from({ length: PARALLEL }, async () => {
+      for (let item = queue.shift(); item; item = queue.shift()) {
+        const { job, run } = item;
+        let result;
+        try {
+          const input = {
+            code: transpileReactModule(run.code),
+            tests: transpileJsx(job.tests),
+            hiddenTests: job.hiddenTests && transpileJsx(job.hiddenTests),
+          };
+          result = await evaluate(`(${runInPage})(${JSON.stringify(input)}, ${RUN_TIMEOUT_MS})`);
+        } catch (e) {
+          result = { tests: [], logs: [], error: e.message };
+        }
+        count++;
+        const passed = !result.error && result.tests.length > 0 && result.tests.every((t) => t.passed);
+        // Rešenje ne sme ni da izazove upozorenje React-a (npr. lista bez `key`).
+        const warnings = run.shouldPass ? result.logs.filter((l) => l.level !== "log") : [];
+        if (passed === run.shouldPass && warnings.length === 0) continue;
+        failed++;
+        console.log(`✗ ${job.id} (${run.label}): ${run.shouldPass ? "ne prolazi" : "PROLAZI, a ne bi smelo"}`);
+        if (run.shouldPass) console.log("  ", JSON.stringify({ ...result, tests: result.tests.filter((t) => !t.passed) }).slice(0, 700));
+        else console.log(run.code);
+      }
+    }),
+  );
+} finally {
+  await send("Browser.close");
+  await new Promise((resolve) => browser.on("exit", resolve));
+  server.close();
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch {
+    // Privremeni profil briše sistem ako ga browser još drži.
+  }
+}
+console.log(`React zadaci: ${count - failed} od ${count} provera prolazi.`);
+process.exit(failed ? 1 : 0);

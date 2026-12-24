@@ -1,0 +1,95 @@
+{
+  "id": "form-errors-01",
+  "title": {
+    "sr": "Poruke o greškama",
+    "en": "Error messages"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "validation",
+    "state"
+  ],
+  "description": {
+    "sr": "Dobra forma kaže šta ne valja, i to pored polja. Greške se čuvaju u stanju, kao objekat: ime polja i poruka. Prazan objekat znači da je sve u redu.\n\nNapravi komponentu `SignUp`.\n\nPravila:\n- forma ima polja sa oznakama `Email` i `Password` (tip `password`) i dugme `Sign up`\n- pri slanju se proverava: email mora da sadrži `@`, a lozinka da ima bar 8 znakova\n- poruke su u `p` sa atributom `role=\"alert\"`: `Invalid email` i `Password is too short`\n- ako ne valjaju oba polja, vide se obe poruke\n- pre prvog slanja nema poruka\n- kad je sve ispravno, poruke nestaju i poziva se `onSignUp` sa emailom\n\nPrimeri:\n- `ana` i `123` → obe poruke, `onSignUp` se ne poziva\n- `ana@example.com` i `12345678` → `onSignUp('ana@example.com')`",
+    "en": "A good form says what is wrong, right next to the field. The errors are kept in state as an object: the name of the field and the message. An empty object means that everything is fine.\n\nCreate a component `SignUp`.\n\nRules:\n- the form has fields with the labels `Email` and `Password` (of type `password`) and a button `Sign up`\n- on submit it is checked that the email contains `@` and that the password has at least 8 characters\n- the messages are in a `p` with the attribute `role=\"alert\"`: `Invalid email` and `Password is too short`\n- if both fields are wrong, both messages are seen\n- there are no messages before the first submit\n- when everything is correct, the messages disappear and `onSignUp` is called with the email\n\nExamples:\n- `ana` and `123` → both messages, `onSignUp` is not called\n- `ana@example.com` and `12345678` → `onSignUp('ana@example.com')`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction SignUp({ onSignUp }) {\n  const [email, setEmail] = useState('');\n  const [password, setPassword] = useState('');\n\n  const submit = (e) => {\n    e.preventDefault();\n    onSignUp(email);\n  };\n\n  return (\n    <form onSubmit={submit}>\n      <label>\n        Email <input value={email} onChange={(e) => setEmail(e.target.value)} />\n      </label>\n      <label>\n        Password <input type=\"password\" value={password} onChange={(e) => setPassword(e.target.value)} />\n      </label>\n      <button>Sign up</button>\n    </form>\n  );\n}",
+  "tests": "test({ sr: \"obe greške\", en: \"both errors\" }, async () => {\n  const calls = [];\n  await render(<SignUp onSignUp={(x) => calls.push(x)} />);\n  expect(screen.queryAllByRole('alert')).toHaveLength(0);\n  await user.type(screen.getByLabelText('Email'), 'ana');\n  await user.type(screen.getByLabelText('Password'), '123');\n  await user.click(screen.getByRole('button', { name: 'Sign up' }));\n  expect(screen.getAllByRole('alert').map((p) => p.textContent)).toEqual(['Invalid email', 'Password is too short']);\n  expect(calls).toEqual([]);\n});\ntest({ sr: \"ispravni podaci\", en: \"correct data\" }, async () => {\n  const calls = [];\n  await render(<SignUp onSignUp={(x) => calls.push(x)} />);\n  await user.type(screen.getByLabelText('Email'), 'ana@example.com');\n  await user.type(screen.getByLabelText('Password'), '12345678');\n  await user.click(screen.getByRole('button', { name: 'Sign up' }));\n  expect(calls).toEqual(['ana@example.com']);\n});",
+  "hiddenTests": "test(\"one error, then fixed\", async () => {\n  const calls = [];\n  await render(<SignUp onSignUp={(x) => calls.push(x)} />);\n  await user.type(screen.getByLabelText('Email'), 'ana@example.com');\n  await user.type(screen.getByLabelText('Password'), '1234567');\n  await user.click(screen.getByRole('button', { name: 'Sign up' }));\n  expect(screen.getByRole('alert').textContent).toBe('Password is too short');\n  await user.type(screen.getByLabelText('Password'), '8');\n  await user.click(screen.getByRole('button', { name: 'Sign up' }));\n  expect(screen.queryAllByRole('alert')).toHaveLength(0);\n  expect(calls).toEqual(['ana@example.com']);\n});",
+  "preview": "<SignUp onSignUp={(email) => alert('Welcome, ' + email)} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Objekat sa greškama",
+        "en": "An object with errors"
+      },
+      "code": "import { useState } from 'react';\n\nfunction SignUp({ onSignUp }) {\n  const [email, setEmail] = useState('');\n  const [password, setPassword] = useState('');\n  const [errors, setErrors] = useState({});\n\n  const submit = (e) => {\n    e.preventDefault();\n    const found = {};\n    if (!email.includes('@')) found.email = 'Invalid email';\n    if (password.length < 8) found.password = 'Password is too short';\n    setErrors(found);\n    if (Object.keys(found).length === 0) onSignUp(email);\n  };\n\n  return (\n    <form onSubmit={submit}>\n      <label>\n        Email <input value={email} onChange={(e) => setEmail(e.target.value)} />\n      </label>\n      {errors.email && <p role=\"alert\">{errors.email}</p>}\n      <label>\n        Password <input type=\"password\" value={password} onChange={(e) => setPassword(e.target.value)} />\n      </label>\n      {errors.password && <p role=\"alert\">{errors.password}</p>}\n      <button>Sign up</button>\n    </form>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            6
+          ],
+          "text": {
+            "sr": "Dva polja i greške, koje su na početku prazan objekat.",
+            "en": "Two fields and the errors, which are an empty object at the start."
+          }
+        },
+        {
+          "lines": [
+            8,
+            13
+          ],
+          "text": {
+            "sr": "Pri svakom slanju greške skupljamo iznova, pa ispravljene same nestanu. Čuvamo ih i kad ih nema.",
+            "en": "On every submit we collect the errors again, so the fixed ones disappear by themselves. We store them even when there are none."
+          }
+        },
+        {
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "Gledamo `found`, a ne `errors`: stanje se menja tek pri sledećem prikazu, pa bi `errors` ovde još bile stare greške.",
+            "en": "We look at `found` and not at `errors`: the state changes only with the next render, so here `errors` would still be the old errors."
+          }
+        },
+        {
+          "lines": [
+            17,
+            22
+          ],
+          "text": {
+            "sr": "Poruka stoji ispod svog polja i postoji samo kad greška postoji. `role=\"alert\"` je čitaču ekrana znak da je pročita odmah.",
+            "en": "The message is below its field and exists only when the error exists. `role=\"alert\"` tells a screen reader to read it right away."
+          }
+        },
+        {
+          "lines": [
+            23,
+            30
+          ],
+          "text": {
+            "sr": "Isto za lozinku.",
+            "en": "The same for the password."
+          }
+        }
+      ]
+    }
+  ]
+}

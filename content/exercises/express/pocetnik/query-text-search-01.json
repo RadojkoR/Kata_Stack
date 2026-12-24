@@ -1,0 +1,84 @@
+{
+  "id": "query-text-search-01",
+  "title": {
+    "sr": "Pretraga po imenu",
+    "en": "Search by name"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "query-params",
+    "strings",
+    "filter"
+  ],
+  "description": {
+    "sr": "Polje za pretragu na sajtu obično šalje ono što je korisnik otkucao kao query parametar, na primer `/search?q=lap`.\n\nNapravi rutu `GET /search` koja traži proizvode po delu imena.\n\nPravila:\n- traži se tekst iz parametra `q`, bilo gde u imenu proizvoda\n- velika i mala slova se ne razlikuju\n- odgovor je niz imena, istim redom kao u `products`\n- ako `q` nije poslat ili je prazan, status je `400`, a odgovor `{ \"error\": \"Missing q\" }`\n- ako nema pogodaka, odgovor je prazan niz\n\nPrimeri:\n- `GET /search?q=top` → `[\"Laptop\"]`\n- `GET /search?q=MO` → `[\"Monitor\", \"Mouse\"]`, jer se veličina slova ne gleda\n- `GET /search` → status 400",
+    "en": "A search field on a website usually sends what the user typed as a query parameter, for example `/search?q=lap`.\n\nCreate a route `GET /search` that looks for products by a part of the name.\n\nRules:\n- the text from the parameter `q` is searched for anywhere in the product's name\n- upper and lower case are treated as the same\n- the response is an array of names, in the same order as in `products`\n- if `q` was not sent or is empty, the status is `400` and the response `{ \"error\": \"Missing q\" }`\n- if there are no matches, the response is an empty array\n\nExamples:\n- `GET /search?q=top` → `[\"Laptop\"]`\n- `GET /search?q=MO` → `[\"Monitor\", \"Mouse\"]`, because letter case is ignored\n- `GET /search` → status 400"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop' },\n  { id: 2, name: 'Monitor' },\n  { id: 3, name: 'Mouse' },\n];\n\napp.get('/search', (req, res) => {\n  res.json([]);\n});",
+  "tests": "test({ sr: \"traži deo imena\", en: \"finds a part of the name\" }, async () => {\n  expect((await request(app).get('/search?q=top')).body).toEqual(['Laptop']);\n  expect((await request(app).get('/search?q=MO')).body).toEqual(['Monitor', 'Mouse']);\n});\ntest({ sr: \"bez parametra q\", en: \"without the parameter q\" }, async () => {\n  const res = await request(app).get('/search');\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Missing q' });\n});",
+  "hiddenTests": "test(\"empty q and no matches\", async () => {\n  expect((await request(app).get('/search?q=')).status).toBe(400);\n  const res = await request(app).get('/search?q=zzz');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera, pa pretraga",
+        "en": "Check, then search"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop' },\n  { id: 2, name: 'Monitor' },\n  { id: 3, name: 'Mouse' },\n];\n\napp.get('/search', (req, res) => {\n  const { q } = req.query;\n  if (!q) {\n    return res.status(400).json({ error: 'Missing q' });\n  }\n  const text = q.toLowerCase();\n  const found = products.filter((p) => p.name.toLowerCase().includes(text));\n  res.json(found.map((p) => p.name));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            14
+          ],
+          "text": {
+            "sr": "Prvo proveravamo da li je `q` uopšte stigao. `!q` hvata i `undefined` (nije poslat) i prazan tekst `''`. Ova provera mora da bude pre `toLowerCase`, koji nad `undefined` baca grešku.",
+            "en": "First we check whether `q` arrived at all. `!q` catches both `undefined` (not sent) and the empty text `''`. This check has to come before `toLowerCase`, which throws an error on `undefined`."
+          }
+        },
+        {
+          "lines": [
+            15,
+            16
+          ],
+          "text": {
+            "sr": "I traženi tekst i ime pretvaramo u mala slova, pa razlika u veličini nestaje. `includes` proverava da li se tekst nalazi bilo gde u imenu.",
+            "en": "We turn both the searched text and the name into lower case, so the difference in case disappears. `includes` checks whether the text is anywhere in the name."
+          }
+        },
+        {
+          "lines": [
+            17,
+            18
+          ],
+          "text": {
+            "sr": "Iz pronađenih proizvoda uzimamo samo imena i šaljemo ih.",
+            "en": "From the products we found we take only the names and send them."
+          }
+        }
+      ]
+    }
+  ]
+}

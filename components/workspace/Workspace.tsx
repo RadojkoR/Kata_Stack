@@ -9,7 +9,9 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { createMonacoTypeChecker } from "@/lib/monaco/setup";
 import { createSolutionViewer, type SolutionViewer } from "@/lib/monaco/solution-view";
 import { interpolate } from "@/lib/runner/messages";
-import { createBrowserWorker, createSqlWorkers } from "@/lib/runner/browser-worker";
+import { createBrowserWorker, createExpressWorker, createSqlWorkers } from "@/lib/runner/browser-worker";
+import { createReactFrame } from "@/lib/runner/react/frame";
+import { transpileJsx, transpileReactModule } from "@/lib/runner/transpile";
 import { runCode, UnsupportedRuntimeError, type RunnerDeps } from "@/lib/runner";
 import { allPassed, type LogEntry } from "@/lib/runner/types";
 import { getProgressStore } from "@/lib/storage";
@@ -22,6 +24,7 @@ import { CodeEditor, type CodeEditorHandle } from "./CodeEditor";
 import { NotesPanel } from "./NotesPanel";
 import { SolutionsPanel, type ActiveStep, type WorkspaceSolution } from "./SolutionsPanel";
 import { OutputConsole } from "./OutputConsole";
+import { ReactPanel, type Preview } from "./ReactPanel";
 import { SqlPanel } from "./SqlPanel";
 import { SimpleMarkdown } from "./SimpleMarkdown";
 import { TestResults, type Outcome } from "./TestResults";
@@ -37,6 +40,8 @@ export type WorkspaceExercise = {
   starterCode: string;
   tests: string;
   hiddenTests?: string;
+  /** React: element za živi prikaz. */
+  preview?: string;
   solutions: WorkspaceSolution[];
 };
 
@@ -164,8 +169,14 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
   const [view, setView] = useState<ActiveStep | null>(null);
   const openedAt = useRef(0);
   const isSql = exercise.runtime === "sql";
-  const language = isSql ? "pgsql" : exercise.runtime === "worker" ? "javascript" : "typescript";
-  const extension = { pgsql: "sql", javascript: "js", typescript: "ts" }[language];
+  const isReact = exercise.runtime === "iframe-react";
+  const language = isSql
+    ? "pgsql"
+    : isReact || exercise.runtime === "worker" || exercise.runtime === "express"
+      ? "javascript"
+      : "typescript";
+  const extension = isReact ? "jsx" : { pgsql: "sql", javascript: "js", typescript: "ts" }[language];
+  const [preview, setPreview] = useState<Preview | null>(null);
 
   useEffect(() => {
     openedAt.current = Date.now();
@@ -241,6 +252,8 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
       createWorker: createBrowserWorker,
       typeCheck: createMonacoTypeChecker(() => loader.init()),
       createSqlWorker: sqlWorkers.create,
+      createExpressWorker,
+      createReactFrame,
     }),
     [sqlWorkers],
   );
@@ -270,6 +283,14 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
           deps,
         );
         setOutcome({ kind, result });
+        // Kod koji se ne prevodi ili ne staje se ne prikazuje.
+        if (exercise.preview) {
+          const element = exercise.preview;
+          const ok = result.error?.code !== "transpile" && !result.timedOut;
+          setPreview((p) =>
+            ok ? { run: (p?.run ?? 0) + 1, code: transpileReactModule(submittedCode), element: transpileJsx(element) } : null,
+          );
+        }
         // Pokušaj se beleži u napredak; uspešan Submit označava zadatak kao rešen.
         void getProgressStore().recordAttempt({
           exerciseId: exercise.id,
@@ -280,7 +301,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         });
         setLogs(result.logs);
         if (kind === "submit" && allPassed(result)) setSolved(true);
-        if ((result.logs.length > 0 || result.sql) && consolePanel.current?.isCollapsed()) consolePanel.current.expand();
+        if ((result.logs.length > 0 || result.sql || exercise.preview) && consolePanel.current?.isCollapsed()) consolePanel.current.expand();
       } catch (e) {
         setNotice(e instanceof UnsupportedRuntimeError ? labels.unsupportedRuntime : String(e));
       } finally {
@@ -492,6 +513,8 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
               <Panel id="console" panelRef={consolePanel} collapsible collapsedSize={0} minSize="10%" defaultSize="25%">
                 {isSql ? (
                   <SqlPanel output={outcome?.result.sql} labels={labels.sql} />
+                ) : isReact ? (
+                  <ReactPanel preview={preview} logs={logs} labels={labels} />
                 ) : (
                   <OutputConsole title={labels.console} emptyLabel={labels.consoleEmpty} logs={logs} />
                 )}

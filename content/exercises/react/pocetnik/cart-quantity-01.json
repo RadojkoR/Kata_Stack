@@ -1,0 +1,96 @@
+{
+  "id": "cart-quantity-01",
+  "title": {
+    "sr": "Količine u korpi",
+    "en": "Quantities in the cart"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "map",
+    "filter"
+  ],
+  "description": {
+    "sr": "Sada spoji izmenu i brisanje: u korpi se količina smanjuje dok ne dođe do nule, a tada stavka nestaje.\n\nNapravi komponentu `Cart`.\n\nPravila:\n- prima `initial`, niz stavki `{ id, name, price, quantity }`\n- za svaku stavku prikazuje `li` sa `span` u kom je tekst oblika `Mouse x 2`, i dugmad `-` i `+`; njihov `aria-label` je oblika `Less Mouse` i `More Mouse`\n- `+` povećava količinu za 1, a `-` smanjuje; kad količina padne na 0, stavka nestaje iz liste\n- ispod je `p` sa tekstom oblika `Total: 60 EUR`\n\nPrimeri, za miša od 20 sa količinom 2:\n- klik na `More Mouse` → `Mouse x 3`, `Total: 60 EUR`\n- tri klika na `Less Mouse` → stavke više nema, `Total: 0 EUR`",
+    "en": "Now combine changing and removing: in a cart the quantity goes down until it reaches zero, and then the item disappears.\n\nCreate a component `Cart`.\n\nRules:\n- it takes `initial`, an array of items `{ id, name, price, quantity }`\n- for every item it shows an `li` with a `span` containing a text like `Mouse x 2`, and the buttons `-` and `+`; their `aria-label` is like `Less Mouse` and `More Mouse`\n- `+` increases the quantity by 1 and `-` decreases it; when the quantity drops to 0, the item disappears from the list\n- below there is a `p` with a text like `Total: 60 EUR`\n\nExamples, for a mouse at 20 with the quantity 2:\n- a click on `More Mouse` → `Mouse x 3`, `Total: 60 EUR`\n- three clicks on `Less Mouse` → the item is gone, `Total: 0 EUR`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Cart({ initial }) {\n  const [items, setItems] = useState(initial);\n\n  return (\n    <div>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>\n            <span>\n              {item.name} x {item.quantity}\n            </span>\n          </li>\n        ))}\n      </ul>\n      <p>Total: 0 EUR</p>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"menja količinu i zbir\", en: \"changes the quantity and the sum\" }, async () => {\n  await render(<Cart initial={[{ id: 1, name: 'Mouse', price: 20, quantity: 2 }]} />);\n  screen.getByText('Total: 40 EUR');\n  await user.click(screen.getByRole('button', { name: 'More Mouse' }));\n  screen.getByText('Mouse x 3');\n  screen.getByText('Total: 60 EUR');\n});\ntest({ sr: \"nestaje na nuli\", en: \"disappears at zero\" }, async () => {\n  await render(<Cart initial={[{ id: 1, name: 'Mouse', price: 20, quantity: 1 }, { id: 2, name: 'Cable', price: 3, quantity: 1 }]} />);\n  await user.click(screen.getByRole('button', { name: 'Less Mouse' }));\n  expect(screen.getAllByRole('listitem')).toHaveLength(1);\n  screen.getByText('Cable x 1');\n  screen.getByText('Total: 3 EUR');\n});",
+  "hiddenTests": "test(\"other items and the given data stay the same\", async () => {\n  const initial = [{ id: 1, name: 'A', price: 10, quantity: 2 }, { id: 2, name: 'B', price: 1, quantity: 5 }];\n  await render(<Cart initial={initial} />);\n  await user.click(screen.getByRole('button', { name: 'Less A' }));\n  await user.click(screen.getByRole('button', { name: 'More B' }));\n  screen.getByText('A x 1');\n  screen.getByText('B x 6');\n  screen.getByText('Total: 16 EUR');\n  await user.click(screen.getByRole('button', { name: 'Less A' }));\n  screen.getByText('Total: 6 EUR');\n  expect(initial.map((i) => i.quantity)).toEqual([2, 5]);\n});",
+  "preview": "<Cart initial={[{ id: 1, name: 'Mouse', price: 20, quantity: 2 }, { id: 2, name: 'Cable', price: 3, quantity: 1 }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "map, pa filter",
+        "en": "map, then filter"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Cart({ initial }) {\n  const [items, setItems] = useState(initial);\n  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);\n\n  const change = (id, by) =>\n    setItems(\n      items\n        .map((i) => (i.id === id ? { ...i, quantity: i.quantity + by } : i))\n        .filter((i) => i.quantity > 0),\n    );\n\n  return (\n    <div>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>\n            <span>\n              {item.name} x {item.quantity}\n            </span>\n            <button aria-label={`Less ${item.name}`} onClick={() => change(item.id, -1)}>\n              -\n            </button>\n            <button aria-label={`More ${item.name}`} onClick={() => change(item.id, 1)}>\n              +\n            </button>\n          </li>\n        ))}\n      </ul>\n      <p>Total: {total} EUR</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Stavke su u stanju, a zbir se računa iz njih.",
+            "en": "The items are in state, and the sum is calculated from them."
+          }
+        },
+        {
+          "lines": [
+            7,
+            12
+          ],
+          "text": {
+            "sr": "Jedna funkcija za oba dugmeta: `by` je 1 ili -1. `map` menja količinu jedne stavke, a `filter` zatim izbacuje one koje su pale na nulu.",
+            "en": "One function for both buttons: `by` is 1 or -1. `map` changes the quantity of one item, and `filter` then removes those that dropped to zero."
+          }
+        },
+        {
+          "lines": [
+            14,
+            21
+          ],
+          "text": {
+            "sr": "Ime i količina stavke.",
+            "en": "The name and the quantity of the item."
+          }
+        },
+        {
+          "lines": [
+            22,
+            30
+          ],
+          "text": {
+            "sr": "Tekst na dugmetu je samo znak, pa `aria-label` kaže na koju stavku se odnosi.",
+            "en": "The text on the button is only a sign, so `aria-label` says which item it belongs to."
+          }
+        },
+        {
+          "lines": [
+            31,
+            34
+          ],
+          "text": {
+            "sr": "Zbir se menja sam, jer nije posebno stanje.",
+            "en": "The sum changes by itself, because it is not a separate piece of state."
+          }
+        }
+      ]
+    }
+  ]
+}

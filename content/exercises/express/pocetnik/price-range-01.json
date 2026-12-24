@@ -1,0 +1,84 @@
+{
+  "id": "price-range-01",
+  "title": {
+    "sr": "Cena od – do",
+    "en": "Price from – to"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "query-params",
+    "filter",
+    "validation"
+  ],
+  "description": {
+    "sr": "Pretraga u prodavnici obično ima više filtera, a svaki je neobavezan. Kod ostaje čitak ako filtere primenjuješ jedan po jedan, i svaki samo kad je poslat.\n\nNapravi rutu `GET /products` sa dva neobavezna parametra, `min` i `max`.\n\nPravila:\n- `min` je najniža, a `max` najviša cena; obe granice su uključene\n- mogu da se pošalju oba, samo jedan ili nijedan\n- `min=0` je ispravna vrednost\n- ako je `min` ili `max` poslat, a nije broj, status je `400`, a odgovor `{ \"error\": \"Invalid price\" }`\n- redosled proizvoda se ne menja\n\nPrimeri:\n- `GET /products?min=20&max=200` → `Mouse` i `Monitor`\n- `GET /products?max=20` → samo `Mouse`\n- `GET /products` → svi proizvodi\n- `GET /products?min=abc` → status 400",
+    "en": "A search in a shop usually has several filters, and each is optional. The code stays readable if you apply the filters one by one, each only when it was sent.\n\nCreate a route `GET /products` with two optional parameters, `min` and `max`.\n\nRules:\n- `min` is the lowest and `max` the highest price; both limits are included\n- both can be sent, only one, or neither\n- `min=0` is a valid value\n- if `min` or `max` was sent but is not a number, the status is `400` and the response `{ \"error\": \"Invalid price\" }`\n- the order of the products does not change\n\nExamples:\n- `GET /products?min=20&max=200` → `Mouse` and `Monitor`\n- `GET /products?max=20` → only `Mouse`\n- `GET /products` → all the products\n- `GET /products?min=abc` → status 400"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { name: 'Laptop', price: 900 },\n  { name: 'Mouse', price: 20 },\n  { name: 'Monitor', price: 200 },\n];\n\napp.get('/products', (req, res) => {\n  res.json(products);\n});",
+  "tests": "test({ sr: \"obe granice, jedna ili nijedna\", en: \"both limits, one or none\" }, async () => {\n  const names = async (path) => (await request(app).get(path)).body.map((p) => p.name);\n  expect(await names('/products?min=20&max=200')).toEqual(['Mouse', 'Monitor']);\n  expect(await names('/products?max=20')).toEqual(['Mouse']);\n  expect(await names('/products')).toEqual(['Laptop', 'Mouse', 'Monitor']);\n});\ntest({ sr: \"neispravna cena\", en: \"an invalid price\" }, async () => {\n  const res = await request(app).get('/products?min=abc');\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Invalid price' });\n});",
+  "hiddenTests": "test(\"only min, zero, invalid max\", async () => {\n  const names = async (path) => (await request(app).get(path)).body.map((p) => p.name);\n  expect(await names('/products?min=200')).toEqual(['Laptop', 'Monitor']);\n  expect(await names('/products?min=0')).toHaveLength(3);\n  expect(await names('/products?max=0')).toEqual([]);\n  expect((await request(app).get('/products?min=1&max=x')).status).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Podrazumevane granice",
+        "en": "Default limits"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { name: 'Laptop', price: 900 },\n  { name: 'Mouse', price: 20 },\n  { name: 'Monitor', price: 200 },\n];\n\napp.get('/products', (req, res) => {\n  const min = Number(req.query.min ?? 0);\n  const max = Number(req.query.max ?? Infinity);\n  if (Number.isNaN(min) || Number.isNaN(max)) {\n    return res.status(400).json({ error: 'Invalid price' });\n  }\n  res.json(products.filter((p) => p.price >= min && p.price <= max));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Kad granica nije poslata, uzimamo onu koja ništa ne isključuje: 0 za najnižu i `Infinity` (beskonačno) za najvišu. Tako ne treba poseban slučaj za svaku kombinaciju.",
+            "en": "When a limit was not sent, we take one that excludes nothing: 0 for the lowest and `Infinity` for the highest. That way no special case is needed for each combination."
+          }
+        },
+        {
+          "lines": [
+            13,
+            15
+          ],
+          "text": {
+            "sr": "`Number('abc')` daje `NaN`. Hvatamo ga za oba parametra odjednom.",
+            "en": "`Number('abc')` gives `NaN`. We catch it for both parameters at once."
+          }
+        },
+        {
+          "lines": [
+            16,
+            17
+          ],
+          "text": {
+            "sr": "Jedan `filter` sa oba uslova. `>=` i `<=` uključuju i same granice.",
+            "en": "One `filter` with both conditions. `>=` and `<=` include the limits themselves."
+          }
+        }
+      ]
+    }
+  ]
+}

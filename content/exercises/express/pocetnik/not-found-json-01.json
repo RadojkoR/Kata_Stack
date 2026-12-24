@@ -1,0 +1,74 @@
+{
+  "id": "not-found-json-01",
+  "title": {
+    "sr": "Sopstvena 404 poruka",
+    "en": "Your own 404 message"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "errors",
+    "middleware",
+    "http"
+  ],
+  "description": {
+    "sr": "Za nepoznatu putanju Express sam šalje HTML stranicu sa greškom. Ko koristi tvoj API očekuje JSON, pa se to menja middleware-om na samom kraju, ispod svih ruta. Do njega stiže samo zahtev na koji niko nije odgovorio.\n\nDodaj takav middleware.\n\nPravila:\n- status je `404`\n- odgovor je `{ \"error\": \"Not found\", \"path\": putanja }`, gde je putanja `req.path`\n- važi za sve vrste zahteva\n- postojeće rute rade kao pre\n\nPrimeri:\n- `GET /nothing` → status 404 i `{ \"error\": \"Not found\", \"path\": \"/nothing\" }`\n- `POST /products` → status 404, jer za `POST` nema rute\n- `GET /products` → `[]`",
+    "en": "For an unknown path Express itself sends an HTML page with an error. Whoever uses your API expects JSON, so this is changed with a middleware at the very end, below all the routes. Only a request that nobody answered reaches it.\n\nAdd such a middleware.\n\nRules:\n- the status is `404`\n- the response is `{ \"error\": \"Not found\", \"path\": the path }`, where the path is `req.path`\n- it applies to all kinds of requests\n- the existing routes work as before\n\nExamples:\n- `GET /nothing` → status 404 and `{ \"error\": \"Not found\", \"path\": \"/nothing\" }`\n- `POST /products` → status 404, because there is no route for `POST`\n- `GET /products` → `[]`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.get('/products', (req, res) => {\n  res.json([]);\n});",
+  "tests": "test({ sr: \"nepoznata putanja\", en: \"an unknown path\" }, async () => {\n  const res = await request(app).get('/nothing');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Not found', path: '/nothing' });\n});\ntest({ sr: \"postojeća ruta radi\", en: \"the existing route works\" }, async () => {\n  const res = await request(app).get('/products');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([]);\n});",
+  "hiddenTests": "test(\"another kind of request\", async () => {\n  const res = await request(app).post('/products');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Not found', path: '/products' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Middleware na kraju",
+        "en": "A middleware at the end"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.get('/products', (req, res) => {\n  res.json([]);\n});\n\napp.use((req, res) => {\n  res.status(404).json({ error: 'Not found', path: req.path });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            6
+          ],
+          "text": {
+            "sr": "Sve prave rute stoje iznad. Kad neka od njih pošalje odgovor, middleware ispod se ne izvršava.",
+            "en": "All the real routes stand above. When one of them sends a response, the middleware below does not run."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "`app.use` bez putanje hvata sve što je dovde stiglo. Nema parametra `next`, jer iza njega više nema ničega: on uvek šalje odgovor.",
+            "en": "`app.use` without a path catches everything that got this far. There is no `next` parameter, because there is nothing after it: it always sends a response."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Status moramo da postavimo sami. Bez `status(404)` bi greška stigla sa statusom 200, kao da je sve u redu.",
+            "en": "We have to set the status ourselves. Without `status(404)` the error would arrive with the status 200, as if everything were fine."
+          }
+        }
+      ]
+    }
+  ]
+}

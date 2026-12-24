@@ -1,0 +1,94 @@
+{
+  "id": "counter-state-01",
+  "title": {
+    "sr": "Brojač",
+    "en": "A counter"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "hooks",
+    "events"
+  ],
+  "description": {
+    "sr": "Obična promenljiva u komponenti se zaboravi čim se prikaz ponovi, a njena promena ne osveži stranicu. Podatak koji se menja čuva se u **stanju** (state):\n\n```\nconst [name, setName] = useState('Ana');\n```\n\n`name` je trenutna vrednost, `setName` je funkcija koja je menja, a `'Ana'` je početna vrednost. Posle `setName(...)` React ponovo pozove komponentu i osveži prikaz. Vrednost se nikad ne menja direktno.\n\nNapravi komponentu `Counter`.\n\nPravila:\n- prikazuje dugme sa tekstom oblika `Clicks: 0`\n- počinje od 0, a svaki klik povećava broj za 1\n- dva brojača na istoj stranici broje odvojeno\n\nPrimer:\n- posle dva klika na dugmetu piše `Clicks: 2`",
+    "en": "An ordinary variable in a component is forgotten as soon as it renders again, and changing it does not refresh the page. Data that changes is kept in **state**:\n\n```\nconst [name, setName] = useState('Ana');\n```\n\n`name` is the current value, `setName` is the function that changes it, and `'Ana'` is the starting value. After `setName(...)` React calls the component again and refreshes the page. The value is never changed directly.\n\nCreate a component `Counter`.\n\nRules:\n- it shows a button with a text like `Clicks: 0`\n- it starts from 0, and every click increases the number by 1\n- two counters on the same page count separately\n\nExample:\n- after two clicks the button says `Clicks: 2`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Counter() {\n  let count = 0;\n\n  return <button onClick={() => count++}>Clicks: {count}</button>;\n}",
+  "tests": "test({ sr: \"klik povećava broj\", en: \"a click increases the number\" }, async () => {\n  await render(<Counter />);\n  const button = screen.getByRole('button');\n  expect(button.textContent).toBe('Clicks: 0');\n  await user.click(button);\n  await user.click(button);\n  expect(button.textContent).toBe('Clicks: 2');\n});",
+  "hiddenTests": "test(\"two counters are separate\", async () => {\n  await render(<div><Counter /><Counter /></div>);\n  const [a, b] = screen.getAllByRole('button');\n  await user.click(b);\n  expect(a.textContent).toBe('Clicks: 0');\n  expect(b.textContent).toBe('Clicks: 1');\n});",
+  "preview": "<Counter />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "useState",
+        "en": "useState"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Counter() {\n  const [count, setCount] = useState(0);\n\n  return <button onClick={() => setCount(count + 1)}>Clicks: {count}</button>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "`useState(0)` vraća niz od dva elementa: vrednost i funkciju koja je menja. React pamti vrednost između dva prikaza, posebno za svaku komponentu na stranici.",
+            "en": "`useState(0)` returns an array of two elements: the value and the function that changes it. React remembers the value between two renders, separately for every component on the page."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Na klik tražimo novu vrednost. React zatim ponovo poziva `Counter`, sada sa većim `count`, i menja tekst na dugmetu.",
+            "en": "On a click we ask for a new value. React then calls `Counter` again, now with a larger `count`, and changes the text on the button."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Stariji način: klasa",
+        "en": "The older way: a class"
+      },
+      "code": "import { Component } from 'react';\n\nclass Counter extends Component {\n  state = { count: 0 };\n\n  render() {\n    return (\n      <button onClick={() => this.setState({ count: this.state.count + 1 })}>\n        Clicks: {this.state.count}\n      </button>\n    );\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Pre 2019. su samo klase mogle da imaju stanje. Čuvalo se u jednom objektu, `state`. U novom kodu se ovako više ne piše, ali ćeš to sresti u starijim projektima.",
+            "en": "Before 2019 only classes could have state. It was kept in one object, `state`. New code is no longer written this way, but you will come across it in older projects."
+          }
+        },
+        {
+          "lines": [
+            6,
+            13
+          ],
+          "text": {
+            "sr": "`render` vraća JSX, kao što kod nas radi sama funkcija. `setState` menja stanje i traži nov prikaz.",
+            "en": "`render` returns the JSX, as the function itself does in our case. `setState` changes the state and asks for a new render."
+          }
+        }
+      ]
+    }
+  ]
+}

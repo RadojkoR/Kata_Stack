@@ -1,0 +1,85 @@
+{
+  "id": "effect-title-01",
+  "title": {
+    "sr": "Naslov kartice",
+    "en": "The tab title"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "state",
+    "hooks"
+  ],
+  "description": {
+    "sr": "Komponenta treba samo da računa šta se vidi. Sve što dira svet van nje, kao naslov kartice u browseru, tajmer ili server, ide u **efekat**. React ga izvrši posle prikaza:\n\n```\nuseEffect(() => {\n  document.title = city;\n}, [city]);\n```\n\nNiz na kraju kaže od čega efekat zavisi: izvršava se ponovo samo kad se nešto iz njega promeni.\n\nNapravi komponentu `CartTitle`.\n\nPravila:\n- prikazuje dugme `Add`; svaki klik povećava broj proizvoda za 1, od 0\n- naslov kartice (`document.title`) je `Shop` dok je korpa prazna, a inače oblika `(2) Shop`\n- naslov se menja odmah posle klika\n\nPrimeri:\n- na početku → `Shop`\n- posle dva klika → `(2) Shop`",
+    "en": "A component should only calculate what is seen. Everything that touches the world outside it, like the title of the browser tab, a timer or a server, goes into an **effect**. React runs it after rendering:\n\n```\nuseEffect(() => {\n  document.title = city;\n}, [city]);\n```\n\nThe array at the end says what the effect depends on: it runs again only when something in it changes.\n\nCreate a component `CartTitle`.\n\nRules:\n- it shows a button `Add`; every click increases the number of products by 1, starting from 0\n- the title of the tab (`document.title`) is `Shop` while the cart is empty, and otherwise like `(2) Shop`\n- the title changes right after the click\n\nExamples:\n- at the start → `Shop`\n- after two clicks → `(2) Shop`"
+  },
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction CartTitle() {\n  const [count, setCount] = useState(0);\n\n  return <button onClick={() => setCount(count + 1)}>Add</button>;\n}",
+  "tests": "test({ sr: \"naslov prati korpu\", en: \"the title follows the cart\" }, async () => {\n  document.title = 'x';\n  await render(<CartTitle />);\n  expect(document.title).toBe('Shop');\n  await user.click(screen.getByRole('button', { name: 'Add' }));\n  await user.click(screen.getByRole('button', { name: 'Add' }));\n  expect(document.title).toBe('(2) Shop');\n});",
+  "hiddenTests": "test(\"a fresh component sets it again\", async () => {\n  document.title = 'x';\n  await render(<CartTitle />);\n  expect(document.title).toBe('Shop');\n  await user.click(screen.getByRole('button', { name: 'Add' }));\n  expect(document.title).toBe('(1) Shop');\n});",
+  "preview": "<CartTitle />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "useEffect sa zavisnošću",
+        "en": "useEffect with a dependency"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction CartTitle() {\n  const [count, setCount] = useState(0);\n\n  useEffect(() => {\n    document.title = count === 0 ? 'Shop' : `(${count}) Shop`;\n  }, [count]);\n\n  return <button onClick={() => setCount(count + 1)}>Add</button>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Broj proizvoda u korpi.",
+            "en": "The number of products in the cart."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Naslov kartice nije deo JSX-a, pa ga menjamo u efektu.",
+            "en": "The title of the tab is not part of the JSX, so we change it in an effect."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "`[count]` znači: izvrši prvi put i kad god se `count` promeni. Sa praznim nizom `[]` bi se izvršio samo jednom, pa bi naslov ostao `Shop`.",
+            "en": "`[count]` means: run the first time and whenever `count` changes. With an empty array `[]` it would run only once, so the title would stay `Shop`."
+          }
+        },
+        {
+          "lines": [
+            10,
+            11
+          ],
+          "text": {
+            "sr": "Klik menja stanje, prikaz se ponovi, a zatim se izvrši efekat.",
+            "en": "A click changes the state, the component renders again, and then the effect runs."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "custom-hook-toggle-01",
+  "title": {
+    "sr": "Sopstveni hook",
+    "en": "Your own hook"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "state",
+    "functions"
+  ],
+  "description": {
+    "sr": "Kad se ista logika sa stanjem ponavlja u više komponenti, izdvoji se u funkciju. Takva funkcija se zove **custom hook** i ime joj počinje sa `use`. U njoj smeju da se koriste `useState`, `useEffect` i ostali hook-ovi:\n\n```\nfunction useCounter() {\n  const [count, setCount] = useState(0);\n  return { count, add: () => setCount(count + 1) };\n}\n```\n\nSvaka komponenta koja ga pozove ima svoje, odvojeno stanje.\n\nNapravi hook `useToggle` i iskoristi ga u komponenti `Settings`.\n\nPravila:\n- `useToggle(initial)` vraća niz `[value, toggle]`; bez parametra je početna vrednost `false`\n- `toggle()` menja vrednost u suprotnu\n- `Settings` prikazuje dva dugmeta: `Sound: on` (na početku uključeno) i `Dark mode: off`; klik menja samo svoje\n\nPrimer:\n- klik na drugo dugme → `Dark mode: on`, a `Sound: on` ostaje",
+    "en": "When the same logic with state repeats in several components, it is moved into a function. Such a function is called a **custom hook** and its name starts with `use`. In it you may use `useState`, `useEffect` and the other hooks:\n\n```\nfunction useCounter() {\n  const [count, setCount] = useState(0);\n  return { count, add: () => setCount(count + 1) };\n}\n```\n\nEvery component that calls it has its own, separate state.\n\nCreate a hook `useToggle` and use it in the component `Settings`.\n\nRules:\n- `useToggle(initial)` returns an array `[value, toggle]`; without a parameter the starting value is `false`\n- `toggle()` changes the value to the opposite\n- `Settings` shows two buttons: `Sound: on` (on at the start) and `Dark mode: off`; a click changes only its own\n\nExample:\n- a click on the second button → `Dark mode: on`, and `Sound: on` stays"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction useToggle(initial) {\n  return [initial, () => {}];\n}\n\nfunction Settings() {\n  const [sound, toggleSound] = useToggle(true);\n\n  return (\n    <div>\n      <button onClick={toggleSound}>Sound: {sound ? 'on' : 'off'}</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"dva odvojena prekidača\", en: \"two separate switches\" }, async () => {\n  await render(<Settings />);\n  const texts = () => screen.getAllByRole('button').map((b) => b.textContent);\n  expect(texts()).toEqual(['Sound: on', 'Dark mode: off']);\n  await user.click(screen.getByRole('button', { name: 'Dark mode: off' }));\n  expect(texts()).toEqual(['Sound: on', 'Dark mode: on']);\n  await user.click(screen.getByRole('button', { name: 'Sound: on' }));\n  expect(texts()).toEqual(['Sound: off', 'Dark mode: on']);\n});",
+  "hiddenTests": "test(\"the hook in another component\", async () => {\n  function Lamp() {\n    const [on, toggle] = useToggle();\n    return <button onClick={() => { toggle(); }}>{String(on)}</button>;\n  }\n  await render(<Lamp />);\n  const button = screen.getByRole('button');\n  expect(button.textContent).toBe('false');\n  await user.click(button);\n  expect(button.textContent).toBe('true');\n  await user.click(button);\n  expect(button.textContent).toBe('false');\n});\ntest(\"sound on its own\", async () => {\n  await render(<Settings />);\n  await user.click(screen.getByRole('button', { name: 'Sound: on' }));\n  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Sound: off', 'Dark mode: off']);\n});\ntest(\"calling it twice in a row\", async () => {\n  function Twice() {\n    const [on, toggle] = useToggle();\n    return <button onClick={() => { toggle(); toggle(); }}>{String(on)}</button>;\n  }\n  await render(<Twice />);\n  await user.click(screen.getByRole('button'));\n  expect(screen.getByRole('button').textContent).toBe('false');\n});",
+  "preview": "<Settings />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija koja počinje sa use",
+        "en": "A function that starts with use"
+      },
+      "code": "import { useState } from 'react';\n\nfunction useToggle(initial = false) {\n  const [value, setValue] = useState(initial);\n  const toggle = () => setValue((v) => !v);\n  return [value, toggle];\n}\n\nfunction Settings() {\n  const [sound, toggleSound] = useToggle(true);\n  const [dark, toggleDark] = useToggle();\n\n  return (\n    <div>\n      <button onClick={toggleSound}>Sound: {sound ? 'on' : 'off'}</button>\n      <button onClick={toggleDark}>Dark mode: {dark ? 'on' : 'off'}</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Hook je obična funkcija koja poziva druge hook-ove. Menjamo preko `(v) => !v`, pa radi i kad se pozove dva puta zaredom.",
+            "en": "A hook is an ordinary function that calls other hooks. We change the value through `(v) => !v`, so it works even when called twice in a row."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Vraćamo niz, kao što radi i `useState`. Ko ga koristi, sam bira imena.",
+            "en": "We return an array, as `useState` does. Whoever uses it chooses the names."
+          }
+        },
+        {
+          "lines": [
+            9,
+            11
+          ],
+          "text": {
+            "sr": "Dva poziva daju dva nezavisna stanja.",
+            "en": "Two calls give two independent pieces of state."
+          }
+        },
+        {
+          "lines": [
+            13,
+            19
+          ],
+          "text": {
+            "sr": "Komponenta više ne zna kako se vrednost menja, samo poziva `toggle`.",
+            "en": "The component no longer knows how the value changes, it just calls `toggle`."
+          }
+        }
+      ]
+    }
+  ]
+}

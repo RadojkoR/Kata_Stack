@@ -1,0 +1,94 @@
+{
+  "id": "request-user-01",
+  "title": {
+    "sr": "Ko šalje zahtev",
+    "en": "Who is sending the request"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "middleware",
+    "security",
+    "objects"
+  ],
+  "description": {
+    "sr": "Middleware može da ostavi podatak za rutu: upiše ga u `req`, a ruta ga kasnije pročita. Najčešće se tako prosleđuje prijavljeni korisnik.\n\n**Token** je tekst koji korisnik dobije pri prijavi i šalje uz svaki zahtev, u zaglavlju `Authorization`, sa rečju `Bearer` ispred: `Authorization: Bearer t-ana`.\n\nNapravi middleware koji iz tokena nalazi korisnika, i rutu `GET /me`.\n\nPravila:\n- objekat `tokens` kaže kom korisniku pripada koji token\n- za ispravan token u `req.user` se upisuje ime korisnika\n- bez zaglavlja, bez reči `Bearer` ili sa nepoznatim tokenom status je `401`, a odgovor `{ \"error\": \"Not signed in\" }`\n- `GET /me` vraća `{ \"user\": ime }`\n\nPrimeri:\n- `Authorization: Bearer t-ana` → `{ \"user\": \"Ana\" }`\n- `Authorization: Bearer abc` → status 401\n- `Authorization: t-ana` → status 401, jer nema `Bearer`",
+    "en": "A middleware can leave data for the route: it writes it into `req`, and the route reads it later. The signed-in user is most often passed on this way.\n\nA **token** is a text that a user gets when signing in and sends with every request, in the `Authorization` header, with the word `Bearer` in front: `Authorization: Bearer t-ana`.\n\nCreate a middleware that finds the user from the token, and a route `GET /me`.\n\nRules:\n- the object `tokens` says which user a token belongs to\n- for a valid token the user's name is written into `req.user`\n- without the header, without the word `Bearer` or with an unknown token the status is `401` and the response `{ \"error\": \"Not signed in\" }`\n- `GET /me` returns `{ \"user\": name }`\n\nExamples:\n- `Authorization: Bearer t-ana` → `{ \"user\": \"Ana\" }`\n- `Authorization: Bearer abc` → status 401\n- `Authorization: t-ana` → status 401, because `Bearer` is missing"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst tokens = { 't-ana': 'Ana', 't-marko': 'Marko' };\n\n// your middleware\n\napp.get('/me', (req, res) => {\n  res.json({ user: req.user });\n});",
+  "tests": "test({ sr: \"prijavljen korisnik\", en: \"a signed-in user\" }, async () => {\n  const res = await request(app).get('/me').set('Authorization', 'Bearer t-ana');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ user: 'Ana' });\n});\ntest({ sr: \"bez tokena\", en: \"without a token\" }, async () => {\n  const res = await request(app).get('/me');\n  expect(res.status).toBe(401);\n  expect(res.body).toEqual({ error: 'Not signed in' });\n});",
+  "hiddenTests": "test(\"unknown token, missing Bearer, another user\", async () => {\n  expect((await request(app).get('/me').set('Authorization', 'Bearer abc')).status).toBe(401);\n  expect((await request(app).get('/me').set('Authorization', 't-ana')).status).toBe(401);\n  expect((await request(app).get('/me').set('Authorization', 'Bearer t-marko')).body).toEqual({ user: 'Marko' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "req.user",
+        "en": "req.user"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst tokens = { 't-ana': 'Ana', 't-marko': 'Marko' };\n\napp.use((req, res, next) => {\n  const [type, token] = (req.get('Authorization') ?? '').split(' ');\n  const user = tokens[token];\n  if (type !== 'Bearer' || !user) {\n    return res.status(401).json({ error: 'Not signed in' });\n  }\n  req.user = user;\n  next();\n});\n\napp.get('/me', (req, res) => {\n  res.json({ user: req.user });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Ko poseduje koji token. U pravoj aplikaciji bi to bilo u bazi, a tokeni bi bili dugački i nasumični.",
+            "en": "Who owns which token. In a real application this would be in a database, and the tokens would be long and random."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Zaglavlje delimo na razmaku: `'Bearer t-ana'` daje `['Bearer', 't-ana']`. Kad zaglavlja nema, delimo prazan tekst, pa je `token` jednak `undefined`.",
+            "en": "We split the header at the space: `'Bearer t-ana'` gives `['Bearer', 't-ana']`. When there is no header, we split an empty text, so `token` is `undefined`."
+          }
+        },
+        {
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Po tokenu nalazimo korisnika. Ako reč ispred nije `Bearer`, ili takvog tokena nema, zahtev se zaustavlja.",
+            "en": "We find the user by the token. If the word in front is not `Bearer`, or there is no such token, the request is stopped."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Korisnika upisujemo u `req` i puštamo zahtev dalje. Isti objekat `req` dobija i ruta.",
+            "en": "We write the user into `req` and let the request continue. The route gets the same `req` object."
+          }
+        },
+        {
+          "lines": [
+            16,
+            18
+          ],
+          "text": {
+            "sr": "Ruta samo čita `req.user`. Zna da postoji, jer inače ne bi ni bila pozvana.",
+            "en": "The route just reads `req.user`. It knows that it exists, because otherwise it would not have been called."
+          }
+        }
+      ]
+    }
+  ]
+}

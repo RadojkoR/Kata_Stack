@@ -1,0 +1,64 @@
+{
+  "id": "early-return-01",
+  "title": {
+    "sr": "Rani izlaz",
+    "en": "An early return"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "conditionals",
+    "components"
+  ],
+  "description": {
+    "sr": "Komponenta može da ima više `return` naredbi. Kad vrati `null`, na stranici se ne pojavi ništa. To je zgodno za poruke koje postoje samo ponekad:\n\n```\nfunction Warning({ show }) {\n  if (!show) return null;\n  return <p>Careful!</p>;\n}\n```\n\nNapravi komponentu `OrderStatus` koja prikazuje stanje porudžbine.\n\nPravila:\n- bez propa `order` ne prikazuje ništa\n- ako je `order.cancelled` jednako `true`, prikazuje `p` sa tekstom `Order cancelled`\n- inače prikazuje `p` sa tekstom oblika `Order 12: shipped`, od polja `id` i `status`\n\nPrimeri:\n- `<OrderStatus />` → ništa\n- `<OrderStatus order={{ id: 12, status: 'shipped' }} />` → `Order 12: shipped`\n- isto to uz `cancelled: true` → samo `Order cancelled`",
+    "en": "A component can have several `return` statements. When it returns `null`, nothing appears on the page. That is handy for messages that exist only sometimes:\n\n```\nfunction Warning({ show }) {\n  if (!show) return null;\n  return <p>Careful!</p>;\n}\n```\n\nCreate a component `OrderStatus` that shows the state of an order.\n\nRules:\n- without the prop `order` it shows nothing\n- if `order.cancelled` is `true`, it shows a `p` with the text `Order cancelled`\n- otherwise it shows a `p` with a text like `Order 12: shipped`, from the fields `id` and `status`\n\nExamples:\n- `<OrderStatus />` → nothing\n- `<OrderStatus order={{ id: 12, status: 'shipped' }} />` → `Order 12: shipped`\n- the same with `cancelled: true` → only `Order cancelled`"
+  },
+  "starterCode": "function OrderStatus({ order }) {\n  return <p>Order</p>;\n}",
+  "tests": "test({ sr: \"stanje porudžbine\", en: \"the state of the order\" }, async () => {\n  await render(<OrderStatus order={{ id: 12, status: 'shipped' }} />);\n  expect(screen.getByText('Order 12: shipped').tagName).toBe('P');\n});\ntest({ sr: \"bez porudžbine\", en: \"without an order\" }, async () => {\n  const { container } = await render(<OrderStatus />);\n  expect(container.innerHTML).toBe('');\n});",
+  "hiddenTests": "test(\"cancelled\", async () => {\n  const { container } = await render(<OrderStatus order={{ id: 3, status: 'paid', cancelled: true }} />);\n  expect(container.innerHTML).toBe('<p>Order cancelled</p>');\n});",
+  "preview": "<OrderStatus order={{ id: 12, status: 'shipped' }} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Posebni slučajevi prvi",
+        "en": "Special cases first"
+      },
+      "code": "function OrderStatus({ order }) {\n  if (!order) return null;\n  if (order.cancelled) return <p>Order cancelled</p>;\n\n  return (\n    <p>\n      Order {order.id}: {order.status}\n    </p>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Ako porudžbine nema, izlazimo odmah. Ovo mora da bude prvo, jer bi `order.cancelled` nad `undefined` bacilo grešku.",
+            "en": "If there is no order, we leave right away. This has to come first, because `order.cancelled` on `undefined` would throw an error."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Drugi poseban slučaj ima svoj prikaz.",
+            "en": "The second special case has its own output."
+          }
+        },
+        {
+          "lines": [
+            5,
+            10
+          ],
+          "text": {
+            "sr": "Na kraju ostaje uobičajen slučaj, bez ikakvog ugnežđivanja uslova.",
+            "en": "The usual case is left at the end, without any nesting of conditions."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "route-order-01",
+  "title": {
+    "sr": "Red ruta",
+    "en": "The order of routes"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing"
+  ],
+  "description": {
+    "sr": "Express uzima prvu rutu koja odgovara. Putanja `/products/:id` odgovara i na `/products/sale`, jer je `:id` bilo koji tekst. Zato određena ruta mora da stoji iznad one sa parametrom.\n\nKod ispod ima tu grešku: `GET /products/sale` vraća 404. Popravi ga.\n\nPravila:\n- `GET /products/sale` vraća proizvode kojima je `sale` jednako `true`\n- `GET /products/:id` radi kao i do sada\n- dodaj i `GET /products/cheapest`, koja vraća proizvod sa najnižom cenom\n\nPrimeri:\n- `GET /products/sale` → niz sa jednim proizvodom, `Mouse`\n- `GET /products/cheapest` → `Keyboard`, ceo objekat\n- `GET /products/1` → `Laptop`\n- `GET /products/9` → status 404",
+    "en": "Express takes the first route that matches. The path `/products/:id` also matches `/products/sale`, because `:id` is any text. That is why a specific route has to stand above the one with a parameter.\n\nThe code below has that mistake: `GET /products/sale` returns 404. Fix it.\n\nRules:\n- `GET /products/sale` returns the products whose `sale` is `true`\n- `GET /products/:id` works as it did so far\n- also add `GET /products/cheapest`, which returns the product with the lowest price\n\nExamples:\n- `GET /products/sale` → an array with one product, `Mouse`\n- `GET /products/cheapest` → `Keyboard`, the whole object\n- `GET /products/1` → `Laptop`\n- `GET /products/9` → status 404"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900, sale: false },\n  { id: 2, name: 'Mouse', price: 20, sale: true },\n  { id: 3, name: 'Keyboard', price: 15, sale: false },\n];\n\napp.get('/products/:id', (req, res) => {\n  const product = products.find((p) => p.id === Number(req.params.id));\n  if (!product) {\n    return res.status(404).json({ error: 'Product not found' });\n  }\n  res.json(product);\n});\n\napp.get('/products/sale', (req, res) => {\n  res.json(products.filter((p) => p.sale));\n});",
+  "tests": "test({ sr: \"sniženi proizvodi\", en: \"the products on sale\" }, async () => {\n  const res = await request(app).get('/products/sale');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([{ id: 2, name: 'Mouse', price: 20, sale: true }]);\n});\ntest({ sr: \"najjeftiniji\", en: \"the cheapest\" }, async () => {\n  expect((await request(app).get('/products/cheapest')).body).toEqual({ id: 3, name: 'Keyboard', price: 15, sale: false });\n});",
+  "hiddenTests": "test(\"by id\", async () => {\n  expect((await request(app).get('/products/1')).body.name).toBe('Laptop');\n  expect((await request(app).get('/products/9')).status).toBe(404);\n});\ntest(\"the array is not reordered\", async () => {\n  await request(app).get('/products/cheapest');\n  expect(products.map((p) => p.id)).toEqual([1, 2, 3]);\n  products.push({ id: 4, name: 'Cable', price: 3, sale: false });\n  expect((await request(app).get('/products/cheapest')).body.name).toBe('Cable');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Određene rute gore",
+        "en": "Specific routes on top"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900, sale: false },\n  { id: 2, name: 'Mouse', price: 20, sale: true },\n  { id: 3, name: 'Keyboard', price: 15, sale: false },\n];\n\napp.get('/products/sale', (req, res) => {\n  res.json(products.filter((p) => p.sale));\n});\napp.get('/products/cheapest', (req, res) => {\n  const [cheapest] = [...products].sort((a, b) => a.price - b.price);\n  res.json(cheapest);\n});\napp.get('/products/:id', (req, res) => {\n  const product = products.find((p) => p.id === Number(req.params.id));\n  if (!product) {\n    return res.status(404).json({ error: 'Product not found' });\n  }\n  res.json(product);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Ruta je ista kao pre, samo je premeštena iznad rute sa `:id`. Sada ona prva odgovara na `/products/sale`.",
+            "en": "The route is the same as before, it has just been moved above the route with `:id`. Now it is the first to match `/products/sale`."
+          }
+        },
+        {
+          "lines": [
+            13,
+            16
+          ],
+          "text": {
+            "sr": "Sortiramo kopiju od najniže cene i uzimamo prvi element. Kopija je potrebna da se redosled u `products` ne bi promenio.",
+            "en": "We sort a copy starting from the lowest price and take the first element. The copy is needed so that the order in `products` does not change."
+          }
+        },
+        {
+          "lines": [
+            17,
+            23
+          ],
+          "text": {
+            "sr": "Ruta sa parametrom je poslednja, pa hvata samo ono što prethodne nisu.",
+            "en": "The route with the parameter is last, so it catches only what the ones before it did not."
+          }
+        }
+      ]
+    }
+  ]
+}

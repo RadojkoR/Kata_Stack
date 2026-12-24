@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Kata Stack",
-    "description": "Platforma za vežbanje JavaScript-a, TypeScript-a, React-a, Node.js-a i SQL-a"
+    "description": "Platforma za vežbanje JavaScript-a, TypeScript-a, React-a, Node.js-a, Express-a i SQL-a"
   },
   "language": {
     "label": "Jezik",
@@ -110,7 +110,9 @@
       "truncated": "Prikazano prvih {shown} od {n} redova",
       "expected": "Očekivano",
       "actual": "Tvoj rezultat"
-    }
+    },
+    "preview": "Prikaz",
+    "previewEmpty": "Pokreni kod (Ctrl+Enter) da vidiš svoju komponentu uživo."
   },
   "settings": {
     "title": "Podešavanja",
@@ -141,7 +143,10 @@
       "negated": "Vrednost nije smela da bude {expected}",
       "notThrown": "Očekivano je da bude bačena greška",
       "resolvedUnexpectedly": "Očekivano je odbijanje (reject), a promise je razrešen vrednošću {actual}",
-      "rejectedUnexpectedly": "Očekivano je razrešenje (resolve), a promise je odbijen: {actual}"
+      "rejectedUnexpectedly": "Očekivano je razrešenje (resolve), a promise je odbijen: {actual}",
+      "noResponse": "Server nije poslao odgovor na {expected}. Proveri da li ruta postoji i da li uvek poziva res.send, res.json, res.end ili next().",
+      "noElement": "Na ekranu nema traženog elementa: {expected}.",
+      "severalElements": "Očekivan je jedan element ({expected}), a ima ih {actual}."
     },
     "sql": {
       "error": "Greška u SQL-u",
@@ -157,8 +162,9 @@
   "areas": {
     "javascript": "JavaScript",
     "typescript": "TypeScript",
-    "react-next": "React/Next.js",
+    "react": "React",
     "node": "Node.js",
+    "express": "Express",
     "sql": "SQL (PostgreSQL)"
   },
   "levels": {
@@ -249,6 +255,22 @@
     "like": "LIKE",
     "having": "HAVING",
     "subqueries": "podupiti",
-    "create-table": "CREATE TABLE"
+    "create-table": "CREATE TABLE",
+    "state": "stanje",
+    "json": "JSON",
+    "query-params": "query parametri",
+    "middleware": "middleware",
+    "crud": "CRUD",
+    "cookies": "kolačići",
+    "jsx": "JSX",
+    "props": "props",
+    "lists": "liste",
+    "forms": "forme",
+    "effects": "useEffect",
+    "hooks": "hook-ovi",
+    "components": "komponente",
+    "refs": "useRef",
+    "context": "context",
+    "reducer": "useReducer"
   }
 }

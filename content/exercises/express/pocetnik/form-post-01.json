@@ -1,0 +1,84 @@
+{
+  "id": "form-post-01",
+  "title": {
+    "sr": "Obična HTML forma",
+    "en": "A plain HTML form"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "http",
+    "middleware",
+    "routing"
+  ],
+  "description": {
+    "sr": "HTML forma bez JavaScript-a ne šalje JSON, nego tekst oblika `email=ana@example.com&city=Nis`. Za to postoji drugi čitač tela:\n\n```\napp.use(express.urlencoded());\n```\n\nPosle njega su polja forme u `req.body`, kao i kod JSON-a.\n\nKad se forma obradi, server obično preusmeri korisnika na drugu stranicu sa statusom `303`. Tako osvežavanje stranice ne pošalje formu još jednom.\n\nNapravi rutu `POST /subscribe`.\n\nPravila:\n- email iz polja `email` se dodaje u niz `subscribers`, a odgovor preusmerava na `/thanks` sa statusom `303`\n- ako email nije poslat ili je prazan, status je `400`, a odgovor tekst `Email is required`; u niz se ništa ne dodaje\n\nPrimeri:\n- `email=ana@example.com` → status 303, `Location: /thanks`\n- `email=` → status 400",
+    "en": "An HTML form without JavaScript does not send JSON, but text of the form `email=ana@example.com&city=Nis`. There is another body reader for that:\n\n```\napp.use(express.urlencoded());\n```\n\nAfter it the fields of the form are in `req.body`, just as with JSON.\n\nWhen a form has been processed, the server usually redirects the user to another page with the status `303`. That way refreshing the page does not send the form once more.\n\nCreate a route `POST /subscribe`.\n\nRules:\n- the email from the field `email` is added to the array `subscribers`, and the response redirects to `/thanks` with the status `303`\n- if the email was not sent or is empty, the status is `400` and the response is the text `Email is required`; nothing is added to the array\n\nExamples:\n- `email=ana@example.com` → status 303, `Location: /thanks`\n- `email=` → status 400"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\nconst subscribers = [];\n\napp.get('/thanks', (req, res) => {\n  res.send('Thank you!');\n});\n\n// your code",
+  "tests": "test({ sr: \"prijava na listu\", en: \"signing up to the list\" }, async () => {\n  subscribers.length = 0;\n  const res = await request(app).post('/subscribe').set('Content-Type', 'application/x-www-form-urlencoded').send('email=ana@example.com');\n  expect(res.status).toBe(303);\n  expect(res.headers.location).toBe('/thanks');\n  expect(subscribers).toEqual(['ana@example.com']);\n});\ntest({ sr: \"bez emaila\", en: \"without an email\" }, async () => {\n  subscribers.length = 0;\n  const res = await request(app).post('/subscribe').set('Content-Type', 'application/x-www-form-urlencoded').send('email=');\n  expect(res.status).toBe(400);\n  expect(res.text).toBe('Email is required');\n  expect(subscribers).toEqual([]);\n});",
+  "hiddenTests": "test(\"encoded characters and a missing field\", async () => {\n  subscribers.length = 0;\n  await request(app).post('/subscribe').set('Content-Type', 'application/x-www-form-urlencoded').send('name=Ana&email=ana%2Bshop%40example.com');\n  expect(subscribers).toEqual(['ana+shop@example.com']);\n  const res = await request(app).post('/subscribe').set('Content-Type', 'application/x-www-form-urlencoded').send('name=Ana');\n  expect(res.status).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "urlencoded i preusmeravanje",
+        "en": "urlencoded and a redirect"
+      },
+      "code": "const express = require('express');\nconst app = express();\nconst subscribers = [];\n\napp.use(express.urlencoded());\n\napp.get('/thanks', (req, res) => {\n  res.send('Thank you!');\n});\napp.post('/subscribe', (req, res) => {\n  const { email } = req.body;\n  if (!email) {\n    return res.status(400).send('Email is required');\n  }\n  subscribers.push(email);\n  res.redirect(303, '/thanks');\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Pravimo aplikaciju i niz za prijavljene.",
+            "en": "We create the application and an array for the people who signed up."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Uključujemo čitanje formi. `express.json()` ovde ne bi pomogao, jer gleda vrstu sadržaja i preskače sve što nije JSON.",
+            "en": "We turn on reading of forms. `express.json()` would not help here, because it looks at the kind of content and skips everything that is not JSON."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Stranica na koju korisnik stiže posle prijave.",
+            "en": "The page the user arrives at after signing up."
+          }
+        },
+        {
+          "lines": [
+            10,
+            14
+          ],
+          "text": {
+            "sr": "Polje forme čitamo iz `req.body`. Prazno polje stiže kao prazan tekst, pa `!email` hvata i njega i polje koje nedostaje.",
+            "en": "We read the field of the form from `req.body`. An empty field arrives as an empty text, so `!email` catches both that and a missing field."
+          }
+        },
+        {
+          "lines": [
+            15,
+            17
+          ],
+          "text": {
+            "sr": "Čuvamo email i šaljemo preusmeravanje. `303` kaže browseru da sledeću stranicu otvori običnim `GET` zahtevom.",
+            "en": "We store the email and send a redirect. `303` tells the browser to open the next page with an ordinary `GET` request."
+          }
+        }
+      ]
+    }
+  ]
+}

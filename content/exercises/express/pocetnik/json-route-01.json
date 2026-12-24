@@ -1,0 +1,63 @@
+{
+  "id": "json-route-01",
+  "title": {
+    "sr": "Odgovor u JSON-u",
+    "en": "A JSON response"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "json"
+  ],
+  "description": {
+    "sr": "Programi međusobno retko razmenjuju običan tekst. Najčešće koriste **JSON**, tekstualni zapis objekata i nizova. `res.json(vrednost)` pretvara objekat u JSON i šalje ga:\n\n```\napp.get('/me', (req, res) => {\n  res.json({ name: 'Ana', admin: false });\n});\n```\n\nNapravi rutu `GET /status` koja javlja da prodavnica radi.\n\nPravila:\n- odgovor je objekat sa dva polja: `status`, čija je vrednost tekst `ok`, i `open`, čija je vrednost `true`\n- `open` je logička vrednost, a ne tekst `'true'`\n\nPrimer:\n- `GET /status` → `{ \"status\": \"ok\", \"open\": true }`",
+    "en": "Programs rarely exchange plain text with each other. Most often they use **JSON**, a text form of objects and arrays. `res.json(value)` turns an object into JSON and sends it:\n\n```\napp.get('/me', (req, res) => {\n  res.json({ name: 'Ana', admin: false });\n});\n```\n\nCreate a route `GET /status` that reports that the shop is working.\n\nRules:\n- the response is an object with two fields: `status`, whose value is the text `ok`, and `open`, whose value is `true`\n- `open` is a boolean value, not the text `'true'`\n\nExample:\n- `GET /status` → `{ \"status\": \"ok\", \"open\": true }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\n// your route",
+  "tests": "test({ sr: \"GET /status vraća objekat\", en: \"GET /status returns an object\" }, async () => {\n  const res = await request(app).get('/status');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ status: 'ok', open: true });\n});",
+  "hiddenTests": "test(\"the response is marked as JSON\", async () => {\n  const res = await request(app).get('/status');\n  expect(res.headers['content-type']).toContain('application/json');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "res.json",
+        "en": "res.json"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.get('/status', (req, res) => {\n  res.json({ status: 'ok', open: true });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Ruta za `GET` zahteve na putanju `/status`.",
+            "en": "A route for `GET` requests to the path `/status`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "`res.json` radi tri stvari: pretvara objekat u JSON tekst, u zaglavlju odgovora označava da je to JSON i šalje ga. Druga strana ga onda ume da pročita kao objekat.",
+            "en": "`res.json` does three things: it turns the object into JSON text, marks in the response header that it is JSON, and sends it. The other side then knows how to read it as an object."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { LocalizedStringSchema } from "@/i18n/localized";
 
-export const AREAS = ["javascript", "typescript", "react-next", "node", "sql"] as const;
+export const AREAS = ["javascript", "typescript", "react", "node", "express", "sql"] as const;
 export const LEVELS = ["pocetnik", "srednji", "expert"] as const;
-export const RUNTIMES = ["worker", "worker-ts", "types", "sql", "iframe-react", "webcontainer"] as const;
+export const RUNTIMES = ["worker", "worker-ts", "types", "sql", "express", "iframe-react", "webcontainer"] as const;
 
 export const AreaSchema = z.enum(AREAS);
 export const LevelSchema = z.enum(LEVELS);
@@ -50,6 +50,8 @@ export const ClassicExerciseSchema = z.strictObject({
   starterCode: z.string(),
   tests: z.string().min(1),
   hiddenTests: z.string().optional(),
+  /** React: šta se prikazuje u živom prikazu, npr. `<Counter />`. */
+  preview: z.string().min(1).optional(),
   solutions: z.array(SolutionSchema).min(1),
 });
 

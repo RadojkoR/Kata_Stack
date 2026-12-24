@@ -1,0 +1,83 @@
+{
+  "id": "required-fields-01",
+  "title": {
+    "sr": "Obavezna polja",
+    "en": "Required fields"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "validation",
+    "http"
+  ],
+  "description": {
+    "sr": "Server ne sme da veruje onome što dobije. Podaci mogu da nedostaju, zbog greške u programu ili namerno. Kad zahtev nije ispravan, šalje se status `400` i objašnjenje šta ne valja.\n\nNapravi rutu `POST /messages` za kontakt formu.\n\nPravila:\n- telo treba da ima polja `email` i `text`\n- ako neko nedostaje ili je prazan tekst, status je `400`, a odgovor `{ \"error\": \"Missing email\" }` ili `{ \"error\": \"Missing text\" }`\n- `email` se proverava prvi: ako nedostaju oba, prijavljuje se `email`\n- ako je sve tu, status je `201`, a odgovor `{ \"received\": true }`\n\nPrimeri:\n- `{ \"email\": \"ana@example.com\", \"text\": \"Hi\" }` → status 201\n- `{ \"email\": \"ana@example.com\" }` → `Missing text`\n- `{ \"email\": \"\", \"text\": \"Hi\" }` → `Missing email`, jer je prazan\n- `{}` → `Missing email`",
+    "en": "A server must not trust what it receives. Data can be missing, because of a mistake in a program or on purpose. When a request is not valid, the status `400` is sent with an explanation of what is wrong.\n\nCreate a route `POST /messages` for a contact form.\n\nRules:\n- the body should have the fields `email` and `text`\n- if one is missing or is an empty text, the status is `400` and the response `{ \"error\": \"Missing email\" }` or `{ \"error\": \"Missing text\" }`\n- `email` is checked first: if both are missing, `email` is reported\n- if everything is there, the status is `201` and the response `{ \"received\": true }`\n\nExamples:\n- `{ \"email\": \"ana@example.com\", \"text\": \"Hi\" }` → status 201\n- `{ \"email\": \"ana@example.com\" }` → `Missing text`\n- `{ \"email\": \"\", \"text\": \"Hi\" }` → `Missing email`, because it is empty\n- `{}` → `Missing email`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\napp.post('/messages', (req, res) => {\n  res.status(201).json({ received: true });\n});",
+  "tests": "test({ sr: \"ispravna poruka\", en: \"a valid message\" }, async () => {\n  const res = await request(app).post('/messages').send({ email: 'ana@example.com', text: 'Hi' });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ received: true });\n});\ntest({ sr: \"nedostaje tekst\", en: \"the text is missing\" }, async () => {\n  const res = await request(app).post('/messages').send({ email: 'ana@example.com' });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Missing text' });\n});",
+  "hiddenTests": "test(\"empty email and empty object\", async () => {\n  const empty = await request(app).post('/messages').send({ email: '', text: 'Hi' });\n  expect(empty.status).toBe(400);\n  expect(empty.body).toEqual({ error: 'Missing email' });\n  expect((await request(app).post('/messages').send({})).body).toEqual({ error: 'Missing email' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera polje po polje",
+        "en": "Checking field by field"
+      },
+      "code": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\napp.post('/messages', (req, res) => {\n  const { email, text } = req.body;\n  if (!email) {\n    return res.status(400).json({ error: 'Missing email' });\n  }\n  if (!text) {\n    return res.status(400).json({ error: 'Missing text' });\n  }\n  res.status(201).json({ received: true });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Učitavamo Express, pravimo aplikaciju i uključujemo čitanje JSON tela, da bi `req.body` postojao.",
+            "en": "We load Express, create the application and turn on reading of JSON bodies, so that `req.body` exists."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Uzimamo oba polja iz tela. Polje koje nije poslato postaje `undefined`.",
+            "en": "We take both fields from the body. A field that was not sent becomes `undefined`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "`!email` je tačno i za `undefined` i za prazan tekst. `return` prekida funkciju, pa se šalje samo jedan odgovor.",
+            "en": "`!email` is true both for `undefined` and for an empty text. `return` stops the function, so only one response is sent."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Ista provera za tekst. Pošto je druga, prijavljuje se samo kad je email u redu.",
+            "en": "The same check for the text. Since it comes second, it is reported only when the email is fine."
+          }
+        },
+        {
+          "lines": [
+            13,
+            14
+          ],
+          "text": {
+            "sr": "Do ovde stižu samo ispravne poruke.",
+            "en": "Only valid messages get this far."
+          }
+        }
+      ]
+    }
+  ]
+}

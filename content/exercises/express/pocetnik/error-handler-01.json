@@ -1,0 +1,83 @@
+{
+  "id": "error-handler-01",
+  "title": {
+    "sr": "Hvatanje grešaka",
+    "en": "Catching errors"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "errors",
+    "middleware"
+  ],
+  "description": {
+    "sr": "Kad ruta baci grešku, Express je sam uhvati i traži **middleware za greške**. Prepoznaje ga po četiri parametra; prvi je greška:\n\n```\napp.use((err, req, res, next) => { ... });\n```\n\nStoji na kraju, posle svih ruta. Status `500` znači da je greška na serveru.\n\nDodaj middleware za greške.\n\nPravila:\n- status je `500`\n- odgovor je uvek `{ \"error\": \"Something went wrong\" }`; tekst greške ne šaljemo, jer može da otkrije kako je server napravljen\n- tekst greške (`err.message`) se dodaje u niz `errorLog`, da bismo mi znali šta se desilo\n\nPrimeri:\n- `GET /report` baca grešku → status 500, a `errorLog` je `[\"Database password is wrong\"]`\n- `GET /products` radi kao pre",
+    "en": "When a route throws an error, Express catches it and looks for an **error middleware**. It recognizes it by its four parameters; the first is the error:\n\n```\napp.use((err, req, res, next) => { ... });\n```\n\nIt stands at the end, after all the routes. The status `500` means that the error is on the server.\n\nAdd an error middleware.\n\nRules:\n- the status is `500`\n- the response is always `{ \"error\": \"Something went wrong\" }`; we do not send the text of the error, because it can reveal how the server is made\n- the text of the error (`err.message`) is added to the array `errorLog`, so that we know what happened\n\nExamples:\n- `GET /report` throws an error → status 500, and `errorLog` is `[\"Database password is wrong\"]`\n- `GET /products` works as before"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\nconst errorLog = [];\n\napp.get('/products', (req, res) => {\n  res.json([]);\n});\napp.get('/report', (req, res) => {\n  throw new Error('Database password is wrong');\n});",
+  "tests": "test({ sr: \"greška postaje uredan odgovor\", en: \"the error becomes a tidy response\" }, async () => {\n  errorLog.length = 0;\n  const res = await request(app).get('/report');\n  expect(res.status).toBe(500);\n  expect(res.body).toEqual({ error: 'Something went wrong' });\n  expect(errorLog).toEqual(['Database password is wrong']);\n});",
+  "hiddenTests": "test(\"other routes work\", async () => {\n  errorLog.length = 0;\n  expect((await request(app).get('/products')).body).toEqual([]);\n  expect((await request(app).get('/nothing')).status).toBe(404);\n  expect(errorLog).toEqual([]);\n});\ntest(\"another error\", async () => {\n  errorLog.length = 0;\n  app.router.stack.find((l) => l.route?.path === '/report').route.stack[0].handle = () => { throw new Error('Disk is full'); };\n  expect((await request(app).get('/report')).body).toEqual({ error: 'Something went wrong' });\n  expect(errorLog).toEqual(['Disk is full']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Četiri parametra",
+        "en": "Four parameters"
+      },
+      "code": "const express = require('express');\nconst app = express();\nconst errorLog = [];\n\napp.get('/products', (req, res) => {\n  res.json([]);\n});\napp.get('/report', (req, res) => {\n  throw new Error('Database password is wrong');\n});\n\napp.use((err, req, res, next) => {\n  errorLog.push(err.message);\n  res.status(500).json({ error: 'Something went wrong' });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Pravimo aplikaciju i niz u koji beležimo greške.",
+            "en": "We create the application and the array in which we record errors."
+          }
+        },
+        {
+          "lines": [
+            5,
+            10
+          ],
+          "text": {
+            "sr": "Rute. Druga namerno baca grešku, kao što bi se desilo kad baza ne radi.",
+            "en": "The routes. The second one throws an error on purpose, as would happen when the database is not working."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Express broji parametre: funkcija sa tačno četiri je middleware za greške. Zato `next` mora da piše, iako ga ne koristimo. Sa tri parametra bi ovo bio običan middleware i ne bi dobio grešku.",
+            "en": "Express counts the parameters: a function with exactly four is an error middleware. That is why `next` has to be written, even though we do not use it. With three parameters this would be an ordinary middleware and would not receive the error."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Pravi razlog čuvamo za sebe.",
+            "en": "We keep the real reason for ourselves."
+          }
+        },
+        {
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "Korisniku šaljemo opštu poruku i status 500.",
+            "en": "We send the user a general message and the status 500."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "debounce-hook-01",
+  "title": {
+    "sr": "Čekaj da prestane kucanje",
+    "en": "Wait until typing stops"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "effects",
+    "timers"
+  ],
+  "description": {
+    "sr": "Pretraga ne treba da šalje zahtev za svako slovo, nego tek kad korisnik na trenutak stane. To se zove **debounce**: svaka promena poništi prethodno čekanje i počne novo.\n\nNapravi hook `useDebounce(value, ms)`. Komponenta `Search` ga već koristi.\n\nPravila:\n- na početku vraća `value`\n- kad se `value` promeni, i dalje vraća staru vrednost dok ne prođe `ms` milisekundi bez nove promene\n- ako se `value` u međuvremenu ponovo promeni, čekanje počinje ispočetka, a vrednosti između se nikad ne vrate\n\nPrimer:\n- kucanje `cat` slovo po slovo, brže od `ms` → vrednost odmah posle kucanja je još stara, a zatim postane `cat`, bez `c` i `ca` između",
+    "en": "A search should not send a request for every letter, but only when the user pauses for a moment. That is called **debounce**: every change cancels the previous waiting and starts a new one.\n\nCreate a hook `useDebounce(value, ms)`. The component `Search` already uses it.\n\nRules:\n- at the start it returns `value`\n- when `value` changes, it keeps returning the old value until `ms` milliseconds pass without a new change\n- if `value` changes again in the meantime, the waiting starts over, and the values in between are never returned\n\nExample:\n- typing `cat` letter by letter, faster than `ms` → right after typing the value is still the old one, and then it becomes `cat`, without `c` and `ca` in between"
+  },
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction useDebounce(value, ms) {\n  return value;\n}\n\nfunction Search({ ms = 500 }) {\n  const [text, setText] = useState('');\n  const query = useDebounce(text, ms);\n\n  return (\n    <div>\n      <label>\n        Search <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <p>Searching for: {query || '-'}</p>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"čeka kraj kucanja\", en: \"waits for the end of typing\" }, async () => {\n  await render(<Search ms={120} />);\n  await user.type(screen.getByLabelText('Search'), 'cat');\n  screen.getByText('Searching for: -');\n  await waitFor(() => screen.getByText('Searching for: cat'));\n});",
+  "hiddenTests": "test(\"values in between never appear\", async () => {\n  const seen = [];\n  function Probe({ value }) { const v = useDebounce(value, 100); seen.push(v); return <p>{v}</p>; }\n  const { rerender } = await render(<Probe value=\"a\" />);\n  screen.getByText('a');\n  for (const value of ['b', 'c', 'd']) {\n    await rerender(<Probe value={value} />);\n    await wait(20);\n  }\n  expect(screen.queryByText('a') !== null).toBe(true);\n  await waitFor(() => screen.getByText('d'));\n  expect([...new Set(seen)]).toEqual(['a', 'd']);\n});",
+  "preview": "<Search />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tajmer koji se poništava",
+        "en": "A timer that is cancelled"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction useDebounce(value, ms) {\n  const [debounced, setDebounced] = useState(value);\n\n  useEffect(() => {\n    const id = setTimeout(() => setDebounced(value), ms);\n    return () => clearTimeout(id);\n  }, [value, ms]);\n\n  return debounced;\n}\n\nfunction Search({ ms = 500 }) {\n  const [text, setText] = useState('');\n  const query = useDebounce(text, ms);\n\n  return (\n    <div>\n      <label>\n        Search <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <p>Searching for: {query || '-'}</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Hook ima svoje stanje: vrednost koja kasni za pravom.",
+            "en": "The hook has its own state: a value that lags behind the real one."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Kad se `value` promeni, React prvo pozove čišćenje i poništi stari tajmer, pa pokrene nov. Zato do `setDebounced` dođe samo poslednja vrednost.",
+            "en": "When `value` changes, React first calls the cleanup and cancels the old timer, then starts a new one. That is why only the last value reaches `setDebounced`."
+          }
+        },
+        {
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "Vraćamo zakasnelu vrednost.",
+            "en": "We return the delayed value."
+          }
+        },
+        {
+          "lines": [
+            14,
+            16
+          ],
+          "text": {
+            "sr": "Komponenta ima obe: `text` se menja odmah, pa polje ne kasni, a `query` tek kad kucanje stane.",
+            "en": "The component has both: `text` changes at once, so the field does not lag, and `query` only when the typing stops."
+          }
+        },
+        {
+          "lines": [
+            18,
+            26
+          ],
+          "text": {
+            "sr": "Prikaz polja i vrednosti za pretragu.",
+            "en": "Showing the field and the value for the search."
+          }
+        }
+      ]
+    }
+  ]
+}

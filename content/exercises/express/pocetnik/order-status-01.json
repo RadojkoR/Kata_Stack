@@ -1,0 +1,104 @@
+{
+  "id": "order-status-01",
+  "title": {
+    "sr": "Status porudžbine",
+    "en": "Order status"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "validation",
+    "http"
+  ],
+  "description": {
+    "sr": "Neka polja smeju da imaju samo određene vrednosti. Porudžbina je, na primer, `new`, `paid` ili `shipped`, i ništa drugo. Spisak dozvoljenih vrednosti držimo u nizu i proveravamo sa `includes`.\n\nNapravi rutu `PATCH /orders/:id/status` koja menja status porudžbine.\n\nPravila:\n- telo je `{ \"status\": \"...\" }`\n- ako porudžbina ne postoji, status odgovora je `404`, a telo `{ \"error\": \"Order not found\" }`\n- ako vrednost nije u nizu `STATUSES`, status odgovora je `400`, a telo `{ \"error\": \"Invalid status\" }`; porudžbina se tada ne menja\n- prvo se proverava da li porudžbina postoji\n- ako je sve u redu, vraća se izmenjena porudžbina\n\nPrimeri:\n- `PATCH /orders/1/status` sa `{ \"status\": \"paid\" }` → `{ \"id\": 1, \"status\": \"paid\" }`\n- sa `{ \"status\": \"lost\" }` → status 400\n- `PATCH /orders/9/status` sa `{ \"status\": \"lost\" }` → status 404",
+    "en": "Some fields may only have certain values. An order, for example, is `new`, `paid` or `shipped`, and nothing else. We keep the list of allowed values in an array and check with `includes`.\n\nCreate a route `PATCH /orders/:id/status` that changes the status of an order.\n\nRules:\n- the body is `{ \"status\": \"...\" }`\n- if the order does not exist, the response status is `404` and the body `{ \"error\": \"Order not found\" }`\n- if the value is not in the array `STATUSES`, the response status is `400` and the body `{ \"error\": \"Invalid status\" }`; the order is then not changed\n- whether the order exists is checked first\n- if everything is fine, the changed order is returned\n\nExamples:\n- `PATCH /orders/1/status` with `{ \"status\": \"paid\" }` → `{ \"id\": 1, \"status\": \"paid\" }`\n- with `{ \"status\": \"lost\" }` → status 400\n- `PATCH /orders/9/status` with `{ \"status\": \"lost\" }` → status 404"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const STATUSES = ['new', 'paid', 'shipped'];\n  const orders = [\n    { id: 1, status: 'new' },\n    { id: 2, status: 'paid' },\n  ];\n\n  app.get('/orders', (req, res) => {\n    res.json(orders);\n  });\n\n  // your route\n\n  return app;\n}",
+  "tests": "test({ sr: \"menja status\", en: \"changes the status\" }, async () => {\n  const app = createApp();\n  const res = await request(app).patch('/orders/1/status').send({ status: 'paid' });\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 1, status: 'paid' });\n  expect((await request(app).get('/orders')).body[0].status).toBe('paid');\n});\ntest({ sr: \"nedozvoljen status\", en: \"a status that is not allowed\" }, async () => {\n  const app = createApp();\n  const res = await request(app).patch('/orders/1/status').send({ status: 'lost' });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Invalid status' });\n  expect((await request(app).get('/orders')).body[0].status).toBe('new');\n});",
+  "hiddenTests": "test(\"a missing order comes first\", async () => {\n  const res = await request(createApp()).patch('/orders/9/status').send({ status: 'lost' });\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Order not found' });\n});\ntest(\"no status in the body\", async () => {\n  expect((await request(createApp()).patch('/orders/2/status').send({})).status).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dve provere, pa izmena",
+        "en": "Two checks, then the change"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const STATUSES = ['new', 'paid', 'shipped'];\n  const orders = [\n    { id: 1, status: 'new' },\n    { id: 2, status: 'paid' },\n  ];\n\n  app.get('/orders', (req, res) => {\n    res.json(orders);\n  });\n  app.patch('/orders/:id/status', (req, res) => {\n    const order = orders.find((o) => o.id === Number(req.params.id));\n    if (!order) {\n      return res.status(404).json({ error: 'Order not found' });\n    }\n    if (!STATUSES.includes(req.body.status)) {\n      return res.status(400).json({ error: 'Invalid status' });\n    }\n    order.status = req.body.status;\n    res.json(order);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Dozvoljene vrednosti su na jednom mestu. Ako se sutra doda `returned`, menja se samo ovaj red.",
+            "en": "The allowed values are in one place. If `returned` is added tomorrow, only this line changes."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Ruta za pregled porudžbina.",
+            "en": "The route for viewing the orders."
+          }
+        },
+        {
+          "lines": [
+            15,
+            19
+          ],
+          "text": {
+            "sr": "Nalazimo porudžbinu. Ako je nema, nema svrhe proveravati ostalo, pa odmah vraćamo 404.",
+            "en": "We find the order. If there is none, there is no point in checking the rest, so we return 404 right away."
+          }
+        },
+        {
+          "lines": [
+            20,
+            22
+          ],
+          "text": {
+            "sr": "`includes` proverava da li je poslata vrednost jedna od dozvoljenih. Hvata i slučaj kad status uopšte nije poslat, jer `undefined` nije u nizu.",
+            "en": "`includes` checks whether the value that was sent is one of the allowed ones. It also catches the case when no status was sent, because `undefined` is not in the array."
+          }
+        },
+        {
+          "lines": [
+            23,
+            25
+          ],
+          "text": {
+            "sr": "Tek kad su obe provere prošle menjamo podatke. Tako pogrešan zahtev ništa ne pokvari.",
+            "en": "Only when both checks have passed do we change the data. That way a wrong request breaks nothing."
+          }
+        },
+        {
+          "lines": [
+            27,
+            28
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

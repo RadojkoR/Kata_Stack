@@ -65,7 +65,7 @@ describe("statistika", () => {
     expect(stats.javascript.srednji).toEqual({ solved: 0, helped: 0, total: 1 });
     expect(stats.javascript.expert).toEqual({ solved: 0, helped: 0, total: 0 });
     expect(stats.typescript.pocetnik).toEqual({ solved: 1, helped: 0, total: 1 });
-    expect(stats["react-next"].pocetnik).toEqual({ solved: 0, helped: 0, total: 0 });
+    expect(stats["react"].pocetnik).toEqual({ solved: 0, helped: 0, total: 0 });
   });
 
   it("solvedSets razdvaja rešeno samostalno od rešenog uz pomoć, a nerešeno ne broji", () => {
@@ -125,9 +125,9 @@ describe("isPlayable", () => {
   it("radni ekran postoji samo za klasične zadatke sa podržanim okruženjem", () => {
     expect(isPlayable({ type: "classic", runtime: "worker" })).toBe(true);
     expect(isPlayable({ type: "classic", runtime: "types" })).toBe(true);
-    expect(isPlayable({ type: "classic", runtime: "iframe-react" })).toBe(false);
+    expect(isPlayable({ type: "classic", runtime: "webcontainer" })).toBe(false);
     expect(isPlayable({ type: "bug-hunt", runtime: "worker" })).toBe(false);
-    expect(SUPPORTED_RUNTIMES).toEqual(["worker", "worker-ts", "types", "sql"]);
+    expect(SUPPORTED_RUNTIMES).toEqual(["worker", "worker-ts", "types", "sql", "express", "iframe-react"]);
   });
 });
 

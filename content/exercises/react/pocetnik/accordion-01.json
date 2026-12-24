@@ -1,0 +1,85 @@
+{
+  "id": "accordion-01",
+  "title": {
+    "sr": "Samo jedno otvoreno",
+    "en": "Only one open"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Oblik stanja može sam da obezbedi pravilo. Ako čuvaš `id` otvorenog pitanja, ne mogu dva da budu otvorena, jer u stanje staje samo jedan `id`. Sa posebnim `true`/`false` za svako pitanje bi to morao stalno da paziš.\n\nNapravi komponentu `Faq` za česta pitanja.\n\nPravila:\n- prima niz `items` sa `id`, `question` i `answer`\n- za svako pitanje prikazuje dugme sa tekstom pitanja; na početku su svi odgovori sakriveni\n- klik otvara odgovor, u `p` ispod dugmeta, i zatvara onaj koji je bio otvoren\n- klik na otvoreno pitanje ga zatvara\n- dugme ima `aria-expanded`, `true` kad je njegov odgovor otvoren, inače `false`\n\nPrimer:\n- otvoreno prvo pitanje, klik na drugo → vidi se samo drugi odgovor",
+    "en": "The shape of the state can enforce a rule by itself. If you keep the `id` of the open question, two cannot be open, because only one `id` fits in the state. With a separate `true`/`false` for every question you would have to watch over that all the time.\n\nCreate a component `Faq` for frequent questions.\n\nRules:\n- it takes an array `items` with an `id`, `question` and `answer`\n- for every question it shows a button with the text of the question; at the start all the answers are hidden\n- a click opens the answer, in a `p` below the button, and closes the one that was open\n- a click on an open question closes it\n- the button has `aria-expanded`, `true` when its answer is open, otherwise `false`\n\nExample:\n- the first question is open, a click on the second → only the second answer is seen"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Faq({ items }) {\n  return (\n    <div>\n      {items.map((item) => (\n        <div key={item.id}>\n          <button aria-expanded=\"false\">{item.question}</button>\n        </div>\n      ))}\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"otvara jedno, zatvara drugo\", en: \"opens one, closes the other\" }, async () => {\n  const items = [{ id: 1, question: 'Delivery?', answer: 'Two days.' }, { id: 2, question: 'Returns?', answer: 'Yes.' }];\n  await render(<Faq items={items} />);\n  expect(screen.queryByText('Two days.')).toBe(null);\n  await user.click(screen.getByRole('button', { name: 'Delivery?' }));\n  screen.getByText('Two days.');\n  await user.click(screen.getByRole('button', { name: 'Returns?' }));\n  screen.getByText('Yes.');\n  expect(screen.queryByText('Two days.')).toBe(null);\n});",
+  "hiddenTests": "test(\"second click closes, aria-expanded\", async () => {\n  const items = [{ id: 0, question: 'Q1', answer: 'A1' }, { id: 1, question: 'Q2', answer: 'A2' }];\n  await render(<Faq items={items} />);\n  const expanded = () => screen.getAllByRole('button').map((b) => b.getAttribute('aria-expanded'));\n  expect(expanded()).toEqual(['false', 'false']);\n  await user.click(screen.getByRole('button', { name: 'Q1' }));\n  expect(expanded()).toEqual(['true', 'false']);\n  screen.getByText('A1');\n  await user.click(screen.getByRole('button', { name: 'Q1' }));\n  expect(expanded()).toEqual(['false', 'false']);\n  expect(screen.queryByText('A1')).toBe(null);\n});",
+  "preview": "<Faq items={[{ id: 1, question: 'How long is the delivery?', answer: 'Two days.' }, { id: 2, question: 'Can I return a product?', answer: 'Yes, within 14 days.' }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "id otvorenog pitanja",
+        "en": "The id of the open question"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Faq({ items }) {\n  const [openId, setOpenId] = useState(null);\n\n  return (\n    <div>\n      {items.map((item) => {\n        const open = item.id === openId;\n        return (\n          <div key={item.id}>\n            <button aria-expanded={open} onClick={() => setOpenId(open ? null : item.id)}>\n              {item.question}\n            </button>\n            {open && <p>{item.answer}</p>}\n          </div>\n        );\n      })}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "`null` znači da ništa nije otvoreno.",
+            "en": "`null` means that nothing is open."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Funkcija u `map` ovde ima vitičaste zagrade, jer pre JSX-a pravi promenljivu. Tada `return` mora da se napiše.",
+            "en": "The function in `map` has curly braces here, because it creates a variable before the JSX. In that case `return` has to be written."
+          }
+        },
+        {
+          "lines": [
+            11,
+            14
+          ],
+          "text": {
+            "sr": "Klik upisuje `id` ovog pitanja, a ako je već otvoreno, `null`. Prethodno otvoreno se zatvori samo, jer njegov `id` više nije u stanju.",
+            "en": "A click writes the `id` of this question, or `null` if it is already open. The one that was open closes by itself, because its `id` is no longer in state."
+          }
+        },
+        {
+          "lines": [
+            15,
+            21
+          ],
+          "text": {
+            "sr": "Odgovor postoji samo za otvoreno pitanje.",
+            "en": "The answer exists only for the open question."
+          }
+        }
+      ]
+    }
+  ]
+}

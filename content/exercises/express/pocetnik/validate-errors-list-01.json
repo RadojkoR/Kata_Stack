@@ -1,0 +1,93 @@
+{
+  "id": "validate-errors-list-01",
+  "title": {
+    "sr": "Sve greške odjednom",
+    "en": "All errors at once"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "validation",
+    "http"
+  ],
+  "description": {
+    "sr": "Kad forma prijavljuje jednu po jednu grešku, korisnik je popravlja i šalje više puta. Prijatnije je da odmah vidi sve. Zato se greške skupljaju u niz, pa se na kraju proveri da li je niz prazan.\n\nNapravi rutu `POST /products` koja proverava nov proizvod.\n\nPravila:\n- `name` mora da bude tekst koji nije prazan, inače ide greška `name is required`\n- `price` mora da bude broj veći od 0, inače ide greška `price must be a positive number`\n- broj napisan kao tekst (`\"20\"`) nije broj\n- ako ima grešaka, status je `400`, a odgovor `{ \"errors\": [...] }`, prvo greška za `name`, pa za `price`\n- bez grešaka je status `201`, a odgovor `{ \"name\": ..., \"price\": ... }`\n\nPrimeri:\n- `{ \"name\": \"Mouse\", \"price\": 20 }` → status 201\n- `{}` → obe greške\n- `{ \"name\": \"Mouse\", \"price\": 0 }` → samo greška za cenu\n- `{ \"name\": \"Mouse\", \"price\": \"20\" }` → greška za cenu, jer je tekst",
+    "en": "When a form reports errors one by one, the user fixes and sends it several times. It is nicer to see all of them at once. That is why the errors are collected in an array, and at the end you check whether the array is empty.\n\nCreate a route `POST /products` that checks a new product.\n\nRules:\n- `name` has to be a text that is not empty, otherwise there is the error `name is required`\n- `price` has to be a number greater than 0, otherwise there is the error `price must be a positive number`\n- a number written as text (`\"20\"`) is not a number\n- if there are errors, the status is `400` and the response `{ \"errors\": [...] }`, first the error for `name`, then for `price`\n- without errors the status is `201` and the response `{ \"name\": ..., \"price\": ... }`\n\nExamples:\n- `{ \"name\": \"Mouse\", \"price\": 20 }` → status 201\n- `{}` → both errors\n- `{ \"name\": \"Mouse\", \"price\": 0 }` → only the error for the price\n- `{ \"name\": \"Mouse\", \"price\": \"20\" }` → the error for the price, because it is text"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\napp.post('/products', (req, res) => {\n  const { name, price } = req.body;\n  res.status(201).json({ name, price });\n});",
+  "tests": "test({ sr: \"ispravan proizvod\", en: \"a valid product\" }, async () => {\n  const res = await request(app).post('/products').send({ name: 'Mouse', price: 20 });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ name: 'Mouse', price: 20 });\n});\ntest({ sr: \"sve greške odjednom\", en: \"all the errors at once\" }, async () => {\n  const res = await request(app).post('/products').send({});\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ errors: ['name is required', 'price must be a positive number'] });\n});",
+  "hiddenTests": "test(\"zero, negative and text price\", async () => {\n  const priceError = { errors: ['price must be a positive number'] };\n  expect((await request(app).post('/products').send({ name: 'Mouse', price: 0 })).body).toEqual(priceError);\n  expect((await request(app).post('/products').send({ name: 'Mouse', price: -5 })).body).toEqual(priceError);\n  expect((await request(app).post('/products').send({ name: 'Mouse', price: '20' })).body).toEqual(priceError);\n});\ntest(\"name is not text\", async () => {\n  expect((await request(app).post('/products').send({ name: 5, price: 20 })).body).toEqual({ errors: ['name is required'] });\n  expect((await request(app).post('/products').send({ name: '', price: 20 })).body).toEqual({ errors: ['name is required'] });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Skupljanje u niz",
+        "en": "Collecting into an array"
+      },
+      "code": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\napp.post('/products', (req, res) => {\n  const { name, price } = req.body;\n  const errors = [];\n  if (typeof name !== 'string' || name === '') {\n    errors.push('name is required');\n  }\n  if (typeof price !== 'number' || price <= 0) {\n    errors.push('price must be a positive number');\n  }\n  if (errors.length > 0) {\n    return res.status(400).json({ errors });\n  }\n  res.status(201).json({ name, price });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Učitavamo Express, pravimo aplikaciju i uključujemo čitanje JSON tela, da bi `req.body` postojao.",
+            "en": "We load Express, create the application and turn on reading of JSON bodies, so that `req.body` exists."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "Uzimamo podatke i pravimo prazan niz za greške.",
+            "en": "We take the data and make an empty array for the errors."
+          }
+        },
+        {
+          "lines": [
+            8,
+            10
+          ],
+          "text": {
+            "sr": "Proveravamo i tip i sadržaj. `typeof` hvata polje koje nedostaje i polje pogrešnog tipa, a drugi uslov prazan tekst. Ovde nema `return`, jer hoćemo da proverimo i cenu.",
+            "en": "We check both the type and the content. `typeof` catches a missing field and a field of the wrong type, and the second condition an empty text. There is no `return` here, because we want to check the price too."
+          }
+        },
+        {
+          "lines": [
+            11,
+            13
+          ],
+          "text": {
+            "sr": "Isto za cenu. Tekst `\"20\"` pada na prvom uslovu, a 0 i negativni brojevi na drugom.",
+            "en": "The same for the price. The text `\"20\"` fails the first condition, and 0 and negative numbers the second."
+          }
+        },
+        {
+          "lines": [
+            14,
+            16
+          ],
+          "text": {
+            "sr": "Tek sada odlučujemo. Ako se nešto skupilo, šaljemo sve greške i završavamo.",
+            "en": "Only now do we decide. If something was collected, we send all the errors and finish."
+          }
+        },
+        {
+          "lines": [
+            17,
+            18
+          ],
+          "text": {
+            "sr": "Bez grešaka vraćamo proizvod sa statusom 201.",
+            "en": "Without errors we return the product with the status 201."
+          }
+        }
+      ]
+    }
+  ]
+}

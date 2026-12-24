@@ -1,0 +1,124 @@
+{
+  "id": "context-currency-01",
+  "title": {
+    "sr": "Context",
+    "en": "Context"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "context",
+    "hooks",
+    "components"
+  ],
+  "description": {
+    "sr": "Podatak koji treba mnogim komponentama, kao valuta ili jezik, zamorno je slati kroz props kroz svaki nivo. **Context** ga čini dostupnim svima unutar jednog dela stranice:\n\n```\nconst LanguageContext = createContext('en');\n\n<LanguageContext value=\"sr\"> ... </LanguageContext>\n\nconst language = useContext(LanguageContext);\n```\n\nVrednost iz `createContext` važi kad iznad komponente nema nijednog omotača.\n\nNapravi context za valutu.\n\nPravila:\n- `CurrencyContext` ima podrazumevanu vrednost `EUR`\n- `Price` prima `amount` i prikazuje `span` sa tekstom oblika `20 USD`; valutu čita iz contexta\n- `ProductRow` prikazuje `Price` i ne zna ništa o valuti\n- `Shop` prima `currency` i prikazuje dva `ProductRow`, sa cenama 900 i 20, u toj valuti\n\nPrimeri:\n- `<Shop currency=\"USD\" />` → `900 USD` i `20 USD`\n- `<Price amount={5} />` samostalno → `5 EUR`",
+    "en": "Data that many components need, like the currency or the language, is tiring to send through props through every level. **Context** makes it available to everyone inside one part of the page:\n\n```\nconst LanguageContext = createContext('en');\n\n<LanguageContext value=\"sr\"> ... </LanguageContext>\n\nconst language = useContext(LanguageContext);\n```\n\nThe value from `createContext` applies when there is no wrapper above the component.\n\nCreate a context for the currency.\n\nRules:\n- `CurrencyContext` has the default value `EUR`\n- `Price` takes an `amount` and shows a `span` with a text like `20 USD`; it reads the currency from the context\n- `ProductRow` shows a `Price` and knows nothing about the currency\n- `Shop` takes a `currency` and shows two `ProductRow`s, with the prices 900 and 20, in that currency\n\nExamples:\n- `<Shop currency=\"USD\" />` → `900 USD` and `20 USD`\n- `<Price amount={5} />` on its own → `5 EUR`"
+  },
+  "starterCode": "import { createContext, useContext } from 'react';\n\nconst CurrencyContext = createContext('EUR');\n\nfunction Price({ amount }) {\n  return <span>{amount} EUR</span>;\n}\n\nfunction ProductRow({ price }) {\n  return (\n    <p>\n      <Price amount={price} />\n    </p>\n  );\n}\n\nfunction Shop({ currency }) {\n  return (\n    <div>\n      <ProductRow price={900} />\n      <ProductRow price={20} />\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"valuta stiže do cene\", en: \"the currency reaches the price\" }, async () => {\n  await render(<Shop currency=\"USD\" />);\n  expect(screen.getByText('900 USD').tagName).toBe('SPAN');\n  screen.getByText('20 USD');\n});\ntest({ sr: \"podrazumevana valuta\", en: \"the default currency\" }, async () => {\n  await render(<Price amount={5} />);\n  screen.getByText('5 EUR');\n});",
+  "hiddenTests": "test(\"changes, and two shops\", async () => {\n  const { rerender } = await render(<div><Shop currency=\"USD\" /><Shop currency=\"GBP\" /></div>);\n  screen.getByText('900 USD');\n  screen.getByText('900 GBP');\n  await rerender(<div><Shop currency=\"RSD\" /><Shop currency=\"GBP\" /></div>);\n  screen.getByText('20 RSD');\n  screen.getByText('20 GBP');\n  await render(<CurrencyContext value=\"CHF\"><Price amount={1} /></CurrencyContext>);\n  screen.getByText('1 CHF');\n});",
+  "preview": "<Shop currency=\"USD\" />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "useContext",
+        "en": "useContext"
+      },
+      "code": "import { createContext, useContext } from 'react';\n\nconst CurrencyContext = createContext('EUR');\n\nfunction Price({ amount }) {\n  const currency = useContext(CurrencyContext);\n  return (\n    <span>\n      {amount} {currency}\n    </span>\n  );\n}\n\nfunction ProductRow({ price }) {\n  return (\n    <p>\n      <Price amount={price} />\n    </p>\n  );\n}\n\nfunction Shop({ currency }) {\n  return (\n    <CurrencyContext value={currency}>\n      <ProductRow price={900} />\n      <ProductRow price={20} />\n    </CurrencyContext>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Context pravimo jednom, van komponenti. `EUR` je vrednost kad ga niko ne postavi.",
+            "en": "We create the context once, outside the components. `EUR` is the value when nobody sets it."
+          }
+        },
+        {
+          "lines": [
+            5,
+            12
+          ],
+          "text": {
+            "sr": "`useContext` traži najbliži omotač iznad komponente i vraća njegovu vrednost. Kad se ona promeni, `Price` se ponovo prikaže.",
+            "en": "`useContext` looks for the nearest wrapper above the component and returns its value. When that changes, `Price` renders again."
+          }
+        },
+        {
+          "lines": [
+            14,
+            20
+          ],
+          "text": {
+            "sr": "Komponenta u sredini ne pominje valutu.",
+            "en": "The component in the middle does not mention the currency."
+          }
+        },
+        {
+          "lines": [
+            22,
+            29
+          ],
+          "text": {
+            "sr": "Od React-a 19 se kao omotač koristi sam context. Sve unutar njega vidi tu vrednost.",
+            "en": "Since React 19 the context itself is used as the wrapper. Everything inside it sees that value."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Stariji način: Provider",
+        "en": "The older way: Provider"
+      },
+      "code": "import { createContext, useContext } from 'react';\n\nconst CurrencyContext = createContext('EUR');\n\nfunction Price({ amount }) {\n  const currency = useContext(CurrencyContext);\n  return (\n    <span>\n      {amount} {currency}\n    </span>\n  );\n}\n\nfunction ProductRow({ price }) {\n  return (\n    <p>\n      <Price amount={price} />\n    </p>\n  );\n}\n\nfunction Shop({ currency }) {\n  return (\n    <CurrencyContext.Provider value={currency}>\n      <ProductRow price={900} />\n      <ProductRow price={20} />\n    </CurrencyContext.Provider>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            20
+          ],
+          "text": {
+            "sr": "Isto kao u prvom rešenju.",
+            "en": "The same as in the first solution."
+          }
+        },
+        {
+          "lines": [
+            22,
+            29
+          ],
+          "text": {
+            "sr": "Do React-a 19 je omotač morao da bude `CurrencyContext.Provider`. I dalje radi, i videćeš ga u većini postojećih projekata.",
+            "en": "Until React 19 the wrapper had to be `CurrencyContext.Provider`. It still works, and you will see it in most existing projects."
+          }
+        }
+      ]
+    }
+  ]
+}

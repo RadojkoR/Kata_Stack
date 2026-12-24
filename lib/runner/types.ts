@@ -28,6 +28,12 @@ export type AssertionCode =
   | "resolved-unexpectedly"
   /** `.resolves`: promise je odbijen. */
   | "rejected-unexpectedly"
+  /** Express: ruta nije poslala odgovor. */
+  | "no-response"
+  /** React: traženi element ne postoji na ekranu. */
+  | "no-element"
+  /** React: `getBy...` traži jedan element, a ima ih više. */
+  | "several-elements"
   /** SQL: kod nije vratio tabelu. */
   | "sql-no-result"
   /** SQL: imena ili redosled kolona nisu očekivani. */

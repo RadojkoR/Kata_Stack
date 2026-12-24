@@ -1,0 +1,93 @@
+{
+  "id": "api-header-middleware-01",
+  "title": {
+    "sr": "Zaglavlje na svakom odgovoru",
+    "en": "A header on every response"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "middleware",
+    "http"
+  ],
+  "description": {
+    "sr": "Middleware može i da pripremi odgovor pre nego što ruta stigne na red. Zaglavlje postavljeno sa `res.set` ostaje, ma koja ruta posle poslala odgovor.\n\nDodaj middleware koji svakom odgovoru dodaje dva zaglavlja.\n\nPravila:\n- `X-Api-Version` ima vrednost `2`\n- `X-Request-Id` je redni broj zahteva: prvi zahtev dobija `1`, drugi `2` i tako dalje\n- zaglavlja ima i odgovor za putanju koja ne postoji\n- brojanje kreće od početka u svakoj aplikaciji koju napravi `createApp`\n\nPrimer:\n- prvi `GET /products` → `X-Api-Version: 2` i `X-Request-Id: 1`\n- drugi `GET /products` → `X-Request-Id: 2`",
+    "en": "A middleware can also prepare the response before the route gets its turn. A header set with `res.set` stays, whichever route sends the response afterwards.\n\nAdd a middleware that adds two headers to every response.\n\nRules:\n- `X-Api-Version` has the value `2`\n- `X-Request-Id` is the number of the request in order: the first request gets `1`, the second `2` and so on\n- the response for a path that does not exist has the headers too\n- counting starts over in every application that `createApp` creates\n\nExample:\n- the first `GET /products` → `X-Api-Version: 2` and `X-Request-Id: 1`\n- the second `GET /products` → `X-Request-Id: 2`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n\n  // your middleware\n\n  app.get('/products', (req, res) => {\n    res.json([]);\n  });\n\n  return app;\n}",
+  "tests": "test({ sr: \"oba zaglavlja\", en: \"both headers\" }, async () => {\n  const app = createApp();\n  const first = await request(app).get('/products');\n  expect(first.headers['x-api-version']).toBe('2');\n  expect(first.headers['x-request-id']).toBe('1');\n  expect((await request(app).get('/products')).headers['x-request-id']).toBe('2');\n});",
+  "hiddenTests": "test(\"unknown path and a new application\", async () => {\n  const app = createApp();\n  const res = await request(app).get('/nothing');\n  expect(res.status).toBe(404);\n  expect(res.headers['x-api-version']).toBe('2');\n  expect(res.headers['x-request-id']).toBe('1');\n  expect((await request(app).get('/products')).headers['x-request-id']).toBe('2');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Brojač u createApp",
+        "en": "A counter in createApp"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  let count = 0;\n\n  app.use((req, res, next) => {\n    count++;\n    res.set('X-Api-Version', '2');\n    res.set('X-Request-Id', String(count));\n    next();\n  });\n\n  app.get('/products', (req, res) => {\n    res.json([]);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Brojač je unutar `createApp`, pa svaka aplikacija ima svoj. Van middleware funkcije je zato što mora da pamti vrednost između dva zahteva.",
+            "en": "The counter is inside `createApp`, so every application has its own. It is outside the middleware function because it has to remember the value between two requests."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Na svaki zahtev uvećavamo brojač i upisujemo oba zaglavlja. Vrednosti zaglavlja su tekst, zato `String(count)`.",
+            "en": "On every request we increase the counter and write both headers. The values of headers are text, which is why there is `String(count)`."
+          }
+        },
+        {
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "Puštamo zahtev dalje. Odgovor još nije poslat; poslaće ga ruta, a sa njim i naša zaglavlja.",
+            "en": "We let the request continue. The response has not been sent yet; the route will send it, and our headers with it."
+          }
+        },
+        {
+          "lines": [
+            14,
+            16
+          ],
+          "text": {
+            "sr": "Ruta ne mora da zna za zaglavlja.",
+            "en": "The route does not have to know about the headers."
+          }
+        },
+        {
+          "lines": [
+            18,
+            19
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

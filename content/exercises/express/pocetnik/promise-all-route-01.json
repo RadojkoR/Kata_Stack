@@ -1,0 +1,73 @@
+{
+  "id": "promise-all-route-01",
+  "title": {
+    "sr": "Dva izvora podataka",
+    "en": "Two sources of data"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "async",
+    "promises"
+  ],
+  "description": {
+    "sr": "Stranica često traži podatke sa više mesta. Ako ne zavise jedni od drugih, nema razloga da se čekaju redom: `Promise.all` ih pokrene zajedno i sačeka sve.\n\n```\nconst [a, b] = await Promise.all([loadA(), loadB()]);\n```\n\nNapravi rutu `GET /dashboard`.\n\nPravila:\n- podaci dolaze iz `loadProducts()` i `loadOrders()`; obe vraćaju `Promise` sa nizom i traju po 60 ms\n- pokreni ih zajedno: odgovor mora da stigne za manje od 110 ms\n- odgovor je `{ \"products\": broj proizvoda, \"revenue\": zbir polja total svih porudžbina }`\n- bez porudžbina je `revenue` jednako 0\n\nPrimer:\n- za 2 proizvoda i porudžbine od 100 i 50 → `{ \"products\": 2, \"revenue\": 150 }`",
+    "en": "A page often asks for data from several places. If they do not depend on each other, there is no reason to wait for them one after another: `Promise.all` starts them together and waits for all.\n\n```\nconst [a, b] = await Promise.all([loadA(), loadB()]);\n```\n\nCreate a route `GET /dashboard`.\n\nRules:\n- the data comes from `loadProducts()` and `loadOrders()`; both return a `Promise` with an array and take 60 ms each\n- start them together: the response has to arrive in less than 110 ms\n- the response is `{ \"products\": the number of products, \"revenue\": the sum of the total field of all orders }`\n- without orders `revenue` is 0\n\nExample:\n- for 2 products and orders of 100 and 50 → `{ \"products\": 2, \"revenue\": 150 }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\nconst orders = [{ total: 100 }, { total: 50 }];\n\nasync function loadProducts() {\n  await wait(60);\n  return ['Laptop', 'Mouse'];\n}\nasync function loadOrders() {\n  await wait(60);\n  return orders;\n}\n\n// your route",
+  "tests": "test({ sr: \"zbirni podaci\", en: \"the summary data\" }, async () => {\n  const res = await request(app).get('/dashboard');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ products: 2, revenue: 150 });\n});",
+  "hiddenTests": "test(\"both are loaded at the same time\", async () => {\n  let fastest = Infinity;\n  for (let i = 0; i < 3; i++) {\n    const start = Date.now();\n    await request(app).get('/dashboard');\n    fastest = Math.min(fastest, Date.now() - start);\n  }\n  expect(fastest < 110).toBe(true);\n});\ntest(\"no orders\", async () => {\n  orders.length = 0;\n  expect((await request(app).get('/dashboard')).body).toEqual({ products: 2, revenue: 0 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Promise.all",
+        "en": "Promise.all"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\nconst orders = [{ total: 100 }, { total: 50 }];\n\nasync function loadProducts() {\n  await wait(60);\n  return ['Laptop', 'Mouse'];\n}\nasync function loadOrders() {\n  await wait(60);\n  return orders;\n}\n\napp.get('/dashboard', async (req, res) => {\n  const [products, allOrders] = await Promise.all([loadProducts(), loadOrders()]);\n  const revenue = allOrders.reduce((sum, o) => sum + o.total, 0);\n  res.json({ products: products.length, revenue });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            14
+          ],
+          "text": {
+            "sr": "Zamena za bazu: dve funkcije koje vraćaju podatke tek posle 60 ms.",
+            "en": "A stand-in for a database: two functions that return data only after 60 ms."
+          }
+        },
+        {
+          "lines": [
+            16,
+            17
+          ],
+          "text": {
+            "sr": "Oba poziva su u nizu, pa oba kreću odmah. `await` čeka dok ne stigne i sporiji. Sa dva `await` jedan ispod drugog, drugi bi krenuo tek kad se prvi završi, pa bi ukupno trajalo 120 ms.",
+            "en": "Both calls are in the array, so both start at once. `await` waits until the slower one arrives too. With two `await`s one below the other, the second would start only when the first finishes, so it would take 120 ms in total."
+          }
+        },
+        {
+          "lines": [
+            18,
+            20
+          ],
+          "text": {
+            "sr": "Sabiramo cene porudžbina. Početna vrednost 0 je bitna: bez nje bi `reduce` nad praznim nizom bacio grešku.",
+            "en": "We add up the order prices. The starting value 0 is important: without it `reduce` on an empty array would throw an error."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "search-list-01",
+  "title": {
+    "sr": "Pretraga dok kucaš",
+    "en": "Search while you type"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "forms",
+    "filter",
+    "lists"
+  ],
+  "description": {
+    "sr": "Česta greška je da se filtrirana lista čuva u stanju. Tada ima dva spiska koja moraju stalno da se usklađuju. Dovoljno je u stanju držati tekst pretrage, a listu svaki put izračunati.\n\nNapravi komponentu `ProductSearch`.\n\nPravila:\n- prima niz `products` sa `id` i `name`\n- ima polje sa oznakom `Search`\n- prikazuje `ul` sa proizvodima čije ime sadrži uneti tekst; velika i mala slova se ne razlikuju\n- prazno polje prikazuje sve proizvode\n- ako nema pogodaka, umesto liste piše `p` sa tekstom oblika `Nothing found for \"xyz\"`\n\nPrimeri, za `Laptop`, `Monitor` i `Mouse`:\n- `mo` → `Monitor`, `Mouse`\n- `xyz` → `Nothing found for \"xyz\"`",
+    "en": "A common mistake is to keep the filtered list in state. Then there are two lists that have to be kept in step all the time. It is enough to hold the search text in state and calculate the list every time.\n\nCreate a component `ProductSearch`.\n\nRules:\n- it takes an array `products` with an `id` and a `name`\n- it has a field with the label `Search`\n- it shows a `ul` with the products whose name contains the typed text; upper and lower case are treated as the same\n- an empty field shows all the products\n- if there are no matches, instead of the list there is a `p` with a text like `Nothing found for \"xyz\"`\n\nExamples, for `Laptop`, `Monitor` and `Mouse`:\n- `mo` → `Monitor`, `Mouse`\n- `xyz` → `Nothing found for \"xyz\"`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction ProductSearch({ products }) {\n  return (\n    <div>\n      <label>\n        Search <input />\n      </label>\n      <ul>\n        {products.map((p) => (\n          <li key={p.id}>{p.name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"filtrira dok se kuca\", en: \"filters while typing\" }, async () => {\n  await render(<ProductSearch products={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Monitor' }, { id: 3, name: 'Mouse' }]} />);\n  expect(screen.getAllByRole('listitem')).toHaveLength(3);\n  await user.type(screen.getByLabelText('Search'), 'mo');\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Monitor', 'Mouse']);\n});\ntest({ sr: \"nema pogodaka\", en: \"no matches\" }, async () => {\n  await render(<ProductSearch products={[{ id: 1, name: 'Laptop' }]} />);\n  await user.type(screen.getByLabelText('Search'), 'xyz');\n  screen.getByText('Nothing found for \"xyz\"');\n  expect(screen.queryByRole('list')).toBe(null);\n});",
+  "hiddenTests": "test(\"cleared field, capitals and new products\", async () => {\n  const { rerender } = await render(<ProductSearch products={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }]} />);\n  const input = screen.getByLabelText('Search');\n  await user.type(input, 'LAP');\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Laptop']);\n  await rerender(<ProductSearch products={[{ id: 1, name: 'Laptop' }, { id: 3, name: 'Laptop bag' }]} />);\n  expect(screen.getAllByRole('listitem')).toHaveLength(2);\n  await user.clear(input);\n  expect(screen.getAllByRole('listitem')).toHaveLength(2);\n});",
+  "preview": "<ProductSearch products={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Monitor' }, { id: 3, name: 'Mouse' }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Lista se računa",
+        "en": "The list is calculated"
+      },
+      "code": "import { useState } from 'react';\n\nfunction ProductSearch({ products }) {\n  const [query, setQuery] = useState('');\n  const found = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));\n\n  return (\n    <div>\n      <label>\n        Search <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      </label>\n      {found.length > 0 ? (\n        <ul>\n          {found.map((p) => (\n            <li key={p.id}>{p.name}</li>\n          ))}\n        </ul>\n      ) : (\n        <p>Nothing found for \"{query}\"</p>\n      )}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`found` se računa pri svakom prikazu, iz svežih `products` i `query`. Prazan tekst se sadrži u svakom imenu, pa prazno polje daje sve proizvode bez posebnog uslova.",
+            "en": "`found` is calculated on every render, from the fresh `products` and `query`. Every name contains an empty text, so an empty field gives all the products without a special condition."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Kontrolisano polje. Svako slovo menja stanje, a time i listu.",
+            "en": "A controlled field. Every letter changes the state, and with it the list."
+          }
+        },
+        {
+          "lines": [
+            12,
+            17
+          ],
+          "text": {
+            "sr": "Kad ima pogodaka, prikazujemo listu.",
+            "en": "When there are matches, we show the list."
+          }
+        },
+        {
+          "lines": [
+            18,
+            23
+          ],
+          "text": {
+            "sr": "Kad ih nema, u poruci ponavljamo šta je traženo, da korisnik primeti grešku u kucanju.",
+            "en": "When there are none, we repeat in the message what was searched for, so that the user notices a typing mistake."
+          }
+        }
+      ]
+    }
+  ]
+}

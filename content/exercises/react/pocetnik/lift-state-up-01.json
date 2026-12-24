@@ -1,0 +1,85 @@
+{
+  "id": "lift-state-up-01",
+  "title": {
+    "sr": "Zajedničko stanje",
+    "en": "Shared state"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "props",
+    "components"
+  ],
+  "description": {
+    "sr": "Kad dve komponente koriste isti podatak, on ne može da stoji u jednoj od njih, jer ga druga ne vidi. Stanje se tada podigne u zajedničkog roditelja: on čuva podatak, jednoj komponenti šalje vrednost, a drugoj funkciju kojom se menja.\n\nU kodu ispod `AddToCart` broji za sebe, a `CartBadge` uvek prikazuje 0. Popravi to.\n\nPravila:\n- `Shop` čuva broj proizvoda u korpi\n- `CartBadge` prima `count` i prikazuje `p` sa tekstom oblika `Cart: 0`\n- `AddToCart` prima `onAdd` i nema svoje stanje; dugme `Add` poziva `onAdd`\n- `Shop` prikazuje jednu značku i dva dugmeta `Add`, i oba povećavaju isti broj\n\nPrimer:\n- klik na prvo, pa na drugo dugme → `Cart: 2`",
+    "en": "When two components use the same data, it cannot be in one of them, because the other does not see it. The state is then lifted up into their common parent: it keeps the data, sends the value to one component, and to the other a function that changes it.\n\nIn the code below `AddToCart` counts for itself, and `CartBadge` always shows 0. Fix that.\n\nRules:\n- `Shop` keeps the number of products in the cart\n- `CartBadge` takes `count` and shows a `p` with a text like `Cart: 0`\n- `AddToCart` takes `onAdd` and has no state of its own; the button `Add` calls `onAdd`\n- `Shop` shows one badge and two `Add` buttons, and both increase the same number\n\nExample:\n- a click on the first button, then on the second → `Cart: 2`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction CartBadge() {\n  return <p>Cart: 0</p>;\n}\n\nfunction AddToCart() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => setCount(count + 1)}>Add</button>;\n}\n\nfunction Shop() {\n  return (\n    <div>\n      <CartBadge />\n      <AddToCart />\n      <AddToCart />\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"oba dugmeta menjaju istu značku\", en: \"both buttons change the same badge\" }, async () => {\n  await render(<Shop />);\n  screen.getByText('Cart: 0');\n  const [a, b] = screen.getAllByRole('button', { name: 'Add' });\n  await user.click(a);\n  await user.click(b);\n  screen.getByText('Cart: 2');\n});",
+  "hiddenTests": "test(\"the parts work on their own\", async () => {\n  let calls = 0;\n  await render(<div><CartBadge count={7} /><AddToCart onAdd={() => calls++} /></div>);\n  screen.getByText('Cart: 7');\n  await user.click(screen.getByRole('button', { name: 'Add' }));\n  expect(calls).toBe(1);\n  screen.getByText('Cart: 7');\n});",
+  "preview": "<Shop />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje u roditelju",
+        "en": "State in the parent"
+      },
+      "code": "import { useState } from 'react';\n\nfunction CartBadge({ count }) {\n  return <p>Cart: {count}</p>;\n}\n\nfunction AddToCart({ onAdd }) {\n  return <button onClick={() => onAdd()}>Add</button>;\n}\n\nfunction Shop() {\n  const [count, setCount] = useState(0);\n  const add = () => setCount((c) => c + 1);\n\n  return (\n    <div>\n      <CartBadge count={count} />\n      <AddToCart onAdd={add} />\n      <AddToCart onAdd={add} />\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Značka samo prikazuje broj koji dobije.",
+            "en": "The badge only shows the number it gets."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Dugme samo javlja da je kliknuto. Šta to znači odlučuje roditelj.",
+            "en": "The button only reports that it was clicked. What that means is decided by the parent."
+          }
+        },
+        {
+          "lines": [
+            11,
+            13
+          ],
+          "text": {
+            "sr": "Broj je sada na jednom mestu, iznad obe komponente kojima treba.",
+            "en": "The number is now in one place, above both components that need it."
+          }
+        },
+        {
+          "lines": [
+            15,
+            22
+          ],
+          "text": {
+            "sr": "Podatak ide nadole kroz `count`, a promene stižu nagore kroz `onAdd`. Kad se stanje promeni, `Shop` se ponovo prikaže i značka dobije nov broj.",
+            "en": "Data goes down through `count`, and changes come up through `onAdd`. When the state changes, `Shop` renders again and the badge gets the new number."
+          }
+        }
+      ]
+    }
+  ]
+}

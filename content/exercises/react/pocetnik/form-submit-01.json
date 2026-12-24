@@ -1,0 +1,95 @@
+{
+  "id": "form-submit-01",
+  "title": {
+    "sr": "Slanje forme",
+    "en": "Submitting a form"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "events",
+    "state"
+  ],
+  "description": {
+    "sr": "Forma se šalje klikom na dugme ili tasterom Enter u polju. Oba slučaja hvata `onSubmit` na oznaci `form`.\n\nBrowser tada sam ponovo učita stranicu i sve stanje se izgubi. To se sprečava sa `e.preventDefault()`:\n\n```\n<form onSubmit={(e) => {\n  e.preventDefault();\n  // šta treba da se desi\n}}>\n```\n\nNapravi komponentu `Newsletter`.\n\nPravila:\n- u oznaci `form` ima polje sa oznakom `Email` i dugme `Subscribe`\n- pri slanju poziva funkciju `onSubscribe` (prop) sa unetim emailom, bez razmaka na krajevima\n- posle slanja polje se isprazni\n- ako je polje prazno ili su u njemu samo razmaci, ne dešava se ništa\n\nPrimer:\n- unos `ana@example.com` i klik → poziv `onSubscribe('ana@example.com')`, polje je prazno",
+    "en": "A form is submitted by a click on the button or by the Enter key in a field. `onSubmit` on the `form` tag catches both.\n\nThe browser then reloads the page by itself and all state is lost. That is prevented with `e.preventDefault()`:\n\n```\n<form onSubmit={(e) => {\n  e.preventDefault();\n  // what should happen\n}}>\n```\n\nCreate a component `Newsletter`.\n\nRules:\n- in a `form` tag it has a field with the label `Email` and a button `Subscribe`\n- on submit it calls the function `onSubscribe` (a prop) with the typed email, without spaces at the ends\n- after submitting the field is emptied\n- if the field is empty or has only spaces in it, nothing happens\n\nExample:\n- typing `ana@example.com` and a click → the call `onSubscribe('ana@example.com')`, the field is empty"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Newsletter({ onSubscribe }) {\n  const [email, setEmail] = useState('');\n\n  return (\n    <form>\n      <label>\n        Email <input value={email} onChange={(e) => setEmail(e.target.value)} />\n      </label>\n      <button>Subscribe</button>\n    </form>\n  );\n}",
+  "tests": "test({ sr: \"šalje email i prazni polje\", en: \"sends the email and empties the field\" }, async () => {\n  const calls = [];\n  await render(<Newsletter onSubscribe={(email) => calls.push(email)} />);\n  await user.type(screen.getByLabelText('Email'), 'ana@example.com');\n  expect(calls).toEqual([]);\n  await user.click(screen.getByRole('button', { name: 'Subscribe' }));\n  expect(calls).toEqual(['ana@example.com']);\n  expect(screen.getByLabelText('Email').value).toBe('');\n});",
+  "hiddenTests": "test(\"empty, spaces and a second submit\", async () => {\n  const calls = [];\n  await render(<Newsletter onSubscribe={(email) => calls.push(email)} />);\n  const button = screen.getByRole('button', { name: 'Subscribe' });\n  await user.click(button);\n  await user.type(screen.getByLabelText('Email'), '   ');\n  await user.click(button);\n  expect(calls).toEqual([]);\n  await user.clear(screen.getByLabelText('Email'));\n  await user.type(screen.getByLabelText('Email'), ' iva@example.com ');\n  await user.click(button);\n  expect(calls).toEqual(['iva@example.com']);\n});",
+  "preview": "<Newsletter onSubscribe={(email) => alert('Subscribed: ' + email)} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "onSubmit",
+        "en": "onSubmit"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Newsletter({ onSubscribe }) {\n  const [email, setEmail] = useState('');\n\n  const submit = (e) => {\n    e.preventDefault();\n    const value = email.trim();\n    if (!value) return;\n    onSubscribe(value);\n    setEmail('');\n  };\n\n  return (\n    <form onSubmit={submit}>\n      <label>\n        Email <input value={email} onChange={(e) => setEmail(e.target.value)} />\n      </label>\n      <button>Subscribe</button>\n    </form>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Polje je kontrolisano, kao i do sada.",
+            "en": "The field is controlled, as before."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "`preventDefault` ide prvo. Bez njega bi se stranica ponovo učitala, i komponenta bi krenula od početka.",
+            "en": "`preventDefault` goes first. Without it the page would reload and the component would start over."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "Sređujemo unos i prekidamo ako u njemu nema ničega.",
+            "en": "We clean up the input and stop if there is nothing in it."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Javljamo onome ko koristi komponentu, pa praznimo polje: pošto je kontrolisano, dovoljno je promeniti stanje.",
+            "en": "We tell whoever uses the component, then empty the field: since it is controlled, changing the state is enough."
+          }
+        },
+        {
+          "lines": [
+            14,
+            22
+          ],
+          "text": {
+            "sr": "Dugme unutar forme samo od sebe šalje formu, pa mu ne treba `onClick`. Tako radi i taster Enter.",
+            "en": "A button inside a form submits it by itself, so it does not need `onClick`. That way the Enter key works too."
+          }
+        }
+      ]
+    }
+  ]
+}

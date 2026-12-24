@@ -1,0 +1,85 @@
+{
+  "id": "undo-01",
+  "title": {
+    "sr": "Poništi",
+    "en": "Undo"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "spread"
+  ],
+  "description": {
+    "sr": "Pošto se stanje ne menja nego uvek pravi novo, stare vrednosti ostaju cele. Zato je „poništi“ jednostavno: čuva se niz svih stanja, a poslednje je trenutno.\n\nMetoda `at(-1)` vraća poslednji element niza, a `slice(0, -1)` nov niz bez njega.\n\nNapravi komponentu `SizePicker`.\n\nPravila:\n- prikazuje `p` sa tekstom oblika `Size: M`; na početku je `M`\n- dugmad `S`, `M` i `L` biraju veličinu\n- dugme `Undo` vraća prethodnu veličinu, i može da se klikne više puta zaredom\n- `Undo` je onemogućeno kad nema šta da se poništi\n- izbor već izabrane veličine se ne pamti kao promena\n\nPrimeri:\n- `L`, `S`, `Undo` → `Size: L`; još jednom `Undo` → `Size: M`, a dugme je onemogućeno",
+    "en": "Since state is not changed but always made anew, the old values stay whole. That is why “undo” is simple: an array of all the states is kept, and the last one is the current one.\n\nThe method `at(-1)` returns the last element of an array, and `slice(0, -1)` a new array without it.\n\nCreate a component `SizePicker`.\n\nRules:\n- it shows a `p` with a text like `Size: M`; at the start it is `M`\n- the buttons `S`, `M` and `L` choose the size\n- the button `Undo` brings back the previous size, and can be clicked several times in a row\n- `Undo` is disabled when there is nothing to undo\n- choosing the size that is already chosen is not remembered as a change\n\nExamples:\n- `L`, `S`, `Undo` → `Size: L`; `Undo` once more → `Size: M`, and the button is disabled"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction SizePicker() {\n  const [size, setSize] = useState('M');\n\n  return (\n    <div>\n      <p>Size: {size}</p>\n      {['S', 'M', 'L'].map((s) => (\n        <button key={s} onClick={() => setSize(s)}>\n          {s}\n        </button>\n      ))}\n      <button>Undo</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"poništava redom\", en: \"undoes in order\" }, async () => {\n  await render(<SizePicker />);\n  const undo = screen.getByRole('button', { name: 'Undo' });\n  expect(undo.disabled).toBe(true);\n  await user.click(screen.getByRole('button', { name: 'L' }));\n  await user.click(screen.getByRole('button', { name: 'S' }));\n  screen.getByText('Size: S');\n  await user.click(undo);\n  screen.getByText('Size: L');\n  expect(undo.disabled).toBe(false);\n  await user.click(undo);\n  screen.getByText('Size: M');\n  expect(undo.disabled).toBe(true);\n});",
+  "hiddenTests": "test(\"the same size is not a change\", async () => {\n  await render(<SizePicker />);\n  const undo = screen.getByRole('button', { name: 'Undo' });\n  await user.click(screen.getByRole('button', { name: 'M' }));\n  expect(undo.disabled).toBe(true);\n  await user.click(screen.getByRole('button', { name: 'L' }));\n  await user.click(screen.getByRole('button', { name: 'L' }));\n  await user.click(undo);\n  screen.getByText('Size: M');\n});\ntest(\"a new choice after undo\", async () => {\n  await render(<SizePicker />);\n  for (const name of ['L', 'S', 'Undo', 'M', 'Undo']) await user.click(screen.getByRole('button', { name }));\n  screen.getByText('Size: L');\n});",
+  "preview": "<SizePicker />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Istorija u nizu",
+        "en": "The history in an array"
+      },
+      "code": "import { useState } from 'react';\n\nfunction SizePicker() {\n  const [history, setHistory] = useState(['M']);\n  const size = history.at(-1);\n\n  const choose = (next) => {\n    if (next !== size) setHistory([...history, next]);\n  };\n\n  return (\n    <div>\n      <p>Size: {size}</p>\n      {['S', 'M', 'L'].map((s) => (\n        <button key={s} onClick={() => choose(s)}>\n          {s}\n        </button>\n      ))}\n      <button disabled={history.length === 1} onClick={() => setHistory(history.slice(0, -1))}>\n        Undo\n      </button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "U stanju je cela istorija, a trenutna veličina je njen poslednji element. Zasebno stanje za veličinu ne treba.",
+            "en": "The whole history is in state, and the current size is its last element. A separate state for the size is not needed."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Nov izbor dodajemo na kraj, osim kad se ništa nije promenilo.",
+            "en": "We add a new choice to the end, except when nothing changed."
+          }
+        },
+        {
+          "lines": [
+            11,
+            18
+          ],
+          "text": {
+            "sr": "Dugmad za veličine.",
+            "en": "The buttons for the sizes."
+          }
+        },
+        {
+          "lines": [
+            19,
+            24
+          ],
+          "text": {
+            "sr": "Poništavanje je isti niz bez poslednjeg elementa. Dok je u njemu samo početna veličina, nema šta da se poništi.",
+            "en": "Undoing is the same array without the last element. While only the starting size is in it, there is nothing to undo."
+          }
+        }
+      ]
+    }
+  ]
+}

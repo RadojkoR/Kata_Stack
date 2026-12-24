@@ -1,0 +1,85 @@
+{
+  "id": "reset-key-01",
+  "title": {
+    "sr": "Nov ključ, novo stanje",
+    "en": "A new key, new state"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "props",
+    "lists"
+  ],
+  "description": {
+    "sr": "`key` ne služi samo za liste. Kad se `key` komponente promeni, React je smatra novom: staru ukloni sa svim njenim stanjem, a novu napravi od početka. To je najlakši način da se forma isprazni kad se pređe na drugi proizvod.\n\nU kodu ispod `ReviewForm` pamti započet tekst i kad se izabere drugi proizvod, pa se ocena za laptop pošalje za miša. Popravi `ReviewPage`, a `ReviewForm` ostavi kakva je.\n\nPravila:\n- za svaki proizvod iz `products` postoji dugme sa njegovim imenom, koje ga bira; na početku je izabran prvi\n- kad se izabere drugi proizvod, polje za ocenu je prazno\n- klik na već izabran proizvod ne briše započet tekst\n\nPrimer:\n- u polje za `Laptop` se unese `Great`, pa klik na `Mouse` → naslov `Review: Mouse`, polje prazno",
+    "en": "`key` is not only for lists. When the `key` of a component changes, React treats it as a new one: it removes the old one with all its state, and creates the new one from the start. That is the easiest way to empty a form when moving to another product.\n\nIn the code below `ReviewForm` remembers the started text even when another product is chosen, so a review for the laptop is sent for the mouse. Fix `ReviewPage`, and leave `ReviewForm` as it is.\n\nRules:\n- for every product in `products` there is a button with its name, which chooses it; the first is chosen at the start\n- when another product is chosen, the review field is empty\n- a click on the product that is already chosen does not delete the started text\n\nExample:\n- `Great` is typed in the field for `Laptop`, then a click on `Mouse` → the heading `Review: Mouse`, the field is empty"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction ReviewForm({ product }) {\n  const [text, setText] = useState('');\n\n  return (\n    <div>\n      <h2>Review: {product.name}</h2>\n      <label>\n        Text <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n    </div>\n  );\n}\n\nfunction ReviewPage({ products }) {\n  const [selected, setSelected] = useState(products[0]);\n\n  return (\n    <div>\n      {products.map((p) => (\n        <button key={p.id} onClick={() => setSelected(p)}>\n          {p.name}\n        </button>\n      ))}\n      <ReviewForm product={selected} />\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"drugi proizvod, prazno polje\", en: \"another product, an empty field\" }, async () => {\n  await render(<ReviewPage products={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }]} />);\n  await user.type(screen.getByLabelText('Text'), 'Great');\n  await user.click(screen.getByRole('button', { name: 'Mouse' }));\n  expect(screen.getByRole('heading').textContent).toBe('Review: Mouse');\n  expect(screen.getByLabelText('Text').value).toBe('');\n});",
+  "hiddenTests": "test(\"the same product keeps the text\", async () => {\n  await render(<ReviewPage products={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }]} />);\n  await user.type(screen.getByLabelText('Text'), 'Gre');\n  await user.click(screen.getByRole('button', { name: 'Laptop' }));\n  await user.type(screen.getByLabelText('Text'), 'at');\n  expect(screen.getByLabelText('Text').value).toBe('Great');\n});\ntest(\"products with the same name\", async () => {\n  await render(<ReviewPage products={[{ id: 1, name: 'Pen' }, { id: 2, name: 'Pen' }]} />);\n  await user.type(screen.getByLabelText('Text'), 'Blue');\n  await user.click(screen.getAllByRole('button', { name: 'Pen' })[1]);\n  expect(screen.getByLabelText('Text').value).toBe('');\n});",
+  "preview": "<ReviewPage products={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "key na formi",
+        "en": "key on the form"
+      },
+      "code": "import { useState } from 'react';\n\nfunction ReviewForm({ product }) {\n  const [text, setText] = useState('');\n\n  return (\n    <div>\n      <h2>Review: {product.name}</h2>\n      <label>\n        Text <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n    </div>\n  );\n}\n\nfunction ReviewPage({ products }) {\n  const [selected, setSelected] = useState(products[0]);\n\n  return (\n    <div>\n      {products.map((p) => (\n        <button key={p.id} onClick={() => setSelected(p)}>\n          {p.name}\n        </button>\n      ))}\n      <ReviewForm key={selected.id} product={selected} />\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            14
+          ],
+          "text": {
+            "sr": "Forma ne zna ništa o prelasku na drugi proizvod, i ne mora.",
+            "en": "The form knows nothing about moving to another product, and does not have to."
+          }
+        },
+        {
+          "lines": [
+            16,
+            24
+          ],
+          "text": {
+            "sr": "Stranica pamti izabran proizvod.",
+            "en": "The page remembers the chosen product."
+          }
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "text": {
+            "sr": "Za isti `id` React zadržava formu i njeno stanje. Kad se `id` promeni, pravi novu, sa praznim tekstom. Koristimo `id`, a ne ime, jer dva proizvoda mogu da se zovu isto.",
+            "en": "For the same `id` React keeps the form and its state. When the `id` changes, it creates a new one, with an empty text. We use the `id` and not the name, because two products can have the same name."
+          }
+        },
+        {
+          "lines": [
+            26,
+            29
+          ],
+          "text": {
+            "sr": "Zatvaramo stranicu.",
+            "en": "We close the page."
+          }
+        }
+      ]
+    }
+  ]
+}

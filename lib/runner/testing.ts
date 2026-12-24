@@ -2,25 +2,51 @@
 import { Worker } from "node:worker_threads";
 import { PGlite } from "@electric-sql/pglite";
 import ts from "typescript";
-import { executeTests, type ExecInput } from "./execute";
+import { executeTests, type ExecInput, type ExtraGlobals } from "./execute";
 import { executeSql, type SqlInput } from "./sql/execute";
+import { createServer } from "node:http";
+import { expressGlobals } from "./express/globals";
+import type { Transport } from "./express/request";
 import type { TypeChecker } from "./adapters/worker-ts";
 import type { WorkerFactory, WorkerLike } from "./adapters/worker";
 import { WEB_API_DTS } from "./test-lib/web-dts";
 
+/** Pravi HTTP: potvrđuje da se zadaci ponašaju kao na pravom serveru, a ne samo uz naše zamene. */
+const httpTransport: Transport = async (app, { method, path, headers, body }) => {
+  const server = createServer(app as Parameters<typeof createServer>[1]);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = server.address() as { port: number };
+    const res = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers, body, redirect: "manual" });
+    return { status: res.status, headers: Object.fromEntries(res.headers), text: await res.text() };
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+};
+
+/** Express zadaci u istom procesu, preko pravog HTTP-a na slobodnom portu. */
+export const createInProcessExpressWorker: WorkerFactory = () => inProcessWorker(expressGlobals(httpTransport));
+
 /** "Worker" koji izvršava test u istom procesu. Ne može da prekine beskonačnu petlju. */
-export const createInProcessWorker: WorkerFactory = () => {
+export const createInProcessWorker: WorkerFactory = () => inProcessWorker();
+
+function inProcessWorker(extraGlobals?: ExtraGlobals): WorkerLike {
   let terminated = false;
   const w: WorkerLike = {
     onmessage: null,
     onerror: null,
     postMessage(message) {
       setTimeout(() => {
-        void executeTests(message as ExecInput, (out) => {
-          setTimeout(() => {
-            if (!terminated) w.onmessage?.({ data: out });
-          }, 0);
-        });
+        void executeTests(
+          message as ExecInput,
+          (out) => {
+            setTimeout(() => {
+              if (!terminated) w.onmessage?.({ data: out });
+            }, 0);
+          },
+          extraGlobals,
+        );
       }, 0);
     },
     terminate() {
@@ -28,7 +54,7 @@ export const createInProcessWorker: WorkerFactory = () => {
     },
   };
   return w;
-};
+}
 
 /**
  * SQL "Worker" u istom procesu. Baza je zajednička (podizanje traje sekundu-dve); `executeSql` je vraća na

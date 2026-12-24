@@ -1,0 +1,54 @@
+{
+  "id": "conditional-badge-01",
+  "title": {
+    "sr": "Oznaka za popust",
+    "en": "The sale badge"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "conditionals",
+    "jsx"
+  ],
+  "description": {
+    "sr": "Nekad deo prikaza treba da postoji samo pod nekim uslovom. Za to se koristi `&&`: ako je leva strana tačna, prikazuje se desna.\n\n```\n{isNew && <strong>New</strong>}\n```\n\nPažnja: ako je levo broj 0, React ispiše `0` na stranici. Zato levo stavljaj poređenje, na primer `count > 0`.\n\nNapravi komponentu `Product`.\n\nPravila:\n- prima `name` i `discount` (popust u procentima)\n- uvek prikazuje `h3` sa imenom\n- ako je popust veći od 0, prikazuje i `strong` sa tekstom oblika `-20%`\n- ako je popust 0, ili nije poslat, pored imena nema ničega\n\nPrimeri:\n- `<Product name=\"Mouse\" discount={20} />` → `Mouse` i `-20%`\n- `<Product name=\"Mouse\" discount={0} />` → samo `Mouse`, bez nule",
+    "en": "Sometimes a part of the output should exist only under a condition. `&&` is used for that: if the left side is true, the right side is shown.\n\n```\n{isNew && <strong>New</strong>}\n```\n\nCareful: if there is the number 0 on the left, React writes `0` on the page. That is why you should put a comparison on the left, for example `count > 0`.\n\nCreate a component `Product`.\n\nRules:\n- it takes `name` and `discount` (the discount in percent)\n- it always shows an `h3` with the name\n- if the discount is greater than 0, it also shows a `strong` with a text like `-20%`\n- if the discount is 0, or was not sent, there is nothing besides the name\n\nExamples:\n- `<Product name=\"Mouse\" discount={20} />` → `Mouse` and `-20%`\n- `<Product name=\"Mouse\" discount={0} />` → only `Mouse`, without a zero"
+  },
+  "starterCode": "function Product({ name, discount }) {\n  return (\n    <div>\n      <h3>{name}</h3>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"sa popustom\", en: \"with a discount\" }, async () => {\n  await render(<Product name=\"Mouse\" discount={20} />);\n  expect(screen.getByText('-20%').tagName).toBe('STRONG');\n});\ntest({ sr: \"bez popusta\", en: \"without a discount\" }, async () => {\n  const { container } = await render(<Product name=\"Mouse\" discount={0} />);\n  expect(container.textContent).toBe('Mouse');\n});",
+  "hiddenTests": "test(\"the prop was not sent\", async () => {\n  const { container } = await render(<Product name=\"Laptop\" />);\n  expect(container.textContent).toBe('Laptop');\n  expect(container.querySelector('strong')).toBe(null);\n});",
+  "preview": "<Product name=\"Mouse\" discount={20} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "&& sa poređenjem",
+        "en": "&& with a comparison"
+      },
+      "code": "function Product({ name, discount }) {\n  return (\n    <div>\n      <h3>{name}</h3>\n      {discount > 0 && <strong>-{discount}%</strong>}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Ime se prikazuje uvek.",
+            "en": "The name is always shown."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "`discount > 0` je `true` ili `false`. Za `true` se prikazuje `strong`, a `false` React ne ispisuje. Kad prop nije poslat, `undefined > 0` je takođe `false`.",
+            "en": "`discount > 0` is `true` or `false`. For `true` the `strong` is shown, and React does not write out `false`. When the prop was not sent, `undefined > 0` is also `false`."
+          }
+        }
+      ]
+    }
+  ]
+}

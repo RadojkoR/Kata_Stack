@@ -1,0 +1,75 @@
+{
+  "id": "cart-summary-01",
+  "title": {
+    "sr": "Račun",
+    "en": "The bill"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "lists",
+    "reduce",
+    "math"
+  ],
+  "description": {
+    "sr": "Broj koji može da se izračuna iz podataka ne treba slati posebno kao prop. Komponenta ga izračuna sama, pa se nikad ne može desiti da zbir i stavke ne odgovaraju.\n\nNapravi komponentu `CartSummary`.\n\nPravila:\n- prima niz `items`; svaka stavka ima `id`, `name`, `price` i `quantity`\n- prikazuje tabelu: za svaku stavku red (`tr`) u `tbody`, sa tri ćelije: ime, količina i cena puta količina\n- ispod tabele je `p` sa tekstom oblika `Total: 940 EUR`\n- za praznu korpu je `Total: 0 EUR`\n\nPrimer:\n- laptop od 900, jedan komad, i miš od 20, dva komada → redovi `Laptop 1 900` i `Mouse 2 40`, pa `Total: 940 EUR`",
+    "en": "A number that can be calculated from the data should not be sent separately as a prop. The component calculates it itself, so it can never happen that the sum and the items do not match.\n\nCreate a component `CartSummary`.\n\nRules:\n- it takes an array `items`; every item has an `id`, `name`, `price` and `quantity`\n- it shows a table: for every item a row (`tr`) in the `tbody`, with three cells: the name, the quantity and the price times the quantity\n- below the table there is a `p` with a text like `Total: 940 EUR`\n- for an empty cart it is `Total: 0 EUR`\n\nExample:\n- a laptop at 900, one piece, and a mouse at 20, two pieces → the rows `Laptop 1 900` and `Mouse 2 40`, then `Total: 940 EUR`"
+  },
+  "starterCode": "function CartSummary({ items }) {\n  return (\n    <div>\n      <table>\n        <tbody></tbody>\n      </table>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"redovi i zbir\", en: \"the rows and the sum\" }, async () => {\n  await render(<CartSummary items={[{ id: 1, name: 'Laptop', price: 900, quantity: 1 }, { id: 2, name: 'Mouse', price: 20, quantity: 2 }]} />);\n  const rows = screen.getAllByRole('row').map((row) => [...row.querySelectorAll('td')].map((td) => td.textContent));\n  expect(rows).toEqual([['Laptop', '1', '900'], ['Mouse', '2', '40']]);\n  screen.getByText('Total: 940 EUR');\n});",
+  "hiddenTests": "test(\"an empty cart and new data\", async () => {\n  const { rerender } = await render(<CartSummary items={[]} />);\n  screen.getByText('Total: 0 EUR');\n  expect(screen.queryAllByRole('row')).toHaveLength(0);\n  await rerender(<CartSummary items={[{ id: 5, name: 'Cable', price: 3, quantity: 4 }]} />);\n  screen.getByText('Total: 12 EUR');\n});",
+  "preview": "<CartSummary items={[{ id: 1, name: 'Laptop', price: 900, quantity: 1 }, { id: 2, name: 'Mouse', price: 20, quantity: 2 }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "reduce za zbir",
+        "en": "reduce for the sum"
+      },
+      "code": "function CartSummary({ items }) {\n  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);\n\n  return (\n    <div>\n      <table>\n        <tbody>\n          {items.map((item) => (\n            <tr key={item.id}>\n              <td>{item.name}</td>\n              <td>{item.quantity}</td>\n              <td>{item.price * item.quantity}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n      <p>Total: {total} EUR</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Zbir računamo iz stavki, pri svakom prikazu iznova. Početna vrednost 0 pokriva i praznu korpu.",
+            "en": "We calculate the sum from the items, again on every render. The starting value 0 covers an empty cart too."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Redovi tabele moraju da budu u `tbody`; bez njega React upozorava da HTML nije ispravan.",
+            "en": "The rows of a table have to be in a `tbody`; without it React warns that the HTML is not valid."
+          }
+        },
+        {
+          "lines": [
+            8,
+            15
+          ],
+          "text": {
+            "sr": "Jedan red po stavci. `key` ide na `tr`, jer njega vraća `map`.",
+            "en": "One row per item. `key` goes on the `tr`, because that is what `map` returns."
+          }
+        },
+        {
+          "lines": [
+            16,
+            20
+          ],
+          "text": {
+            "sr": "Ispod tabele prikazujemo već izračunat zbir.",
+            "en": "Below the table we show the sum that was already calculated."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "mini-shop-01",
+  "title": {
+    "sr": "Mala prodavnica",
+    "en": "A small shop"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "state",
+    "props",
+    "lists"
+  ],
+  "description": {
+    "sr": "Vreme je da sve spojiš: učitane proizvode, pretragu, korpu i više komponenti koje dele stanje. Pre pisanja odluči šta ide u stanje. Dovoljna su dva podatka: tekst pretrage i korpa; sve ostalo se računa.\n\nNapravi komponentu `MiniShop`. Slobodno je podeli na manje.\n\nPravila:\n- prima niz `products` sa `id`, `name` i `price`\n- polje sa oznakom `Search` filtrira proizvode po imenu, bez razlike između velikih i malih slova\n- za svaki vidljiv proizvod prikazuje `li` sa tekstom oblika `Mouse - 20 EUR` i dugmetom čiji je `aria-label` oblika `Add Mouse`\n- klik na dugme dodaje jedan komad u korpu; isti proizvod može više puta\n- ispod liste je `p` sa tekstom oblika `Cart: 3 items, 940 EUR`\n- pretraga ne utiče na korpu\n\nPrimer:\n- dva puta `Add Mouse` i jednom `Add Laptop` → `Cart: 3 items, 940 EUR`",
+    "en": "It is time to put everything together: products, a search, a cart and several components that share state. Before writing, decide what goes into state. Two pieces of data are enough: the search text and the cart; everything else is calculated.\n\nCreate a component `MiniShop`. Feel free to divide it into smaller ones.\n\nRules:\n- it takes an array `products` with an `id`, `name` and `price`\n- a field with the label `Search` filters the products by name, with no difference between upper and lower case\n- for every visible product it shows an `li` with a text like `Mouse - 20 EUR` and a button whose `aria-label` is like `Add Mouse`\n- a click on the button adds one piece to the cart; the same product can be added several times\n- below the list there is a `p` with a text like `Cart: 3 items, 940 EUR`\n- the search does not affect the cart\n\nExample:\n- `Add Mouse` twice and `Add Laptop` once → `Cart: 3 items, 940 EUR`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction MiniShop({ products }) {\n  return (\n    <div>\n      <p>Cart: 0 items, 0 EUR</p>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"lista i korpa\", en: \"the list and the cart\" }, async () => {\n  await render(<MiniShop products={[{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Mouse', price: 20 }]} />);\n  screen.getByText('Mouse - 20 EUR');\n  screen.getByText('Cart: 0 items, 0 EUR');\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  await user.click(screen.getByRole('button', { name: 'Add Laptop' }));\n  screen.getByText('Cart: 3 items, 940 EUR');\n});\ntest({ sr: \"pretraga\", en: \"the search\" }, async () => {\n  await render(<MiniShop products={[{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Mouse', price: 20 }, { id: 3, name: 'Monitor', price: 200 }]} />);\n  await user.type(screen.getByLabelText('Search'), 'MO');\n  expect(screen.getAllByRole('listitem')).toHaveLength(2);\n  expect(screen.queryByText('Laptop - 900 EUR')).toBe(null);\n});",
+  "hiddenTests": "test(\"the cart survives the search\", async () => {\n  await render(<MiniShop products={[{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Mouse', price: 20 }]} />);\n  await user.click(screen.getByRole('button', { name: 'Add Laptop' }));\n  await user.type(screen.getByLabelText('Search'), 'mouse');\n  screen.getByText('Cart: 1 items, 900 EUR');\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  screen.getByText('Cart: 2 items, 920 EUR');\n  await user.clear(screen.getByLabelText('Search'));\n  expect(screen.getAllByRole('listitem')).toHaveLength(2);\n  screen.getByText('Cart: 2 items, 920 EUR');\n});",
+  "preview": "<MiniShop products={[{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Mouse', price: 20 }, { id: 3, name: 'Monitor', price: 200 }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje na vrhu, male komponente ispod",
+        "en": "State on top, small components below"
+      },
+      "code": "import { useState } from 'react';\n\nfunction ProductItem({ product, onAdd }) {\n  return (\n    <li>\n      {product.name} - {product.price} EUR\n      <button aria-label={`Add ${product.name}`} onClick={() => onAdd(product)}>\n        Add\n      </button>\n    </li>\n  );\n}\n\nfunction CartSummary({ cart }) {\n  const total = cart.reduce((sum, p) => sum + p.price, 0);\n  return (\n    <p>\n      Cart: {cart.length} items, {total} EUR\n    </p>\n  );\n}\n\nfunction MiniShop({ products }) {\n  const [query, setQuery] = useState('');\n  const [cart, setCart] = useState([]);\n  const visible = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));\n\n  return (\n    <div>\n      <label>\n        Search <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      </label>\n      <ul>\n        {visible.map((p) => (\n          <ProductItem key={p.id} product={p} onAdd={(product) => setCart([...cart, product])} />\n        ))}\n      </ul>\n      <CartSummary cart={cart} />\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            12
+          ],
+          "text": {
+            "sr": "Jedan proizvod. Ne zna ništa o korpi, samo javi roditelju šta je kliknuto.",
+            "en": "One product. It knows nothing about the cart, it just tells the parent what was clicked."
+          }
+        },
+        {
+          "lines": [
+            14,
+            21
+          ],
+          "text": {
+            "sr": "Broj komada i zbir računa iz korpe koju dobije.",
+            "en": "It calculates the number of pieces and the sum from the cart it gets."
+          }
+        },
+        {
+          "lines": [
+            23,
+            26
+          ],
+          "text": {
+            "sr": "Celo stanje je ovde: pretraga i korpa. Vidljivi proizvodi se računaju, pa pretraga ne dira korpu.",
+            "en": "All the state is here: the search and the cart. The visible products are calculated, so the search does not touch the cart."
+          }
+        },
+        {
+          "lines": [
+            28,
+            32
+          ],
+          "text": {
+            "sr": "Kontrolisano polje za pretragu.",
+            "en": "The controlled search field."
+          }
+        },
+        {
+          "lines": [
+            33,
+            37
+          ],
+          "text": {
+            "sr": "`key` ide na komponentu koju vraća `map`. Dodavanje pravi nov niz, pa isti proizvod može da se pojavi više puta.",
+            "en": "`key` goes on the component that `map` returns. Adding makes a new array, so the same product can appear several times."
+          }
+        },
+        {
+          "lines": [
+            38,
+            41
+          ],
+          "text": {
+            "sr": "Korpa je van liste i vidi se uvek.",
+            "en": "The cart is outside the list and is always seen."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ovo je već način na koji se prave prave stranice: stanje gore, podaci idu nadole, a događaji nagore.",
+        "en": "This is already how real pages are made: state on top, data goes down, and events go up."
+      }
+    }
+  ]
+}

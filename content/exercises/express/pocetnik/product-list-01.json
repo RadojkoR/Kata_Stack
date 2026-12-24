@@ -1,0 +1,63 @@
+{
+  "id": "product-list-01",
+  "title": {
+    "sr": "Lista proizvoda",
+    "en": "The product list"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "json"
+  ],
+  "description": {
+    "sr": "Adresa preko koje programi uzimaju podatke zove se **API**. Putanje u API-ju obično nose ime onoga što vraćaju, u množini: `/products`, `/orders`.\n\nKad vraćaš podatke, `res.json` prima i niz, ne samo objekat.\n\nNapravi rutu `GET /products` koja vraća sve proizvode iz niza `products`.\n\nPravila:\n- odgovor je niz objekata, istim redom kao u `products`\n- vraćaju se trenutni podaci: ako se niz promeni, i sledeći odgovor je drugačiji\n- ako je niz prazan, odgovor je prazan niz `[]`, a status i dalje 200\n\nPrimer:\n- `GET /products` → niz od 3 proizvoda, prvi je `{ \"id\": 1, \"name\": \"Laptop\", \"price\": 900 }`",
+    "en": "An address through which programs get data is called an **API**. The paths in an API usually carry the name of what they return, in the plural: `/products`, `/orders`.\n\nWhen you return data, `res.json` accepts an array too, not only an object.\n\nCreate a route `GET /products` that returns all the products from the array `products`.\n\nRules:\n- the response is an array of objects, in the same order as in `products`\n- the current data is returned: if the array changes, the next response is different too\n- if the array is empty, the response is an empty array `[]`, and the status is still 200\n\nExample:\n- `GET /products` → an array of 3 products, the first is `{ \"id\": 1, \"name\": \"Laptop\", \"price\": 900 }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Monitor', price: 200 },\n  { id: 3, name: 'Keyboard', price: 50 },\n];\n\n// your route",
+  "tests": "test({ sr: \"vraća sve proizvode\", en: \"returns all the products\" }, async () => {\n  const res = await request(app).get('/products');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([\n    { id: 1, name: 'Laptop', price: 900 },\n    { id: 2, name: 'Monitor', price: 200 },\n    { id: 3, name: 'Keyboard', price: 50 },\n  ]);\n});",
+  "hiddenTests": "test(\"the data changed\", async () => {\n  products.push({ id: 4, name: 'Mouse', price: 20 });\n  const res = await request(app).get('/products');\n  expect(res.body.map((p) => p.name)).toEqual(['Laptop', 'Monitor', 'Keyboard', 'Mouse']);\n});\ntest(\"empty list\", async () => {\n  products.length = 0;\n  const res = await request(app).get('/products');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Niz kao JSON",
+        "en": "An array as JSON"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Monitor', price: 200 },\n  { id: 3, name: 'Keyboard', price: 50 },\n];\n\napp.get('/products', (req, res) => {\n  res.json(products);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Podaci stoje u običnom nizu, u memoriji servera. U pravoj aplikaciji bi došli iz baze, ali ruta bi izgledala skoro isto.",
+            "en": "The data is in an ordinary array, in the server's memory. In a real application it would come from a database, but the route would look almost the same."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Na svaki zahtev šaljemo niz onakav kakav je tog trenutka. `res.json` ga pretvara u JSON tekst.",
+            "en": "On every request we send the array as it is at that moment. `res.json` turns it into JSON text."
+          }
+        }
+      ]
+    }
+  ]
+}

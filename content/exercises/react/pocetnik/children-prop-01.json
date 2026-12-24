@@ -1,0 +1,64 @@
+{
+  "id": "children-prop-01",
+  "title": {
+    "sr": "Sadržaj između oznaka",
+    "en": "Content between the tags"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "props",
+    "components"
+  ],
+  "description": {
+    "sr": "Ono što se napiše između početne i završne oznake komponente stiže u poseban prop, `children`:\n\n```\nfunction Note({ children }) {\n  return <em>{children}</em>;\n}\n\n<Note>Free delivery</Note>\n```\n\nTako se prave okviri: komponenta zna kako izgleda okvir, a ne zna šta će biti u njemu.\n\nNapravi komponentu `Card`.\n\nPravila:\n- vraća `section` u kom je naslov `h2` sa tekstom iz propa `title`\n- ispod naslova je `div` sa klasom `card-body`, a u njemu sadržaj između oznaka\n- sadržaj može da bude tekst ili više elemenata\n\nPrimer:\n- `<Card title=\"Cart\"><p>Empty</p></Card>` → naslov `Cart`, a u telu kartice pasus `Empty`",
+    "en": "What is written between the opening and the closing tag of a component arrives in a special prop, `children`:\n\n```\nfunction Note({ children }) {\n  return <em>{children}</em>;\n}\n\n<Note>Free delivery</Note>\n```\n\nFrames are made this way: the component knows what the frame looks like, but not what will be in it.\n\nCreate a component `Card`.\n\nRules:\n- it returns a `section` that contains an `h2` heading with the text from the prop `title`\n- below the heading there is a `div` with the class `card-body`, and in it the content between the tags\n- the content can be text or several elements\n\nExample:\n- `<Card title=\"Cart\"><p>Empty</p></Card>` → the heading `Cart`, and in the body of the card the paragraph `Empty`"
+  },
+  "starterCode": "function Card({ title }) {\n  return (\n    <section>\n      <h2>{title}</h2>\n    </section>\n  );\n}",
+  "tests": "test({ sr: \"naslov i sadržaj\", en: \"the title and the content\" }, async () => {\n  const { container } = await render(<Card title=\"Cart\"><p>Empty</p></Card>);\n  expect(screen.getByRole('heading').textContent).toBe('Cart');\n  expect(container.querySelector('section > .card-body').innerHTML).toBe('<p>Empty</p>');\n});",
+  "hiddenTests": "test(\"text and several elements\", async () => {\n  const { container } = await render(<div><Card title=\"A\">Hello</Card><Card title=\"B\"><p>1</p><p>2</p></Card></div>);\n  const bodies = [...container.querySelectorAll('.card-body')];\n  expect(bodies[0].textContent).toBe('Hello');\n  expect(bodies[1].querySelectorAll('p')).toHaveLength(2);\n});",
+  "preview": "<Card title=\"Cart\"><p>Your cart is empty.</p></Card>",
+  "solutions": [
+    {
+      "label": {
+        "sr": "children",
+        "en": "children"
+      },
+      "code": "function Card({ title, children }) {\n  return (\n    <section>\n      <h2>{title}</h2>\n      <div className=\"card-body\">{children}</div>\n    </section>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`children` je prop kao i svaki drugi, samo ga React sam popuni.",
+            "en": "`children` is a prop like any other, except that React fills it in by itself."
+          }
+        },
+        {
+          "lines": [
+            2,
+            4
+          ],
+          "text": {
+            "sr": "Okvir i naslov su isti za svaku karticu.",
+            "en": "The frame and the heading are the same for every card."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "Na ovo mesto dolazi šta god da je napisano između oznaka. Komponenta ne mora da zna šta je to.",
+            "en": "Whatever was written between the tags goes in this place. The component does not have to know what it is."
+          }
+        }
+      ]
+    }
+  ]
+}

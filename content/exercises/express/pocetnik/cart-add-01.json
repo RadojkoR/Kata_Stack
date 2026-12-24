@@ -1,0 +1,104 @@
+{
+  "id": "cart-add-01",
+  "title": {
+    "sr": "Korpa",
+    "en": "The cart"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "find",
+    "objects"
+  ],
+  "description": {
+    "sr": "Kad kupac doda isti proizvod drugi put, u korpi ne treba da se pojavi još jedan red, nego da se poveća količina.\n\nNapravi rutu `POST /cart` koja dodaje proizvod u korpu.\n\nPravila:\n- telo je `{ \"productId\": broj, \"quantity\": broj }`; `quantity` nije obavezan i tada je 1\n- ako je proizvod već u korpi, količine se sabiraju, inače se dodaje nov red\n- odgovor je cela korpa, niz redova `{ productId, quantity }`, istim redom kojim su dodati\n- status je `200`\n\nPrimeri, redom na istoj aplikaciji:\n- `{ \"productId\": 1, \"quantity\": 2 }` → `[{ \"productId\": 1, \"quantity\": 2 }]`\n- `{ \"productId\": 5 }` → dodaje se `{ \"productId\": 5, \"quantity\": 1 }`\n- `{ \"productId\": 1, \"quantity\": 3 }` → prvi red sada ima količinu 5",
+    "en": "When a customer adds the same product a second time, another row should not appear in the cart; the quantity should grow instead.\n\nCreate a route `POST /cart` that adds a product to the cart.\n\nRules:\n- the body is `{ \"productId\": number, \"quantity\": number }`; `quantity` is optional and is then 1\n- if the product is already in the cart, the quantities are added up, otherwise a new row is added\n- the response is the whole cart, an array of rows `{ productId, quantity }`, in the order in which they were added\n- the status is `200`\n\nExamples, in order on the same application:\n- `{ \"productId\": 1, \"quantity\": 2 }` → `[{ \"productId\": 1, \"quantity\": 2 }]`\n- `{ \"productId\": 5 }` → `{ \"productId\": 5, \"quantity\": 1 }` is added\n- `{ \"productId\": 1, \"quantity\": 3 }` → the first row now has the quantity 5"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const cart = [];\n\n  app.post('/cart', (req, res) => {\n    cart.push(req.body);\n    res.json(cart);\n  });\n\n  return app;\n}",
+  "tests": "test({ sr: \"isti proizvod sabira količine\", en: \"the same product adds up the quantities\" }, async () => {\n  const app = createApp();\n  expect((await request(app).post('/cart').send({ productId: 1, quantity: 2 })).body).toEqual([{ productId: 1, quantity: 2 }]);\n  await request(app).post('/cart').send({ productId: 5 });\n  const res = await request(app).post('/cart').send({ productId: 1, quantity: 3 });\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([{ productId: 1, quantity: 5 }, { productId: 5, quantity: 1 }]);\n});",
+  "hiddenTests": "test(\"the default quantity is also added up\", async () => {\n  const app = createApp();\n  await request(app).post('/cart').send({ productId: 7 });\n  expect((await request(app).post('/cart').send({ productId: 7 })).body).toEqual([{ productId: 7, quantity: 2 }]);\n});\ntest(\"other fields are not stored\", async () => {\n  const res = await request(createApp()).post('/cart').send({ productId: 1, quantity: 1, price: 0 });\n  expect(res.body).toEqual([{ productId: 1, quantity: 1 }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "find, pa sabiranje ili dodavanje",
+        "en": "find, then add up or append"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const cart = [];\n\n  app.post('/cart', (req, res) => {\n    const { productId, quantity = 1 } = req.body;\n    const row = cart.find((r) => r.productId === productId);\n    if (row) {\n      row.quantity += quantity;\n    } else {\n      cart.push({ productId, quantity });\n    }\n    res.json(cart);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Korpa je na početku prazna.",
+            "en": "The cart is empty at the start."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "`quantity = 1` je podrazumevana vrednost: koristi se samo kad polje nije poslato.",
+            "en": "`quantity = 1` is a default value: it is used only when the field was not sent."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Tražimo postojeći red. Ako ga ima, povećavamo mu količinu; to je isti objekat koji je u korpi, pa se izmena odmah vidi.",
+            "en": "We look for an existing row. If there is one, we increase its quantity; it is the same object that is in the cart, so the change is visible at once."
+          }
+        },
+        {
+          "lines": [
+            13,
+            15
+          ],
+          "text": {
+            "sr": "Inače dodajemo nov red, samo sa dva polja koja nam trebaju.",
+            "en": "Otherwise we add a new row, with only the two fields we need."
+          }
+        },
+        {
+          "lines": [
+            16,
+            17
+          ],
+          "text": {
+            "sr": "Vraćamo celu korpu, da sajt može odmah da je prikaže.",
+            "en": "We return the whole cart, so that the website can show it at once."
+          }
+        },
+        {
+          "lines": [
+            19,
+            20
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

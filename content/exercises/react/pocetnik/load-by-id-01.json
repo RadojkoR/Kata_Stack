@@ -1,0 +1,95 @@
+{
+  "id": "load-by-id-01",
+  "title": {
+    "sr": "Kad stigne zakasneli odgovor",
+    "en": "When a late response arrives"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "async",
+    "props"
+  ],
+  "description": {
+    "sr": "Korisnik klikne na proizvod 1, pa odmah na proizvod 2. Ako odgovor za prvi stigne posle drugog, na ekranu ostane pogrešan proizvod. Rešenje je čišćenje: kad se `id` promeni, stari zahtev se obeleži kao nevažeći:\n\n```\nuseEffect(() => {\n  let active = true;\n  load(id).then((data) => {\n    if (active) setData(data);\n  });\n  return () => { active = false; };\n}, [id]);\n```\n\nNapravi komponentu `ProductDetails`.\n\nPravila:\n- prima `id` i funkciju `load`; `load(id)` vraća `Promise` sa `{ id, name }`\n- kad se `id` promeni, učitava nov proizvod\n- dok proizvod sa trenutnim `id` ne stigne, prikazuje `p` sa tekstom `Loading...`, a ne prethodni proizvod\n- zatim prikazuje `h2` sa imenom\n- odgovor za stari `id` se zanemaruje\n\nPrimer:\n- `id` 1, pa brzo 2, a odgovor za 1 stigne poslednji → vidi se proizvod 2",
+    "en": "A user clicks product 1 and right after it product 2. If the response for the first arrives after the second, the wrong product stays on the screen. The solution is the cleanup: when the `id` changes, the old request is marked as no longer valid:\n\n```\nuseEffect(() => {\n  let active = true;\n  load(id).then((data) => {\n    if (active) setData(data);\n  });\n  return () => { active = false; };\n}, [id]);\n```\n\nCreate a component `ProductDetails`.\n\nRules:\n- it takes an `id` and a function `load`; `load(id)` returns a `Promise` with `{ id, name }`\n- when the `id` changes, it loads the new product\n- until the product with the current `id` arrives, it shows a `p` with the text `Loading...`, not the previous product\n- then it shows an `h2` with the name\n- a response for an old `id` is ignored\n\nExample:\n- `id` 1, then quickly 2, and the response for 1 arrives last → product 2 is seen"
+  },
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction ProductDetails({ id, load }) {\n  const [product, setProduct] = useState(null);\n\n  useEffect(() => {\n    load(id).then((data) => setProduct(data));\n  }, []);\n\n  if (!product) return <p>Loading...</p>;\n  return <h2>{product.name}</h2>;\n}",
+  "tests": "test({ sr: \"učitava ponovo kad se id promeni\", en: \"loads again when the id changes\" }, async () => {\n  const load = async (id) => { await new Promise((r) => setTimeout(r, 25)); return { id, name: 'Product ' + id }; };\n  const { rerender } = await render(<ProductDetails id={1} load={load} />);\n  screen.getByText('Loading...');\n  await waitFor(() => screen.getByText('Product 1'));\n  await rerender(<ProductDetails id={2} load={load} />);\n  screen.getByText('Loading...');\n  await waitFor(() => screen.getByText('Product 2'));\n});",
+  "hiddenTests": "test(\"a late response is ignored\", async () => {\n  const load = async (id) => { await new Promise((r) => setTimeout(r, id === 1 ? 90 : 10)); return { id, name: 'Product ' + id }; };\n  const { rerender } = await render(<ProductDetails id={1} load={load} />);\n  await rerender(<ProductDetails id={2} load={load} />);\n  await waitFor(() => screen.getByText('Product 2'));\n  await wait(130);\n  screen.getByText('Product 2');\n});",
+  "preview": "<ProductDetails id={2} load={(id) => new Promise((resolve) => setTimeout(() => resolve({ id, name: 'Product ' + id }), 800))} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čišćenje i poređenje id",
+        "en": "Cleanup and comparing the id"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction ProductDetails({ id, load }) {\n  const [product, setProduct] = useState(null);\n\n  useEffect(() => {\n    let active = true;\n    load(id).then((data) => {\n      if (active) setProduct(data);\n    });\n    return () => {\n      active = false;\n    };\n  }, [id, load]);\n\n  if (product?.id !== id) return <p>Loading...</p>;\n  return <h2>{product.name}</h2>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Poslednji proizvod koji je stigao.",
+            "en": "The last product that arrived."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Svako izvršavanje efekta ima svoju promenljivu `active`. Odgovor upisujemo samo ako je njegovo izvršavanje još važeće.",
+            "en": "Every run of the effect has its own variable `active`. We store the response only if its run is still valid."
+          }
+        },
+        {
+          "lines": [
+            11,
+            14
+          ],
+          "text": {
+            "sr": "Kad se `id` promeni, React prvo pozove ovo čišćenje za stari zahtev, pa tek onda pokrene nov.",
+            "en": "When the `id` changes, React first calls this cleanup for the old request and only then starts the new one."
+          }
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": {
+            "sr": "Ako u stanju još stoji prethodni proizvod, njegov `id` se ne slaže sa traženim, pa prikazujemo čekanje. `?.` pokriva i početak, kad je `product` još `null`.",
+            "en": "If the previous product is still in state, its `id` does not match the wanted one, so we show that we are waiting. `?.` also covers the start, when `product` is still `null`."
+          }
+        },
+        {
+          "lines": [
+            17,
+            18
+          ],
+          "text": {
+            "sr": "Pravi proizvod je stigao.",
+            "en": "The right product has arrived."
+          }
+        }
+      ]
+    }
+  ]
+}

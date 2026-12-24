@@ -1,0 +1,85 @@
+{
+  "id": "radio-shipping-01",
+  "title": {
+    "sr": "Način dostave",
+    "en": "The delivery method"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "forms",
+    "objects"
+  ],
+  "description": {
+    "sr": "Kod dugmadi za izbor jedne od više mogućnosti (radio) svako polje ima svoju vrednost, a u stanju je ona izabrana. Polje je uključeno kad se njegova vrednost poklapa sa stanjem:\n\n```\n<input type=\"radio\" name=\"size\" value=\"M\" checked={size === 'M'}\n  onChange={(e) => setSize(e.target.value)} />\n```\n\nIsti `name` povezuje polja u grupu.\n\nNapravi komponentu `Shipping`.\n\nPravila:\n- mogućnosti su u nizu `OPTIONS`; za svaku se prikazuje radio polje sa oznakom, na primer `Courier`\n- na početku je izabrana prva, `pickup`\n- ispod je `p` sa tekstom oblika `Shipping: 5 EUR`, prema izabranoj mogućnosti\n\nPrimeri:\n- na početku → `Shipping: 0 EUR`\n- izabran `Courier` → `Shipping: 5 EUR`, a `Store pickup` više nije izabran",
+    "en": "With buttons for choosing one of several possibilities (radio) every field has its own value, and the chosen one is in state. A field is on when its value matches the state:\n\n```\n<input type=\"radio\" name=\"size\" value=\"M\" checked={size === 'M'}\n  onChange={(e) => setSize(e.target.value)} />\n```\n\nThe same `name` connects the fields into a group.\n\nCreate a component `Shipping`.\n\nRules:\n- the possibilities are in the array `OPTIONS`; for each a radio field with a label is shown, for example `Courier`\n- at the start the first one, `pickup`, is chosen\n- below there is a `p` with a text like `Shipping: 5 EUR`, according to the chosen possibility\n\nExamples:\n- at the start → `Shipping: 0 EUR`\n- `Courier` chosen → `Shipping: 5 EUR`, and `Store pickup` is no longer chosen"
+  },
+  "starterCode": "import { useState } from 'react';\n\nconst OPTIONS = [\n  { id: 'pickup', label: 'Store pickup', price: 0 },\n  { id: 'courier', label: 'Courier', price: 5 },\n  { id: 'express', label: 'Express', price: 12 },\n];\n\nfunction Shipping() {\n  return <div></div>;\n}",
+  "tests": "test({ sr: \"izbor menja cenu\", en: \"the choice changes the price\" }, async () => {\n  await render(<Shipping />);\n  expect(screen.getByLabelText('Store pickup').checked).toBe(true);\n  screen.getByText('Shipping: 0 EUR');\n  await user.click(screen.getByLabelText('Courier'));\n  screen.getByText('Shipping: 5 EUR');\n  expect(screen.getByLabelText('Store pickup').checked).toBe(false);\n});",
+  "hiddenTests": "test(\"all options and back\", async () => {\n  await render(<Shipping />);\n  const radios = screen.getAllByRole('radio');\n  expect(radios).toHaveLength(3);\n  await user.click(screen.getByLabelText('Express'));\n  screen.getByText('Shipping: 12 EUR');\n  expect(radios.map((r) => r.checked)).toEqual([false, false, true]);\n  await user.click(screen.getByLabelText('Store pickup'));\n  screen.getByText('Shipping: 0 EUR');\n});",
+  "preview": "<Shipping />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Izabrani id u stanju",
+        "en": "The chosen id in state"
+      },
+      "code": "import { useState } from 'react';\n\nconst OPTIONS = [\n  { id: 'pickup', label: 'Store pickup', price: 0 },\n  { id: 'courier', label: 'Courier', price: 5 },\n  { id: 'express', label: 'Express', price: 12 },\n];\n\nfunction Shipping() {\n  const [selected, setSelected] = useState('pickup');\n  const option = OPTIONS.find((o) => o.id === selected);\n\n  return (\n    <div>\n      {OPTIONS.map((o) => (\n        <label key={o.id}>\n          <input\n            type=\"radio\"\n            name=\"shipping\"\n            value={o.id}\n            checked={o.id === selected}\n            onChange={(e) => setSelected(e.target.value)}\n          />\n          {o.label}\n        </label>\n      ))}\n      <p>Shipping: {option.price} EUR</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "Podaci su van komponente, jer se nikad ne menjaju. Nova mogućnost je samo još jedan red.",
+            "en": "The data is outside the component, because it never changes. A new possibility is just one more line."
+          }
+        },
+        {
+          "lines": [
+            9,
+            11
+          ],
+          "text": {
+            "sr": "U stanju čuvamo samo `id`, a ceo objekat nalazimo po njemu.",
+            "en": "In state we keep only the `id`, and find the whole object by it."
+          }
+        },
+        {
+          "lines": [
+            13,
+            25
+          ],
+          "text": {
+            "sr": "Za svaku mogućnost pravimo jedno polje. `checked` je tačno samo za jedno od njih, jer u stanju može da bude samo jedan `id`.",
+            "en": "We make one field for every possibility. `checked` is true for only one of them, because there can be only one `id` in state."
+          }
+        },
+        {
+          "lines": [
+            26,
+            30
+          ],
+          "text": {
+            "sr": "Cena dolazi iz izabrane mogućnosti.",
+            "en": "The price comes from the chosen possibility."
+          }
+        }
+      ]
+    }
+  ]
+}

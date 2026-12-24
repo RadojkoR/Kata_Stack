@@ -1,0 +1,83 @@
+{
+  "id": "query-filter-01",
+  "title": {
+    "sr": "Proizvodi iz kategorije",
+    "en": "Products of a category"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "query-params",
+    "filter"
+  ],
+  "description": {
+    "sr": "Posle znaka `?` u adresi stoje dodatni podaci, takozvani **query parametri**: `/products?category=audio`. Oni ne ulaze u putanju rute, nego stižu u `req.query`:\n\n```\napp.get('/search', (req, res) => {\n  res.send(req.query.text);\n});\n```\n\nZahtev `/search?text=mouse` daje `req.query.text` jednako `'mouse'`. Ako parametar ne postoji, vrednost je `undefined`.\n\nNapravi rutu `GET /products` koja ume da filtrira po kategoriji.\n\nPravila:\n- bez parametra `category` vraćaju se svi proizvodi\n- sa parametrom se vraćaju samo proizvodi iz te kategorije, istim redom\n- za kategoriju koja ne postoji odgovor je prazan niz, sa statusom 200\n\nPrimeri:\n- `GET /products` → svi proizvodi\n- `GET /products?category=audio` → samo `Headphones`\n- `GET /products?category=toys` → `[]`",
+    "en": "After the `?` sign in an address there is extra data, the so-called **query parameters**: `/products?category=audio`. They are not part of the route's path, but arrive in `req.query`:\n\n```\napp.get('/search', (req, res) => {\n  res.send(req.query.text);\n});\n```\n\nThe request `/search?text=mouse` gives `req.query.text` equal to `'mouse'`. If the parameter does not exist, the value is `undefined`.\n\nCreate a route `GET /products` that can filter by category.\n\nRules:\n- without the parameter `category` all the products are returned\n- with the parameter only the products of that category are returned, in the same order\n- for a category that does not exist the response is an empty array, with the status 200\n\nExamples:\n- `GET /products` → all the products\n- `GET /products?category=audio` → only `Headphones`\n- `GET /products?category=toys` → `[]`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', category: 'computers' },\n  { id: 2, name: 'Headphones', category: 'audio' },\n  { id: 3, name: 'Monitor', category: 'computers' },\n];\n\napp.get('/products', (req, res) => {\n  res.json(products);\n});",
+  "tests": "test({ sr: \"filtrira po kategoriji\", en: \"filters by category\" }, async () => {\n  const res = await request(app).get('/products?category=audio');\n  expect(res.body).toEqual([{ id: 2, name: 'Headphones', category: 'audio' }]);\n});\ntest({ sr: \"bez parametra vraća sve\", en: \"returns everything without the parameter\" }, async () => {\n  expect((await request(app).get('/products')).body).toHaveLength(3);\n});",
+  "hiddenTests": "test(\"several matches and none\", async () => {\n  expect((await request(app).get('/products?category=computers')).body.map((p) => p.id)).toEqual([1, 3]);\n  const res = await request(app).get('/products?category=toys');\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Filter samo kad treba",
+        "en": "Filter only when needed"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', category: 'computers' },\n  { id: 2, name: 'Headphones', category: 'audio' },\n  { id: 3, name: 'Monitor', category: 'computers' },\n];\n\napp.get('/products', (req, res) => {\n  const { category } = req.query;\n  if (!category) {\n    return res.json(products);\n  }\n  res.json(products.filter((p) => p.category === category));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            11
+          ],
+          "text": {
+            "sr": "Putanja je i dalje samo `/products`; ono posle `?` se u njoj ne piše. `const { category } = req.query` je kraći zapis za `const category = req.query.category`.",
+            "en": "The path is still just `/products`; what comes after `?` is not written in it. `const { category } = req.query` is a shorter form of `const category = req.query.category`."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Kad kategorija nije poslata, vraćamo ceo niz i izlazimo.",
+            "en": "When no category was sent, we return the whole array and leave."
+          }
+        },
+        {
+          "lines": [
+            15,
+            16
+          ],
+          "text": {
+            "sr": "Inače vraćamo nov niz samo sa proizvodima tražene kategorije. Ako nema nijednog, `filter` daje prazan niz, a to je ispravan odgovor na pretragu.",
+            "en": "Otherwise we return a new array with only the products of the requested category. If there are none, `filter` gives an empty array, and that is a valid answer to a search."
+          }
+        }
+      ]
+    }
+  ]
+}

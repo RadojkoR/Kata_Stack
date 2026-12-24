@@ -1,0 +1,108 @@
+{
+  "id": "login-token-01",
+  "title": {
+    "sr": "Prijava i odjava",
+    "en": "Signing in and out"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "http",
+    "crud"
+  ],
+  "description": {
+    "sr": "Posle uspešne prijave server napravi **token**, zapamti kome pripada i pošalje ga korisniku. Uz svaki sledeći zahtev korisnik šalje token umesto lozinke. Odjava briše token.\n\nFunkcija `newToken()` je već tu. Provera tokena za `GET /me` je napisana. Napiši prijavu i odjavu.\n\nPravila:\n- `POST /login` prima `{ \"email\", \"password\" }`; za tačan par vraća `{ \"token\": ... }` i pamti u `sessions` kom emailu token pripada\n- za nepostojeći email i za pogrešnu lozinku odgovor je isti: status `401` i `{ \"error\": \"Wrong email or password\" }`, da se ne otkrije koji emailovi postoje\n- `POST /logout` briše token iz zaglavlja `X-Token` i vraća status `204`\n\nPrimeri:\n- prijava, pa `GET /me` sa dobijenim tokenom → `{ \"email\": \"ana@example.com\" }`\n- posle odjave, `GET /me` sa istim tokenom → status 401",
+    "en": "After a successful sign-in the server creates a **token**, remembers who it belongs to and sends it to the user. With every following request the user sends the token instead of the password. Signing out deletes the token.\n\nThe function `newToken()` is already there. The token check for `GET /me` is written. Write the sign-in and the sign-out.\n\nRules:\n- `POST /login` takes `{ \"email\", \"password\" }`; for a correct pair it returns `{ \"token\": ... }` and remembers in `sessions` which email the token belongs to\n- for an email that does not exist and for a wrong password the response is the same: status `401` and `{ \"error\": \"Wrong email or password\" }`, so as not to reveal which emails exist\n- `POST /logout` deletes the token from the header `X-Token` and returns the status `204`\n\nExamples:\n- signing in, then `GET /me` with the received token → `{ \"email\": \"ana@example.com\" }`\n- after signing out, `GET /me` with the same token → status 401"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const users = [{ email: 'ana@example.com', password: 'blue-cat-42' }];\n  const sessions = new Map();\n  const newToken = () => Math.random().toString(36).slice(2);\n\n  // your routes\n\n  app.get('/me', (req, res) => {\n    const email = sessions.get(req.get('X-Token'));\n    if (!email) {\n      return res.status(401).json({ error: 'Not signed in' });\n    }\n    res.json({ email });\n  });\n\n  return app;\n}",
+  "tests": "test({ sr: \"prijava daje token koji važi\", en: \"signing in gives a token that works\" }, async () => {\n  const app = createApp();\n  const login = await request(app).post('/login').send({ email: 'ana@example.com', password: 'blue-cat-42' });\n  expect(login.status).toBe(200);\n  const me = await request(app).get('/me').set('X-Token', String(login.body.token));\n  expect(me.body).toEqual({ email: 'ana@example.com' });\n});\ntest({ sr: \"pogrešna lozinka\", en: \"a wrong password\" }, async () => {\n  const res = await request(createApp()).post('/login').send({ email: 'ana@example.com', password: 'x' });\n  expect(res.status).toBe(401);\n  expect(res.body).toEqual({ error: 'Wrong email or password' });\n});",
+  "hiddenTests": "test(\"an unknown email gets the same answer\", async () => {\n  const res = await request(createApp()).post('/login').send({ email: 'x@example.com', password: 'blue-cat-42' });\n  expect(res.status).toBe(401);\n  expect(res.body).toEqual({ error: 'Wrong email or password' });\n});\ntest(\"signing out deletes only that token\", async () => {\n  const app = createApp();\n  const login = () => request(app).post('/login').send({ email: 'ana@example.com', password: 'blue-cat-42' });\n  const a = String((await login()).body.token), b = String((await login()).body.token);\n  expect(a === b).toBe(false);\n  expect((await request(app).post('/logout').set('X-Token', a)).status).toBe(204);\n  expect((await request(app).get('/me').set('X-Token', a)).status).toBe(401);\n  expect((await request(app).get('/me').set('X-Token', b)).status).toBe(200);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map sa tokenima",
+        "en": "A Map with tokens"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const users = [{ email: 'ana@example.com', password: 'blue-cat-42' }];\n  const sessions = new Map();\n  const newToken = () => Math.random().toString(36).slice(2);\n\n  app.post('/login', (req, res) => {\n    const { email, password } = req.body;\n    const user = users.find((u) => u.email === email && u.password === password);\n    if (!user) {\n      return res.status(401).json({ error: 'Wrong email or password' });\n    }\n    const token = newToken();\n    sessions.set(token, user.email);\n    res.json({ token });\n  });\n\n  app.post('/logout', (req, res) => {\n    sessions.delete(req.get('X-Token'));\n    res.status(204).end();\n  });\n\n  app.get('/me', (req, res) => {\n    const email = sessions.get(req.get('X-Token'));\n    if (!email) {\n      return res.status(401).json({ error: 'Not signed in' });\n    }\n    res.json({ email });\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "`sessions` je spisak važećih tokena: ključ je token, a vrednost email.",
+            "en": "`sessions` is the list of valid tokens: the key is the token and the value is the email."
+          }
+        },
+        {
+          "lines": [
+            10,
+            15
+          ],
+          "text": {
+            "sr": "Tražimo korisnika kod kog se slažu i email i lozinka. Pošto su u istom uslovu, odgovor je isti i kad ne valja jedno i kad ne valja drugo.",
+            "en": "We look for a user whose email and password both match. Since they are in the same condition, the response is the same whichever of the two is wrong."
+          }
+        },
+        {
+          "lines": [
+            16,
+            19
+          ],
+          "text": {
+            "sr": "Pravimo token, pamtimo čiji je i šaljemo ga. Token je jedini dokaz da se korisnik prijavio.",
+            "en": "We create a token, remember whose it is and send it. The token is the only proof that the user signed in."
+          }
+        },
+        {
+          "lines": [
+            21,
+            24
+          ],
+          "text": {
+            "sr": "Odjava briše token iz spiska. Od tada je bezvredan, čak i ako ga neko ima sačuvanog.",
+            "en": "Signing out deletes the token from the list. From then on it is worthless, even if someone has it saved."
+          }
+        },
+        {
+          "lines": [
+            26,
+            32
+          ],
+          "text": {
+            "sr": "Token iz zaglavlja vodi do emaila. Za nepoznat ili obrisan token `get` vraća `undefined`.",
+            "en": "The token from the header leads to the email. For an unknown or deleted token `get` returns `undefined`."
+          }
+        },
+        {
+          "lines": [
+            34,
+            35
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ovo je pojednostavljeno. Prava aplikacija nikad ne čuva lozinku kao tekst, nego njen hash (`bcrypt`), a token pravi sa `crypto.randomUUID()`, jer se `Math.random` može pogoditi.",
+        "en": "This is simplified. A real application never stores a password as text, but its hash (`bcrypt`), and it creates the token with `crypto.randomUUID()`, because `Math.random` can be guessed."
+      }
+    }
+  ]
+}

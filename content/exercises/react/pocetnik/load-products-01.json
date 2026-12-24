@@ -1,0 +1,124 @@
+{
+  "id": "load-products-01",
+  "title": {
+    "sr": "Učitavanje podataka",
+    "en": "Loading data"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "async",
+    "state"
+  ],
+  "description": {
+    "sr": "Podaci sa servera ne stižu odmah, pa komponenta prvo prikaže da se učitavaju, a kad stignu, prikaže njih. Dok ih nema, u stanju je `null`.\n\nFunkcija efekta ne sme da bude `async`, jer efekat vraća čišćenje, a ne `Promise`. Zato se unutra napravi `async` funkcija i pozove.\n\nNapravi komponentu `ProductPage`. Umesto pravog servera dobija funkciju `load`, koja vraća `Promise` sa nizom proizvoda.\n\nPravila:\n- dok podaci ne stignu, prikazuje `p` sa tekstom `Loading...`\n- zatim prikazuje `ul` sa imenima proizvoda\n- `load` se poziva samo jednom\n- ako je niz prazan, umesto liste piše `p` sa tekstom `No products`\n\nPrimer:\n- `load` vrati `Laptop` i `Mouse` → prvo `Loading...`, pa lista od dve stavke",
+    "en": "Data from a server does not arrive at once, so the component first shows that it is loading, and shows the data when it arrives. While there is none, `null` is in state.\n\nThe function of an effect must not be `async`, because an effect returns a cleanup and not a `Promise`. That is why an `async` function is created inside and called.\n\nCreate a component `ProductPage`. Instead of a real server it gets a function `load`, which returns a `Promise` with an array of products.\n\nRules:\n- until the data arrives, it shows a `p` with the text `Loading...`\n- then it shows a `ul` with the names of the products\n- `load` is called only once\n- if the array is empty, a `p` with the text `No products` is shown instead of the list\n\nExample:\n- `load` returns `Laptop` and `Mouse` → first `Loading...`, then a list of two items"
+  },
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction ProductPage({ load }) {\n  const [products, setProducts] = useState(null);\n\n  return <p>Loading...</p>;\n}",
+  "tests": "test({ sr: \"prvo čekanje, pa lista\", en: \"first waiting, then the list\" }, async () => {\n  let calls = 0;\n  const load = async () => { calls++; await new Promise((r) => setTimeout(r, 30)); return [{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }]; };\n  await render(<ProductPage load={load} />);\n  screen.getByText('Loading...');\n  await waitFor(() => screen.getByText('Laptop'));\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Laptop', 'Mouse']);\n  expect(screen.queryByText('Loading...')).toBe(null);\n  await wait(30);\n  expect(calls).toBe(1);\n});",
+  "hiddenTests": "test(\"an empty list is not loading\", async () => {\n  const load = async () => { await new Promise((r) => setTimeout(r, 20)); return []; };\n  await render(<ProductPage load={load} />);\n  expect(screen.queryByText('No products')).toBe(null);\n  await waitFor(() => screen.getByText('No products'));\n  expect(screen.queryByText('Loading...')).toBe(null);\n  expect(screen.queryByRole('list')).toBe(null);\n});",
+  "preview": "<ProductPage load={() => new Promise((resolve) => setTimeout(() => resolve([{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }]), 1000))} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "async funkcija u efektu",
+        "en": "An async function in the effect"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction ProductPage({ load }) {\n  const [products, setProducts] = useState(null);\n\n  useEffect(() => {\n    const start = async () => {\n      const data = await load();\n      setProducts(data);\n    };\n    start();\n  }, [load]);\n\n  if (products === null) return <p>Loading...</p>;\n  if (products.length === 0) return <p>No products</p>;\n\n  return (\n    <ul>\n      {products.map((p) => (\n        <li key={p.id}>{p.name}</li>\n      ))}\n    </ul>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "`null` znači „još nije stiglo“, a prazan niz „stiglo je, ali nema ničega“. Sa početnim `[]` te dve stvari ne bi mogle da se razlikuju.",
+            "en": "`null` means “not here yet”, and an empty array “it arrived, but there is nothing”. With `[]` at the start the two could not be told apart."
+          }
+        },
+        {
+          "lines": [
+            6,
+            12
+          ],
+          "text": {
+            "sr": "Posle prvog prikaza pokrećemo učitavanje. `await` čeka podatke, a `setProducts` zatim traži nov prikaz. Zbog `[load]` se to ne ponavlja pri svakom prikazu; bez tog niza bi se učitavalo u krug.",
+            "en": "After the first render we start loading. `await` waits for the data, and `setProducts` then asks for a new render. Because of `[load]` this does not repeat on every render; without that array it would load in circles."
+          }
+        },
+        {
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "Dva posebna slučaja rešavamo ranim izlazom.",
+            "en": "We handle the two special cases with early returns."
+          }
+        },
+        {
+          "lines": [
+            17,
+            24
+          ],
+          "text": {
+            "sr": "Dovde stižemo samo kad podaci postoje.",
+            "en": "We get here only when there is data."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Stariji način: then",
+        "en": "The older way: then"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction ProductPage({ load }) {\n  const [products, setProducts] = useState(null);\n\n  useEffect(() => {\n    load().then((data) => setProducts(data));\n  }, [load]);\n\n  if (products === null) return <p>Loading...</p>;\n  if (products.length === 0) return <p>No products</p>;\n\n  return (\n    <ul>\n      {products.map((p) => (\n        <li key={p.id}>{p.name}</li>\n      ))}\n    </ul>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            8
+          ],
+          "text": {
+            "sr": "`.then` prima funkciju koja se izvrši kad podaci stignu. Ovde čak ne treba posebna `async` funkcija, pa se ovaj zapis i danas sreće u efektima.",
+            "en": "`.then` takes a function that runs when the data arrives. Here a separate `async` function is not even needed, so this form is still seen in effects today."
+          }
+        },
+        {
+          "lines": [
+            10,
+            20
+          ],
+          "text": {
+            "sr": "Prikaz je isti kao u prvom rešenju.",
+            "en": "The output is the same as in the first solution."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "redirect-old-01",
+  "title": {
+    "sr": "Stara adresa",
+    "en": "An old address"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "http"
+  ],
+  "description": {
+    "sr": "Kad stranica promeni adresu, stari linkovi ne smeju da prestanu da rade. Server tada šalje **preusmeravanje**: status koji počinje sa 3 i novu adresu, u zaglavlju `Location`. Browser onda sam otvori novu adresu.\n\n```\nres.redirect('/new-page');      // status 302, privremeno\nres.redirect(301, '/new-page'); // status 301, trajno\n```\n\nStranica sa proizvodima je bila na `/shop`, a sada je na `/products`.\n\nPravila:\n- `GET /shop` trajno (status `301`) preusmerava na `/products`\n- `GET /shop/:id` trajno preusmerava na `/products/` i isti `id`\n\nPrimeri:\n- `GET /shop` → status 301, `Location: /products`\n- `GET /shop/7` → status 301, `Location: /products/7`",
+    "en": "When a page changes its address, old links must not stop working. The server then sends a **redirect**: a status that starts with 3 and the new address, in the `Location` header. The browser then opens the new address by itself.\n\n```\nres.redirect('/new-page');      // status 302, temporary\nres.redirect(301, '/new-page'); // status 301, permanent\n```\n\nThe page with products used to be at `/shop`, and now it is at `/products`.\n\nRules:\n- `GET /shop` permanently (status `301`) redirects to `/products`\n- `GET /shop/:id` permanently redirects to `/products/` and the same `id`\n\nExamples:\n- `GET /shop` → status 301, `Location: /products`\n- `GET /shop/7` → status 301, `Location: /products/7`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.get('/products', (req, res) => {\n  res.send('Products');\n});\n\n// your routes",
+  "tests": "test({ sr: \"/shop vodi na /products\", en: \"/shop leads to /products\" }, async () => {\n  const res = await request(app).get('/shop');\n  expect(res.status).toBe(301);\n  expect(res.headers.location).toBe('/products');\n});\ntest({ sr: \"/shop/7 čuva id\", en: \"/shop/7 keeps the id\" }, async () => {\n  const res = await request(app).get('/shop/7');\n  expect(res.status).toBe(301);\n  expect(res.headers.location).toBe('/products/7');\n});",
+  "hiddenTests": "test(\"another id, and the new page still works\", async () => {\n  expect((await request(app).get('/shop/42')).headers.location).toBe('/products/42');\n  expect((await request(app).get('/products')).text).toBe('Products');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva preusmeravanja",
+        "en": "Two redirects"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.get('/products', (req, res) => {\n  res.send('Products');\n});\napp.get('/shop', (req, res) => {\n  res.redirect(301, '/products');\n});\napp.get('/shop/:id', (req, res) => {\n  res.redirect(301, `/products/${req.params.id}`);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            6
+          ],
+          "text": {
+            "sr": "Nova stranica, na koju vode oba preusmeravanja.",
+            "en": "The new page, to which both redirects lead."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Prvi parametar je status, a drugi nova adresa. `301` kaže browseru i pretraživačima da je promena trajna, pa mogu da je zapamte.",
+            "en": "The first parameter is the status and the second is the new address. `301` tells browsers and search engines that the change is permanent, so they can remember it."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Kod pojedinačnog proizvoda prenosimo `id` iz stare adrese u novu. Tako stari link i dalje vodi na pravi proizvod, a ne na opštu listu.",
+            "en": "For a single product we carry the `id` from the old address to the new one. That way an old link still leads to the right product and not to the general list."
+          }
+        }
+      ]
+    }
+  ]
+}

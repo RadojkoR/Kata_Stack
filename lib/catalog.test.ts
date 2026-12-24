@@ -63,6 +63,13 @@ describe("parseExerciseFile", () => {
     expect(() => parseExerciseFile("javascript/pocetnik/a.json", raw({ ...classic, id: "Sum 01" }))).toThrow(/id/);
   });
 
+  it("živi prikaz je obavezan za React, a drugde ne postoji", () => {
+    const react = { ...classic, area: "react", runtime: "iframe-react" };
+    expect(() => parseExerciseFile("react/pocetnik/a.json", raw(react))).toThrow(/preview/);
+    expect(parseExerciseFile("react/pocetnik/a.json", raw({ ...react, preview: "<A />" })).id).toBe("sum-01");
+    expect(() => parseExerciseFile("javascript/pocetnik/a.json", raw({ ...classic, preview: "<A />" }))).toThrow(/preview/);
+  });
+
   it("odbija fajl u pogrešnom folderu", () => {
     expect(() => parseExerciseFile("typescript/pocetnik/sum-01.json", raw(classic))).toThrow(/folder/);
     expect(() => parseExerciseFile("javascript/srednji/sum-01.json", raw(classic))).toThrow(/folder/);

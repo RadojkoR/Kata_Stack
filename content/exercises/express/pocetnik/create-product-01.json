@@ -1,0 +1,104 @@
+{
+  "id": "create-product-01",
+  "title": {
+    "sr": "Dodavanje proizvoda",
+    "en": "Adding a product"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "http",
+    "json"
+  ],
+  "description": {
+    "sr": "Kad zahtev napravi nešto novo, uobičajen status odgovora je `201` („napravljeno“), a u odgovoru se vraća ono što je napravljeno. Broj `id` dodeljuje server, a ne onaj ko šalje zahtev.\n\nOd ovog zadatka je kod u funkciji `createApp`. Svaki test je pozove i dobije novu aplikaciju sa početnim podacima, pa testovi ne utiču jedni na druge. Tako se radi i na poslu.\n\nNapravi rutu `POST /products` koja dodaje proizvod.\n\nPravila:\n- telo ima polja `name` i `price`\n- nov proizvod dobija `id` za jedan veći od najvećeg postojećeg\n- odgovor je ceo nov proizvod `{ id, name, price }`, sa statusom `201`\n- proizvod se posle toga vidi u `GET /products`\n\nPrimeri:\n- `POST /products` sa `{ \"name\": \"Mouse\", \"price\": 20 }` → status 201 i `{ \"id\": 6, \"name\": \"Mouse\", \"price\": 20 }`, jer je najveći `id` bio 5\n- sledeći dodat proizvod dobija `id` 7",
+    "en": "When a request creates something new, the usual status of the response is `201` (“created”), and the response returns what was created. The number `id` is assigned by the server, not by whoever sends the request.\n\nFrom this exercise on the code is inside a function `createApp`. Every test calls it and gets a new application with the starting data, so the tests do not affect each other. That is how it is done at work too.\n\nCreate a route `POST /products` that adds a product.\n\nRules:\n- the body has the fields `name` and `price`\n- the new product gets an `id` one greater than the largest existing one\n- the response is the whole new product `{ id, name, price }`, with the status `201`\n- after that the product can be seen in `GET /products`\n\nExamples:\n- `POST /products` with `{ \"name\": \"Mouse\", \"price\": 20 }` → status 201 and `{ \"id\": 6, \"name\": \"Mouse\", \"price\": 20 }`, because the largest `id` was 5\n- the next product added gets the `id` 7"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const products = [\n    { id: 2, name: 'Laptop', price: 900 },\n    { id: 5, name: 'Monitor', price: 200 },\n  ];\n\n  app.get('/products', (req, res) => {\n    res.json(products);\n  });\n\n  // your route\n\n  return app;\n}",
+  "tests": "test({ sr: \"vraća nov proizvod i status 201\", en: \"returns the new product and status 201\" }, async () => {\n  const res = await request(createApp()).post('/products').send({ name: 'Mouse', price: 20 });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ id: 6, name: 'Mouse', price: 20 });\n});\ntest({ sr: \"proizvod se vidi u listi\", en: \"the product is in the list\" }, async () => {\n  const app = createApp();\n  await request(app).post('/products').send({ name: 'Mouse', price: 20 });\n  const res = await request(app).get('/products');\n  expect(res.body).toHaveLength(3);\n  expect(res.body[2].name).toBe('Mouse');\n});",
+  "hiddenTests": "test(\"two products get different ids\", async () => {\n  const app = createApp();\n  await request(app).post('/products').send({ name: 'A', price: 1 });\n  const res = await request(app).post('/products').send({ name: 'B', price: 2 });\n  expect(res.body.id).toBe(7);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Najveći id plus jedan",
+        "en": "The largest id plus one"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const products = [\n    { id: 2, name: 'Laptop', price: 900 },\n    { id: 5, name: 'Monitor', price: 200 },\n  ];\n\n  app.get('/products', (req, res) => {\n    res.json(products);\n  });\n  app.post('/products', (req, res) => {\n    const { name, price } = req.body;\n    const id = Math.max(...products.map((p) => p.id)) + 1;\n    const product = { id, name, price };\n    products.push(product);\n    res.status(201).json(product);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            11,
+            13
+          ],
+          "text": {
+            "sr": "Ruta za čitanje. Koristi isti niz kao i ruta za dodavanje, pa se nov proizvod odmah vidi.",
+            "en": "The route for reading. It uses the same array as the route for adding, so a new product is visible at once."
+          }
+        },
+        {
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "Ista putanja, druga vrsta zahteva: `POST` dodaje. Iz tela uzimamo samo polja koja očekujemo.",
+            "en": "The same path, a different kind of request: `POST` adds. From the body we take only the fields we expect."
+          }
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": {
+            "sr": "`products.map((p) => p.id)` daje `[2, 5]`, a `Math.max(...)` najveći od njih. `products.length + 1` bi dalo 3, a posle brisanja nekog proizvoda moglo bi da ponovi `id` koji već postoji.",
+            "en": "`products.map((p) => p.id)` gives `[2, 5]`, and `Math.max(...)` the largest of them. `products.length + 1` would give 3, and after a product is deleted it could repeat an `id` that already exists."
+          }
+        },
+        {
+          "lines": [
+            17,
+            20
+          ],
+          "text": {
+            "sr": "Pravimo proizvod, dodajemo ga u niz i vraćamo ga sa statusom 201. Onaj ko je poslao zahtev tako sazna koji je `id` dobio.",
+            "en": "We make the product, add it to the array and return it with the status 201. That way whoever sent the request learns which `id` it got."
+          }
+        },
+        {
+          "lines": [
+            22,
+            23
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "route-param-01",
+  "title": {
+    "sr": "Ime u putanji",
+    "en": "A name in the path"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "strings"
+  ],
+  "description": {
+    "sr": "Deo putanje može da bude promenljiv. Piše se sa dvotačkom ispred, a vrednost stiže u `req.params`:\n\n```\napp.get('/cities/:city', (req, res) => {\n  res.send(req.params.city);\n});\n```\n\nZahtev `/cities/Nis` daje `req.params.city` jednako `'Nis'`. Takav deo se zove **parametar putanje** i uvek je tekst.\n\nNapravi rutu `GET /hello/:name` koja vraća pozdrav.\n\nPravila:\n- odgovor je tekst `Hello, `, pa ime iz putanje, pa uzvičnik\n- ime se vraća onako kako je napisano\n- Express sam vraća razmake i naša slova iz oblika koji koriste adrese, na primer `%20`\n- bez imena (`/hello`) ruta ne odgovara i status je 404\n\nPrimeri:\n- `GET /hello/Ana` → `Hello, Ana!`\n- `GET /hello/Ana%20Marija` → `Hello, Ana Marija!`",
+    "en": "A part of the path can vary. It is written with a colon in front, and the value arrives in `req.params`:\n\n```\napp.get('/cities/:city', (req, res) => {\n  res.send(req.params.city);\n});\n```\n\nThe request `/cities/Nis` gives `req.params.city` equal to `'Nis'`. Such a part is called a **path parameter** and it is always text.\n\nCreate a route `GET /hello/:name` that returns a greeting.\n\nRules:\n- the response is the text `Hello, `, then the name from the path, then an exclamation mark\n- the name is returned as it was written\n- Express itself turns spaces and special letters back from the form used in addresses, for example `%20`\n- without a name (`/hello`) the route does not match and the status is 404\n\nExamples:\n- `GET /hello/Ana` → `Hello, Ana!`\n- `GET /hello/Ana%20Marija` → `Hello, Ana Marija!`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.get('/hello', (req, res) => {\n  res.send('Hello!');\n});",
+  "tests": "test({ sr: \"pozdrav sa imenom\", en: \"a greeting with the name\" }, async () => {\n  expect((await request(app).get('/hello/Ana')).text).toBe('Hello, Ana!');\n  expect((await request(app).get('/hello/Marko')).text).toBe('Hello, Marko!');\n});",
+  "hiddenTests": "test(\"space in the name\", async () => {\n  expect((await request(app).get('/hello/Ana%20Marija')).text).toBe('Hello, Ana Marija!');\n});\ntest(\"without a name\", async () => {\n  expect((await request(app).get('/hello')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "req.params",
+        "en": "req.params"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.get('/hello/:name', (req, res) => {\n  res.send(`Hello, ${req.params.name}!`);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`:name` je promenljivi deo putanje. Ruta odgovara na `/hello/bilo-šta`, ali ne i na `/hello` niti na `/hello/a/b`.",
+            "en": "`:name` is the varying part of the path. The route matches `/hello/anything`, but not `/hello` nor `/hello/a/b`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "`req.params.name` je tekst sa tog mesta u putanji. Ime svojstva je isto kao iza dvotačke. Ubacujemo ga u šablon teksta i šaljemo.",
+            "en": "`req.params.name` is the text from that place in the path. The property has the same name as after the colon. We put it into a template string and send it."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "jsx-values-01",
+  "title": {
+    "sr": "Vrednosti u JSX-u",
+    "en": "Values in JSX"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "jsx",
+    "strings",
+    "math"
+  ],
+  "description": {
+    "sr": "U JSX možeš da ubaciš vrednost iz JavaScript-a tako što je staviš u vitičaste zagrade. Unutra može da stoji promenljiva, račun ili poziv funkcije:\n\n```\nconst year = 2030;\nreturn <p>Year: {year + 1}</p>;\n```\n\nKomponenta sme da vrati samo jedan element. Kad ih ima više, umotaju se u jedan, na primer u `div`.\n\nNapravi komponentu `Product`. Promenljive `name`, `price` i `quantity` su već u njoj.\n\nPravila:\n- vraća `div` u kom su `h2` i `p`\n- `h2` prikazuje ime napisano velikim slovima\n- `p` prikazuje `Total: `, pa cenu puta količinu; broj se računa, ne upisuje ručno\n\nPrimer:\n- za `mouse`, 20 i 3 → `MOUSE` i `Total: 60`",
+    "en": "You can put a value from JavaScript into JSX by placing it in curly braces. Inside there can be a variable, a calculation or a function call:\n\n```\nconst year = 2030;\nreturn <p>Year: {year + 1}</p>;\n```\n\nA component may return only one element. When there are several, they are wrapped into one, for example a `div`.\n\nCreate a component `Product`. The variables `name`, `price` and `quantity` are already in it.\n\nRules:\n- it returns a `div` that contains an `h2` and a `p`\n- the `h2` shows the name written in capital letters\n- the `p` shows `Total: `, then the price times the quantity; the number is calculated, not typed in by hand\n\nExample:\n- for `mouse`, 20 and 3 → `MOUSE` and `Total: 60`"
+  },
+  "starterCode": "function Product() {\n  const name = 'mouse';\n  const price = 20;\n  const quantity = 3;\n\n  return <div></div>;\n}",
+  "tests": "test({ sr: \"ime i ukupna cena\", en: \"the name and the total price\" }, async () => {\n  await render(<Product />);\n  expect(screen.getByRole('heading').textContent).toBe('MOUSE');\n  expect(screen.getByText('Total: 60').tagName).toBe('P');\n});",
+  "hiddenTests": "test(\"one element around both\", async () => {\n  const { container } = await render(<Product />);\n  expect(container.children).toHaveLength(1);\n  expect(container.firstChild.tagName).toBe('DIV');\n  expect(container.querySelector('h2') !== null).toBe(true);\n});",
+  "preview": "<Product />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Vitičaste zagrade",
+        "en": "Curly braces"
+      },
+      "code": "function Product() {\n  const name = 'mouse';\n  const price = 20;\n  const quantity = 3;\n\n  return (\n    <div>\n      <h2>{name.toUpperCase()}</h2>\n      <p>Total: {price * quantity}</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Pre `return` pišemo običan JavaScript.",
+            "en": "Before `return` we write ordinary JavaScript."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Zagrade oko JSX-a dozvoljavaju da se piše u više redova. `div` je onaj jedan element koji komponenta vraća.",
+            "en": "The parentheses around the JSX allow it to be written on several lines. The `div` is the one element the component returns."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "Sve u `{ }` se izračuna, a na stranici se vidi rezultat. Ono van zagrada, kao `Total: `, je običan tekst.",
+            "en": "Everything in `{ }` is calculated and the result is seen on the page. What is outside the braces, like `Total: `, is plain text."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Zatvaramo `div`. U JSX-u svaka oznaka mora da se zatvori.",
+            "en": "We close the `div`. In JSX every tag has to be closed."
+          }
+        }
+      ]
+    }
+  ]
+}

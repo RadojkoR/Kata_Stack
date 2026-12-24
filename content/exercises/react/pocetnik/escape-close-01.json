@@ -1,0 +1,95 @@
+{
+  "id": "escape-close-01",
+  "title": {
+    "sr": "Zatvaranje na Escape",
+    "en": "Closing with Escape"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "events",
+    "state"
+  ],
+  "description": {
+    "sr": "Tasteri koji važe za celu stranicu ne pripadaju nijednom elementu, pa se slušaju na `window`, u efektu. Ko doda slušaoca, mora i da ga ukloni:\n\n```\nuseEffect(() => {\n  window.addEventListener('keydown', onKey);\n  return () => window.removeEventListener('keydown', onKey);\n});\n```\n\nU događaju je ime tastera u `e.key`, na primer `'Escape'` ili `'Enter'`.\n\nNapravi komponentu `CartDialog`.\n\nPravila:\n- prikazuje dugme `Open cart`; klik otvara `div` sa atributom `role=\"dialog\"` i tekstom `Your cart`\n- taster Escape zatvara prozor, ma gde da je fokus; ostali tasteri ne rade ništa\n- posle zatvaranja prozor može ponovo da se otvori\n- kad se komponenta ukloni, slušalac se uklanja\n\nPrimer:\n- klik, pa Escape → prozora više nema",
+    "en": "Keys that apply to the whole page do not belong to any element, so they are listened to on `window`, in an effect. Whoever adds a listener also has to remove it:\n\n```\nuseEffect(() => {\n  window.addEventListener('keydown', onKey);\n  return () => window.removeEventListener('keydown', onKey);\n});\n```\n\nIn the event the name of the key is in `e.key`, for example `'Escape'` or `'Enter'`.\n\nCreate a component `CartDialog`.\n\nRules:\n- it shows a button `Open cart`; a click opens a `div` with the attribute `role=\"dialog\"` and the text `Your cart`\n- the Escape key closes the window, wherever the focus is; other keys do nothing\n- after closing, the window can be opened again\n- when the component is removed, the listener is removed\n\nExample:\n- a click, then Escape → the window is gone"
+  },
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction CartDialog() {\n  const [open, setOpen] = useState(false);\n\n  return (\n    <div>\n      <button onClick={() => setOpen(true)}>Open cart</button>\n      {open && <div role=\"dialog\">Your cart</div>}\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"Escape zatvara\", en: \"Escape closes\" }, async () => {\n  await render(<CartDialog />);\n  await user.click(screen.getByRole('button', { name: 'Open cart' }));\n  expect(screen.getByRole('dialog').textContent).toBe('Your cart');\n  await user.keyboard(document.body, 'Escape');\n  expect(screen.queryByRole('dialog')).toBe(null);\n});",
+  "hiddenTests": "test(\"other keys, and opening again\", async () => {\n  await render(<CartDialog />);\n  const button = screen.getByRole('button', { name: 'Open cart' });\n  await user.click(button);\n  await user.keyboard(document.body, 'Enter');\n  screen.getByRole('dialog');\n  await user.keyboard(button, 'Escape');\n  expect(screen.queryByRole('dialog')).toBe(null);\n  await user.click(button);\n  screen.getByRole('dialog');\n});\ntest(\"listeners are removed\", async () => {\n  const added = [], add = window.addEventListener, remove = window.removeEventListener;\n  window.addEventListener = (type, fn, ...rest) => { if (type === 'keydown') added.push(fn); add.call(window, type, fn, ...rest); };\n  window.removeEventListener = (type, fn, ...rest) => { const i = added.indexOf(fn); if (type === 'keydown' && i >= 0) added.splice(i, 1); remove.call(window, type, fn, ...rest); };\n  try {\n    const { unmount } = await render(<CartDialog />);\n    await user.click(screen.getByRole('button', { name: 'Open cart' }));\n    await user.keyboard(document.body, 'Escape');\n    await user.click(screen.getByRole('button', { name: 'Open cart' }));\n    expect(added.length <= 1).toBe(true);\n    await unmount();\n    expect(added).toHaveLength(0);\n  } finally {\n    window.addEventListener = add; window.removeEventListener = remove;\n  }\n});",
+  "preview": "<CartDialog />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Slušalac u efektu",
+        "en": "A listener in an effect"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction CartDialog() {\n  const [open, setOpen] = useState(false);\n\n  useEffect(() => {\n    if (!open) return;\n    const onKey = (e) => {\n      if (e.key === 'Escape') setOpen(false);\n    };\n    window.addEventListener('keydown', onKey);\n    return () => window.removeEventListener('keydown', onKey);\n  }, [open]);\n\n  return (\n    <div>\n      <button onClick={() => setOpen(true)}>Open cart</button>\n      {open && <div role=\"dialog\">Your cart</div>}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Da li je prozor otvoren.",
+            "en": "Whether the window is open."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Dok je prozor zatvoren, nema šta da se sluša.",
+            "en": "While the window is closed there is nothing to listen to."
+          }
+        },
+        {
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Funkciju čuvamo pod imenom, jer ista mora da se prosledi i za uklanjanje.",
+            "en": "We keep the function under a name, because the same one has to be passed for removing."
+          }
+        },
+        {
+          "lines": [
+            12,
+            13
+          ],
+          "text": {
+            "sr": "Čišćenje se izvrši i kad se prozor zatvori i kad komponenta nestane. Bez njega bi se slušaoci gomilali sa svakim otvaranjem.",
+            "en": "The cleanup runs both when the window closes and when the component disappears. Without it the listeners would pile up with every opening."
+          }
+        },
+        {
+          "lines": [
+            15,
+            21
+          ],
+          "text": {
+            "sr": "Prozor postoji samo dok je otvoren.",
+            "en": "The window exists only while it is open."
+          }
+        }
+      ]
+    }
+  ]
+}

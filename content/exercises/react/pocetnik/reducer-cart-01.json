@@ -1,0 +1,105 @@
+{
+  "id": "reducer-cart-01",
+  "title": {
+    "sr": "Korpa sa useReducer",
+    "en": "A cart with useReducer"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "reducer",
+    "hooks",
+    "state"
+  ],
+  "description": {
+    "sr": "Kad se stanje menja na više načina, pravila se skupe u jednu funkciju, **reducer**. Ona prima trenutno stanje i opis radnje, a vraća novo stanje:\n\n```\nfunction reducer(count, action) {\n  if (action.type === 'add') return count + action.amount;\n  return count;\n}\n\nconst [count, dispatch] = useReducer(reducer, 0);\ndispatch({ type: 'add', amount: 5 });\n```\n\nReducer ne menja staro stanje, i lako se proverava, jer je obična funkcija.\n\nNapiši `cartReducer`. Komponenta `Cart` je gotova.\n\nPravila:\n- stanje je niz `{ id, name, quantity }`\n- `{ type: 'added', product }` dodaje proizvod sa količinom 1, a ako je već u korpi, povećava mu količinu za 1\n- `{ type: 'removed', id }` izbacuje stavku\n- `{ type: 'cleared' }` prazni korpu\n- za nepoznatu radnju vraća isto stanje\n\nPrimer:\n- dva puta `added` za miša → `[{ id: 1, name: 'Mouse', quantity: 2 }]`",
+    "en": "When state changes in several ways, the rules are gathered into one function, a **reducer**. It takes the current state and a description of the action, and returns the new state:\n\n```\nfunction reducer(count, action) {\n  if (action.type === 'add') return count + action.amount;\n  return count;\n}\n\nconst [count, dispatch] = useReducer(reducer, 0);\ndispatch({ type: 'add', amount: 5 });\n```\n\nA reducer does not change the old state, and is easy to check, because it is an ordinary function.\n\nWrite `cartReducer`. The component `Cart` is finished.\n\nRules:\n- the state is an array of `{ id, name, quantity }`\n- `{ type: 'added', product }` adds the product with the quantity 1, and if it is already in the cart, increases its quantity by 1\n- `{ type: 'removed', id }` removes the item\n- `{ type: 'cleared' }` empties the cart\n- for an unknown action it returns the same state\n\nExample:\n- `added` for a mouse twice → `[{ id: 1, name: 'Mouse', quantity: 2 }]`"
+  },
+  "starterCode": "import { useReducer } from 'react';\n\nfunction cartReducer(cart, action) {\n  return cart;\n}\n\nfunction Cart({ products }) {\n  const [cart, dispatch] = useReducer(cartReducer, []);\n\n  return (\n    <div>\n      {products.map((product) => (\n        <button key={product.id} onClick={() => dispatch({ type: 'added', product })}>\n          Add {product.name}\n        </button>\n      ))}\n      <ul>\n        {cart.map((item) => (\n          <li key={item.id}>\n            {item.name} x {item.quantity}\n            <button aria-label={`Remove ${item.name}`} onClick={() => dispatch({ type: 'removed', id: item.id })}>\n              x\n            </button>\n          </li>\n        ))}\n      </ul>\n      <button onClick={() => dispatch({ type: 'cleared' })}>Clear</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"reducer\", en: \"the reducer\" }, async () => {\n  const mouse = { id: 1, name: 'Mouse' };\n  const one = cartReducer([], { type: 'added', product: mouse });\n  expect(one).toEqual([{ id: 1, name: 'Mouse', quantity: 1 }]);\n  expect(cartReducer(one, { type: 'added', product: mouse })).toEqual([{ id: 1, name: 'Mouse', quantity: 2 }]);\n  expect(cartReducer(one, { type: 'removed', id: 1 })).toEqual([]);\n  expect(cartReducer(one, { type: 'cleared' })).toEqual([]);\n});\ntest({ sr: \"u komponenti\", en: \"in the component\" }, async () => {\n  await render(<Cart products={[{ id: 1, name: 'Mouse' }, { id: 2, name: 'Cable' }]} />);\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  await user.click(screen.getByRole('button', { name: 'Add Mouse' }));\n  await user.click(screen.getByRole('button', { name: 'Add Cable' }));\n  screen.getByText('Mouse x 2');\n  await user.click(screen.getByRole('button', { name: 'Remove Mouse' }));\n  expect(screen.getAllByRole('listitem')).toHaveLength(1);\n});",
+  "hiddenTests": "test(\"the old state is not changed\", async () => {\n  const old = [{ id: 1, name: 'Mouse', quantity: 1 }, { id: 2, name: 'Cable', quantity: 4 }];\n  const next = cartReducer(old, { type: 'added', product: { id: 1, name: 'Mouse' } });\n  expect(old).toEqual([{ id: 1, name: 'Mouse', quantity: 1 }, { id: 2, name: 'Cable', quantity: 4 }]);\n  expect(next.map((i) => i.quantity)).toEqual([2, 4]);\n  cartReducer(old, { type: 'removed', id: 2 });\n  expect(old).toHaveLength(2);\n});\ntest(\"an unknown action\", async () => {\n  const old = [{ id: 1, name: 'Mouse', quantity: 1 }];\n  expect(cartReducer(old, { type: 'dance' }) === old).toBe(true);\n});",
+  "preview": "<Cart products={[{ id: 1, name: 'Mouse' }, { id: 2, name: 'Cable' }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "switch po vrsti radnje",
+        "en": "switch on the kind of action"
+      },
+      "code": "import { useReducer } from 'react';\n\nfunction cartReducer(cart, action) {\n  switch (action.type) {\n    case 'added': {\n      const { id, name } = action.product;\n      if (!cart.some((i) => i.id === id)) return [...cart, { id, name, quantity: 1 }];\n      return cart.map((i) => (i.id === id ? { ...i, quantity: i.quantity + 1 } : i));\n    }\n    case 'removed':\n      return cart.filter((i) => i.id !== action.id);\n    case 'cleared':\n      return [];\n    default:\n      return cart;\n  }\n}\n\nfunction Cart({ products }) {\n  const [cart, dispatch] = useReducer(cartReducer, []);\n\n  return (\n    <div>\n      {products.map((product) => (\n        <button key={product.id} onClick={() => dispatch({ type: 'added', product })}>\n          Add {product.name}\n        </button>\n      ))}\n      <ul>\n        {cart.map((item) => (\n          <li key={item.id}>\n            {item.name} x {item.quantity}\n            <button aria-label={`Remove ${item.name}`} onClick={() => dispatch({ type: 'removed', id: item.id })}>\n              x\n            </button>\n          </li>\n        ))}\n      </ul>\n      <button onClick={() => dispatch({ type: 'cleared' })}>Clear</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Za svaku vrstu radnje postoji jedan slučaj, pa se na jednom mestu vidi sve što korpa može.",
+            "en": "There is one case for every kind of action, so everything the cart can do is seen in one place."
+          }
+        },
+        {
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Nov proizvod dodajemo, a postojećem pravimo kopiju sa većom količinom. Vitičaste zagrade oko slučaja čuvaju promenljive `id` i `name` samo za njega.",
+            "en": "We add a new product, and for an existing one we make a copy with a larger quantity. The curly braces around the case keep the variables `id` and `name` only for it."
+          }
+        },
+        {
+          "lines": [
+            10,
+            13
+          ],
+          "text": {
+            "sr": "Brisanje i pražnjenje vraćaju nov niz.",
+            "en": "Removing and clearing return a new array."
+          }
+        },
+        {
+          "lines": [
+            14,
+            17
+          ],
+          "text": {
+            "sr": "Za nepoznatu radnju vraćamo isti niz, pa React zna da nema šta da menja.",
+            "en": "For an unknown action we return the same array, so React knows there is nothing to change."
+          }
+        },
+        {
+          "lines": [
+            19,
+            20
+          ],
+          "text": {
+            "sr": "`useReducer` prima reducer i početno stanje, a vraća stanje i funkciju `dispatch`.",
+            "en": "`useReducer` takes the reducer and the starting state, and returns the state and the function `dispatch`."
+          }
+        },
+        {
+          "lines": [
+            22,
+            42
+          ],
+          "text": {
+            "sr": "Komponenta samo kaže šta se desilo (`added`, `removed`), a ne kako se stanje menja.",
+            "en": "The component only says what happened (`added`, `removed`), not how the state changes."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "load-error-01",
+  "title": {
+    "sr": "Kad učitavanje ne uspe",
+    "en": "When loading fails"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "async",
+    "errors"
+  ],
+  "description": {
+    "sr": "Server nekad ne odgovori. Ako grešku niko ne uhvati, korisnik zauvek gleda `Loading...`. Zato svako učitavanje ima tri ishoda: čeka se, uspelo je i nije uspelo.\n\nNapravi komponentu `Orders`. Funkcija `load` vraća `Promise` sa nizom, ili baca grešku.\n\nPravila:\n- dok se čeka, prikazuje `p` sa tekstom `Loading...`\n- kad uspe, prikazuje `p` sa tekstom oblika `Orders: 2`, sa brojem elemenata niza\n- kad ne uspe, prikazuje `p` sa atributom `role=\"alert\"` i tekstom `Could not load orders`, i dugme `Try again`\n- klik na dugme ponovo prikazuje `Loading...` i opet poziva `load`\n\nPrimer:\n- prvi poziv ne uspe → poruka i dugme; klik, a drugi poziv uspe → `Orders: 2`",
+    "en": "Sometimes a server does not respond. If nobody catches the error, the user looks at `Loading...` forever. That is why every loading has three outcomes: waiting, it worked, and it did not work.\n\nCreate a component `Orders`. The function `load` returns a `Promise` with an array, or throws an error.\n\nRules:\n- while waiting, it shows a `p` with the text `Loading...`\n- when it works, it shows a `p` with a text like `Orders: 2`, with the number of elements in the array\n- when it fails, it shows a `p` with the attribute `role=\"alert\"` and the text `Could not load orders`, and a button `Try again`\n- a click on the button shows `Loading...` again and calls `load` once more\n\nExample:\n- the first call fails → the message and the button; a click, and the second call works → `Orders: 2`"
+  },
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction Orders({ load }) {\n  const [orders, setOrders] = useState(null);\n\n  useEffect(() => {\n    const start = async () => {\n      setOrders(await load());\n    };\n    start();\n  }, [load]);\n\n  if (orders === null) return <p>Loading...</p>;\n  return <p>Orders</p>;\n}",
+  "tests": "test({ sr: \"uspešno učitavanje\", en: \"loading that works\" }, async () => {\n  const load = async () => { await new Promise((r) => setTimeout(r, 20)); return ['a', 'b']; };\n  await render(<Orders load={load} />);\n  screen.getByText('Loading...');\n  await waitFor(() => screen.getByText('Orders: 2'));\n  expect(screen.queryByRole('alert')).toBe(null);\n});\ntest({ sr: \"greška, pa ponovo\", en: \"an error, then again\" }, async () => {\n  let calls = 0;\n  const load = async () => { calls++; await new Promise((r) => setTimeout(r, 30)); if (calls === 1) throw new Error('Network'); return ['a', 'b']; };\n  await render(<Orders load={load} />);\n  await waitFor(() => screen.getByRole('alert'));\n  expect(screen.getByRole('alert').textContent).toBe('Could not load orders');\n  await user.click(screen.getByRole('button', { name: 'Try again' }));\n  screen.getByText('Loading...');\n  expect(screen.queryByRole('alert')).toBe(null);\n  await waitFor(() => screen.getByText('Orders: 2'));\n});",
+  "hiddenTests": "test(\"fails twice, and an empty array is a success\", async () => {\n  let calls = 0;\n  const load = async () => { calls++; await new Promise((r) => setTimeout(r, 15)); if (calls < 3) throw new Error('Network'); return []; };\n  await render(<Orders load={load} />);\n  for (let i = 0; i < 2; i++) {\n    await waitFor(() => screen.getByRole('alert'));\n    await user.click(screen.getByRole('button', { name: 'Try again' }));\n  }\n  await waitFor(() => screen.getByText('Orders: 0'));\n  expect(calls).toBe(3);\n});",
+  "preview": "<Orders load={() => new Promise((resolve, reject) => setTimeout(() => (Math.random() < 0.5 ? resolve([1, 2]) : reject(new Error('Network'))), 800))} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedno stanje sa tri vrednosti",
+        "en": "One state with three values"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction Orders({ load }) {\n  const [orders, setOrders] = useState(null);\n  const [status, setStatus] = useState('loading');\n\n  useEffect(() => {\n    if (status !== 'loading') return;\n    const start = async () => {\n      try {\n        setOrders(await load());\n        setStatus('done');\n      } catch {\n        setStatus('failed');\n      }\n    };\n    start();\n  }, [load, status]);\n\n  if (status === 'loading') return <p>Loading...</p>;\n  if (status === 'failed') {\n    return (\n      <div>\n        <p role=\"alert\">Could not load orders</p>\n        <button onClick={() => setStatus('loading')}>Try again</button>\n      </div>\n    );\n  }\n  return <p>Orders: {orders.length}</p>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`status` je uvek tačno jedna od tri vrednosti. Sa odvojenim `isLoading` i `isError` bi moglo da se desi da su oba tačna.",
+            "en": "`status` is always exactly one of three values. With separate `isLoading` and `isError` it could happen that both are true."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Učitavamo samo dok je status `loading`.",
+            "en": "We load only while the status is `loading`."
+          }
+        },
+        {
+          "lines": [
+            9,
+            18
+          ],
+          "text": {
+            "sr": "Greška iz `load` se javlja na mestu gde je `await`, pa je hvata običan `try/catch`. `catch` bez zagrada se koristi kad nam sama greška ne treba.",
+            "en": "An error from `load` appears at the place of the `await`, so an ordinary `try/catch` catches it. `catch` without parentheses is used when we do not need the error itself."
+          }
+        },
+        {
+          "lines": [
+            20,
+            28
+          ],
+          "text": {
+            "sr": "Dugme samo vraća status na `loading`. Pošto efekat zavisi od njega, učitavanje krene ponovo.",
+            "en": "The button just sets the status back to `loading`. Since the effect depends on it, loading starts again."
+          }
+        },
+        {
+          "lines": [
+            29,
+            30
+          ],
+          "text": {
+            "sr": "Ostao je uspešan slučaj.",
+            "en": "What is left is the successful case."
+          }
+        }
+      ]
+    }
+  ]
+}

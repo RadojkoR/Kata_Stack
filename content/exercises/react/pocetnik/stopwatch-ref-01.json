@@ -1,0 +1,89 @@
+{
+  "id": "stopwatch-ref-01",
+  "title": {
+    "sr": "Štoperica",
+    "en": "A stopwatch"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "refs",
+    "timers",
+    "state"
+  ],
+  "description": {
+    "sr": "Neki podatak treba zapamtiti između dva prikaza, a da se ne vidi na ekranu, na primer broj tajmera koji treba ugasiti. Za to služi `useRef`:\n\n```\nconst timer = useRef(null);\ntimer.current = setInterval(...);\n```\n\nVrednost je u `.current` i menja se direktno. Za razliku od stanja, njena promena ne pokreće nov prikaz.\n\nNapravi komponentu `Stopwatch`.\n\nPravila:\n- prikazuje `p` sa tekstom oblika `Time: 0`\n- `Start` pokreće brojanje: na svakih `tick` milisekundi (prop, podrazumevano 1000) broj raste za 1\n- `Stop` zaustavlja, a sledeći `Start` nastavlja od istog broja\n- više klikova na `Start` ne ubrzava brojanje\n\nPrimer:\n- `Start`, tri koraka, `Stop` → `Time: 3` i broj se dalje ne menja",
+    "en": "Some data has to be remembered between two renders without being seen on the screen, for example the number of a timer that has to be stopped. `useRef` is for that:\n\n```\nconst timer = useRef(null);\ntimer.current = setInterval(...);\n```\n\nThe value is in `.current` and is changed directly. Unlike state, changing it does not start a new render.\n\nCreate a component `Stopwatch`.\n\nRules:\n- it shows a `p` with a text like `Time: 0`\n- `Start` starts the counting: every `tick` milliseconds (a prop, 1000 by default) the number grows by 1\n- `Stop` stops it, and the next `Start` continues from the same number\n- several clicks on `Start` do not speed up the counting\n\nExample:\n- `Start`, three steps, `Stop` → `Time: 3` and the number does not change any more"
+  },
+  "starterCode": "import { useRef, useState } from 'react';\n\nfunction Stopwatch({ tick = 1000 }) {\n  const [time, setTime] = useState(0);\n\n  return (\n    <div>\n      <p>Time: {time}</p>\n      <button>Start</button>\n      <button>Stop</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"start i stop\", en: \"start and stop\" }, async () => {\n  const { container } = await render(<Stopwatch tick={20} />);\n  const time = () => Number(container.querySelector('p').textContent.replace('Time: ', ''));\n  expect(time()).toBe(0);\n  await user.click(screen.getByRole('button', { name: 'Start' }));\n  await waitFor(() => expect(time() >= 3).toBe(true));\n  await user.click(screen.getByRole('button', { name: 'Stop' }));\n  const stopped = time();\n  await wait(80);\n  expect(time()).toBe(stopped);\n});",
+  "hiddenTests": "test(\"continues, and several starts are one\", async () => {\n  const real = window.setInterval, started = [];\n  window.setInterval = (fn, ms) => { const id = real(fn, ms); if (ms === 30) started.push(id); return id; };\n  const stopped = new Set(), clear = window.clearInterval;\n  window.clearInterval = (id) => { stopped.add(id); clear(id); };\n  try {\n    const { container } = await render(<Stopwatch tick={30} />);\n    const time = () => Number(container.querySelector('p').textContent.replace('Time: ', ''));\n    const start = screen.getByRole('button', { name: 'Start' }), stop = screen.getByRole('button', { name: 'Stop' });\n    await user.click(start);\n    await user.click(start);\n    await user.click(start);\n    expect(started.filter((id) => !stopped.has(id))).toHaveLength(1);\n    await waitFor(() => expect(time() >= 2).toBe(true));\n    await user.click(stop);\n    const before = time();\n    await wait(70);\n    expect(time()).toBe(before);\n    await user.click(start);\n    await waitFor(() => expect(time() > before).toBe(true));\n    await user.click(stop);\n  } finally {\n    started.forEach((id) => clear(id));\n    window.setInterval = real;\n    window.clearInterval = clear;\n  }\n});",
+  "preview": "<Stopwatch tick={200} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj tajmera u ref",
+        "en": "The timer number in a ref"
+      },
+      "code": "import { useRef, useState } from 'react';\n\nfunction Stopwatch({ tick = 1000 }) {\n  const [time, setTime] = useState(0);\n  const timer = useRef(null);\n\n  const start = () => {\n    if (timer.current !== null) return;\n    timer.current = setInterval(() => setTime((t) => t + 1), tick);\n  };\n\n  const stop = () => {\n    clearInterval(timer.current);\n    timer.current = null;\n  };\n\n  return (\n    <div>\n      <p>Time: {time}</p>\n      <button onClick={start}>Start</button>\n      <button onClick={stop}>Stop</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`time` se vidi, pa je u stanju. Broj tajmera se ne vidi, pa je u `ref`. Obična promenljiva ne bi pomogla: pri svakom prikazu bi ponovo bila `null`.",
+            "en": "`time` is seen, so it is in state. The number of the timer is not seen, so it is in a `ref`. An ordinary variable would not help: it would be `null` again on every render."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Ako tajmer već radi, ne pokrećemo drugi. Sa `(t) => t + 1` svaki korak računa od najnovije vrednosti.",
+            "en": "If a timer is already running, we do not start another. With `(t) => t + 1` every step calculates from the latest value."
+          }
+        },
+        {
+          "lines": [
+            12,
+            15
+          ],
+          "text": {
+            "sr": "Gasimo tajmer i brišemo njegov broj, pa sledeći `Start` može da pokrene nov.",
+            "en": "We stop the timer and clear its number, so the next `Start` can start a new one."
+          }
+        },
+        {
+          "lines": [
+            17,
+            24
+          ],
+          "text": {
+            "sr": "Vreme i dva dugmeta.",
+            "en": "The time and the two buttons."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Prava štoperica bi tajmer ugasila i kad komponenta nestane, funkcijom za čišćenje u `useEffect`, kao u zadatku sa odbrojavanjem.",
+        "en": "A real stopwatch would also stop the timer when the component disappears, with a cleanup function in `useEffect`, as in the countdown exercise."
+      }
+    }
+  ]
+}

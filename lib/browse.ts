@@ -37,8 +37,8 @@ export type Filter = {
   tag?: string;
 };
 
-/** Oblasti čije okruženje još nije gotovo. Prikazuju se kao "uskoro" (React pre Faze 3). */
-export const COMING_SOON_AREAS: readonly Area[] = ["react-next"];
+/** Oblasti čije okruženje još nije gotovo. Prikazuju se kao "uskoro". */
+export const COMING_SOON_AREAS: readonly Area[] = [];
 
 export function filterItems(items: BrowseItem[], filter: Filter): BrowseItem[] {
   return items.filter(

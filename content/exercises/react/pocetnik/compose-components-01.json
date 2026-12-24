@@ -1,0 +1,64 @@
+{
+  "id": "compose-components-01",
+  "title": {
+    "sr": "Komponenta u komponenti",
+    "en": "A component in a component"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "props"
+  ],
+  "description": {
+    "sr": "Komponente se slažu kao kocke: jedna u svom JSX-u koristi drugu, i prosleđuje joj podatke. Tako se od malih delova pravi cela stranica.\n\nKomponenta `Price` je već napisana. Napravi `ProductCard` koja je koristi.\n\nPravila:\n- `ProductCard` prima `name`, `price` i `oldPrice`\n- vraća `article` u kom je naslov `h3` sa imenom, a zatim dve komponente `Price`\n- prva `Price` prikazuje staru cenu i ima `old`, druga novu cenu\n- prop bez vrednosti (`<Price old />`) znači `true`\n\nPrimer:\n- `<ProductCard name=\"Mouse\" price={15} oldPrice={20} />` → naslov `Mouse`, precrtano `20 EUR` i običan tekst `15 EUR`",
+    "en": "Components fit together like blocks: one uses another in its JSX and passes data to it. That is how a whole page is made of small parts.\n\nThe component `Price` is already written. Create a `ProductCard` that uses it.\n\nRules:\n- `ProductCard` takes `name`, `price` and `oldPrice`\n- it returns an `article` that contains an `h3` heading with the name, and then two `Price` components\n- the first `Price` shows the old price and has `old`, the second the new price\n- a prop without a value (`<Price old />`) means `true`\n\nExample:\n- `<ProductCard name=\"Mouse\" price={15} oldPrice={20} />` → the heading `Mouse`, `20 EUR` crossed out and `15 EUR` as plain text"
+  },
+  "starterCode": "function Price({ amount, old = false }) {\n  return old ? <del>{amount} EUR</del> : <span>{amount} EUR</span>;\n}\n\nfunction ProductCard({ name, price, oldPrice }) {\n  return <article></article>;\n}",
+  "tests": "test({ sr: \"ime i obe cene\", en: \"the name and both prices\" }, async () => {\n  await render(<ProductCard name=\"Mouse\" price={15} oldPrice={20} />);\n  expect(screen.getByRole('heading').textContent).toBe('Mouse');\n  expect(screen.getByText('20 EUR').tagName).toBe('DEL');\n  expect(screen.getByText('15 EUR').tagName).toBe('SPAN');\n});",
+  "hiddenTests": "test(\"order and structure\", async () => {\n  await render(<ProductCard name=\"Laptop\" price={800} oldPrice={900} />);\n  const card = screen.getByRole('article');\n  expect([...card.querySelectorAll('h3, del, span')].map((el) => el.textContent)).toEqual(['Laptop', '900 EUR', '800 EUR']);\n});",
+  "preview": "<ProductCard name=\"Mouse\" price={15} oldPrice={20} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva puta Price",
+        "en": "Price twice"
+      },
+      "code": "function Price({ amount, old = false }) {\n  return old ? <del>{amount} EUR</del> : <span>{amount} EUR</span>;\n}\n\nfunction ProductCard({ name, price, oldPrice }) {\n  return (\n    <article>\n      <h3>{name}</h3>\n      <Price amount={oldPrice} old />\n      <Price amount={price} />\n    </article>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Mala komponenta koja zna samo da prikaže cenu. `del` je HTML oznaka za precrtan tekst.",
+            "en": "A small component that only knows how to show a price. `del` is the HTML tag for crossed-out text."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "Kartica prima podatke o proizvodu i prikazuje ime.",
+            "en": "The card takes the data about the product and shows the name."
+          }
+        },
+        {
+          "lines": [
+            9,
+            13
+          ],
+          "text": {
+            "sr": "Istu komponentu koristimo dva puta, sa različitim props. `old` bez vrednosti je isto što i `old={true}`, a kad ga ne napišemo važi podrazumevano `false`.",
+            "en": "We use the same component twice, with different props. `old` without a value is the same as `old={true}`, and when we do not write it the default `false` applies."
+          }
+        }
+      ]
+    }
+  ]
+}

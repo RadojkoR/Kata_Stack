@@ -1,0 +1,104 @@
+{
+  "id": "buy-stock-01",
+  "title": {
+    "sr": "Kupovina i zalihe",
+    "en": "Buying and stock"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "validation",
+    "http"
+  ],
+  "description": {
+    "sr": "Kad proizvoda nema dovoljno, kupovina ne sme ni delimično da se izvrši. Pravilo je: prvo sve proveri, pa tek onda menjaj podatke.\n\nNapravi rutu `POST /products/:id/buy`.\n\nPravila:\n- telo je `{ \"quantity\": broj }`\n- ako proizvod ne postoji: status `404` i `{ \"error\": \"Product not found\" }`\n- ako `quantity` nije ceo broj veći od 0: status `400` i `{ \"error\": \"Invalid quantity\" }`\n- ako nema dovoljno: status `409` i `{ \"error\": \"Not enough in stock\", \"stock\": koliko ima }`\n- inače se zaliha smanjuje, a odgovor je `{ \"stock\": koliko je ostalo }`\n- provere idu tim redom\n\nPrimeri, za proizvod sa zalihom 5:\n- `{ \"quantity\": 2 }` → `{ \"stock\": 3 }`\n- zatim `{ \"quantity\": 4 }` → status 409, a zaliha ostaje 3\n- `{ \"quantity\": 3 }` → `{ \"stock\": 0 }`",
+    "en": "When there is not enough of a product, the purchase must not go through even partly. The rule is: first check everything, and only then change the data.\n\nCreate a route `POST /products/:id/buy`.\n\nRules:\n- the body is `{ \"quantity\": number }`\n- if the product does not exist: status `404` and `{ \"error\": \"Product not found\" }`\n- if `quantity` is not a whole number greater than 0: status `400` and `{ \"error\": \"Invalid quantity\" }`\n- if there is not enough: status `409` and `{ \"error\": \"Not enough in stock\", \"stock\": how many there are }`\n- otherwise the stock goes down and the response is `{ \"stock\": how many are left }`\n- the checks go in that order\n\nExamples, for a product with a stock of 5:\n- `{ \"quantity\": 2 }` → `{ \"stock\": 3 }`\n- then `{ \"quantity\": 4 }` → status 409, and the stock stays 3\n- `{ \"quantity\": 3 }` → `{ \"stock\": 0 }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const products = [\n    { id: 1, name: 'Laptop', stock: 5 },\n    { id: 2, name: 'Mouse', stock: 0 },\n  ];\n\n  // your route\n\n  return app;\n}",
+  "tests": "test({ sr: \"kupovina smanjuje zalihu\", en: \"buying lowers the stock\" }, async () => {\n  const app = createApp();\n  const buy = (quantity) => request(app).post('/products/1/buy').send({ quantity });\n  expect((await buy(2)).body).toEqual({ stock: 3 });\n  const res = await buy(4);\n  expect(res.status).toBe(409);\n  expect(res.body).toEqual({ error: 'Not enough in stock', stock: 3 });\n  expect((await buy(3)).body).toEqual({ stock: 0 });\n});\ntest({ sr: \"neispravna količina\", en: \"an invalid quantity\" }, async () => {\n  const res = await request(createApp()).post('/products/1/buy').send({ quantity: -2 });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Invalid quantity' });\n});",
+  "hiddenTests": "test(\"missing product and other invalid values\", async () => {\n  const app = createApp();\n  expect((await request(app).post('/products/9/buy').send({ quantity: 0 })).status).toBe(404);\n  for (const quantity of [0, 1.5, '1', undefined]) {\n    expect((await request(app).post('/products/1/buy').send({ quantity })).status).toBe(400);\n  }\n  expect((await request(app).post('/products/2/buy').send({ quantity: 1 })).body.stock).toBe(0);\n  expect((await request(app).post('/products/1/buy').send({ quantity: 5 })).body).toEqual({ stock: 0 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tri provere, pa izmena",
+        "en": "Three checks, then the change"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const products = [\n    { id: 1, name: 'Laptop', stock: 5 },\n    { id: 2, name: 'Mouse', stock: 0 },\n  ];\n\n  app.post('/products/:id/buy', (req, res) => {\n    const product = products.find((p) => p.id === Number(req.params.id));\n    if (!product) {\n      return res.status(404).json({ error: 'Product not found' });\n    }\n    const { quantity } = req.body;\n    if (!Number.isInteger(quantity) || quantity < 1) {\n      return res.status(400).json({ error: 'Invalid quantity' });\n    }\n    if (quantity > product.stock) {\n      return res.status(409).json({ error: 'Not enough in stock', stock: product.stock });\n    }\n    product.stock -= quantity;\n    res.json({ stock: product.stock });\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            11,
+            15
+          ],
+          "text": {
+            "sr": "Prva provera: da li proizvod postoji.",
+            "en": "The first check: whether the product exists."
+          }
+        },
+        {
+          "lines": [
+            16,
+            19
+          ],
+          "text": {
+            "sr": "Druga provera. Negativna količina bi bila opasna: `5 - (-2)` je 7, pa bi „kupovina“ povećala zalihu.",
+            "en": "The second check. A negative quantity would be dangerous: `5 - (-2)` is 7, so “buying” would increase the stock."
+          }
+        },
+        {
+          "lines": [
+            20,
+            22
+          ],
+          "text": {
+            "sr": "Treća provera. `409` znači da je zahtev ispravno napisan, ali se kosi sa trenutnim stanjem. Šaljemo i koliko ima, da korisnik može da kupi manje.",
+            "en": "The third check. `409` means that the request is written correctly but clashes with the current state. We also send how many there are, so that the user can buy fewer."
+          }
+        },
+        {
+          "lines": [
+            23,
+            25
+          ],
+          "text": {
+            "sr": "Sve je prošlo, pa tek sada menjamo zalihu.",
+            "en": "Everything passed, so only now do we change the stock."
+          }
+        },
+        {
+          "lines": [
+            27,
+            28
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

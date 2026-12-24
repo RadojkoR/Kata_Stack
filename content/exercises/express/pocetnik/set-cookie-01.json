@@ -1,0 +1,83 @@
+{
+  "id": "set-cookie-01",
+  "title": {
+    "sr": "Zapamti temu",
+    "en": "Remember the theme"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "cookies",
+    "http"
+  ],
+  "description": {
+    "sr": "**Kolačić** (cookie) je mali podatak koji server pošalje, a browser zapamti i uz svaki sledeći zahtev sam pošalje nazad. Postavlja se sa `res.cookie`:\n\n```\nres.cookie('city', 'Nis', { maxAge: 60000 });\n```\n\n`maxAge` kaže koliko dugo važi, u milisekundama. Bez njega kolačić nestaje kad se browser zatvori.\n\nNapravi rutu `POST /theme/:name` koja pamti temu sajta.\n\nPravila:\n- dozvoljene teme su `light` i `dark`; za drugo je status `400` i `{ \"error\": \"Unknown theme\" }`, bez kolačića\n- kolačić se zove `theme`, a vrednost mu je ime teme\n- važi 30 dana\n- ima i opciju `httpOnly: true`, pa ga JavaScript na stranici ne može čitati\n- odgovor je `{ \"theme\": ime }`\n\nPrimeri:\n- `POST /theme/dark` → `{ \"theme\": \"dark\" }` i kolačić `theme=dark`\n- `POST /theme/pink` → status 400",
+    "en": "A **cookie** is a small piece of data that a server sends, and the browser remembers it and sends it back by itself with every following request. It is set with `res.cookie`:\n\n```\nres.cookie('city', 'Nis', { maxAge: 60000 });\n```\n\n`maxAge` says how long it is valid, in milliseconds. Without it the cookie disappears when the browser is closed.\n\nCreate a route `POST /theme/:name` that remembers the theme of the site.\n\nRules:\n- the allowed themes are `light` and `dark`; for anything else the status is `400` and `{ \"error\": \"Unknown theme\" }`, without a cookie\n- the cookie is called `theme`, and its value is the name of the theme\n- it is valid for 30 days\n- it also has the option `httpOnly: true`, so JavaScript on the page cannot read it\n- the response is `{ \"theme\": name }`\n\nExamples:\n- `POST /theme/dark` → `{ \"theme\": \"dark\" }` and the cookie `theme=dark`\n- `POST /theme/pink` → status 400"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.post('/theme/:name', (req, res) => {\n  res.json({ theme: req.params.name });\n});",
+  "tests": "test({ sr: \"postavlja kolačić\", en: \"sets the cookie\" }, async () => {\n  const res = await request(app).post('/theme/dark');\n  expect(res.body).toEqual({ theme: 'dark' });\n  expect(res.headers['set-cookie']).toContain('theme=dark');\n  expect(res.headers['set-cookie']).toContain('HttpOnly');\n});\ntest({ sr: \"nepoznata tema\", en: \"an unknown theme\" }, async () => {\n  const res = await request(app).post('/theme/pink');\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Unknown theme' });\n  expect(res.headers['set-cookie']).toBe(undefined);\n});",
+  "hiddenTests": "test(\"valid for 30 days\", async () => {\n  const res = await request(app).post('/theme/light');\n  expect(res.headers['set-cookie']).toContain('theme=light');\n  expect(res.headers['set-cookie']).toContain('Max-Age=2592000');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "res.cookie sa opcijama",
+        "en": "res.cookie with options"
+      },
+      "code": "const express = require('express');\nconst app = express();\nconst THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;\n\napp.post('/theme/:name', (req, res) => {\n  const { name } = req.params;\n  if (!['light', 'dark'].includes(name)) {\n    return res.status(400).json({ error: 'Unknown theme' });\n  }\n  res.cookie('theme', name, { maxAge: THIRTY_DAYS, httpOnly: true });\n  res.json({ theme: name });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "30 dana u milisekundama: dani × sati × minuti × sekunde × 1000. Raspisano je lakše proveriti nego `2592000000`.",
+            "en": "30 days in milliseconds: days × hours × minutes × seconds × 1000. Written out it is easier to check than `2592000000`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Proveravamo temu pre nego što bilo šta zapamtimo.",
+            "en": "We check the theme before remembering anything."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "`res.cookie` upisuje zaglavlje `Set-Cookie`. Kao i svako zaglavlje, mora pre slanja odgovora. `httpOnly` štiti kolačić ako se na stranicu nekako ubaci tuđi kod.",
+            "en": "`res.cookie` writes the `Set-Cookie` header. Like every header, it has to come before the response is sent. `httpOnly` protects the cookie if someone else's code somehow gets onto the page."
+          }
+        },
+        {
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "Šaljemo odgovor, a kolačić ide sa njim.",
+            "en": "We send the response, and the cookie goes with it."
+          }
+        }
+      ]
+    }
+  ]
+}

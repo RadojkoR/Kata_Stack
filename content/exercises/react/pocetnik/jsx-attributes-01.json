@@ -1,0 +1,73 @@
+{
+  "id": "jsx-attributes-01",
+  "title": {
+    "sr": "Slika i link",
+    "en": "An image and a link"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "jsx"
+  ],
+  "description": {
+    "sr": "Atributi se u JSX-u pišu kao u HTML-u, uz dve razlike:\n\n- za CSS klasu se piše `className`, jer je `class` zauzeta reč u JavaScript-u\n- vrednost iz promenljive ide u vitičaste zagrade, bez navodnika: `src={photo}`\n\nOznake bez sadržaja, kao `img` i `input`, moraju da se zatvore kosom crtom: `<img />`.\n\nPopravi komponentu `ProductLink` tako da koristi podatke iz objekta `product`.\n\nPravila:\n- link (`a`) vodi na `/products/` i `id` proizvoda, a ima klasu `card`\n- u linku je slika: `src` je `product.image`, a `alt` ime proizvoda\n- posle slike, u istom linku, stoji ime proizvoda\n\nPrimer:\n- za proizvod 7, `Mouse` → `<a href=\"/products/7\" class=\"card\">` sa slikom i tekstom `Mouse`",
+    "en": "Attributes in JSX are written as in HTML, with two differences:\n\n- for a CSS class you write `className`, because `class` is a reserved word in JavaScript\n- a value from a variable goes in curly braces, without quotes: `src={photo}`\n\nTags without content, like `img` and `input`, have to be closed with a slash: `<img />`.\n\nFix the component `ProductLink` so that it uses the data from the object `product`.\n\nRules:\n- the link (`a`) leads to `/products/` and the `id` of the product, and has the class `card`\n- in the link there is an image: `src` is `product.image`, and `alt` the name of the product\n- after the image, in the same link, comes the name of the product\n\nExample:\n- for product 7, `Mouse` → `<a href=\"/products/7\" class=\"card\">` with an image and the text `Mouse`"
+  },
+  "starterCode": "const product = { id: 7, name: 'Mouse', image: '/logo.png' };\n\nfunction ProductLink() {\n  return (\n    <a href=\"/products\">\n      <img src=\"product.image\" alt=\"\" />\n    </a>\n  );\n}",
+  "tests": "test({ sr: \"link i slika\", en: \"the link and the image\" }, async () => {\n  await render(<ProductLink />);\n  const link = screen.getByRole('link');\n  expect(link.getAttribute('href')).toBe('/products/7');\n  expect(link.className).toBe('card');\n  const img = screen.getByRole('img');\n  expect(img.getAttribute('src')).toBe('/logo.png');\n  expect(img.getAttribute('alt')).toBe('Mouse');\n});",
+  "hiddenTests": "test(\"the text is in the link and the data is used\", async () => {\n  product.id = 12; product.name = 'Monitor'; product.image = '/icon.png';\n  await render(<ProductLink />);\n  const link = screen.getByRole('link');\n  expect(link.textContent.trim()).toBe('Monitor');\n  expect(link.getAttribute('href')).toBe('/products/12');\n  expect(link.querySelector('img').getAttribute('src')).toBe('/icon.png');\n  expect(link.querySelector('img').getAttribute('alt')).toBe('Monitor');\n});",
+  "preview": "<ProductLink />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Atributi iz objekta",
+        "en": "Attributes from an object"
+      },
+      "code": "const product = { id: 7, name: 'Mouse', image: '/logo.png' };\n\nfunction ProductLink() {\n  return (\n    <a href={`/products/${product.id}`} className=\"card\">\n      <img src={product.image} alt={product.name} />\n      {product.name}\n    </a>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Podaci o proizvodu.",
+            "en": "The data about the product."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Adresu sastavljamo šablonom teksta, koji je JavaScript, pa ide u vitičaste zagrade. `className=\"card\"` je običan tekst, pa ostaju navodnici.",
+            "en": "We put the address together with a template string, which is JavaScript, so it goes in curly braces. `className=\"card\"` is plain text, so the quotes stay."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Bez zagrada bi `src=\"product.image\"` bio tekst `product.image`, a ne putanja do slike. `alt` čita čitač ekrana, a vidi se i kad se slika ne učita.",
+            "en": "Without the braces `src=\"product.image\"` would be the text `product.image` and not the path to the image. `alt` is read by screen readers, and is also seen when the image does not load."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Ime proizvoda ispisujemo pored slike, unutar istog linka.",
+            "en": "We write the name of the product next to the image, inside the same link."
+          }
+        }
+      ]
+    }
+  ]
+}

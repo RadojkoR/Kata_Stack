@@ -1,0 +1,73 @@
+{
+  "id": "request-headers-01",
+  "title": {
+    "sr": "Jezik kupca",
+    "en": "The customer's language"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "http",
+    "routing"
+  ],
+  "description": {
+    "sr": "I zahtev ima zaglavlja. Browser njima šalje, na primer, koji jezik korisnik koristi. Čitaš ih sa `req.get('Ime')`; velika i mala slova u imenu nisu bitna, a ako zaglavlje ne postoji dobijaš `undefined`:\n\n```\nconst browser = req.get('User-Agent');\n```\n\nNapravi rutu `GET /greeting` koja pozdravlja na jeziku iz zaglavlja `Accept-Language`.\n\nPravila:\n- ako vrednost počinje sa `sr`, odgovor je `Zdravo`\n- za svaki drugi jezik, i kad zaglavlja nema, odgovor je `Hello`\n\nPrimeri:\n- `Accept-Language: sr` → `Zdravo`\n- `Accept-Language: sr-RS,en;q=0.8` → `Zdravo`, jer počinje sa `sr`\n- `Accept-Language: en-US,sr;q=0.5` → `Hello`, jer je srpski tek drugi izbor\n- bez zaglavlja → `Hello`",
+    "en": "A request has headers too. With them a browser sends, for example, which language the user uses. You read them with `req.get('Name')`; upper and lower case in the name do not matter, and if the header does not exist you get `undefined`:\n\n```\nconst browser = req.get('User-Agent');\n```\n\nCreate a route `GET /greeting` that greets in the language from the `Accept-Language` header.\n\nRules:\n- if the value starts with `sr`, the response is `Zdravo`\n- for every other language, and when there is no header, the response is `Hello`\n\nExamples:\n- `Accept-Language: sr` → `Zdravo`\n- `Accept-Language: sr-RS,en;q=0.8` → `Zdravo`, because it starts with `sr`\n- `Accept-Language: en-US,sr;q=0.5` → `Hello`, because Serbian is only the second choice\n- without the header → `Hello`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.get('/greeting', (req, res) => {\n  res.send('Hello');\n});",
+  "tests": "test({ sr: \"pozdrav na srpskom\", en: \"a greeting in Serbian\" }, async () => {\n  expect((await request(app).get('/greeting').set('Accept-Language', 'sr')).text).toBe('Zdravo');\n  expect((await request(app).get('/greeting').set('Accept-Language', 'sr-RS,en;q=0.8')).text).toBe('Zdravo');\n});\ntest({ sr: \"ostali jezici\", en: \"other languages\" }, async () => {\n  expect((await request(app).get('/greeting').set('Accept-Language', 'de')).text).toBe('Hello');\n});",
+  "hiddenTests": "test(\"Serbian as the second choice\", async () => {\n  expect((await request(app).get('/greeting').set('Accept-Language', 'en-US,sr;q=0.5')).text).toBe('Hello');\n});\ntest(\"without a language\", async () => {\n  expect((await request(app).get('/greeting').set('Accept-Language', '')).text).toBe('Hello');\n  expect((await request(app).get('/greeting')).text).toBe('Hello');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "req.get",
+        "en": "req.get"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.get('/greeting', (req, res) => {\n  const language = req.get('Accept-Language') ?? '';\n  const isSerbian = language.startsWith('sr');\n  res.send(isSerbian ? 'Zdravo' : 'Hello');\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "Čitamo zaglavlje. `?? ''` daje prazan tekst kad ono nije poslato, pa `startsWith` u sledećoj liniji ne baca grešku.",
+            "en": "We read the header. `?? ''` gives an empty text when it was not sent, so `startsWith` on the next line does not throw an error."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Gledamo samo početak, jer je prvi jezik u spisku onaj koji korisnik najviše želi.",
+            "en": "We look only at the start, because the first language in the list is the one the user wants most."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Šaljemo pozdrav na izabranom jeziku.",
+            "en": "We send the greeting in the chosen language."
+          }
+        }
+      ]
+    }
+  ]
+}

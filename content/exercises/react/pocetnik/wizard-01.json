@@ -1,0 +1,95 @@
+{
+  "id": "wizard-01",
+  "title": {
+    "sr": "Kupovina u koracima",
+    "en": "Checkout in steps"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "conditionals",
+    "forms"
+  ],
+  "description": {
+    "sr": "Kupovina se često deli na korake. Sve što je uneto mora da se sačuva i kad se korisnik vrati nazad, zato podaci stoje u komponenti koja vodi korake, a ne u samim koracima.\n\nNapravi komponentu `CheckoutSteps`.\n\nPravila:\n- iznad svega je `p` sa tekstom oblika `Step 1 of 3`\n- korak 1 ima polje sa oznakom `Name`, a korak 2 polje sa oznakom `City`\n- korak 3 prikazuje `p` sa tekstom oblika `Ana, Nis`\n- dugme `Next` vodi napred i onemogućeno je dok je polje trenutnog koraka prazno; na koraku 3 ga nema\n- dugme `Back` vodi nazad; na koraku 1 ga nema\n- pri povratku uneto ostaje u poljima\n\nPrimer:\n- `Ana`, `Next`, `Nis`, `Next` → `Step 3 of 3` i `Ana, Nis`",
+    "en": "A checkout is often divided into steps. Everything that was typed has to be kept even when the user goes back, so the data is in the component that leads the steps, not in the steps themselves.\n\nCreate a component `CheckoutSteps`.\n\nRules:\n- above everything there is a `p` with a text like `Step 1 of 3`\n- step 1 has a field with the label `Name`, and step 2 a field with the label `City`\n- step 3 shows a `p` with a text like `Ana, Nis`\n- the button `Next` leads forward and is disabled while the field of the current step is empty; it does not exist on step 3\n- the button `Back` leads back; it does not exist on step 1\n- when going back, what was typed stays in the fields\n\nExample:\n- `Ana`, `Next`, `Nis`, `Next` → `Step 3 of 3` and `Ana, Nis`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction CheckoutSteps() {\n  const [step, setStep] = useState(1);\n\n  return (\n    <div>\n      <p>Step {step} of 3</p>\n      <label>\n        Name <input />\n      </label>\n      <button>Next</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"kroz sve korake\", en: \"through all the steps\" }, async () => {\n  await render(<CheckoutSteps />);\n  screen.getByText('Step 1 of 3');\n  expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);\n  await user.type(screen.getByLabelText('Name'), 'Ana');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  screen.getByText('Step 2 of 3');\n  await user.type(screen.getByLabelText('City'), 'Nis');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  screen.getByText('Step 3 of 3');\n  screen.getByText('Ana, Nis');\n});",
+  "hiddenTests": "test(\"buttons at the ends and disabled on step two\", async () => {\n  await render(<CheckoutSteps />);\n  expect(screen.queryByRole('button', { name: 'Back' })).toBe(null);\n  await user.type(screen.getByLabelText('Name'), 'Iva');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  expect(screen.getByLabelText('City').value).toBe('');\n  expect(screen.queryByLabelText('Name')).toBe(null);\n  expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);\n  await user.type(screen.getByLabelText('City'), 'Bar');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  expect(screen.queryByRole('button', { name: 'Next' })).toBe(null);\n});\ntest(\"going back keeps the data\", async () => {\n  await render(<CheckoutSteps />);\n  await user.type(screen.getByLabelText('Name'), 'Ana');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  await user.type(screen.getByLabelText('City'), 'Nis');\n  await user.click(screen.getByRole('button', { name: 'Back' }));\n  expect(screen.getByLabelText('Name').value).toBe('Ana');\n  await user.type(screen.getByLabelText('Name'), 'b');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  expect(screen.getByLabelText('City').value).toBe('Nis');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  screen.getByText('Anab, Nis');\n});",
+  "preview": "<CheckoutSteps />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj koraka u stanju",
+        "en": "The step number in state"
+      },
+      "code": "import { useState } from 'react';\n\nfunction CheckoutSteps() {\n  const [step, setStep] = useState(1);\n  const [name, setName] = useState('');\n  const [city, setCity] = useState('');\n  const filled = step === 1 ? name !== '' : city !== '';\n\n  return (\n    <div>\n      <p>Step {step} of 3</p>\n      {step === 1 && (\n        <label>\n          Name <input value={name} onChange={(e) => setName(e.target.value)} />\n        </label>\n      )}\n      {step === 2 && (\n        <label>\n          City <input value={city} onChange={(e) => setCity(e.target.value)} />\n        </label>\n      )}\n      {step === 3 && (\n        <p>\n          {name}, {city}\n        </p>\n      )}\n      {step > 1 && <button onClick={() => setStep(step - 1)}>Back</button>}\n      {step < 3 && (\n        <button disabled={!filled} onClick={() => setStep(step + 1)}>\n          Next\n        </button>\n      )}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "Korak i oba podatka su u istoj komponenti, koja ne nestaje kad se korak promeni. `filled` kaže da li je polje trenutnog koraka popunjeno.",
+            "en": "The step and both pieces of data are in the same component, which does not disappear when the step changes. `filled` says whether the field of the current step is filled in."
+          }
+        },
+        {
+          "lines": [
+            9,
+            11
+          ],
+          "text": {
+            "sr": "Broj trenutnog koraka.",
+            "en": "The number of the current step."
+          }
+        },
+        {
+          "lines": [
+            12,
+            21
+          ],
+          "text": {
+            "sr": "Od dva polja postoji samo ono za trenutni korak. Kad se vratimo, polje se napravi ponovo, a vrednost dobije iz stanja.",
+            "en": "Of the two fields only the one for the current step exists. When we go back, the field is created again and gets its value from state."
+          }
+        },
+        {
+          "lines": [
+            22,
+            26
+          ],
+          "text": {
+            "sr": "Poslednji korak samo prikazuje šta je uneto.",
+            "en": "The last step only shows what was typed."
+          }
+        },
+        {
+          "lines": [
+            27,
+            35
+          ],
+          "text": {
+            "sr": "`Back` i `Next` menjaju broj koraka, i postoje samo tamo gde imaju smisla.",
+            "en": "`Back` and `Next` change the number of the step, and exist only where they make sense."
+          }
+        }
+      ]
+    }
+  ]
+}

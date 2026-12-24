@@ -1,0 +1,88 @@
+{
+  "id": "async-route-01",
+  "title": {
+    "sr": "Ruta koja čeka",
+    "en": "A route that waits"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "async",
+    "promises",
+    "errors"
+  ],
+  "description": {
+    "sr": "Podaci iz baze ne stižu odmah, pa funkcije koje ih čitaju vraćaju `Promise`. Ruta može da bude `async` i da rezultat sačeka sa `await`:\n\n```\napp.get('/users', async (req, res) => {\n  const users = await loadUsers();\n  res.json(users);\n});\n```\n\nAko takvo čekanje baci grešku, Express 5 je sam prosledi middleware-u za greške.\n\nFunkcija `findProduct(id)` oponaša bazu: vraća `Promise` sa proizvodom ili sa `null`. Napravi rutu `GET /products/:id`.\n\nPravila:\n- pronađen proizvod se vraća kao JSON\n- za `null` je status `404`, a odgovor `{ \"error\": \"Product not found\" }`\n- kad baza baci grešku, odgovor je `500`; middleware za to je već napisan, pa ruta grešku ne hvata sama\n\nPrimeri:\n- `GET /products/1` → `{ \"id\": 1, \"name\": \"Laptop\" }`\n- `GET /products/9` → status 404\n- `GET /products/0` → baza baca grešku, status 500",
+    "en": "Data from a database does not arrive at once, so the functions that read it return a `Promise`. A route can be `async` and wait for the result with `await`:\n\n```\napp.get('/users', async (req, res) => {\n  const users = await loadUsers();\n  res.json(users);\n});\n```\n\nIf such waiting throws an error, Express 5 passes it on to the error middleware by itself.\n\nThe function `findProduct(id)` imitates a database: it returns a `Promise` with a product or with `null`. Create the route `GET /products/:id`.\n\nRules:\n- a product that was found is returned as JSON\n- for `null` the status is `404` and the response `{ \"error\": \"Product not found\" }`\n- when the database throws an error, the response is `500`; the middleware for that is already written, so the route does not catch the error itself\n\nExamples:\n- `GET /products/1` → `{ \"id\": 1, \"name\": \"Laptop\" }`\n- `GET /products/9` → status 404\n- `GET /products/0` → the database throws an error, status 500"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nasync function findProduct(id) {\n  await new Promise((resolve) => setTimeout(resolve, 10));\n  if (id === 0) throw new Error('Database is down');\n  return id === 1 ? { id: 1, name: 'Laptop' } : null;\n}\n\napp.get('/products/:id', (req, res) => {\n  res.json({});\n});\n\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: 'Server error' });\n});",
+  "tests": "test({ sr: \"nađen i nepostojeći\", en: \"found and missing\" }, async () => {\n  expect((await request(app).get('/products/1')).body).toEqual({ id: 1, name: 'Laptop' });\n  const res = await request(app).get('/products/9');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Product not found' });\n});",
+  "hiddenTests": "test(\"the database fails\", async () => {\n  const res = await request(app).get('/products/0');\n  expect(res.status).toBe(500);\n  expect(res.body).toEqual({ error: 'Server error' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "async i await",
+        "en": "async and await"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nasync function findProduct(id) {\n  await new Promise((resolve) => setTimeout(resolve, 10));\n  if (id === 0) throw new Error('Database is down');\n  return id === 1 ? { id: 1, name: 'Laptop' } : null;\n}\n\napp.get('/products/:id', async (req, res) => {\n  const product = await findProduct(Number(req.params.id));\n  if (!product) {\n    return res.status(404).json({ error: 'Product not found' });\n  }\n  res.json(product);\n});\n\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: 'Server error' });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Zamena za bazu: čeka 10 milisekundi, pa vraća proizvod, `null` ili grešku.",
+            "en": "A stand-in for a database: it waits 10 milliseconds and then returns a product, `null` or an error."
+          }
+        },
+        {
+          "lines": [
+            10,
+            11
+          ],
+          "text": {
+            "sr": "Bez `await` bi `product` bio `Promise`, a ne proizvod, i u JSON-u bi se video kao `{}`. Da bi `await` smeo da se koristi, funkcija mora da bude `async`.",
+            "en": "Without `await`, `product` would be a `Promise` and not a product, and in JSON it would show as `{}`. For `await` to be allowed, the function has to be `async`."
+          }
+        },
+        {
+          "lines": [
+            12,
+            16
+          ],
+          "text": {
+            "sr": "Dalje je sve kao kod običnih podataka: 404 ako ga nema, inače proizvod.",
+            "en": "From here on everything is as with ordinary data: 404 if there is none, otherwise the product."
+          }
+        },
+        {
+          "lines": [
+            18,
+            20
+          ],
+          "text": {
+            "sr": "Kad `findProduct` baci grešku, `await` je baca dalje, a Express je šalje ovde.",
+            "en": "When `findProduct` throws an error, `await` throws it further, and Express sends it here."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U starijem Express-u 4 to se ne dešava samo: tamo ruta mora da ima `try/catch` i da pozove `next(err)`.",
+        "en": "In the older Express 4 this does not happen by itself: there the route needs a `try/catch` and has to call `next(err)`."
+      }
+    }
+  ]
+}

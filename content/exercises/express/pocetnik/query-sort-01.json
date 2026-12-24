@@ -1,0 +1,93 @@
+{
+  "id": "query-sort-01",
+  "title": {
+    "sr": "Sortiranje po ceni",
+    "en": "Sorting by price"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "query-params",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Metoda `sort` menja niz nad kojim je pozvana. Na serveru je to opasno: isti niz `products` koriste svi zahtevi, pa bi jedan kupac promenio redosled svima. Zato se sortira kopija, `[...products]`.\n\nNapravi rutu `GET /products` koja može da poređa proizvode po ceni.\n\nPravila:\n- `?sort=price` ređa od najjeftinijeg ka najskupljem\n- `?sort=-price` ređa od najskupljeg ka najjeftinijem\n- bez parametra, ili sa nekom drugom vrednošću, redosled je onakav kakav je u nizu\n- niz `products` se ne sme promeniti\n\nPrimeri:\n- `GET /products?sort=price` → `Mouse`, `Monitor`, `Laptop`\n- `GET /products?sort=-price` → `Laptop`, `Monitor`, `Mouse`\n- `GET /products` posle toga → i dalje `Monitor`, `Laptop`, `Mouse`",
+    "en": "The method `sort` changes the array it is called on. On a server that is dangerous: all requests use the same `products` array, so one customer would change the order for everyone. That is why a copy is sorted, `[...products]`.\n\nCreate a route `GET /products` that can order the products by price.\n\nRules:\n- `?sort=price` orders from the cheapest to the most expensive\n- `?sort=-price` orders from the most expensive to the cheapest\n- without the parameter, or with some other value, the order is the one in the array\n- the array `products` must not change\n\nExamples:\n- `GET /products?sort=price` → `Mouse`, `Monitor`, `Laptop`\n- `GET /products?sort=-price` → `Laptop`, `Monitor`, `Mouse`\n- `GET /products` after that → still `Monitor`, `Laptop`, `Mouse`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { name: 'Monitor', price: 200 },\n  { name: 'Laptop', price: 900 },\n  { name: 'Mouse', price: 20 },\n];\n\napp.get('/products', (req, res) => {\n  res.json(products);\n});",
+  "tests": "test({ sr: \"rastuće i opadajuće\", en: \"ascending and descending\" }, async () => {\n  expect((await request(app).get('/products?sort=price')).body.map((p) => p.name)).toEqual(['Mouse', 'Monitor', 'Laptop']);\n  expect((await request(app).get('/products?sort=-price')).body.map((p) => p.name)).toEqual(['Laptop', 'Monitor', 'Mouse']);\n});",
+  "hiddenTests": "test(\"the original order stays\", async () => {\n  await request(app).get('/products?sort=price');\n  expect((await request(app).get('/products')).body.map((p) => p.name)).toEqual(['Monitor', 'Laptop', 'Mouse']);\n  expect((await request(app).get('/products?sort=color')).body.map((p) => p.name)).toEqual(['Monitor', 'Laptop', 'Mouse']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Sortiranje kopije",
+        "en": "Sorting a copy"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { name: 'Monitor', price: 200 },\n  { name: 'Laptop', price: 900 },\n  { name: 'Mouse', price: 20 },\n];\n\napp.get('/products', (req, res) => {\n  const result = [...products];\n  if (req.query.sort === 'price') {\n    result.sort((a, b) => a.price - b.price);\n  }\n  if (req.query.sort === '-price') {\n    result.sort((a, b) => b.price - a.price);\n  }\n  res.json(result);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            11
+          ],
+          "text": {
+            "sr": "`[...products]` pravi nov niz sa istim elementima. Sve dalje radimo nad njim, pa original ostaje netaknut.",
+            "en": "`[...products]` creates a new array with the same elements. Everything further is done on it, so the original stays untouched."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Za `price` ređamo od manje cene ka većoj. Funkcija vraća negativan broj kad `a` treba da bude ispred `b`.",
+            "en": "For `price` we order from the lower price to the higher. The function returns a negative number when `a` should come before `b`."
+          }
+        },
+        {
+          "lines": [
+            15,
+            17
+          ],
+          "text": {
+            "sr": "Za `-price` je račun obrnut, pa najskuplji ide prvi.",
+            "en": "For `-price` the calculation is reversed, so the most expensive goes first."
+          }
+        },
+        {
+          "lines": [
+            18,
+            19
+          ],
+          "text": {
+            "sr": "Šaljemo kopiju. Ako nijedan uslov nije važio, ona je u početnom redosledu.",
+            "en": "We send the copy. If neither condition held, it is in the original order."
+          }
+        }
+      ]
+    }
+  ]
+}

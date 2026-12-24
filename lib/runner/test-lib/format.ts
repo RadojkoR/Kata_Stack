@@ -28,6 +28,8 @@ function fmt(v: unknown, depth: number, seen: Set<object>): string {
   if (obj instanceof Date) return `Date(${Number.isNaN(obj.getTime()) ? "Invalid" : obj.toISOString()})`;
   if (obj instanceof RegExp) return String(obj);
   if (obj instanceof Error) return `${obj.name}: ${obj.message}`;
+  // DOM element (React zadaci): HTML umesto svojstava, kojih ima previše.
+  if ("outerHTML" in obj && typeof obj.outerHTML === "string") return obj.outerHTML;
   if (depth >= MAX_DEPTH) return Array.isArray(obj) ? "[…]" : "{…}";
 
   seen.add(obj);

@@ -1,0 +1,85 @@
+{
+  "id": "checkbox-terms-01",
+  "title": {
+    "sr": "Saglasnost",
+    "en": "Accepting the terms"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "forms",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Polje za potvrdu (checkbox) nema tekst, nego je uključeno ili isključeno. Zato se umesto `value` koristi `checked`, a nova vrednost je `e.target.checked`:\n\n```\n<input type=\"checkbox\" checked={on} onChange={(e) => setOn(e.target.checked)} />\n```\n\nNapravi komponentu `Checkout`.\n\nPravila:\n- ima dva polja za potvrdu, sa oznakama `I accept the terms` i `Gift wrap (+5 EUR)`; na početku su oba isključena\n- prima `price` i prikazuje `p` sa tekstom oblika `Total: 100 EUR`; uz poklon pakovanje je cena veća za 5\n- dugme `Order` je onemogućeno dok se uslovi ne prihvate\n\nPrimeri, za `price={100}`:\n- na početku → `Total: 100 EUR`, dugme onemogućeno\n- uključeno pakovanje → `Total: 105 EUR`, dugme i dalje onemogućeno\n- uključeni uslovi → dugme radi",
+    "en": "A checkbox has no text; it is on or off. That is why `checked` is used instead of `value`, and the new value is `e.target.checked`:\n\n```\n<input type=\"checkbox\" checked={on} onChange={(e) => setOn(e.target.checked)} />\n```\n\nCreate a component `Checkout`.\n\nRules:\n- it has two checkboxes, with the labels `I accept the terms` and `Gift wrap (+5 EUR)`; both are off at the start\n- it takes `price` and shows a `p` with a text like `Total: 100 EUR`; with gift wrap the price is 5 higher\n- the button `Order` is disabled until the terms are accepted\n\nExamples, for `price={100}`:\n- at the start → `Total: 100 EUR`, the button disabled\n- wrap turned on → `Total: 105 EUR`, the button still disabled\n- terms turned on → the button works"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Checkout({ price }) {\n  return (\n    <div>\n      <label>\n        <input type=\"checkbox\" /> I accept the terms\n      </label>\n      <label>\n        <input type=\"checkbox\" /> Gift wrap (+5 EUR)\n      </label>\n      <p>Total: {price} EUR</p>\n      <button>Order</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"uslovi uključuju dugme\", en: \"the terms enable the button\" }, async () => {\n  await render(<Checkout price={100} />);\n  const button = screen.getByRole('button', { name: 'Order' });\n  const terms = screen.getByLabelText('I accept the terms');\n  expect([button.disabled, terms.checked]).toEqual([true, false]);\n  await user.click(terms);\n  expect([button.disabled, terms.checked]).toEqual([false, true]);\n  await user.click(terms);\n  expect(button.disabled).toBe(true);\n});\ntest({ sr: \"pakovanje menja cenu\", en: \"the wrap changes the price\" }, async () => {\n  await render(<Checkout price={100} />);\n  await user.click(screen.getByLabelText('Gift wrap (+5 EUR)'));\n  screen.getByText('Total: 105 EUR');\n  expect(screen.getByRole('button', { name: 'Order' }).disabled).toBe(true);\n});",
+  "hiddenTests": "test(\"both, then the wrap off\", async () => {\n  await render(<Checkout price={30} />);\n  await user.click(screen.getByLabelText('I accept the terms'));\n  await user.click(screen.getByLabelText('Gift wrap (+5 EUR)'));\n  screen.getByText('Total: 35 EUR');\n  await user.click(screen.getByLabelText('Gift wrap (+5 EUR)'));\n  screen.getByText('Total: 30 EUR');\n  expect(screen.getByRole('button', { name: 'Order' }).disabled).toBe(false);\n});",
+  "preview": "<Checkout price={100} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva odvojena stanja",
+        "en": "Two separate pieces of state"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Checkout({ price }) {\n  const [accepted, setAccepted] = useState(false);\n  const [wrap, setWrap] = useState(false);\n\n  return (\n    <div>\n      <label>\n        <input type=\"checkbox\" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} /> I accept the terms\n      </label>\n      <label>\n        <input type=\"checkbox\" checked={wrap} onChange={(e) => setWrap(e.target.checked)} /> Gift wrap (+5 EUR)\n      </label>\n      <p>Total: {wrap ? price + 5 : price} EUR</p>\n      <button disabled={!accepted}>Order</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Dve odluke su nezavisne, pa svaka ima svoje stanje.",
+            "en": "The two decisions are independent, so each has its own state."
+          }
+        },
+        {
+          "lines": [
+            7,
+            14
+          ],
+          "text": {
+            "sr": "`checked` kaže da li je polje uključeno, a `e.target.checked` je nova vrednost posle klika. `e.target.value` bi ovde uvek bilo `on`.",
+            "en": "`checked` says whether the box is on, and `e.target.checked` is the new value after a click. Here `e.target.value` would always be `on`."
+          }
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": {
+            "sr": "Cenu računamo iz stanja, ne menjamo `price`.",
+            "en": "We calculate the price from the state, we do not change `price`."
+          }
+        },
+        {
+          "lines": [
+            16,
+            19
+          ],
+          "text": {
+            "sr": "Dugme radi samo kad su uslovi prihvaćeni.",
+            "en": "The button works only when the terms are accepted."
+          }
+        }
+      ]
+    }
+  ]
+}

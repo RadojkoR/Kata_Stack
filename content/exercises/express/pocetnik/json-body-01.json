@@ -1,0 +1,74 @@
+{
+  "id": "json-body-01",
+  "title": {
+    "sr": "Podaci u zahtevu",
+    "en": "Data in the request"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "http",
+    "json",
+    "middleware"
+  ],
+  "description": {
+    "sr": "Kad korisnik nešto šalje serveru, na primer popunjenu porudžbinu, koristi se zahtev vrste `POST`. Podaci su u **telu** zahteva i stižu u `req.body`.\n\nExpress telo ne čita sam. To mu kažeš jednom linijom, pre ruta:\n\n```\napp.use(express.json());\n```\n\nBez nje je `req.body` jednako `undefined`.\n\nNapravi rutu `POST /total` koja računa cenu narudžbine.\n\nPravila:\n- telo je objekat sa poljima `price` i `quantity`, oba su brojevi\n- odgovor je `{ \"total\": broj }`, gde je broj cena puta količina\n\nPrimeri:\n- `POST /total` sa telom `{ \"price\": 20, \"quantity\": 3 }` → `{ \"total\": 60 }`\n- sa telom `{ \"price\": 20, \"quantity\": 0 }` → `{ \"total\": 0 }`",
+    "en": "When a user sends something to the server, for example a filled-in order, a request of the kind `POST` is used. The data is in the **body** of the request and arrives in `req.body`.\n\nExpress does not read the body by itself. You tell it to with one line, before the routes:\n\n```\napp.use(express.json());\n```\n\nWithout it `req.body` is `undefined`.\n\nCreate a route `POST /total` that calculates the price of an order.\n\nRules:\n- the body is an object with the fields `price` and `quantity`, both are numbers\n- the response is `{ \"total\": number }`, where the number is the price times the quantity\n\nExamples:\n- `POST /total` with the body `{ \"price\": 20, \"quantity\": 3 }` → `{ \"total\": 60 }`\n- with the body `{ \"price\": 20, \"quantity\": 0 }` → `{ \"total\": 0 }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\n// your code",
+  "tests": "test({ sr: \"cena puta količina\", en: \"price times quantity\" }, async () => {\n  const res = await request(app).post('/total').send({ price: 20, quantity: 3 });\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ total: 60 });\n});",
+  "hiddenTests": "test(\"other numbers\", async () => {\n  expect((await request(app).post('/total').send({ price: 20, quantity: 0 })).body).toEqual({ total: 0 });\n  expect((await request(app).post('/total').send({ price: 7, quantity: 5 })).body).toEqual({ total: 35 });\n});\ntest(\"GET is a different request\", async () => {\n  expect((await request(app).get('/total')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "express.json i req.body",
+        "en": "express.json and req.body"
+      },
+      "code": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\napp.post('/total', (req, res) => {\n  const { price, quantity } = req.body;\n  res.json({ total: price * quantity });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`app.use` dodaje korak koji se izvršava pre ruta. `express.json()` čita telo zahteva, pretvara JSON tekst u objekat i stavlja ga u `req.body`. Mora da stoji iznad ruta koje koriste telo.",
+            "en": "`app.use` adds a step that runs before the routes. `express.json()` reads the body of the request, turns the JSON text into an object and puts it in `req.body`. It has to stand above the routes that use the body."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`app.post` odgovara samo na zahteve vrste `POST`. Otvaranje iste adrese u browseru šalje `GET`, pa bi vratilo 404.",
+            "en": "`app.post` answers only requests of the kind `POST`. Opening the same address in a browser sends `GET`, so it would return 404."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "Iz tela uzimamo dva broja, množimo ih i šaljemo rezultat kao JSON.",
+            "en": "We take two numbers from the body, multiply them and send the result as JSON."
+          }
+        }
+      ]
+    }
+  ]
+}

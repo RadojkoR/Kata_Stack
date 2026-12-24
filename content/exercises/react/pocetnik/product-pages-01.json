@@ -1,0 +1,86 @@
+{
+  "id": "product-pages-01",
+  "title": {
+    "sr": "Lista po stranicama",
+    "en": "A list in pages"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "math",
+    "props"
+  ],
+  "description": {
+    "sr": "Duga lista se deli na stranice. U stanju je samo broj stranice; proizvodi te stranice se izdvoje iz niza metodom `slice(od, do)`.\n\nNapravi komponentu `PagedList`.\n\nPravila:\n- prima niz `items` (tekstovi, svi različiti) i `pageSize`, koliko staje na stranicu\n- prikazuje `ul` sa stavkama trenutne stranice, od prve\n- ispod je `p` sa tekstom oblika `Page 1 of 3`; nepotpuna stranica se računa\n- dugmad `Previous` i `Next` menjaju stranicu; na prvoj je `Previous` onemogućeno, a na poslednjoj `Next`\n\nPrimeri, za `A` do `E` i `pageSize={2}`:\n- na početku → `A`, `B`, `Page 1 of 3`\n- posle dva klika na `Next` → `E`, `Page 3 of 3`, dugme `Next` onemogućeno",
+    "en": "A long list is divided into pages. Only the page number is in state; the products of that page are picked out of the array with the method `slice(from, to)`.\n\nCreate a component `PagedList`.\n\nRules:\n- it takes an array `items` (texts, all different) and `pageSize`, how many fit on a page\n- it shows a `ul` with the items of the current page, starting from the first\n- below there is a `p` with a text like `Page 1 of 3`; an incomplete page counts\n- the buttons `Previous` and `Next` change the page; on the first page `Previous` is disabled, and on the last one `Next`\n\nExamples, for `A` to `E` and `pageSize={2}`:\n- at the start → `A`, `B`, `Page 1 of 3`\n- after two clicks on `Next` → `E`, `Page 3 of 3`, the button `Next` disabled"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction PagedList({ items, pageSize }) {\n  return (\n    <div>\n      <ul>\n        {items.map((item) => (\n          <li key={item}>{item}</li>\n        ))}\n      </ul>\n      <button>Previous</button>\n      <button>Next</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"prva i poslednja stranica\", en: \"the first and the last page\" }, async () => {\n  await render(<PagedList items={['A', 'B', 'C', 'D', 'E']} pageSize={2} />);\n  const items = () => screen.getAllByRole('listitem').map((li) => li.textContent);\n  const next = screen.getByRole('button', { name: 'Next' }), previous = screen.getByRole('button', { name: 'Previous' });\n  expect(items()).toEqual(['A', 'B']);\n  screen.getByText('Page 1 of 3');\n  expect([previous.disabled, next.disabled]).toEqual([true, false]);\n  await user.click(next);\n  await user.click(next);\n  expect(items()).toEqual(['E']);\n  screen.getByText('Page 3 of 3');\n  expect([previous.disabled, next.disabled]).toEqual([false, true]);\n});",
+  "hiddenTests": "test(\"back, and a full last page\", async () => {\n  await render(<PagedList items={['A', 'B', 'C', 'D']} pageSize={2} />);\n  const items = () => screen.getAllByRole('listitem').map((li) => li.textContent);\n  screen.getByText('Page 1 of 2');\n  await user.click(screen.getByRole('button', { name: 'Next' }));\n  expect(items()).toEqual(['C', 'D']);\n  expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);\n  await user.click(screen.getByRole('button', { name: 'Previous' }));\n  expect(items()).toEqual(['A', 'B']);\n});\ntest(\"another page size\", async () => {\n  await render(<PagedList items={['A', 'B', 'C', 'D', 'E', 'F', 'G']} pageSize={3} />);\n  screen.getByText('Page 1 of 3');\n  expect(screen.getAllByRole('listitem')).toHaveLength(3);\n});",
+  "preview": "<PagedList items={['A', 'B', 'C', 'D', 'E']} pageSize={2} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "slice po stranici",
+        "en": "slice by page"
+      },
+      "code": "import { useState } from 'react';\n\nfunction PagedList({ items, pageSize }) {\n  const [page, setPage] = useState(1);\n  const pages = Math.ceil(items.length / pageSize);\n  const visible = items.slice((page - 1) * pageSize, page * pageSize);\n\n  return (\n    <div>\n      <ul>\n        {visible.map((item) => (\n          <li key={item}>{item}</li>\n        ))}\n      </ul>\n      <p>\n        Page {page} of {pages}\n      </p>\n      <button disabled={page === 1} onClick={() => setPage(page - 1)}>\n        Previous\n      </button>\n      <button disabled={page === pages} onClick={() => setPage(page + 1)}>\n        Next\n      </button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "U stanju je samo broj stranice. `Math.ceil` zaokružuje naviše, pa 5 stavki po 2 daje 3 stranice.",
+            "en": "Only the page number is in state. `Math.ceil` rounds up, so 5 items by 2 give 3 pages."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Za stranicu 2 i veličinu 2 je to `slice(2, 4)`: treća i četvrta stavka.",
+            "en": "For page 2 and size 2 that is `slice(2, 4)`: the third and the fourth item."
+          }
+        },
+        {
+          "lines": [
+            8,
+            17
+          ],
+          "text": {
+            "sr": "Stavke trenutne stranice i njen broj.",
+            "en": "The items of the current page and its number."
+          }
+        },
+        {
+          "lines": [
+            18,
+            26
+          ],
+          "text": {
+            "sr": "Na krajevima je dugme onemogućeno, pa broj ne može da izađe iz granica.",
+            "en": "At the ends the button is disabled, so the number cannot leave the limits."
+          }
+        }
+      ]
+    }
+  ]
+}

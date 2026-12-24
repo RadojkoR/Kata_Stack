@@ -1,0 +1,84 @@
+{
+  "id": "api-key-01",
+  "title": {
+    "sr": "Zaštita ključem",
+    "en": "Protected by a key"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "middleware",
+    "security",
+    "http"
+  ],
+  "description": {
+    "sr": "Middleware ne mora da pusti zahtev dalje. Ako nešto nije u redu, sam pošalje odgovor i ne pozove `next()`, pa ruta nikad ne stigne na red. Tako se prave provere pristupa.\n\nStatus `401` znači da server ne zna ko šalje zahtev.\n\nDodaj middleware koji pušta samo zahteve sa ispravnim ključem.\n\nPravila:\n- ključ stiže u zaglavlju `X-Api-Key` i mora da bude jednak konstanti `API_KEY`\n- bez ključa, ili sa pogrešnim, status je `401`, a odgovor `{ \"error\": \"Invalid API key\" }`\n- provera važi za sve rute osim `GET /health`, koja je javna\n\nPrimeri:\n- `GET /orders` sa `X-Api-Key: secret-123` → `[]`\n- `GET /orders` bez zaglavlja → status 401\n- `GET /health` bez zaglavlja → `OK`",
+    "en": "A middleware does not have to let a request continue. If something is not right, it sends the response itself and does not call `next()`, so the route never gets its turn. Access checks are made this way.\n\nThe status `401` means that the server does not know who is sending the request.\n\nAdd a middleware that lets through only requests with a valid key.\n\nRules:\n- the key arrives in the header `X-Api-Key` and has to be equal to the constant `API_KEY`\n- without a key, or with a wrong one, the status is `401` and the response `{ \"error\": \"Invalid API key\" }`\n- the check applies to all routes except `GET /health`, which is public\n\nExamples:\n- `GET /orders` with `X-Api-Key: secret-123` → `[]`\n- `GET /orders` without the header → status 401\n- `GET /health` without the header → `OK`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\nconst API_KEY = 'secret-123';\n\napp.get('/health', (req, res) => {\n  res.send('OK');\n});\n\napp.get('/orders', (req, res) => {\n  res.json([]);\n});\napp.delete('/orders', (req, res) => {\n  res.status(204).end();\n});",
+  "tests": "test({ sr: \"sa ključem i bez njega\", en: \"with the key and without it\" }, async () => {\n  const ok = await request(app).get('/orders').set('X-Api-Key', 'secret-123');\n  expect(ok.status).toBe(200);\n  expect(ok.body).toEqual([]);\n  const res = await request(app).get('/orders');\n  expect(res.status).toBe(401);\n  expect(res.body).toEqual({ error: 'Invalid API key' });\n});\ntest({ sr: \"/health je javna\", en: \"/health is public\" }, async () => {\n  expect((await request(app).get('/health')).text).toBe('OK');\n});",
+  "hiddenTests": "test(\"wrong key and other routes\", async () => {\n  expect((await request(app).get('/orders').set('X-Api-Key', 'secret')).status).toBe(401);\n  expect((await request(app).delete('/orders')).status).toBe(401);\n  expect((await request(app).delete('/orders').set('X-Api-Key', 'secret-123')).status).toBe(204);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera između javnih i zaštićenih ruta",
+        "en": "A check between public and protected routes"
+      },
+      "code": "const express = require('express');\nconst app = express();\nconst API_KEY = 'secret-123';\n\napp.get('/health', (req, res) => {\n  res.send('OK');\n});\n\napp.use((req, res, next) => {\n  if (req.get('X-Api-Key') !== API_KEY) {\n    return res.status(401).json({ error: 'Invalid API key' });\n  }\n  next();\n});\n\napp.get('/orders', (req, res) => {\n  res.json([]);\n});\napp.delete('/orders', (req, res) => {\n  res.status(204).end();\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Pravimo aplikaciju i čuvamo ispravan ključ. U pravoj aplikaciji ključ nije u kodu, nego u podešavanjima servera (`process.env`).",
+            "en": "We create the application and keep the valid key. In a real application the key is not in the code, but in the server's settings (`process.env`)."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "Javna ruta stoji iznad provere. Kad ona odgovori, do middleware-a ispod se ne stiže.",
+            "en": "The public route stands above the check. Once it responds, the middleware below is not reached."
+          }
+        },
+        {
+          "lines": [
+            9,
+            12
+          ],
+          "text": {
+            "sr": "Poredimo ključ iz zaglavlja sa pravim. Kad nije isti, šaljemo 401 i izlazimo bez `next()`. Ako zaglavlja nema, `req.get` vraća `undefined`, što takođe nije jednako ključu.",
+            "en": "We compare the key from the header with the right one. When it is not the same, we send 401 and leave without `next()`. If there is no header, `req.get` returns `undefined`, which is not equal to the key either."
+          }
+        },
+        {
+          "lines": [
+            13,
+            14
+          ],
+          "text": {
+            "sr": "Ključ je dobar, zahtev ide dalje.",
+            "en": "The key is good, the request continues."
+          }
+        },
+        {
+          "lines": [
+            16,
+            21
+          ],
+          "text": {
+            "sr": "Sve rute ispod provere su zaštićene, i one koje neko doda kasnije.",
+            "en": "All routes below the check are protected, including the ones someone adds later."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "response-headers-01",
+  "title": {
+    "sr": "Izvoz u CSV",
+    "en": "CSV export"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "http",
+    "routing"
+  ],
+  "description": {
+    "sr": "Uz svaki odgovor idu i **zaglavlja** (headers): podaci o odgovoru, na primer koje je vrste sadržaj. Postavljaš ih pre slanja:\n\n```\nres.type('text/plain');          // vrsta sadržaja\nres.set('X-Shop', 'Kata');       // bilo koje zaglavlje\n```\n\nCSV je tekst za tabele: svaki red je u novoj liniji, a vrednosti razdvaja zarez.\n\nNapravi rutu `GET /export` koja šalje proizvode kao CSV.\n\nPravila:\n- prvi red je `id,name`, a zatim ide po jedan red za svaki proizvod\n- redovi su razdvojeni sa `\\n`; na kraju nema praznog reda\n- vrsta sadržaja je `text/csv`\n- zaglavlje `X-Total-Count` sadrži broj proizvoda\n\nPrimer:\n- `GET /export` → tekst `id,name\\n1,Laptop\\n2,Mouse`, a `X-Total-Count` je `2`",
+    "en": "Every response also carries **headers**: data about the response, for example what kind of content it is. You set them before sending:\n\n```\nres.type('text/plain');          // the kind of content\nres.set('X-Shop', 'Kata');       // any header\n```\n\nCSV is text for tables: every row is on a new line, and values are separated by commas.\n\nCreate a route `GET /export` that sends the products as CSV.\n\nRules:\n- the first row is `id,name`, followed by one row for each product\n- the rows are separated by `\\n`; there is no empty row at the end\n- the kind of content is `text/csv`\n- the header `X-Total-Count` contains the number of products\n\nExample:\n- `GET /export` → the text `id,name\\n1,Laptop\\n2,Mouse`, and `X-Total-Count` is `2`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop' },\n  { id: 2, name: 'Mouse' },\n];\n\napp.get('/export', (req, res) => {\n  res.json(products);\n});",
+  "tests": "test({ sr: \"CSV tekst i zaglavlja\", en: \"the CSV text and the headers\" }, async () => {\n  const res = await request(app).get('/export');\n  expect(res.text).toBe('id,name\\n1,Laptop\\n2,Mouse');\n  expect(res.headers['content-type']).toContain('text/csv');\n  expect(res.headers['x-total-count']).toBe('2');\n});",
+  "hiddenTests": "test(\"more products and none\", async () => {\n  products.push({ id: 3, name: 'Tablet' });\n  expect((await request(app).get('/export')).text).toBe('id,name\\n1,Laptop\\n2,Mouse\\n3,Tablet');\n  products.length = 0;\n  const res = await request(app).get('/export');\n  expect(res.text).toBe('id,name');\n  expect(res.headers['x-total-count']).toBe('0');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "type, set i send",
+        "en": "type, set and send"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop' },\n  { id: 2, name: 'Mouse' },\n];\n\napp.get('/export', (req, res) => {\n  const rows = products.map((p) => `${p.id},${p.name}`);\n  res.type('text/csv');\n  res.set('X-Total-Count', String(products.length));\n  res.send(['id,name', ...rows].join('\\n'));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Od svakog proizvoda pravimo jedan red teksta, na primer `1,Laptop`.",
+            "en": "From every product we make one row of text, for example `1,Laptop`."
+          }
+        },
+        {
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "Zaglavlja se postavljaju pre slanja. `res.type` upisuje vrstu sadržaja, a `res.set` bilo koje drugo zaglavlje. Vrednost zaglavlja je tekst, zato `String(...)`.",
+            "en": "Headers are set before sending. `res.type` writes the kind of content, and `res.set` any other header. The value of a header is text, which is why there is `String(...)`."
+          }
+        },
+        {
+          "lines": [
+            13,
+            14
+          ],
+          "text": {
+            "sr": "Na početak dodajemo red sa imenima kolona i sve spajamo znakom za novi red. `join` ga stavlja samo između redova, pa na kraju nema praznog.",
+            "en": "We add the row with column names at the start and join everything with the new-line character. `join` puts it only between the rows, so there is no empty one at the end."
+          }
+        }
+      ]
+    }
+  ]
+}

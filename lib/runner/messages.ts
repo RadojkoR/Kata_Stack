@@ -33,6 +33,12 @@ export function failureMessage(test: TestResult, labels: RunnerLabels): string |
       return interpolate(labels.assertion.resolvedUnexpectedly, vars);
     case "rejected-unexpectedly":
       return interpolate(labels.assertion.rejectedUnexpectedly, vars);
+    case "no-element":
+      return interpolate(labels.assertion.noElement, vars);
+    case "several-elements":
+      return interpolate(labels.assertion.severalElements, vars);
+    case "no-response":
+      return interpolate(labels.assertion.noResponse, vars);
     case "sql-no-result":
       return labels.sql.noResult;
     case "sql-columns":

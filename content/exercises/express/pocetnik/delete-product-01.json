@@ -1,0 +1,103 @@
+{
+  "id": "delete-product-01",
+  "title": {
+    "sr": "Brisanje proizvoda",
+    "en": "Deleting a product"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "http"
+  ],
+  "description": {
+    "sr": "Za brisanje služi zahtev vrste `DELETE`. Kad je sve prošlo, a nema šta da se vrati, šalje se status `204` („nema sadržaja“) bez tela:\n\n```\nres.status(204).end();\n```\n\n`end()` završava odgovor a da ništa ne pošalje.\n\nNapravi rutu `DELETE /products/:id`.\n\nPravila:\n- proizvod sa tim `id` se briše iz niza, a status je `204`\n- ako proizvod ne postoji, status je `404`, a odgovor `{ \"error\": \"Product not found\" }`\n- ostali proizvodi ostaju\n\nPrimeri:\n- `DELETE /products/2` → status 204, i proizvoda 2 više nema u `GET /products`\n- isti zahtev drugi put → status 404, jer je već obrisan\n- `DELETE /products/99` → status 404",
+    "en": "A request of the kind `DELETE` is used for deleting. When everything went well and there is nothing to return, the status `204` (“no content”) is sent without a body:\n\n```\nres.status(204).end();\n```\n\n`end()` finishes the response without sending anything.\n\nCreate a route `DELETE /products/:id`.\n\nRules:\n- the product with that `id` is deleted from the array, and the status is `204`\n- if the product does not exist, the status is `404` and the response `{ \"error\": \"Product not found\" }`\n- the other products stay\n\nExamples:\n- `DELETE /products/2` → status 204, and product 2 is no longer in `GET /products`\n- the same request a second time → status 404, because it is already deleted\n- `DELETE /products/99` → status 404"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  let products = [\n    { id: 1, name: 'Laptop' },\n    { id: 2, name: 'Monitor' },\n    { id: 3, name: 'Mouse' },\n  ];\n\n  app.get('/products', (req, res) => {\n    res.json(products);\n  });\n\n  // your route\n\n  return app;\n}",
+  "tests": "test({ sr: \"briše proizvod\", en: \"deletes the product\" }, async () => {\n  const app = createApp();\n  const res = await request(app).delete('/products/2');\n  expect(res.status).toBe(204);\n  expect((await request(app).get('/products')).body.map((p) => p.id)).toEqual([1, 3]);\n});\ntest({ sr: \"nepostojeći proizvod\", en: \"a missing product\" }, async () => {\n  const app = createApp();\n  const res = await request(app).delete('/products/99');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Product not found' });\n  expect((await request(app).get('/products')).body).toHaveLength(3);\n});",
+  "hiddenTests": "test(\"the second time it is gone\", async () => {\n  const app = createApp();\n  await request(app).delete('/products/1');\n  expect((await request(app).delete('/products/1')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera, pa filter",
+        "en": "Check, then filter"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  let products = [\n    { id: 1, name: 'Laptop' },\n    { id: 2, name: 'Monitor' },\n    { id: 3, name: 'Mouse' },\n  ];\n\n  app.get('/products', (req, res) => {\n    res.json(products);\n  });\n  app.delete('/products/:id', (req, res) => {\n    const id = Number(req.params.id);\n    if (!products.some((p) => p.id === id)) {\n      return res.status(404).json({ error: 'Product not found' });\n    }\n    products = products.filter((p) => p.id !== id);\n    res.status(204).end();\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Podaci su u promenljivoj `let`, jer ćemo celu listu zameniti novom.",
+            "en": "The data is in a `let` variable, because we will replace the whole list with a new one."
+          }
+        },
+        {
+          "lines": [
+            11,
+            13
+          ],
+          "text": {
+            "sr": "Ruta za čitanje, da se vidi šta je ostalo.",
+            "en": "The route for reading, to see what is left."
+          }
+        },
+        {
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "`app.delete` hvata zahteve vrste `DELETE`. `id` iz putanje pretvaramo u broj.",
+            "en": "`app.delete` catches requests of the kind `DELETE`. We turn the `id` from the path into a number."
+          }
+        },
+        {
+          "lines": [
+            16,
+            18
+          ],
+          "text": {
+            "sr": "`some` proverava da li takav proizvod uopšte postoji. Bez ove provere bismo i za nepostojeći proizvod javili da je obrisan.",
+            "en": "`some` checks whether such a product exists at all. Without this check we would report that even a missing product was deleted."
+          }
+        },
+        {
+          "lines": [
+            19,
+            21
+          ],
+          "text": {
+            "sr": "`filter` pravi novu listu bez tog proizvoda, a mi je upisujemo na mesto stare. Zatim šaljemo 204 bez tela. `res.status(204)` bez `end()` ne bi poslalo ništa, pa bi zahtev ostao da visi.",
+            "en": "`filter` makes a new list without that product, and we write it in place of the old one. Then we send 204 without a body. `res.status(204)` without `end()` would send nothing, so the request would keep waiting."
+          }
+        },
+        {
+          "lines": [
+            23,
+            24
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

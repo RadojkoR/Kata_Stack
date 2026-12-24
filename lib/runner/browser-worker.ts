@@ -4,6 +4,9 @@ import type { WorkerFactory } from "./adapters/worker";
 export const createBrowserWorker: WorkerFactory = () =>
   new Worker(new URL("./worker-entry.ts", import.meta.url), { type: "module" }) as unknown as ReturnType<WorkerFactory>;
 
+export const createExpressWorker: WorkerFactory = () =>
+  new Worker(new URL("./express/worker-entry.ts", import.meta.url), { type: "module" }) as unknown as ReturnType<WorkerFactory>;
+
 const newSqlWorker: WorkerFactory = () =>
   new Worker(new URL("./sql/worker-entry.ts", import.meta.url), { type: "module" }) as unknown as ReturnType<WorkerFactory>;
 

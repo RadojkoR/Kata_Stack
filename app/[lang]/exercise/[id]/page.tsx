@@ -68,6 +68,7 @@ async function ExerciseContent({
           starterCode: exercise.starterCode,
           tests: exercise.tests,
           hiddenTests: exercise.hiddenTests,
+          preview: exercise.preview,
           solutions: exercise.solutions.map((s) => ({
             label: localize(s.label, locale),
             code: s.code,

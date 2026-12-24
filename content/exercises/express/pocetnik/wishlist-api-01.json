@@ -1,0 +1,114 @@
+{
+  "id": "wishlist-api-01",
+  "title": {
+    "sr": "Ceo mali API",
+    "en": "A whole small API"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "routing",
+    "validation"
+  ],
+  "description": {
+    "sr": "Četiri osnovne radnje nad podacima zovu se **CRUD**: napravi, pročitaj, izmeni i obriši (create, read, update, delete). Skoro svaka aplikacija ih ima za svaku vrstu podataka. Vreme je da sve napišeš sam.\n\nNapravi API za listu želja. Stavka je `{ id, name, done }`.\n\nPravila:\n- `GET /wishes` vraća sve stavke; na početku je prazan niz\n- `POST /wishes` prima `{ \"name\" }`; vraća `201` i novu stavku sa `done: false`; `id` su redom 1, 2, 3... i obrisan broj se ne koristi ponovo; bez imena vraća `400` i `{ \"error\": \"Name is required\" }`\n- `PATCH /wishes/:id` prima `{ \"done\" }` i vraća izmenjenu stavku\n- `DELETE /wishes/:id` briše stavku i vraća `204`\n- za nepostojeću stavku `PATCH` i `DELETE` vraćaju `404` i `{ \"error\": \"Wish not found\" }`\n\nPrimer:\n- `POST` sa `{ \"name\": \"Laptop\" }` → `{ \"id\": 1, \"name\": \"Laptop\", \"done\": false }`",
+    "en": "The four basic actions on data are called **CRUD**: create, read, update and delete. Almost every application has them for every kind of data. It is time to write all of it yourself.\n\nCreate an API for a wish list. An item is `{ id, name, done }`.\n\nRules:\n- `GET /wishes` returns all the items; at the start it is an empty array\n- `POST /wishes` takes `{ \"name\" }`; it returns `201` and the new item with `done: false`; the `id`s are 1, 2, 3... in order and a deleted number is not used again; without a name it returns `400` and `{ \"error\": \"Name is required\" }`\n- `PATCH /wishes/:id` takes `{ \"done\" }` and returns the changed item\n- `DELETE /wishes/:id` deletes the item and returns `204`\n- for an item that does not exist `PATCH` and `DELETE` return `404` and `{ \"error\": \"Wish not found\" }`\n\nExample:\n- `POST` with `{ \"name\": \"Laptop\" }` → `{ \"id\": 1, \"name\": \"Laptop\", \"done\": false }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n\n  // your routes\n\n  return app;\n}",
+  "tests": "test({ sr: \"dodavanje i čitanje\", en: \"adding and reading\" }, async () => {\n  const app = createApp();\n  expect((await request(app).get('/wishes')).body).toEqual([]);\n  const res = await request(app).post('/wishes').send({ name: 'Laptop' });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ id: 1, name: 'Laptop', done: false });\n  expect((await request(app).get('/wishes')).body).toEqual([{ id: 1, name: 'Laptop', done: false }]);\n});\ntest({ sr: \"izmena i brisanje\", en: \"changing and deleting\" }, async () => {\n  const app = createApp();\n  await request(app).post('/wishes').send({ name: 'Laptop' });\n  expect((await request(app).patch('/wishes/1').send({ done: true })).body).toEqual({ id: 1, name: 'Laptop', done: true });\n  expect((await request(app).delete('/wishes/1')).status).toBe(204);\n  expect((await request(app).get('/wishes')).body).toEqual([]);\n});",
+  "hiddenTests": "test(\"errors\", async () => {\n  const app = createApp();\n  const bad = await request(app).post('/wishes').send({});\n  expect(bad.status).toBe(400);\n  expect(bad.body).toEqual({ error: 'Name is required' });\n  const patch = await request(app).patch('/wishes/1').send({ done: true });\n  expect(patch.status).toBe(404);\n  expect(patch.body).toEqual({ error: 'Wish not found' });\n  expect((await request(app).delete('/wishes/1')).status).toBe(404);\n});\ntest(\"ids are not reused and done can be turned off\", async () => {\n  const app = createApp();\n  await request(app).post('/wishes').send({ name: 'A' });\n  await request(app).post('/wishes').send({ name: 'B' });\n  await request(app).delete('/wishes/2');\n  expect((await request(app).post('/wishes').send({ name: 'C' })).body.id).toBe(3);\n  await request(app).patch('/wishes/1').send({ done: true });\n  expect((await request(app).patch('/wishes/1').send({ done: false })).body.done).toBe(false);\n  expect((await request(app).get('/wishes')).body.map((w) => w.name)).toEqual(['A', 'C']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Četiri rute i zajednička pretraga",
+        "en": "Four routes and a shared search"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  let wishes = [];\n  let nextId = 1;\n\n  app.param('id', (req, res, next, id) => {\n    req.wish = wishes.find((w) => w.id === Number(id));\n    if (!req.wish) {\n      return res.status(404).json({ error: 'Wish not found' });\n    }\n    next();\n  });\n\n  app.get('/wishes', (req, res) => {\n    res.json(wishes);\n  });\n\n  app.post('/wishes', (req, res) => {\n    if (!req.body.name) {\n      return res.status(400).json({ error: 'Name is required' });\n    }\n    const wish = { id: nextId++, name: req.body.name, done: false };\n    wishes.push(wish);\n    res.status(201).json(wish);\n  });\n\n  app.patch('/wishes/:id', (req, res) => {\n    req.wish.done = req.body.done;\n    res.json(req.wish);\n  });\n\n  app.delete('/wishes/:id', (req, res) => {\n    wishes = wishes.filter((w) => w !== req.wish);\n    res.status(204).end();\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Podaci i sledeći slobodan broj. Poseban brojač nikad ne ide unazad, pa se `id` obrisane stavke ne ponavlja.",
+            "en": "The data and the next free number. A separate counter never goes back, so the `id` of a deleted item is not repeated."
+          }
+        },
+        {
+          "lines": [
+            9,
+            15
+          ],
+          "text": {
+            "sr": "Stavku tražimo na jednom mestu za `PATCH` i `DELETE`, zajedno sa odgovorom 404.",
+            "en": "We look for the item in one place for `PATCH` and `DELETE`, together with the 404 response."
+          }
+        },
+        {
+          "lines": [
+            17,
+            19
+          ],
+          "text": {
+            "sr": "Čitanje (read).",
+            "en": "Reading (read)."
+          }
+        },
+        {
+          "lines": [
+            21,
+            28
+          ],
+          "text": {
+            "sr": "Dodavanje (create): provera, nova stavka, status 201. `nextId++` daje trenutni broj, pa ga uveća za sledeći put.",
+            "en": "Adding (create): a check, a new item, status 201. `nextId++` gives the current number and then increases it for the next time."
+          }
+        },
+        {
+          "lines": [
+            30,
+            33
+          ],
+          "text": {
+            "sr": "Izmena (update). Stavka je već nađena, ostaje samo da se promeni.",
+            "en": "Changing (update). The item is already found, it only has to be changed."
+          }
+        },
+        {
+          "lines": [
+            35,
+            38
+          ],
+          "text": {
+            "sr": "Brisanje (delete): pravimo nov niz bez te stavke i vraćamo 204 bez tela.",
+            "en": "Deleting (delete): we make a new array without that item and return 204 without a body."
+          }
+        },
+        {
+          "lines": [
+            40,
+            41
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ]
+    }
+  ]
+}

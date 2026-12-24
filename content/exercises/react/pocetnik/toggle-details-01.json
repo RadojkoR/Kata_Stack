@@ -1,0 +1,75 @@
+{
+  "id": "toggle-details-01",
+  "title": {
+    "sr": "Prikaži i sakrij",
+    "en": "Show and hide"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "conditionals",
+    "events"
+  ],
+  "description": {
+    "sr": "Stanje ne mora da bude broj. Za ono što je uključeno ili isključeno koristi se `true` i `false`, a menja se u suprotno znakom `!`.\n\nNapravi komponentu `Details` koja prikazuje i sakriva opis proizvoda.\n\nPravila:\n- prima `text`\n- na početku se vidi samo dugme sa tekstom `Show details`\n- klik prikaže `p` sa tekstom iz propa, a na dugmetu tada piše `Hide details`\n- sledeći klik opis ponovo sakrije\n- kad je sakriven, `p` uopšte ne postoji na stranici\n\nPrimer:\n- `<Details text=\"Wireless mouse\" />`, klik → `Hide details` i `Wireless mouse`",
+    "en": "State does not have to be a number. For something that is on or off `true` and `false` are used, and it is changed to the opposite with the sign `!`.\n\nCreate a component `Details` that shows and hides the description of a product.\n\nRules:\n- it takes `text`\n- at the start only a button with the text `Show details` is seen\n- a click shows a `p` with the text from the prop, and the button then says `Hide details`\n- the next click hides the description again\n- when hidden, the `p` does not exist on the page at all\n\nExample:\n- `<Details text=\"Wireless mouse\" />`, a click → `Hide details` and `Wireless mouse`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Details({ text }) {\n  return (\n    <div>\n      <button>Show details</button>\n      <p>{text}</p>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"prikazuje i sakriva\", en: \"shows and hides\" }, async () => {\n  await render(<Details text=\"Wireless mouse\" />);\n  expect(screen.queryByText('Wireless mouse')).toBe(null);\n  await user.click(screen.getByRole('button', { name: 'Show details' }));\n  expect(screen.getByText('Wireless mouse').tagName).toBe('P');\n  await user.click(screen.getByRole('button', { name: 'Hide details' }));\n  expect(screen.queryByText('Wireless mouse')).toBe(null);\n});",
+  "hiddenTests": "test(\"the third click and only one button\", async () => {\n  await render(<Details text=\"ABC\" />);\n  for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button'));\n  screen.getByText('ABC');\n  expect(screen.getByRole('button').textContent).toBe('Hide details');\n});",
+  "preview": "<Details text=\"Wireless mouse, 2 year warranty\" />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Logičko stanje",
+        "en": "Boolean state"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Details({ text }) {\n  const [open, setOpen] = useState(false);\n\n  return (\n    <div>\n      <button onClick={() => setOpen(!open)}>{open ? 'Hide details' : 'Show details'}</button>\n      {open && <p>{text}</p>}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Jedno stanje je dovoljno: da li je opis otvoren.",
+            "en": "One piece of state is enough: whether the description is open."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "`!open` daje suprotnu vrednost. Tekst na dugmetu zavisi od istog stanja, pa se sa opisom uvek slaže.",
+            "en": "`!open` gives the opposite value. The text on the button depends on the same state, so it always agrees with the description."
+          }
+        },
+        {
+          "lines": [
+            9,
+            12
+          ],
+          "text": {
+            "sr": "Opis postoji samo kad je `open` tačno.",
+            "en": "The description exists only when `open` is true."
+          }
+        }
+      ]
+    }
+  ]
+}

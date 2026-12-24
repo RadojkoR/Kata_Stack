@@ -1,0 +1,77 @@
+{
+  "id": "hello-server-01",
+  "title": {
+    "sr": "Prva ruta",
+    "en": "The first route"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "http"
+  ],
+  "description": {
+    "sr": "**Express** je biblioteka za pravljenje servera u Node.js-u. Server čeka zahteve i na svaki šalje odgovor. **Ruta** kaže šta se radi kad stigne zahtev određene vrste na određenu putanju:\n\n```\napp.get('/hello', (req, res) => {\n  res.send('Hi!');\n});\n```\n\n`GET` je vrsta zahteva koju browser šalje kad otvoriš stranicu. `req` je zahtev koji je stigao, a `res` odgovor koji šalješ. `res.send(tekst)` šalje tekst i završava odgovor.\n\nNapravi rutu za `GET /` koja vraća tekst `Welcome to the shop`.\n\nPravila:\n- tekst mora da bude tačno `Welcome to the shop`\n- aplikacija je u promenljivoj `app`; server ne moraš da pokrećeš, to radi test\n- na putanje koje nisi napravio Express sam vraća status 404, što znači „ne postoji“\n\nPrimeri:\n- `GET /` → `Welcome to the shop`, status 200 („u redu“)\n- `GET /other` → status 404",
+    "en": "**Express** is a library for building servers in Node.js. A server waits for requests and sends a response to each one. A **route** says what to do when a request of a certain kind arrives at a certain path:\n\n```\napp.get('/hello', (req, res) => {\n  res.send('Hi!');\n});\n```\n\n`GET` is the kind of request a browser sends when you open a page. `req` is the request that arrived, and `res` is the response you send. `res.send(text)` sends the text and finishes the response.\n\nCreate a route for `GET /` that returns the text `Welcome to the shop`.\n\nRules:\n- the text has to be exactly `Welcome to the shop`\n- the application is in the variable `app`; you do not have to start the server, the test does that\n- for paths you did not create Express itself returns the status 404, which means “not found”\n\nExamples:\n- `GET /` → `Welcome to the shop`, status 200 (“OK”)\n- `GET /other` → status 404"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\n// your route",
+  "tests": "test({ sr: \"GET / vraća pozdrav\", en: \"GET / returns the greeting\" }, async () => {\n  const res = await request(app).get('/');\n  expect(res.status).toBe(200);\n  expect(res.text).toBe('Welcome to the shop');\n});",
+  "hiddenTests": "test(\"other paths are not found\", async () => {\n  const res = await request(app).get('/other');\n  expect(res.status).toBe(404);\n});\ntest(\"only GET is handled\", async () => {\n  const res = await request(app).post('/');\n  expect(res.status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedna GET ruta",
+        "en": "One GET route"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.get('/', (req, res) => {\n  res.send('Welcome to the shop');\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`require('express')` učitava biblioteku. Dobijamo funkciju i čuvamo je pod imenom `express`.",
+            "en": "`require('express')` loads the library. We get a function and keep it under the name `express`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Poziv `express()` pravi novu, praznu aplikaciju. Na nju dodajemo rute.",
+            "en": "The call `express()` creates a new, empty application. We add routes to it."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Dodajemo rutu.\n\n- `app.get` znači da ruta odgovara samo na zahteve vrste `GET`.\n- `'/'` je putanja, ovde početna stranica.\n- Funkciju `(req, res) => { ... }` ne pozivamo mi. Express je poziva svaki put kad stigne takav zahtev.",
+            "en": "We add a route.\n\n- `app.get` means that the route answers only requests of the kind `GET`.\n- `'/'` is the path, here the home page.\n- We do not call the function `(req, res) => { ... }` ourselves. Express calls it every time such a request arrives."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "`res.send(...)` šalje tekst i završava odgovor. Status je sam od sebe 200. Bez ove linije bi onaj ko je poslao zahtev čekao zauvek.",
+            "en": "`res.send(...)` sends the text and finishes the response. The status is 200 by default. Without this line whoever sent the request would wait forever."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Na svom računaru bi na kraju dodao `app.listen(3000)` i otvorio `http://localhost:3000`.",
+        "en": "On your own computer you would add `app.listen(3000)` at the end and open `http://localhost:3000`."
+      }
+    }
+  ]
+}

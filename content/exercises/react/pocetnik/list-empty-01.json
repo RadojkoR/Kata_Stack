@@ -1,0 +1,65 @@
+{
+  "id": "list-empty-01",
+  "title": {
+    "sr": "Filtrirana lista",
+    "en": "A filtered list"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "lists",
+    "filter",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Pre prikaza podaci često treba da se srede: izdvoje, poređaju ili prebroje. To se radi običnim JavaScript-om iznad `return`, a JSX ostaje jednostavan.\n\nPrazna lista je poseban slučaj: korisniku treba reći da ničega nema, a ne pokazati praznu stranicu.\n\nNapravi komponentu `CheapProducts`.\n\nPravila:\n- prima niz `products` i broj `max`\n- prikazuje `ul` sa imenima proizvoda čija je cena najviše `max`\n- ako takvih nema, umesto liste prikazuje `p` sa tekstom `No products found`\n- svaki `li` ima `key`\n\nPrimeri, za laptop od 900 i miša od 20:\n- `max={50}` → lista sa jednom stavkom, `Mouse`\n- `max={20}` → i dalje `Mouse`, jer je granica uključena\n- `max={5}` → `No products found`",
+    "en": "Before showing it, data often has to be prepared: picked out, ordered or counted. That is done with ordinary JavaScript above `return`, and the JSX stays simple.\n\nAn empty list is a special case: the user should be told that there is nothing, not shown an empty page.\n\nCreate a component `CheapProducts`.\n\nRules:\n- it takes an array `products` and a number `max`\n- it shows a `ul` with the names of the products whose price is at most `max`\n- if there are none, instead of the list it shows a `p` with the text `No products found`\n- every `li` has a `key`\n\nExamples, for a laptop at 900 and a mouse at 20:\n- `max={50}` → a list with one item, `Mouse`\n- `max={20}` → still `Mouse`, because the limit is included\n- `max={5}` → `No products found`"
+  },
+  "starterCode": "function CheapProducts({ products, max }) {\n  return (\n    <ul>\n      {products.map((p) => (\n        <li key={p.id}>{p.name}</li>\n      ))}\n    </ul>\n  );\n}",
+  "tests": "test({ sr: \"samo jeftini\", en: \"only the cheap ones\" }, async () => {\n  await render(<CheapProducts max={50} products={[{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Mouse', price: 20 }]} />);\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Mouse']);\n});\ntest({ sr: \"nema pogodaka\", en: \"no matches\" }, async () => {\n  await render(<CheapProducts max={5} products={[{ id: 1, name: 'Laptop', price: 900 }]} />);\n  expect(screen.getByText('No products found').tagName).toBe('P');\n  expect(screen.queryByRole('list')).toBe(null);\n});",
+  "hiddenTests": "test(\"the limit is included and no message with a list\", async () => {\n  await render(<CheapProducts max={20} products={[{ id: 1, name: 'Mouse', price: 20 }, { id: 2, name: 'Cable', price: 3 }]} />);\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Mouse', 'Cable']);\n  expect(screen.queryByText('No products found')).toBe(null);\n});",
+  "preview": "<CheapProducts max={50} products={[{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Mouse', price: 20 }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "filter iznad return",
+        "en": "filter above return"
+      },
+      "code": "function CheapProducts({ products, max }) {\n  const cheap = products.filter((p) => p.price <= max);\n\n  if (cheap.length === 0) return <p>No products found</p>;\n\n  return (\n    <ul>\n      {cheap.map((p) => (\n        <li key={p.id}>{p.name}</li>\n      ))}\n    </ul>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Prvo izdvajamo proizvode koje prikazujemo.",
+            "en": "First we pick out the products to show."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Prazan rezultat rešavamo ranim izlazom. Gledamo `cheap`, a ne `products`: proizvoda može da bude mnogo, a da nijedan nije dovoljno jeftin.",
+            "en": "We handle an empty result with an early return. We look at `cheap` and not at `products`: there can be many products without any being cheap enough."
+          }
+        },
+        {
+          "lines": [
+            6,
+            13
+          ],
+          "text": {
+            "sr": "Ostaje obična lista.",
+            "en": "An ordinary list remains."
+          }
+        }
+      ]
+    }
+  ]
+}

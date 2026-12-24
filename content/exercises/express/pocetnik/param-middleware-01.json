@@ -1,0 +1,84 @@
+{
+  "id": "param-middleware-01",
+  "title": {
+    "sr": "Zajednička provera proizvoda",
+    "en": "A shared product check"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "middleware",
+    "errors"
+  ],
+  "description": {
+    "sr": "Više ruta često radi sa istim proizvodom: čita ga, menja, broji ocene. Svaka mora prvo da ga nađe. Umesto da se to ponavlja, `app.param` se izvršava jednom za svaku rutu koja ima taj parametar:\n\n```\napp.param('userId', (req, res, next, value) => { ... next(); });\n```\n\nNapiši `app.param` za `productId`.\n\nPravila:\n- nađeni proizvod se upisuje u `req.product` i zahtev ide dalje\n- ako ga nema, status je `404`, a odgovor `{ \"error\": \"Product not found\" }`\n- rute su već napisane i ne moraju da se menjaju\n- rute bez tog parametra ne smeju da budu pogođene\n\nPrimeri:\n- `GET /products/2` → `{ \"id\": 2, \"name\": \"Mouse\", \"price\": 20 }`\n- `GET /products/2/price` → `{ \"price\": 20 }`\n- `GET /products/9/price` → status 404",
+    "en": "Several routes often work with the same product: they read it, change it, count its ratings. Each has to find it first. Instead of repeating that, `app.param` runs once for every route that has that parameter:\n\n```\napp.param('userId', (req, res, next, value) => { ... next(); });\n```\n\nWrite `app.param` for `productId`.\n\nRules:\n- the product that was found is written into `req.product` and the request continues\n- if there is none, the status is `404` and the response `{ \"error\": \"Product not found\" }`\n- the routes are already written and do not have to be changed\n- routes without that parameter must not be affected\n\nExamples:\n- `GET /products/2` → `{ \"id\": 2, \"name\": \"Mouse\", \"price\": 20 }`\n- `GET /products/2/price` → `{ \"price\": 20 }`\n- `GET /products/9/price` → status 404"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Mouse', price: 20 },\n];\n\n// your app.param\n\napp.get('/products', (req, res) => {\n  res.json({ count: products.length });\n});\napp.get('/products/:productId', (req, res) => {\n  res.json(req.product);\n});\napp.get('/products/:productId/price', (req, res) => {\n  res.json({ price: req.product.price });\n});",
+  "tests": "test({ sr: \"obe rute dobijaju proizvod\", en: \"both routes get the product\" }, async () => {\n  expect((await request(app).get('/products/2')).body).toEqual({ id: 2, name: 'Mouse', price: 20 });\n  expect((await request(app).get('/products/2/price')).body).toEqual({ price: 20 });\n});\ntest({ sr: \"nepostojeći proizvod\", en: \"a missing product\" }, async () => {\n  const res = await request(app).get('/products/9/price');\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Product not found' });\n});",
+  "hiddenTests": "test(\"the other route\", async () => {\n  expect((await request(app).get('/products/9')).status).toBe(404);\n  expect((await request(app).get('/products')).body).toEqual({ count: 2 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "app.param",
+        "en": "app.param"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Laptop', price: 900 },\n  { id: 2, name: 'Mouse', price: 20 },\n];\n\napp.param('productId', (req, res, next, value) => {\n  req.product = products.find((p) => p.id === Number(value));\n  if (!req.product) {\n    return res.status(404).json({ error: 'Product not found' });\n  }\n  next();\n});\n\napp.get('/products', (req, res) => {\n  res.json({ count: products.length });\n});\napp.get('/products/:productId', (req, res) => {\n  res.json(req.product);\n});\napp.get('/products/:productId/price', (req, res) => {\n  res.json({ price: req.product.price });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Ime `'productId'` je isto kao u putanjama ruta, bez dvotačke. Četvrti parametar, `value`, je vrednost iz adrese.",
+            "en": "The name `'productId'` is the same as in the paths of the routes, without the colon. The fourth parameter, `value`, is the value from the address."
+          }
+        },
+        {
+          "lines": [
+            10,
+            15
+          ],
+          "text": {
+            "sr": "Tražimo proizvod i ostavljamo ga u `req`. Ako ga nema, odgovaramo sami i ruta se ne izvršava.",
+            "en": "We look for the product and leave it in `req`. If there is none, we respond ourselves and the route does not run."
+          }
+        },
+        {
+          "lines": [
+            17,
+            25
+          ],
+          "text": {
+            "sr": "Rute sada sadrže samo svoj posao. Sigurne su da `req.product` postoji. Ruta `/products` nema parametar, pa se za nju provera ne izvršava.",
+            "en": "The routes now contain only their own work. They can be sure that `req.product` exists. The route `/products` has no parameter, so the check does not run for it."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "chars-left-01",
+  "title": {
+    "sr": "Koliko znakova je ostalo",
+    "en": "Characters left"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "forms",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Broj preostalih znakova ne treba svoje stanje: uvek se dobija iz teksta. Pravilo je da u stanje ide samo ono što ne može da se izračuna iz nečeg drugog.\n\nNapravi komponentu `ReviewBox` za pisanje ocene.\n\nPravila:\n- ima `textarea` sa oznakom `Review`: `<label>Review <textarea /></label>`\n- ispod je `p` sa tekstom oblika `20 left`, gde je broj `max` minus dužina teksta\n- `max` je prop\n- kad je tekst duži od `max`, broj je negativan, a dugme `Send` onemogućeno\n- dugme je onemogućeno i kad je tekst prazan\n\nPrimeri, za `max={5}`:\n- na početku → `5 left`, dugme onemogućeno\n- posle `abc` → `2 left`, dugme radi\n- posle `abcdef` → `-1 left`, dugme onemogućeno",
+    "en": "The number of characters left does not need its own state: it can always be obtained from the text. The rule is that only what cannot be calculated from something else goes into state.\n\nCreate a component `ReviewBox` for writing a review.\n\nRules:\n- it has a `textarea` with the label `Review`: `<label>Review <textarea /></label>`\n- below it is a `p` with a text like `20 left`, where the number is `max` minus the length of the text\n- `max` is a prop\n- when the text is longer than `max`, the number is negative and the button `Send` is disabled\n- the button is also disabled when the text is empty\n\nExamples, for `max={5}`:\n- at the start → `5 left`, the button disabled\n- after `abc` → `2 left`, the button works\n- after `abcdef` → `-1 left`, the button disabled"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction ReviewBox({ max }) {\n  const [text, setText] = useState('');\n\n  return (\n    <div>\n      <label>\n        Review <textarea />\n      </label>\n      <p>{max} left</p>\n      <button>Send</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"broji i uključuje dugme\", en: \"counts and enables the button\" }, async () => {\n  await render(<ReviewBox max={5} />);\n  const button = screen.getByRole('button', { name: 'Send' });\n  screen.getByText('5 left');\n  expect(button.disabled).toBe(true);\n  await user.type(screen.getByLabelText('Review'), 'abc');\n  screen.getByText('2 left');\n  expect(button.disabled).toBe(false);\n});",
+  "hiddenTests": "test(\"exactly full and too long\", async () => {\n  await render(<ReviewBox max={5} />);\n  const button = screen.getByRole('button', { name: 'Send' });\n  await user.type(screen.getByLabelText('Review'), 'abcde');\n  screen.getByText('0 left');\n  expect(button.disabled).toBe(false);\n  await user.type(screen.getByLabelText('Review'), 'f');\n  screen.getByText('-1 left');\n  expect(button.disabled).toBe(true);\n  await user.clear(screen.getByLabelText('Review'));\n  expect(button.disabled).toBe(true);\n});",
+  "preview": "<ReviewBox max={20} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Izračunata vrednost",
+        "en": "A calculated value"
+      },
+      "code": "import { useState } from 'react';\n\nfunction ReviewBox({ max }) {\n  const [text, setText] = useState('');\n  const left = max - text.length;\n\n  return (\n    <div>\n      <label>\n        Review <textarea value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <p>{left} left</p>\n      <button disabled={text === '' || left < 0}>Send</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "U stanju je samo tekst. `left` je obična promenljiva koja se izračuna pri svakom prikazu, pa ne može da zaostane za tekstom.",
+            "en": "Only the text is in state. `left` is an ordinary variable calculated on every render, so it cannot lag behind the text."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "`textarea` u React-u radi kao `input`: tekst ide u `value`, a ne između oznaka.",
+            "en": "In React `textarea` works like `input`: the text goes in `value`, not between the tags."
+          }
+        },
+        {
+          "lines": [
+            12,
+            16
+          ],
+          "text": {
+            "sr": "Dugme zavisi od istih podataka: ne sme biti ni prazno ni predugačko.",
+            "en": "The button depends on the same data: the text must be neither empty nor too long."
+          }
+        }
+      ]
+    }
+  ]
+}

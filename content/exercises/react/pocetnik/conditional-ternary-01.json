@@ -1,0 +1,64 @@
+{
+  "id": "conditional-ternary-01",
+  "title": {
+    "sr": "Ima ili nema na stanju",
+    "en": "In stock or sold out"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "conditionals",
+    "jsx"
+  ],
+  "description": {
+    "sr": "Kad treba prikazati jedno ili drugo, koristi se uslovni operator: `uslov ? ako jeste : ako nije`. U JSX-u je najčešći, jer `if` ne može da stoji unutar vitičastih zagrada.\n\n```\n{isOpen ? <p>Open</p> : <p>Closed</p>}\n```\n\nNapravi komponentu `Stock`.\n\nPravila:\n- prima `count`, broj komada na stanju\n- ako je veći od 0, prikazuje `p` sa klasom `ok` i tekstom oblika `In stock: 5`\n- ako je 0, prikazuje `p` sa klasom `out` i tekstom `Sold out`\n- u oba slučaja postoji i dugme `Buy`; kad nema komada, dugme je onemogućeno (`disabled`)\n\nPrimeri:\n- `<Stock count={5} />` → `In stock: 5`, dugme radi\n- `<Stock count={0} />` → `Sold out`, dugme je onemogućeno",
+    "en": "When one thing or the other should be shown, the conditional operator is used: `condition ? if yes : if no`. It is the most common way in JSX, because `if` cannot stand inside curly braces.\n\n```\n{isOpen ? <p>Open</p> : <p>Closed</p>}\n```\n\nCreate a component `Stock`.\n\nRules:\n- it takes `count`, the number of pieces in stock\n- if it is greater than 0, it shows a `p` with the class `ok` and a text like `In stock: 5`\n- if it is 0, it shows a `p` with the class `out` and the text `Sold out`\n- in both cases there is also a button `Buy`; when there are no pieces, the button is disabled (`disabled`)\n\nExamples:\n- `<Stock count={5} />` → `In stock: 5`, the button works\n- `<Stock count={0} />` → `Sold out`, the button is disabled"
+  },
+  "starterCode": "function Stock({ count }) {\n  return (\n    <div>\n      <p className=\"ok\">In stock: {count}</p>\n      <button>Buy</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"ima na stanju\", en: \"in stock\" }, async () => {\n  await render(<Stock count={5} />);\n  expect(screen.getByText('In stock: 5').className).toBe('ok');\n  expect(screen.getByRole('button', { name: 'Buy' }).disabled).toBe(false);\n});\ntest({ sr: \"rasprodato\", en: \"sold out\" }, async () => {\n  await render(<Stock count={0} />);\n  expect(screen.getByText('Sold out').className).toBe('out');\n  expect(screen.getByRole('button', { name: 'Buy' }).disabled).toBe(true);\n});",
+  "hiddenTests": "test(\"only one message\", async () => {\n  const { container } = await render(<div><Stock count={0} /><Stock count={1} /></div>);\n  expect([...container.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Sold out', 'In stock: 1']);\n});",
+  "preview": "<Stock count={5} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslovni operator",
+        "en": "The conditional operator"
+      },
+      "code": "function Stock({ count }) {\n  const available = count > 0;\n\n  return (\n    <div>\n      {available ? <p className=\"ok\">In stock: {count}</p> : <p className=\"out\">Sold out</p>}\n      <button disabled={!available}>Buy</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Uslov koristimo dva puta, pa mu dajemo ime.",
+            "en": "We use the condition twice, so we give it a name."
+          }
+        },
+        {
+          "lines": [
+            4,
+            6
+          ],
+          "text": {
+            "sr": "Ako ima komada, prikazuje se prvi pasus, inače drugi. Nikad oba.",
+            "en": "If there are pieces, the first paragraph is shown, otherwise the second. Never both."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "`disabled` prima logičku vrednost. Sa `disabled={false}` dugme radi normalno.",
+            "en": "`disabled` takes a boolean value. With `disabled={false}` the button works normally."
+          }
+        }
+      ]
+    }
+  ]
+}

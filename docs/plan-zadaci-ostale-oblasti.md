@@ -25,7 +25,7 @@
 Početni nivo u sve tri oblasti je završen (2026-12-23), na zahtev korisnika po 50 zadataka. Za srednji i expert ostaju spiskovi iz odeljaka 4–6.
 
 **Van obima:**
-- React/Next.js: čeka okruženje `iframe-react`.
+- React i Express: imaju svoj dokument, [plan-zadaci-express-react.md](plan-zadaci-express-react.md). Next.js još nije planiran.
 - Node zadaci koji traže pravi Node (`fs`, `http`, streams): čekaju `webcontainer`. Ovde su samo zadaci čiste logike koji rade u `worker-ts`.
 - Zadaci tipa `bug-hunt`: čekaju podršku u radnom ekranu.
 

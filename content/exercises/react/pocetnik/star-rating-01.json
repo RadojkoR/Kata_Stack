@@ -1,0 +1,66 @@
+{
+  "id": "star-rating-01",
+  "title": {
+    "sr": "Zvezdice",
+    "en": "Star rating"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "props",
+    "lists",
+    "events",
+    "loops"
+  ],
+  "description": {
+    "sr": "Komponenta za ocenu je primer potpuno **kontrolisane** komponente: kao i `input`, dobija `value` i javlja promenu kroz `onChange`, a sama ništa ne pamti. Tako je može koristiti bilo koja forma.\n\nZa niz od pet brojeva zgodno je `[1, 2, 3, 4, 5].map(...)`.\n\nNapravi komponentu `StarRating`.\n\nPravila:\n- prima `value` (od 0 do 5) i funkciju `onChange`\n- prikazuje pet dugmadi; prvih `value` prikazuje `★`, a ostala `☆`\n- `aria-label` dugmadi je redom `1 star`, `2 stars`, `3 stars` i tako dalje\n- klik na dugme poziva `onChange` sa njegovim brojem\n- klik na trenutnu ocenu je briše: poziva `onChange(0)`\n\nPrimeri, za `value={3}`:\n- prikaz → `★★★☆☆`\n- klik na `5 stars` → `onChange(5)`\n- klik na `3 stars` → `onChange(0)`",
+    "en": "A rating component is an example of a fully **controlled** component: like an `input`, it gets a `value` and reports a change through `onChange`, and remembers nothing itself. That way any form can use it.\n\nFor an array of five numbers `[1, 2, 3, 4, 5].map(...)` is handy.\n\nCreate a component `StarRating`.\n\nRules:\n- it takes `value` (from 0 to 5) and a function `onChange`\n- it shows five buttons; the first `value` of them show `★`, and the others `☆`\n- the `aria-label` of the buttons is `1 star`, `2 stars`, `3 stars` and so on\n- a click on a button calls `onChange` with its number\n- a click on the current rating clears it: it calls `onChange(0)`\n\nExamples, for `value={3}`:\n- the output → `★★★☆☆`\n- a click on `5 stars` → `onChange(5)`\n- a click on `3 stars` → `onChange(0)`"
+  },
+  "starterCode": "function StarRating({ value, onChange }) {\n  return (\n    <div>\n      <button aria-label=\"1 star\">☆</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"prikaz ocene\", en: \"showing the rating\" }, async () => {\n  await render(<StarRating value={3} onChange={() => {}} />);\n  expect(screen.getAllByRole('button').map((b) => b.textContent).join('')).toBe('★★★☆☆');\n});\ntest({ sr: \"klik javlja ocenu\", en: \"a click reports the rating\" }, async () => {\n  const calls = [];\n  await render(<StarRating value={3} onChange={(v) => calls.push(v)} />);\n  await user.click(screen.getByRole('button', { name: '5 stars' }));\n  await user.click(screen.getByRole('button', { name: '1 star' }));\n  await user.click(screen.getByRole('button', { name: '3 stars' }));\n  expect(calls).toEqual([5, 1, 0]);\n});",
+  "hiddenTests": "test(\"no own state, follows the prop\", async () => {\n  const { rerender } = await render(<StarRating value={0} onChange={() => {}} />);\n  const stars = () => screen.getAllByRole('button').map((b) => b.textContent).join('');\n  await user.click(screen.getByRole('button', { name: '4 stars' }));\n  expect(stars()).toBe('☆☆☆☆☆');\n  await rerender(<StarRating value={5} onChange={() => {}} />);\n  expect(stars()).toBe('★★★★★');\n});",
+  "preview": "<StarRating value={3} onChange={(value) => alert('New rating: ' + value)} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Pet dugmadi iz niza",
+        "en": "Five buttons from an array"
+      },
+      "code": "function StarRating({ value, onChange }) {\n  return (\n    <div>\n      {[1, 2, 3, 4, 5].map((star) => (\n        <button\n          key={star}\n          aria-label={star === 1 ? '1 star' : `${star} stars`}\n          onClick={() => onChange(star === value ? 0 : star)}\n        >\n          {star <= value ? '★' : '☆'}\n        </button>\n      ))}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Bez `useState`: ocena je kod roditelja. Dugmad pravimo iz niza brojeva.",
+            "en": "Without `useState`: the rating is with the parent. We make the buttons from an array of numbers."
+          }
+        },
+        {
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Broj zvezdice je i `key` i ono što javljamo na klik. Ako je to već trenutna ocena, javljamo 0.",
+            "en": "The number of the star is both the `key` and what we report on a click. If it is already the current rating, we report 0."
+          }
+        },
+        {
+          "lines": [
+            10,
+            15
+          ],
+          "text": {
+            "sr": "Zvezdica je puna ako njen broj nije veći od ocene.",
+            "en": "A star is full if its number is not greater than the rating."
+          }
+        }
+      ]
+    }
+  ]
+}

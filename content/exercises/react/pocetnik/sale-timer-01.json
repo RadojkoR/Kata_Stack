@@ -1,0 +1,85 @@
+{
+  "id": "sale-timer-01",
+  "title": {
+    "sr": "Odbrojavanje",
+    "en": "A countdown"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "timers",
+    "state"
+  ],
+  "description": {
+    "sr": "Efekat koji nešto pokrene mora i da ga ugasi. Zato može da vrati funkciju za čišćenje, koju React pozove kad komponenta nestane i pre svakog sledećeg izvršavanja:\n\n```\nuseEffect(() => {\n  const id = setInterval(work, 1000);\n  return () => clearInterval(id);\n}, []);\n```\n\nBez toga tajmer radi i kad komponente više nema.\n\nNapravi komponentu `SaleTimer`.\n\nPravila:\n- prima `seconds`, početnu vrednost, i `tick`, trajanje jednog koraka u milisekundama, podrazumevano 1000\n- prikazuje `p` sa tekstom oblika `Sale ends in 3`, a na svaki korak broj se smanji za 1\n- na nuli piše `Sale ended` i odbrojavanje staje\n- kad se komponenta ukloni, tajmer se gasi\n\nPrimer:\n- `<SaleTimer seconds={2} />` → `Sale ends in 2`, `Sale ends in 1`, `Sale ended`",
+    "en": "An effect that starts something also has to stop it. That is why it can return a cleanup function, which React calls when the component disappears and before every next run:\n\n```\nuseEffect(() => {\n  const id = setInterval(work, 1000);\n  return () => clearInterval(id);\n}, []);\n```\n\nWithout it the timer keeps working even when the component is gone.\n\nCreate a component `SaleTimer`.\n\nRules:\n- it takes `seconds`, the starting value, and `tick`, the length of one step in milliseconds, 1000 by default\n- it shows a `p` with a text like `Sale ends in 3`, and on every step the number goes down by 1\n- at zero it says `Sale ended` and the countdown stops\n- when the component is removed, the timer is stopped\n\nExample:\n- `<SaleTimer seconds={2} />` → `Sale ends in 2`, `Sale ends in 1`, `Sale ended`"
+  },
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction SaleTimer({ seconds, tick = 1000 }) {\n  const [left, setLeft] = useState(seconds);\n\n  return <p>Sale ends in {left}</p>;\n}",
+  "tests": "test({ sr: \"odbrojava do kraja\", en: \"counts down to the end\" }, async () => {\n  await render(<SaleTimer seconds={3} tick={60} />);\n  screen.getByText('Sale ends in 3');\n  await waitFor(() => screen.getByText('Sale ends in 2'));\n  await waitFor(() => screen.getByText('Sale ended'));\n});",
+  "hiddenTests": "test(\"stays at the end\", async () => {\n  await render(<SaleTimer seconds={1} tick={20} />);\n  await waitFor(() => screen.getByText('Sale ended'));\n  await wait(90);\n  screen.getByText('Sale ended');\n});\ntest(\"every timer that was started is stopped\", async () => {\n  const real = { si: setInterval.bind(window), ci: clearInterval.bind(window), st: setTimeout.bind(window), ct: clearTimeout.bind(window) };\n  const running = new Set();\n  window.setInterval = (fn, ms) => { const id = real.si(fn, ms); if (ms === 25) running.add(id); return id; };\n  window.setTimeout = (fn, ms, ...a) => { const id = real.st(() => { running.delete(id); fn(...a); }, ms); if (ms === 25) running.add(id); return id; };\n  window.clearInterval = (id) => { running.delete(id); real.ci(id); };\n  window.clearTimeout = (id) => { running.delete(id); real.ct(id); };\n  try {\n    const { unmount } = await render(<SaleTimer seconds={50} tick={25} />);\n    await waitFor(() => screen.getByText('Sale ends in 48'));\n    expect(running.size).toBe(1);\n    await unmount();\n    expect(running.size).toBe(0);\n  } finally {\n    window.setInterval = real.si; window.clearInterval = real.ci; window.setTimeout = real.st; window.clearTimeout = real.ct;\n  }\n});",
+  "preview": "<SaleTimer seconds={10} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "setTimeout za sledeći korak",
+        "en": "setTimeout for the next step"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction SaleTimer({ seconds, tick = 1000 }) {\n  const [left, setLeft] = useState(seconds);\n\n  useEffect(() => {\n    if (left === 0) return;\n    const id = setTimeout(() => setLeft(left - 1), tick);\n    return () => clearTimeout(id);\n  }, [left, tick]);\n\n  return <p>{left > 0 ? `Sale ends in ${left}` : 'Sale ended'}</p>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Prop je početna vrednost, a stanje se dalje menja.",
+            "en": "The prop is the starting value, and the state changes from there."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "Svaki prikaz zakaže samo sledeći korak. Kad se `left` promeni, efekat se izvrši ponovo i zakaže naredni. Na nuli više ništa ne zakazujemo.",
+            "en": "Every render schedules only the next step. When `left` changes, the effect runs again and schedules the following one. At zero we schedule nothing more."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Funkcija za čišćenje otkazuje zakazano ako komponenta nestane pre vremena.",
+            "en": "The cleanup function cancels what was scheduled if the component disappears too early."
+          }
+        },
+        {
+          "lines": [
+            12,
+            13
+          ],
+          "text": {
+            "sr": "Tekst zavisi samo od preostalog broja.",
+            "en": "The text depends only on the number that is left."
+          }
+        }
+      ]
+    }
+  ]
+}

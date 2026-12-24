@@ -1,0 +1,73 @@
+{
+  "id": "trim-input-01",
+  "title": {
+    "sr": "Sređivanje unosa",
+    "en": "Cleaning up the input"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "validation",
+    "strings"
+  ],
+  "description": {
+    "sr": "Ljudi greškom unesu razmak na početku ili kraju, a ponekad i samo razmake. Server zato prvo sredi tekst, pa ga tek onda proverava. Metoda `trim` uklanja razmake sa oba kraja.\n\nNapravi rutu `POST /categories` koja dodaje kategoriju.\n\nPravila:\n- telo je `{ \"name\": \"...\" }`, a razmaci na krajevima se uklanjaju\n- ime posle sređivanja mora da ima između 2 i 20 znakova, uključujući i 2 i 20\n- ako nema, ili `name` nije tekst, status je `400`, a odgovor `{ \"error\": \"Name must have 2-20 characters\" }`\n- inače je status `201`, a odgovor `{ \"name\": sređeno ime }`\n\nPrimeri:\n- `{ \"name\": \"  Audio \" }` → `{ \"name\": \"Audio\" }`\n- `{ \"name\": \"    \" }` → status 400, jer posle sređivanja nema ničega\n- `{ \"name\": 15 }` → status 400",
+    "en": "People accidentally enter a space at the start or at the end, and sometimes only spaces. That is why a server first cleans the text up, and only then checks it. The method `trim` removes the spaces from both ends.\n\nCreate a route `POST /categories` that adds a category.\n\nRules:\n- the body is `{ \"name\": \"...\" }`, and the spaces at the ends are removed\n- after cleaning, the name has to have between 2 and 20 characters, with 2 and 20 included\n- if it does not, or `name` is not text, the status is `400` and the response `{ \"error\": \"Name must have 2-20 characters\" }`\n- otherwise the status is `201` and the response `{ \"name\": the cleaned name }`\n\nExamples:\n- `{ \"name\": \"  Audio \" }` → `{ \"name\": \"Audio\" }`\n- `{ \"name\": \"    \" }` → status 400, because nothing is left after cleaning\n- `{ \"name\": 15 }` → status 400"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\napp.post('/categories', (req, res) => {\n  res.status(201).json({ name: req.body.name });\n});",
+  "tests": "test({ sr: \"uklanja razmake\", en: \"removes the spaces\" }, async () => {\n  const res = await request(app).post('/categories').send({ name: '  Audio ' });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ name: 'Audio' });\n});\ntest({ sr: \"samo razmaci\", en: \"only spaces\" }, async () => {\n  const res = await request(app).post('/categories').send({ name: '    ' });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Name must have 2-20 characters' });\n});",
+  "hiddenTests": "test(\"the limits\", async () => {\n  expect((await request(app).post('/categories').send({ name: 'TV' })).status).toBe(201);\n  expect((await request(app).post('/categories').send({ name: 'a' })).status).toBe(400);\n  expect((await request(app).post('/categories').send({ name: ' ' + 'a'.repeat(20) + ' ' })).status).toBe(201);\n  expect((await request(app).post('/categories').send({ name: 'a'.repeat(21) })).status).toBe(400);\n});\ntest(\"not text or missing\", async () => {\n  expect((await request(app).post('/categories').send({ name: 15 })).status).toBe(400);\n  expect((await request(app).post('/categories').send({})).status).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo sredi, pa proveri",
+        "en": "Clean first, then check"
+      },
+      "code": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\napp.post('/categories', (req, res) => {\n  const { name } = req.body;\n  const clean = typeof name === 'string' ? name.trim() : '';\n  if (clean.length < 2 || clean.length > 20) {\n    return res.status(400).json({ error: 'Name must have 2-20 characters' });\n  }\n  res.status(201).json({ name: clean });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Učitavamo Express, pravimo aplikaciju i uključujemo čitanje JSON tela, da bi `req.body` postojao.",
+            "en": "We load Express, create the application and turn on reading of JSON bodies, so that `req.body` exists."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "Ako je stigao tekst, uklanjamo razmake sa krajeva. Za sve drugo uzimamo prazan tekst, koji će pasti na sledećoj proveri. Bez te provere bi `(15).trim()` bacilo grešku, a korisnik bi dobio status 500.",
+            "en": "If text arrived, we remove the spaces from its ends. For everything else we take an empty text, which will fail the next check. Without that check `(15).trim()` would throw an error, and the user would get the status 500."
+          }
+        },
+        {
+          "lines": [
+            8,
+            10
+          ],
+          "text": {
+            "sr": "Dužinu merimo na sređenom tekstu. Zato ime od samih razmaka ima dužinu 0 i ne prolazi.",
+            "en": "We measure the length of the cleaned text. That is why a name made only of spaces has the length 0 and does not pass."
+          }
+        },
+        {
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "Vraćamo sređeno ime, a ne ono koje je stiglo.",
+            "en": "We return the cleaned name, not the one that arrived."
+          }
+        }
+      ]
+    }
+  ]
+}

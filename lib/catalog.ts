@@ -61,6 +61,9 @@ export function parseExerciseFile(file: string, raw: string): Exercise {
   }
 
   if (exercise.type === "classic") {
+    if ((exercise.runtime === "iframe-react") !== (exercise.preview !== undefined)) {
+      throw new ContentError(`${file}: polje "preview" je obavezno za iframe-react, a u drugim okruženjima ne postoji`);
+    }
     for (const [i, solution] of exercise.solutions.entries()) {
       const problem = walkthroughProblem(solution.code, solution.walkthrough);
       if (problem) throw new ContentError(`${file}: rešenje ${i + 1}, objašnjenje po linijama: ${problem}`);

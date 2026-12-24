@@ -1,0 +1,83 @@
+{
+  "id": "query-limit-01",
+  "title": {
+    "sr": "Koliko proizvoda",
+    "en": "How many products"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "query-params",
+    "conversion"
+  ],
+  "description": {
+    "sr": "Query parametri su uvek tekst. Broj iz adrese prvo moraš da pretvoriš u broj, i da odlučiš šta se dešava kad ga nema ili nije ispravan.\n\nNapravi rutu `GET /products` koja vraća samo prvih nekoliko proizvoda.\n\nPravila:\n- parametar `limit` kaže koliko proizvoda se vraća\n- bez `limit` vraćaju se prva 2\n- ispravan `limit` je ceo broj, 1 ili veći; za sve drugo status je `400`, a odgovor `{ \"error\": \"Invalid limit\" }`\n- ako je `limit` veći od broja proizvoda, vraćaju se svi\n\nPrimeri:\n- `GET /products` → prva 2 proizvoda\n- `GET /products?limit=3` → prva 3\n- `GET /products?limit=0`, `?limit=abc` i `?limit=1.5` → status 400",
+    "en": "Query parameters are always text. You first have to turn a number from the address into a number, and decide what happens when it is missing or not valid.\n\nCreate a route `GET /products` that returns only the first few products.\n\nRules:\n- the parameter `limit` says how many products are returned\n- without `limit` the first 2 are returned\n- a valid `limit` is a whole number, 1 or greater; for everything else the status is `400` and the response `{ \"error\": \"Invalid limit\" }`\n- if `limit` is greater than the number of products, all of them are returned\n\nExamples:\n- `GET /products` → the first 2 products\n- `GET /products?limit=3` → the first 3\n- `GET /products?limit=0`, `?limit=abc` and `?limit=1.5` → status 400"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = ['Laptop', 'Monitor', 'Keyboard', 'Mouse'];\n\napp.get('/products', (req, res) => {\n  res.json(products);\n});",
+  "tests": "test({ sr: \"podrazumevano 2, ili koliko se traži\", en: \"2 by default, or as many as requested\" }, async () => {\n  expect((await request(app).get('/products')).body).toEqual(['Laptop', 'Monitor']);\n  expect((await request(app).get('/products?limit=3')).body).toEqual(['Laptop', 'Monitor', 'Keyboard']);\n});\ntest({ sr: \"neispravan limit\", en: \"an invalid limit\" }, async () => {\n  const res = await request(app).get('/products?limit=abc');\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ error: 'Invalid limit' });\n});",
+  "hiddenTests": "test(\"zero, negative and decimal\", async () => {\n  expect((await request(app).get('/products?limit=0')).status).toBe(400);\n  expect((await request(app).get('/products?limit=-1')).status).toBe(400);\n  expect((await request(app).get('/products?limit=1.5')).status).toBe(400);\n});\ntest(\"more than there are\", async () => {\n  expect((await request(app).get('/products?limit=50')).body).toHaveLength(4);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Podrazumevana vrednost i provera",
+        "en": "A default value and a check"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = ['Laptop', 'Monitor', 'Keyboard', 'Mouse'];\n\napp.get('/products', (req, res) => {\n  const limit = Number(req.query.limit ?? 2);\n  if (!Number.isInteger(limit) || limit < 1) {\n    return res.status(400).json({ error: 'Invalid limit' });\n  }\n  res.json(products.slice(0, limit));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "`req.query.limit ?? 2` daje poslatu vrednost, a ako je nema (`undefined`), broj 2. `Number` zatim tekst `'3'` pretvara u broj `3`.",
+            "en": "`req.query.limit ?? 2` gives the value that was sent, or the number 2 if there is none (`undefined`). `Number` then turns the text `'3'` into the number `3`."
+          }
+        },
+        {
+          "lines": [
+            8,
+            10
+          ],
+          "text": {
+            "sr": "`Number.isInteger` je netačno i za `NaN` (od `abc`) i za `1.5`, pa jedna provera hvata oba. Drugi uslov hvata nulu i negativne brojeve.",
+            "en": "`Number.isInteger` is false both for `NaN` (from `abc`) and for `1.5`, so one check catches both. The second condition catches zero and negative numbers."
+          }
+        },
+        {
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "`slice(0, limit)` uzima prvih `limit` elemenata. Kad ih ima manje, vraća koliko ih ima, bez greške.",
+            "en": "`slice(0, limit)` takes the first `limit` elements. When there are fewer, it returns as many as there are, without an error."
+          }
+        }
+      ]
+    }
+  ]
+}

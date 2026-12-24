@@ -42,3 +42,6 @@ next-env.d.ts
 
 # monaco (kopira se skriptom scripts/copy-monaco.mjs)
 /public/monaco
+
+# okvir React zadataka (pravi ga scripts/build-react-frame.mjs)
+/public/react-frame

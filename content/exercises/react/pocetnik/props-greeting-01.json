@@ -1,0 +1,83 @@
+{
+  "id": "props-greeting-01",
+  "title": {
+    "sr": "Props",
+    "en": "Props"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "props",
+    "components"
+  ],
+  "description": {
+    "sr": "Komponenta je korisna kad može da prikaže različite podatke. Podatke dobija preko **props**, koji se pišu kao atributi, a stižu kao objekat u prvom parametru:\n\n```\nfunction City({ name }) {\n  return <p>{name}</p>;\n}\n\n<City name=\"Nis\" />\n```\n\n`{ name }` u parametru odmah vadi polje `name` iz tog objekta.\n\nNapravi komponentu `Greeting`.\n\nPravila:\n- prima `name` i prikazuje `Hello, `, pa ime, pa uzvičnik, u oznaci `p`\n- ako `name` nije poslat, umesto imena piše `guest`\n\nPrimeri:\n- `<Greeting name=\"Ana\" />` → `Hello, Ana!`\n- `<Greeting />` → `Hello, guest!`",
+    "en": "A component is useful when it can show different data. It gets the data through **props**, which are written like attributes and arrive as an object in the first parameter:\n\n```\nfunction City({ name }) {\n  return <p>{name}</p>;\n}\n\n<City name=\"Nis\" />\n```\n\n`{ name }` in the parameter takes the field `name` out of that object right away.\n\nCreate a component `Greeting`.\n\nRules:\n- it takes `name` and shows `Hello, `, then the name, then an exclamation mark, in a `p` tag\n- if `name` was not sent, it says `guest` instead of the name\n\nExamples:\n- `<Greeting name=\"Ana\" />` → `Hello, Ana!`\n- `<Greeting />` → `Hello, guest!`"
+  },
+  "starterCode": "function Greeting() {\n  return <p>Hello!</p>;\n}",
+  "tests": "test({ sr: \"pozdrav sa imenom\", en: \"a greeting with the name\" }, async () => {\n  await render(<Greeting name=\"Ana\" />);\n  expect(screen.getByText('Hello, Ana!').tagName).toBe('P');\n});\ntest({ sr: \"bez imena\", en: \"without a name\" }, async () => {\n  await render(<Greeting />);\n  screen.getByText('Hello, guest!');\n});",
+  "hiddenTests": "test(\"two greetings at once\", async () => {\n  await render(<div><Greeting name=\"Marko\" /><Greeting name=\"Iva\" /></div>);\n  screen.getByText('Hello, Marko!');\n  screen.getByText('Hello, Iva!');\n});",
+  "preview": "<Greeting name=\"Ana\" />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Podrazumevana vrednost u parametru",
+        "en": "A default value in the parameter"
+      },
+      "code": "function Greeting({ name = 'guest' }) {\n  return <p>Hello, {name}!</p>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz objekta sa props uzimamo `name`. `= 'guest'` važi samo kad prop nije poslat.",
+            "en": "We take `name` from the props object. `= 'guest'` applies only when the prop was not sent."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Ime ubacujemo u tekst vitičastim zagradama.",
+            "en": "We put the name into the text with curly braces."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Stariji način: objekat props",
+        "en": "The older way: the props object"
+      },
+      "code": "function Greeting(props) {\n  const name = props.name || 'guest';\n  return <p>Hello, {name}!</p>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Isti objekat, samo ga ne raspakujemo u parametru. U starijem kodu ćeš često sresti `props.nesto`.",
+            "en": "The same object, only we do not unpack it in the parameter. In older code you will often come across `props.something`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Prikaz je isti kao u prvom rešenju.",
+            "en": "The output is the same as in the first solution."
+          }
+        }
+      ]
+    }
+  ]
+}

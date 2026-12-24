@@ -16,6 +16,17 @@ export type OutMessage =
   /** `error` je izvorna poruka izuzetka bačenog pri učitavanju koda. */
   | { type: "done"; error?: string };
 
+/** Dodatna imena koja vide korisnikov kod i testovi, npr. `require` i `request` kod Express zadataka. */
+export type ExtraGlobals = (context: {
+  /** Konzola koju vidi korisnik. */
+  console: Pick<Console, "log" | "warn" | "error">;
+  /** Da li se trenutno izvršava skriveni test. */
+  isHidden: () => boolean;
+}) => Record<string, unknown> & {
+  /** Poziva se posle svakog testa. */
+  __afterEach?: () => void | Promise<void>;
+};
+
 export const MAX_LOGS = 200;
 
 function describeError(e: unknown): string {
@@ -39,7 +50,11 @@ interface Registered {
   hidden: boolean;
 }
 
-export async function executeTests(input: ExecInput, emit: (m: OutMessage) => void): Promise<void> {
+export async function executeTests(
+  input: ExecInput,
+  emit: (m: OutMessage) => void,
+  extraGlobals?: ExtraGlobals,
+): Promise<void> {
   const registry: Registered[] = [];
   let hidden = false;
 
@@ -66,12 +81,15 @@ export async function executeTests(input: ExecInput, emit: (m: OutMessage) => vo
     error: logger("error"),
   };
 
+  let runningHidden = false;
+  const { __afterEach: afterEach, ...extra } = extraGlobals?.({ console: consoleShim, isHidden: () => runningHidden }) ?? {};
+
   try {
     const source = `"use strict";\n${input.code}\n;\n${input.tests}\n;__beginHidden();\n${input.hiddenTests ?? ""}`;
-    const run = new Function("test", "expect", "console", "__beginHidden", source) as (...a: unknown[]) => void;
+    const run = new Function("test", "expect", "console", "__beginHidden", ...Object.keys(extra), source) as (...a: unknown[]) => void;
     run(test, createExpect(), consoleShim, () => {
       hidden = true;
-    });
+    }, ...Object.values(extra));
   } catch (e) {
     emit({ type: "done", error: describeError(e) });
     return;
@@ -79,6 +97,7 @@ export async function executeTests(input: ExecInput, emit: (m: OutMessage) => vo
 
   let hiddenCount = 0;
   for (const t of registry) {
+    runningHidden = t.hidden;
     const base = t.hidden ? { name: "", hidden: true, hiddenIndex: ++hiddenCount } : { name: t.name };
     try {
       await t.fn();
@@ -101,6 +120,7 @@ export async function executeTests(input: ExecInput, emit: (m: OutMessage) => vo
         emit({ type: "test", test: { ...base, passed: false, error: describeError(e) } });
       }
     }
+    await afterEach?.();
   }
 
   emit({ type: "done" });

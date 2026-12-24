@@ -1,0 +1,104 @@
+{
+  "id": "error-status-01",
+  "title": {
+    "sr": "Greška sa statusom",
+    "en": "An error with a status"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "errors",
+    "middleware",
+    "http"
+  ],
+  "description": {
+    "sr": "Umesto da svaka ruta sama šalje odgovor za grešku, može da baci grešku na kojoj piše i status. Jedan middleware onda od svih takvih grešaka pravi odgovor.\n\nObjektu greške smeš da dodaš svoje polje:\n\n```\nconst err = new Error('Order not found');\nerr.status = 404;\nthrow err;\n```\n\nFunkcija `httpError` je već tu. Napiši rutu `GET /products/:id` i middleware za greške.\n\nPravila:\n- ako `id` nije broj, ruta baca `httpError(400, 'Invalid id')`\n- ako proizvod ne postoji, baca `httpError(404, 'Product not found')`\n- middleware šalje status iz greške i `{ \"error\": poruka }`\n- greška bez polja `status` je neočekivana: šalje se `500` i `{ \"error\": \"Server error\" }`\n\nPrimeri:\n- `GET /products/abc` → status 400, `Invalid id`\n- `GET /products/9` → status 404, `Product not found`\n- `GET /crash` → status 500, `Server error`",
+    "en": "Instead of every route sending an error response itself, it can throw an error that carries a status. One middleware then turns all such errors into a response.\n\nYou may add your own field to an error object:\n\n```\nconst err = new Error('Order not found');\nerr.status = 404;\nthrow err;\n```\n\nThe function `httpError` is already there. Write the route `GET /products/:id` and an error middleware.\n\nRules:\n- if `id` is not a number, the route throws `httpError(400, 'Invalid id')`\n- if the product does not exist, it throws `httpError(404, 'Product not found')`\n- the middleware sends the status from the error and `{ \"error\": message }`\n- an error without the field `status` is unexpected: `500` and `{ \"error\": \"Server error\" }` are sent\n\nExamples:\n- `GET /products/abc` → status 400, `Invalid id`\n- `GET /products/9` → status 404, `Product not found`\n- `GET /crash` → status 500, `Server error`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [{ id: 1, name: 'Laptop' }];\n\nfunction httpError(status, message) {\n  const err = new Error(message);\n  err.status = status;\n  return err;\n}\n\napp.get('/crash', (req, res) => {\n  throw new Error('secret details');\n});\n\n// your route and your middleware",
+  "tests": "test({ sr: \"proizvod i dve greške\", en: \"a product and two errors\" }, async () => {\n  expect((await request(app).get('/products/1')).body).toEqual({ id: 1, name: 'Laptop' });\n  const bad = await request(app).get('/products/abc');\n  expect(bad.status).toBe(400);\n  expect(bad.body).toEqual({ error: 'Invalid id' });\n  const missing = await request(app).get('/products/9');\n  expect(missing.status).toBe(404);\n  expect(missing.body).toEqual({ error: 'Product not found' });\n});",
+  "hiddenTests": "test(\"an unexpected error\", async () => {\n  const res = await request(app).get('/crash');\n  expect(res.status).toBe(500);\n  expect(res.body).toEqual({ error: 'Server error' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ruta baca, middleware odgovara",
+        "en": "The route throws, the middleware responds"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [{ id: 1, name: 'Laptop' }];\n\nfunction httpError(status, message) {\n  const err = new Error(message);\n  err.status = status;\n  return err;\n}\n\napp.get('/crash', (req, res) => {\n  throw new Error('secret details');\n});\napp.get('/products/:id', (req, res) => {\n  const id = Number(req.params.id);\n  if (Number.isNaN(id)) throw httpError(400, 'Invalid id');\n  const product = products.find((p) => p.id === id);\n  if (!product) throw httpError(404, 'Product not found');\n  res.json(product);\n});\n\napp.use((err, req, res, next) => {\n  if (err.status) {\n    return res.status(err.status).json({ error: err.message });\n  }\n  res.status(500).json({ error: 'Server error' });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Podaci sa kojima radimo. Stoje u memoriji, u običnom nizu.",
+            "en": "The data we work with. It is kept in memory, in an ordinary array."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Pomoćna funkcija pravi grešku koja uz poruku nosi i status.",
+            "en": "The helper function creates an error that carries a status along with the message."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Ruta sa neočekivanom greškom, koja nema polje `status`.",
+            "en": "A route with an unexpected error, which has no `status` field."
+          }
+        },
+        {
+          "lines": [
+            15,
+            21
+          ],
+          "text": {
+            "sr": "`throw` prekida funkciju, pa ne treba `return` ni `else`. Ruta se čita kao spisak: šta može da pođe naopako, i na kraju ono što treba da uradi.",
+            "en": "`throw` stops the function, so neither `return` nor `else` is needed. The route reads like a list: what can go wrong, and at the end what it should do."
+          }
+        },
+        {
+          "lines": [
+            23,
+            26
+          ],
+          "text": {
+            "sr": "Ako greška ima `status`, bacili smo je namerno i njena poruka sme da se pokaže korisniku.",
+            "en": "If the error has a `status`, we threw it on purpose and its message may be shown to the user."
+          }
+        },
+        {
+          "lines": [
+            27,
+            28
+          ],
+          "text": {
+            "sr": "Sve ostalo je greška u kodu. Korisnik dobija opštu poruku, a `secret details` ostaje na serveru.",
+            "en": "Everything else is a mistake in the code. The user gets a general message, and `secret details` stays on the server."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "id": "unique-email-01",
+  "title": {
+    "sr": "Email već postoji",
+    "en": "The email already exists"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "validation",
+    "http",
+    "every-some"
+  ],
+  "description": {
+    "sr": "Podatak može da bude ispravno napisan, a da ipak ne može da se upiše, jer se kosi sa nečim što već postoji. Za to služi status `409` („sukob“).\n\nNapravi rutu `POST /users` za registraciju. Lozinke ovde preskačemo.\n\nPravila:\n- telo je `{ \"email\": \"...\" }`\n- ako korisnik sa tim emailom već postoji, status je `409`, a odgovor `{ \"error\": \"Email already used\" }`\n- velika i mala slova u emailu se ne razlikuju; email se čuva napisan malim slovima\n- inače je status `201`, a odgovor nov korisnik `{ id, email }`, gde je `id` broj korisnika posle dodavanja\n\nPrimeri, kad već postoji `ana@example.com`:\n- `{ \"email\": \"marko@example.com\" }` → status 201, `{ \"id\": 2, \"email\": \"marko@example.com\" }`\n- `{ \"email\": \"ANA@example.com\" }` → status 409, jer je to isti email\n- `{ \"email\": \"Iva@Example.com\" }` → čuva se `iva@example.com`",
+    "en": "Data can be written correctly and still not be accepted, because it clashes with something that already exists. The status `409` (“conflict”) is for that.\n\nCreate a route `POST /users` for signing up. We skip passwords here.\n\nRules:\n- the body is `{ \"email\": \"...\" }`\n- if a user with that email already exists, the status is `409` and the response `{ \"error\": \"Email already used\" }`\n- upper and lower case in the email are treated as the same; the email is stored in lower case\n- otherwise the status is `201` and the response is the new user `{ id, email }`, where `id` is the number of users after adding\n\nExamples, when `ana@example.com` already exists:\n- `{ \"email\": \"marko@example.com\" }` → status 201, `{ \"id\": 2, \"email\": \"marko@example.com\" }`\n- `{ \"email\": \"ANA@example.com\" }` → status 409, because it is the same email\n- `{ \"email\": \"Iva@Example.com\" }` → `iva@example.com` is stored"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const users = [{ id: 1, email: 'ana@example.com' }];\n\n  app.post('/users', (req, res) => {\n    const user = { id: users.length + 1, email: req.body.email };\n    users.push(user);\n    res.status(201).json(user);\n  });\n\n  return app;\n}",
+  "tests": "test({ sr: \"nov korisnik\", en: \"a new user\" }, async () => {\n  const res = await request(createApp()).post('/users').send({ email: 'marko@example.com' });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ id: 2, email: 'marko@example.com' });\n});\ntest({ sr: \"zauzet email\", en: \"an email that is taken\" }, async () => {\n  const res = await request(createApp()).post('/users').send({ email: 'ana@example.com' });\n  expect(res.status).toBe(409);\n  expect(res.body).toEqual({ error: 'Email already used' });\n});",
+  "hiddenTests": "test(\"letter case is ignored\", async () => {\n  const app = createApp();\n  expect((await request(app).post('/users').send({ email: 'ANA@example.com' })).status).toBe(409);\n  expect((await request(app).post('/users').send({ email: 'Iva@Example.com' })).body.email).toBe('iva@example.com');\n  expect((await request(app).post('/users').send({ email: 'iva@example.com' })).status).toBe(409);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "some pre dodavanja",
+        "en": "some before adding"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const users = [{ id: 1, email: 'ana@example.com' }];\n\n  app.post('/users', (req, res) => {\n    const email = req.body.email.toLowerCase();\n    if (users.some((u) => u.email === email)) {\n      return res.status(409).json({ error: 'Email already used' });\n    }\n    const user = { id: users.length + 1, email };\n    users.push(user);\n    res.status(201).json(user);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Učitavamo Express. Funkcija `createApp` pravi novu aplikaciju, pa svaki test kreće od početnih podataka.",
+            "en": "We load Express. The function `createApp` creates a new application, so every test starts from the starting data."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Na početku postoji jedan korisnik.",
+            "en": "At the start there is one user."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "Email odmah prebacujemo u mala slova. Dalje koristimo samo taj oblik, i za poređenje i za čuvanje, pa se ne može desiti da ista osoba ima dva naloga.",
+            "en": "We turn the email into lower case right away. From here on we use only that form, both for comparing and for storing, so the same person cannot end up with two accounts."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "`some` vraća `true` ako bar jedan korisnik već ima taj email. Tada ne dodajemo ništa.",
+            "en": "`some` returns `true` if at least one user already has that email. In that case we add nothing."
+          }
+        },
+        {
+          "lines": [
+            13,
+            16
+          ],
+          "text": {
+            "sr": "Pravimo korisnika, čuvamo ga i vraćamo sa statusom 201.",
+            "en": "We create the user, store them and return them with the status 201."
+          }
+        },
+        {
+          "lines": [
+            18,
+            19
+          ],
+          "text": {
+            "sr": "Vraćamo gotovu aplikaciju.",
+            "en": "We return the finished application."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U pravoj aplikaciji istu zabranu ima i baza (`UNIQUE`), jer dva zahteva mogu da stignu u istom trenutku.",
+        "en": "In a real application the database has the same rule too (`UNIQUE`), because two requests can arrive at the same moment."
+      }
+    }
+  ]
+}

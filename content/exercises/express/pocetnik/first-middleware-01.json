@@ -1,0 +1,83 @@
+{
+  "id": "first-middleware-01",
+  "title": {
+    "sr": "Prvi middleware",
+    "en": "The first middleware"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "middleware",
+    "logging"
+  ],
+  "description": {
+    "sr": "**Middleware** je funkcija koja se izvršava između dolaska zahteva i rute. Služi za posao koji je isti za sve rute: beleženje, provere, merenje. Prima i treći parametar, `next`:\n\n```\napp.use((req, res, next) => {\n  // posao za svaki zahtev\n  next();\n});\n```\n\n`next()` pušta zahtev dalje. Ako ga ne pozoveš, a ne pošalješ ni odgovor, zahtev čeka zauvek.\n\nDodaj middleware koji beleži svaki zahtev u niz `log`.\n\nPravila:\n- u niz se dodaje tekst: vrsta zahteva, razmak, pa putanja, na primer `GET /products`; koristi `req.method` i `req.path`\n- beleže se svi zahtevi, i oni za putanje koje ne postoje\n- rute i dalje rade kao pre\n\nPrimer:\n- posle `GET /products` i `POST /nothing` niz `log` je `[\"GET /products\", \"POST /nothing\"]`",
+    "en": "A **middleware** is a function that runs between the arrival of a request and the route. It is used for work that is the same for all routes: recording, checking, measuring. It also takes a third parameter, `next`:\n\n```\napp.use((req, res, next) => {\n  // work for every request\n  next();\n});\n```\n\n`next()` lets the request continue. If you do not call it and do not send a response either, the request waits forever.\n\nAdd a middleware that records every request in the array `log`.\n\nRules:\n- a text is added to the array: the kind of request, a space, then the path, for example `GET /products`; use `req.method` and `req.path`\n- all requests are recorded, including those for paths that do not exist\n- the routes still work as before\n\nExample:\n- after `GET /products` and `POST /nothing` the array `log` is `[\"GET /products\", \"POST /nothing\"]`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\nconst log = [];\n\n// your middleware\n\napp.get('/products', (req, res) => {\n  res.json(['Laptop', 'Mouse']);\n});",
+  "tests": "test({ sr: \"beleži zahtev i pušta ga dalje\", en: \"records the request and lets it continue\" }, async () => {\n  log.length = 0;\n  const res = await request(app).get('/products');\n  expect(res.body).toEqual(['Laptop', 'Mouse']);\n  expect(log).toEqual(['GET /products']);\n});",
+  "hiddenTests": "test(\"unknown paths and other kinds\", async () => {\n  log.length = 0;\n  await request(app).get('/products');\n  expect((await request(app).post('/nothing')).status).toBe(404);\n  expect(log).toEqual(['GET /products', 'POST /nothing']);\n});\ntest(\"without the query\", async () => {\n  log.length = 0;\n  await request(app).get('/products?page=2');\n  expect(log).toEqual(['GET /products']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "app.use pre ruta",
+        "en": "app.use before the routes"
+      },
+      "code": "const express = require('express');\nconst app = express();\nconst log = [];\n\napp.use((req, res, next) => {\n  log.push(`${req.method} ${req.path}`);\n  next();\n});\n\napp.get('/products', (req, res) => {\n  res.json(['Laptop', 'Mouse']);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Pravimo aplikaciju i prazan niz u koji ćemo beležiti zahteve.",
+            "en": "We create the application and an empty array in which we will record the requests."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`app.use` bez putanje važi za svaki zahtev, bilo koje vrste. Stoji iznad ruta, jer Express ide odozgo nadole: ispod rute koja je već poslala odgovor ne bi ni bio pozvan.",
+            "en": "`app.use` without a path applies to every request of any kind. It stands above the routes, because Express goes from top to bottom: below a route that has already sent the response it would not be called at all."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "`req.method` je vrsta zahteva velikim slovima, a `req.path` putanja bez dela posle `?`.",
+            "en": "`req.method` is the kind of request in capital letters, and `req.path` is the path without the part after `?`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Pozivamo `next()`, pa Express traži sledeći middleware ili rutu koja odgovara.",
+            "en": "We call `next()`, so Express looks for the next matching middleware or route."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Ruta ne zna ništa o beleženju. Isto će važiti i za svaku sledeću koju dodaš.",
+            "en": "The route knows nothing about the recording. The same will be true for every next one you add."
+          }
+        }
+      ]
+    }
+  ]
+}

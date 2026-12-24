@@ -1,0 +1,86 @@
+{
+  "id": "form-object-state-01",
+  "title": {
+    "sr": "Više polja u jednom objektu",
+    "en": "Several fields in one object"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "forms",
+    "objects",
+    "spread"
+  ],
+  "description": {
+    "sr": "Kad forma ima više polja, zgodno je držati ih u jednom objektu. Objekat u stanju se ne menja, nego se pravi nov: prepišu se stara polja sa `...`, pa se zameni jedno:\n\n```\nsetUser({ ...user, city: 'Nis' });\n```\n\nBez `...user` bi se sva ostala polja izgubila.\n\nUz atribut `name` na poljima, jedna funkcija može da služi za sva: `[e.target.name]` je ime polja koje se menja.\n\nNapravi komponentu `AddressForm`.\n\nPravila:\n- ima tri polja sa oznakama `Name`, `Street` i `City`, na početku prazna\n- ispod je `p` u kom su uneta polja spojena sa `, `; prazna se preskaču\n\nPrimeri:\n- uneti `Ana` i `Nis` → `Ana, Nis`\n- uneta sva tri → `Ana, Main 5, Nis`",
+    "en": "When a form has several fields, it is handy to keep them in one object. An object in state is not changed; a new one is made: the old fields are copied with `...`, and then one is replaced:\n\n```\nsetUser({ ...user, city: 'Nis' });\n```\n\nWithout `...user` all the other fields would be lost.\n\nWith the attribute `name` on the fields, one function can serve all of them: `[e.target.name]` is the name of the field that is changing.\n\nCreate a component `AddressForm`.\n\nRules:\n- it has three fields with the labels `Name`, `Street` and `City`, empty at the start\n- below there is a `p` in which the filled-in fields are joined with `, `; empty ones are skipped\n\nExamples:\n- `Ana` and `Nis` typed in → `Ana, Nis`\n- all three typed in → `Ana, Main 5, Nis`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction AddressForm() {\n  const [form, setForm] = useState({ name: '', street: '', city: '' });\n\n  return (\n    <div>\n      <label>\n        Name <input name=\"name\" value={form.name} onChange={(e) => setForm({ name: e.target.value })} />\n      </label>\n      <p></p>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"polja se pamte zajedno\", en: \"the fields are remembered together\" }, async () => {\n  const { container } = await render(<AddressForm />);\n  await user.type(screen.getByLabelText('Name'), 'Ana');\n  await user.type(screen.getByLabelText('City'), 'Nis');\n  expect(container.querySelector('p').textContent).toBe('Ana, Nis');\n  await user.type(screen.getByLabelText('Street'), 'Main 5');\n  expect(container.querySelector('p').textContent).toBe('Ana, Main 5, Nis');\n});",
+  "hiddenTests": "test(\"empty at the start and after clearing\", async () => {\n  const { container } = await render(<AddressForm />);\n  expect(container.querySelector('p').textContent).toBe('');\n  await user.type(screen.getByLabelText('Street'), 'X');\n  await user.type(screen.getByLabelText('City'), 'Y');\n  await user.clear(screen.getByLabelText('Street'));\n  expect(container.querySelector('p').textContent).toBe('Y');\n  expect(screen.getByLabelText('City').value).toBe('Y');\n});",
+  "preview": "<AddressForm />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedna funkcija za sva polja",
+        "en": "One function for all the fields"
+      },
+      "code": "import { useState } from 'react';\n\nfunction AddressForm() {\n  const [form, setForm] = useState({ name: '', street: '', city: '' });\n\n  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });\n\n  return (\n    <div>\n      <label>\n        Name <input name=\"name\" value={form.name} onChange={change} />\n      </label>\n      <label>\n        Street <input name=\"street\" value={form.street} onChange={change} />\n      </label>\n      <label>\n        City <input name=\"city\" value={form.city} onChange={change} />\n      </label>\n      <p>{[form.name, form.street, form.city].filter(Boolean).join(', ')}</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Sva polja su u jednom objektu.",
+            "en": "All the fields are in one object."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Pravimo nov objekat: prepisujemo stara polja, pa menjamo ono čije je ime u `e.target.name`. Uglaste zagrade znače „ime polja je vrednost ovog izraza“.",
+            "en": "We make a new object: we copy the old fields and then change the one whose name is in `e.target.name`. The square brackets mean “the name of the field is the value of this expression”."
+          }
+        },
+        {
+          "lines": [
+            8,
+            18
+          ],
+          "text": {
+            "sr": "Atribut `name` je isti kao ime polja u objektu, pa sva tri koriste istu funkciju.",
+            "en": "The attribute `name` is the same as the name of the field in the object, so all three use the same function."
+          }
+        },
+        {
+          "lines": [
+            19,
+            22
+          ],
+          "text": {
+            "sr": "`filter(Boolean)` izbacuje prazne tekstove, a `join` spaja ostale.",
+            "en": "`filter(Boolean)` removes the empty texts, and `join` connects the rest."
+          }
+        }
+      ]
+    }
+  ]
+}

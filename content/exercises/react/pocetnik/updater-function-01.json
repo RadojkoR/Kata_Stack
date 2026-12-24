@@ -1,0 +1,85 @@
+{
+  "id": "updater-function-01",
+  "title": {
+    "sr": "Stanje na osnovu prethodnog",
+    "en": "State from the previous state"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "hooks",
+    "callbacks"
+  ],
+  "description": {
+    "sr": "Vrednost stanja se tokom jednog klika ne menja. Zato ovo povećava broj samo za 1, jer oba puta računa od istog `count`:\n\n```\nsetCount(count + 1);\nsetCount(count + 1);\n```\n\nKad nova vrednost zavisi od prethodne, prosledi se funkcija. React joj da najnoviju vrednost:\n\n```\nsetCount((c) => c + 1);\n```\n\nNapravi komponentu `Points`. Funkcija `addOne` treba da doda jedan poen, a dugme `+3` da je pozove tri puta.\n\nPravila:\n- prikazuje `p` sa tekstom oblika `Points: 0`\n- dugme `+1` dodaje 1, a dugme `+3` poziva `addOne` tri puta i dodaje 3\n- dugme `Reset` vraća na 0\n\nPrimer:\n- klik na `+3`, pa na `+1` → `Points: 4`",
+    "en": "The value of the state does not change during one click. That is why this increases the number only by 1, because both times it calculates from the same `count`:\n\n```\nsetCount(count + 1);\nsetCount(count + 1);\n```\n\nWhen the new value depends on the previous one, a function is passed. React gives it the latest value:\n\n```\nsetCount((c) => c + 1);\n```\n\nCreate a component `Points`. The function `addOne` should add one point, and the button `+3` should call it three times.\n\nRules:\n- it shows a `p` with a text like `Points: 0`\n- the button `+1` adds 1, and the button `+3` calls `addOne` three times and adds 3\n- the button `Reset` goes back to 0\n\nExample:\n- a click on `+3`, then on `+1` → `Points: 4`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Points() {\n  const [points, setPoints] = useState(0);\n\n  const addOne = () => setPoints(points + 1);\n  const addThree = () => {\n    addOne();\n    addOne();\n    addOne();\n  };\n\n  return (\n    <div>\n      <p>Points: {points}</p>\n      <button onClick={addOne}>+1</button>\n      <button onClick={addThree}>+3</button>\n      <button>Reset</button>\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"+3 dodaje tri\", en: \"+3 adds three\" }, async () => {\n  await render(<Points />);\n  await user.click(screen.getByRole('button', { name: '+3' }));\n  screen.getByText('Points: 3');\n  await user.click(screen.getByRole('button', { name: '+1' }));\n  screen.getByText('Points: 4');\n});",
+  "hiddenTests": "test(\"reset, then again\", async () => {\n  await render(<Points />);\n  await user.click(screen.getByRole('button', { name: '+3' }));\n  await user.click(screen.getByRole('button', { name: '+3' }));\n  screen.getByText('Points: 6');\n  await user.click(screen.getByRole('button', { name: 'Reset' }));\n  screen.getByText('Points: 0');\n  await user.click(screen.getByRole('button', { name: '+1' }));\n  screen.getByText('Points: 1');\n});",
+  "preview": "<Points />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija u setPoints",
+        "en": "A function in setPoints"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Points() {\n  const [points, setPoints] = useState(0);\n\n  const addOne = () => setPoints((p) => p + 1);\n  const addThree = () => {\n    addOne();\n    addOne();\n    addOne();\n  };\n\n  return (\n    <div>\n      <p>Points: {points}</p>\n      <button onClick={addOne}>+1</button>\n      <button onClick={addThree}>+3</button>\n      <button onClick={() => setPoints(0)}>Reset</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Stanje sa brojem poena.",
+            "en": "The state with the number of points."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Umesto gotove vrednosti dajemo uputstvo: „uzmi šta je sada, pa dodaj 1“. `p` je najnovija vrednost, i kad se poziva više puta zaredom.",
+            "en": "Instead of a finished value we give an instruction: “take what there is now and add 1”. `p` is the latest value, even when called several times in a row."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Tri uputstva se izvršavaju redom: 0 → 1 → 2 → 3. Sa `points + 1` bi sva tri poziva tražila vrednost 1.",
+            "en": "The three instructions are carried out in order: 0 → 1 → 2 → 3. With `points + 1` all three calls would ask for the value 1."
+          }
+        },
+        {
+          "lines": [
+            13,
+            21
+          ],
+          "text": {
+            "sr": "Za `Reset` nova vrednost ne zavisi od stare, pa šaljemo samo 0.",
+            "en": "For `Reset` the new value does not depend on the old one, so we just send 0."
+          }
+        }
+      ]
+    }
+  ]
+}

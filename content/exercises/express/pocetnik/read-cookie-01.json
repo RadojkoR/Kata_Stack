@@ -1,0 +1,94 @@
+{
+  "id": "read-cookie-01",
+  "title": {
+    "sr": "Čitanje kolačića",
+    "en": "Reading cookies"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "pocetnik",
+  "runtime": "express",
+  "tags": [
+    "cookies",
+    "http",
+    "strings"
+  ],
+  "description": {
+    "sr": "Browser šalje sve kolačiće u jednom zaglavlju, `Cookie`, razdvojene sa `; `:\n\n```\nCookie: theme=dark; city=Nis\n```\n\nExpress ga sam ne razdvaja. U pravim projektima to radi paket `cookie-parser`, a ovde ćeš ga napisati da vidiš kako radi.\n\nNapiši middleware koji pravi objekat `req.cookies`.\n\nPravila:\n- svaki kolačić je jedno polje: ime je ključ, a vrednost tekst\n- bez zaglavlja `Cookie`, `req.cookies` je prazan objekat\n- vrednost može da sadrži znak `=`; ime je samo ono pre prvog znaka `=`\n\nRuta `GET /cookies`, koja vraća `req.cookies`, je već tu.\n\nPrimeri:\n- `Cookie: theme=dark; city=Nis` → `{ \"theme\": \"dark\", \"city\": \"Nis\" }`\n- bez zaglavlja → `{}`\n- `Cookie: token=a=b` → `{ \"token\": \"a=b\" }`",
+    "en": "A browser sends all cookies in one header, `Cookie`, separated by `; `:\n\n```\nCookie: theme=dark; city=Nis\n```\n\nExpress does not split it by itself. In real projects the package `cookie-parser` does that, and here you will write it to see how it works.\n\nWrite a middleware that creates the object `req.cookies`.\n\nRules:\n- every cookie is one field: the name is the key and the value is text\n- without the `Cookie` header, `req.cookies` is an empty object\n- a value can contain the sign `=`; the name is only what comes before the first `=`\n\nThe route `GET /cookies`, which returns `req.cookies`, is already there.\n\nExamples:\n- `Cookie: theme=dark; city=Nis` → `{ \"theme\": \"dark\", \"city\": \"Nis\" }`\n- without the header → `{}`\n- `Cookie: token=a=b` → `{ \"token\": \"a=b\" }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\n// your middleware\n\napp.get('/cookies', (req, res) => {\n  res.json(req.cookies ?? null);\n});",
+  "tests": "test({ sr: \"dva kolačića\", en: \"two cookies\" }, async () => {\n  const res = await request(app).get('/cookies').set('Cookie', 'theme=dark; city=Nis');\n  expect(res.body).toEqual({ theme: 'dark', city: 'Nis' });\n});\ntest({ sr: \"bez kolačića\", en: \"without cookies\" }, async () => {\n  const res = await request(app).get('/cookies');\n  expect(res.text).toBe('{}');\n});",
+  "hiddenTests": "test(\"one cookie and a value with =\", async () => {\n  expect((await request(app).get('/cookies').set('Cookie', 'a=1')).body).toEqual({ a: '1' });\n  expect((await request(app).get('/cookies').set('Cookie', 'token=a=b; x=2')).body).toEqual({ token: 'a=b', x: '2' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja i indexOf",
+        "en": "A loop and indexOf"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\napp.use((req, res, next) => {\n  req.cookies = {};\n  const header = req.get('Cookie');\n  if (header) {\n    for (const part of header.split('; ')) {\n      const at = part.indexOf('=');\n      req.cookies[part.slice(0, at)] = part.slice(at + 1);\n    }\n  }\n  next();\n});\n\napp.get('/cookies', (req, res) => {\n  res.json(req.cookies);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Učitavamo Express i pravimo praznu aplikaciju.",
+            "en": "We load Express and create an empty application."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "Krećemo od praznog objekta, pa on postoji i kad kolačića nema. Rute onda ne moraju to da proveravaju.",
+            "en": "We start from an empty object, so it exists even when there are no cookies. The routes then do not have to check for it."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "Ako je zaglavlje stiglo, delimo ga na pojedinačne kolačiće: `['theme=dark', 'city=Nis']`.",
+            "en": "If the header arrived, we split it into single cookies: `['theme=dark', 'city=Nis']`."
+          }
+        },
+        {
+          "lines": [
+            9,
+            12
+          ],
+          "text": {
+            "sr": "`indexOf` nalazi prvi znak `=`. Ono ispred je ime, a sve iza je vrednost. Sa `split('=')` bi se vrednost `a=b` prelomila na dva dela.",
+            "en": "`indexOf` finds the first `=` sign. What comes before it is the name, and everything after it is the value. With `split('=')` the value `a=b` would be broken into two parts."
+          }
+        },
+        {
+          "lines": [
+            13,
+            14
+          ],
+          "text": {
+            "sr": "Puštamo zahtev dalje, i kad kolačića nema.",
+            "en": "We let the request continue, also when there are no cookies."
+          }
+        },
+        {
+          "lines": [
+            16,
+            18
+          ],
+          "text": {
+            "sr": "Ruta koristi gotov objekat.",
+            "en": "The route uses the finished object."
+          }
+        }
+      ]
+    }
+  ]
+}

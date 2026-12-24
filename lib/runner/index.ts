@@ -1,4 +1,5 @@
 import type { Runtime } from "@/types/exercise";
+import { createReactRunner } from "./adapters/react";
 import { createSqlRunner } from "./adapters/sql";
 import { createTypesRunner } from "./adapters/types-only";
 import { createWorkerRunner, type WorkerFactory } from "./adapters/worker";
@@ -21,7 +22,13 @@ export interface RunnerDeps {
   typeCheck?: TypeChecker;
   /** Obavezan za `sql`: Worker u kome radi baza. */
   createSqlWorker?: WorkerFactory;
+  /** Obavezan za `express`: Worker u kome je učitan Express. */
+  createExpressWorker?: WorkerFactory;
+  /** Obavezan za `iframe-react`: izolovani okvir sa React-om, sa istim sučeljem kao Worker. */
+  createReactFrame?: WorkerFactory;
 }
+
+const LOAD_TIMEOUT_MS = 60_000;
 
 /** UI ne zna gde se kod izvršava: zadatak kaže `runtime`, a ovde se bira adapter. */
 export function getRunner(runtime: Runtime, deps: RunnerDeps): Runner {
@@ -36,6 +43,12 @@ export function getRunner(runtime: Runtime, deps: RunnerDeps): Runner {
     case "sql":
       if (!deps.createSqlWorker) throw new Error('Runtime "sql" requires createSqlWorker');
       return createSqlRunner(deps.createSqlWorker);
+    case "express":
+      if (!deps.createExpressWorker) throw new Error('Runtime "express" requires createExpressWorker');
+      return createWorkerRunner(deps.createExpressWorker, { timeoutMs: 8000, loadMs: LOAD_TIMEOUT_MS });
+    case "iframe-react":
+      if (!deps.createReactFrame) throw new Error('Runtime "iframe-react" requires createReactFrame');
+      return createReactRunner(deps.createReactFrame, { timeoutMs: 5000, loadMs: LOAD_TIMEOUT_MS });
     default:
       throw new UnsupportedRuntimeError(runtime);
   }

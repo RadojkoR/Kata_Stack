@@ -1,0 +1,86 @@
+{
+  "id": "list-add-01",
+  "title": {
+    "sr": "Dodavanje u listu",
+    "en": "Adding to a list"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "forms",
+    "spread"
+  ],
+  "description": {
+    "sr": "Niz u stanju se, kao i objekat, ne menja direktno. `items.push(...)` menja isti niz, pa React ne vidi da se nešto promenilo. Pravi se nov niz:\n\n```\nsetItems([...items, newItem]);\n```\n\nNapravi komponentu `ShoppingList`.\n\nPravila:\n- forma ima polje sa oznakom `Item` i dugme `Add`\n- pri slanju se uneti tekst dodaje na kraj liste `ul`, a polje se isprazni\n- prazan unos i sami razmaci se ne dodaju\n- stavke mogu da imaju isti tekst, zato svaka dobija svoj `id`; koristi `crypto.randomUUID()`\n\nPrimeri:\n- unos `Milk`, pa `Bread` → lista `Milk`, `Bread`\n- još jednom `Milk` → lista ima tri stavke",
+    "en": "An array in state, like an object, is not changed directly. `items.push(...)` changes the same array, so React does not see that anything changed. A new array is made:\n\n```\nsetItems([...items, newItem]);\n```\n\nCreate a component `ShoppingList`.\n\nRules:\n- the form has a field with the label `Item` and a button `Add`\n- on submit the typed text is added to the end of the `ul` list, and the field is emptied\n- empty input and spaces only are not added\n- items can have the same text, so each gets its own `id`; use `crypto.randomUUID()`\n\nExamples:\n- typing `Milk`, then `Bread` → the list `Milk`, `Bread`\n- `Milk` once more → the list has three items"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction ShoppingList() {\n  const [items, setItems] = useState([]);\n  const [text, setText] = useState('');\n\n  const add = (e) => {\n    e.preventDefault();\n  };\n\n  return (\n    <form onSubmit={add}>\n      <label>\n        Item <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <button>Add</button>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>{item.text}</li>\n        ))}\n      </ul>\n    </form>\n  );\n}",
+  "tests": "test({ sr: \"dodaje na kraj\", en: \"adds to the end\" }, async () => {\n  await render(<ShoppingList />);\n  for (const text of ['Milk', 'Bread']) {\n    await user.type(screen.getByLabelText('Item'), text);\n    await user.click(screen.getByRole('button', { name: 'Add' }));\n  }\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Milk', 'Bread']);\n  expect(screen.getByLabelText('Item').value).toBe('');\n});",
+  "hiddenTests": "test(\"repeated text and empty input\", async () => {\n  await render(<ShoppingList />);\n  const button = screen.getByRole('button', { name: 'Add' });\n  await user.click(button);\n  await user.type(screen.getByLabelText('Item'), '  ');\n  await user.click(button);\n  expect(screen.queryAllByRole('listitem')).toHaveLength(0);\n  await user.clear(screen.getByLabelText('Item'));\n  for (let i = 0; i < 3; i++) {\n    await user.type(screen.getByLabelText('Item'), 'Milk');\n    await user.click(button);\n  }\n  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Milk', 'Milk', 'Milk']);\n});",
+  "preview": "<ShoppingList />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Nov niz",
+        "en": "A new array"
+      },
+      "code": "import { useState } from 'react';\n\nfunction ShoppingList() {\n  const [items, setItems] = useState([]);\n  const [text, setText] = useState('');\n\n  const add = (e) => {\n    e.preventDefault();\n    if (!text.trim()) return;\n    setItems([...items, { id: crypto.randomUUID(), text: text.trim() }]);\n    setText('');\n  };\n\n  return (\n    <form onSubmit={add}>\n      <label>\n        Item <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <button>Add</button>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>{item.text}</li>\n        ))}\n      </ul>\n    </form>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Lista i tekst koji se trenutno kuca su dva odvojena podatka.",
+            "en": "The list and the text being typed are two separate pieces of data."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Sprečavamo ponovno učitavanje stranice i preskačemo prazan unos.",
+            "en": "We prevent the page from reloading and skip empty input."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Pravimo nov niz od starih stavki i nove. `crypto.randomUUID()` daje jedinstven `id`, pa dve stavke sa istim tekstom React razlikuje.",
+            "en": "We make a new array from the old items and the new one. `crypto.randomUUID()` gives a unique `id`, so React can tell apart two items with the same text."
+          }
+        },
+        {
+          "lines": [
+            14,
+            27
+          ],
+          "text": {
+            "sr": "Forma i lista. Čim se `items` promeni, lista se ponovo prikaže.",
+            "en": "The form and the list. As soon as `items` changes, the list is rendered again."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "list-remove-01",
+  "title": {
+    "sr": "Brisanje iz liste",
+    "en": "Removing from a list"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "pocetnik",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "lists",
+    "filter"
+  ],
+  "description": {
+    "sr": "Brisanje je pravljenje novog niza bez jedne stavke. To radi `filter`:\n\n```\nsetItems(items.filter((item) => item.id !== id));\n```\n\nDugme u listi mora da zna na koju stavku se odnosi, zato mu se u `onClick` prosleđuje njen `id`.\n\nNapravi komponentu `Wishlist`.\n\nPravila:\n- prima `initial`, početni niz stavki sa `id` i `name`\n- za svaku stavku prikazuje `li` sa `span` u kom je ime i dugmetom `Remove`; dugme ima `aria-label` oblika `Remove Mouse`, da čitač ekrana kaže šta se briše\n- klik briše samo tu stavku\n- kad je lista prazna, umesto nje piše `p` sa tekstom `Your wishlist is empty`\n\nPrimer:\n- lista `Laptop`, `Mouse`, `Cable`, klik pored `Mouse` → `Laptop`, `Cable`",
+    "en": "Removing means making a new array without one item. `filter` does that:\n\n```\nsetItems(items.filter((item) => item.id !== id));\n```\n\nA button in the list has to know which item it belongs to, so its `id` is passed in `onClick`.\n\nCreate a component `Wishlist`.\n\nRules:\n- it takes `initial`, the starting array of items with an `id` and a `name`\n- for every item it shows an `li` with a `span` containing the name and a button `Remove`; the button has an `aria-label` like `Remove Mouse`, so that a screen reader says what is being removed\n- a click removes only that item\n- when the list is empty, a `p` with the text `Your wishlist is empty` is shown instead\n\nExample:\n- the list `Laptop`, `Mouse`, `Cable`, a click next to `Mouse` → `Laptop`, `Cable`"
+  },
+  "starterCode": "import { useState } from 'react';\n\nfunction Wishlist({ initial }) {\n  const [items, setItems] = useState(initial);\n\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={item.id}>\n          <span>{item.name}</span>\n        </li>\n      ))}\n    </ul>\n  );\n}",
+  "tests": "test({ sr: \"briše samo izabranu\", en: \"removes only the chosen one\" }, async () => {\n  const { container } = await render(<Wishlist initial={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }, { id: 3, name: 'Cable' }]} />);\n  await user.click(screen.getByRole('button', { name: 'Remove Mouse' }));\n  expect([...container.querySelectorAll('li span')].map((s) => s.textContent)).toEqual(['Laptop', 'Cable']);\n});\ntest({ sr: \"prazna lista\", en: \"an empty list\" }, async () => {\n  await render(<Wishlist initial={[{ id: 1, name: 'Laptop' }]} />);\n  expect(screen.queryByText('Your wishlist is empty')).toBe(null);\n  await user.click(screen.getByRole('button', { name: 'Remove Laptop' }));\n  expect(screen.getByText('Your wishlist is empty').tagName).toBe('P');\n  expect(screen.queryByRole('list')).toBe(null);\n});",
+  "hiddenTests": "test(\"items with the same name, and the given array\", async () => {\n  const initial = [{ id: 1, name: 'Pen' }, { id: 2, name: 'Pen' }];\n  await render(<Wishlist initial={initial} />);\n  await user.click(screen.getAllByRole('button', { name: 'Remove Pen' })[0]);\n  expect(screen.getAllByRole('listitem')).toHaveLength(1);\n  expect(initial).toHaveLength(2);\n});",
+  "preview": "<Wishlist initial={[{ id: 1, name: 'Laptop' }, { id: 2, name: 'Mouse' }, { id: 3, name: 'Cable' }]} />",
+  "solutions": [
+    {
+      "label": {
+        "sr": "filter po id",
+        "en": "filter by id"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Wishlist({ initial }) {\n  const [items, setItems] = useState(initial);\n\n  const remove = (id) => setItems(items.filter((item) => item.id !== id));\n\n  if (items.length === 0) return <p>Your wishlist is empty</p>;\n\n  return (\n    <ul>\n      {items.map((item) => (\n        <li key={item.id}>\n          <span>{item.name}</span>\n          <button aria-label={`Remove ${item.name}`} onClick={() => remove(item.id)}>\n            Remove\n          </button>\n        </li>\n      ))}\n    </ul>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Iz React-a uzimamo ono što nam treba.",
+            "en": "We take what we need from React."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Prop `initial` se koristi samo kao početna vrednost; dalje važi stanje.",
+            "en": "The prop `initial` is used only as the starting value; after that the state applies."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Ostaju sve stavke čiji `id` nije onaj koji se briše. Poredimo po `id`, jer dve stavke mogu da imaju isto ime.",
+            "en": "All items whose `id` is not the one being removed stay. We compare by `id`, because two items can have the same name."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Kad ništa ne ostane, prikazujemo poruku. `useState` mora da stoji iznad ovog izlaza: hook-ovi se uvek pozivaju istim redom.",
+            "en": "When nothing is left, we show a message. `useState` has to stand above this exit: hooks are always called in the same order."
+          }
+        },
+        {
+          "lines": [
+            10,
+            14
+          ],
+          "text": {
+            "sr": "Ime stavke.",
+            "en": "The name of the item."
+          }
+        },
+        {
+          "lines": [
+            15,
+            22
+          ],
+          "text": {
+            "sr": "Svako dugme dobija svoju malu funkciju, koja pamti `id` svoje stavke.",
+            "en": "Every button gets its own small function, which remembers the `id` of its item."
+          }
+        }
+      ]
+    }
+  ]
+}
