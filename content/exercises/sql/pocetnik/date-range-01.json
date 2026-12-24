@@ -1,0 +1,97 @@
+{
+  "id": "date-range-01",
+  "title": {
+    "sr": "Porudžbine iz marta",
+    "en": "Orders from March"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where",
+    "dates"
+  ],
+  "description": {
+    "sr": "Datum se u SQL-u piše kao tekst u obliku `'godina-mesec-dan'`, na primer `'2025-02-20'`. Datumi se porede istim znacima kao brojevi; raniji datum je „manji“:\n\n```\nSELECT id FROM orders WHERE order_date < '2025-02-01';\n```\n\nNapiši upit koji iz tabele `orders` čita porudžbine iz marta 2025.\n\nPravila:\n- kolone su, ovim redom: `id`, `order_date`\n- ulaze svi dani marta, i prvi i poslednji\n- mart neke druge godine ne ulazi\n- redosled redova nije bitan\n\nPrimeri:\n- porudžbina `5` (2025-03-05) ulazi\n- porudžbina `4` (2025-02-20) ne ulazi\n- datumi 2025-03-01 i 2025-03-31 bi ušli\n- datumi 2025-04-01 i 2024-03-15 ne bi ušli",
+    "en": "In SQL a date is written as text in the form `'year-month-day'`, for example `'2025-02-20'`. Dates are compared with the same signs as numbers; an earlier date is “smaller”:\n\n```\nSELECT id FROM orders WHERE order_date < '2025-02-01';\n```\n\nWrite a query that reads from the `orders` table the orders from March 2025.\n\nRules:\n- the columns are, in this order: `id`, `order_date`\n- all the days of March are included, both the first and the last\n- March of another year is not included\n- the order of the rows does not matter\n\nExamples:\n- order `5` (2025-03-05) is included\n- order `4` (2025-02-20) is not\n- the dates 2025-03-01 and 2025-03-31 would be included\n- the dates 2025-04-01 and 2024-03-15 would not"
+  },
+  "starterCode": "SELECT id, order_date\nFROM orders;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"porudžbine iz marta 2025.\",\"en\":\"orders from March 2025\"},\"columns\":[\"id\",\"order_date\"],\"rows\":[[5,\"2025-03-05\"],[6,\"2025-03-12\"],[7,\"2025-03-12\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"first and last day, neighbours, another year\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-01', 'new'), (9, 5, '2025-03-31', 'new'), (10, 5, '2025-04-01', 'new'), (11, 5, '2025-02-28', 'new'), (12, 5, '2024-03-15', 'paid');\",\"columns\":[\"id\",\"order_date\"],\"rows\":[[5,\"2025-03-05\"],[6,\"2025-03-12\"],[7,\"2025-03-12\"],[8,\"2025-03-01\"],[9,\"2025-03-31\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Od početka marta do početka aprila",
+        "en": "From the start of March to the start of April"
+      },
+      "code": "SELECT id, order_date\nFROM orders\nWHERE order_date >= '2025-03-01'\n  AND order_date < '2025-04-01';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo broj i datum porudžbine iz tabele `orders`.",
+            "en": "We pick the number and the date of the order from the `orders` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Donja granica: od prvog marta. Znak `>=` uključuje i sam prvi dan.",
+            "en": "The lower limit: from the first of March. The `>=` sign includes the first day itself."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Gornja granica: pre prvog aprila. Znak `<` izbacuje prvi april, a pušta ceo mart. Ne moramo da znamo koliko dana mesec ima.",
+            "en": "The upper limit: before the first of April. The `<` sign leaves out the first of April and lets all of March through. We do not have to know how many days the month has."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Oblik „od prvog dana, a pre prvog dana sledećeg meseca“ radi za svaki mesec, i za februar u prestupnoj godini.",
+        "en": "The form “from the first day, and before the first day of the next month” works for every month, even February in a leap year."
+      }
+    },
+    {
+      "label": {
+        "sr": "BETWEEN sa poslednjim danom",
+        "en": "BETWEEN with the last day"
+      },
+      "code": "SELECT id, order_date\nFROM orders\nWHERE order_date BETWEEN '2025-03-01' AND '2025-03-31';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Isti početak: broj i datum iz tabele `orders`.",
+            "en": "The same start: number and date from the `orders` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`BETWEEN` uključuje oba kraja, pa navodimo prvi i poslednji dan meseca. Ovde je kolona čist datum, pa radi. Kad kolona čuva i vreme, poslednji dan bi izgubio sve posle ponoći, i tada je bolje prvo rešenje.",
+            "en": "`BETWEEN` includes both ends, so we give the first and the last day of the month. Here the column is a plain date, so it works. When a column also stores the time, the last day would lose everything after midnight, and then the first solution is better."
+          }
+        }
+      ]
+    }
+  ]
+}

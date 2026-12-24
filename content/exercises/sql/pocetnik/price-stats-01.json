@@ -1,0 +1,68 @@
+{
+  "id": "price-stats-01",
+  "title": {
+    "sr": "Najniža, najviša i prosečna cena",
+    "en": "Lowest, highest and average price"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "math",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Još tri funkcije od više redova prave jednu vrednost:\n\n- `min(kolona)` je najmanja vrednost\n- `max(kolona)` je najveća vrednost\n- `avg(kolona)` je prosek, i može da ima mnogo decimala\n\nFunkcija `round` sa dva parametra zaokružuje na traženi broj decimala: `round(3.14159, 2)` je `3.14`.\n\n```\nSELECT min(stock) AS a, round(avg(stock), 1) AS b\nFROM products;\n```\n\nNapiši upit koji iz tabele `products` vraća najnižu, najvišu i prosečnu cenu.\n\nPravila:\n- kolone su, ovim redom: `min_price`, `max_price`, `avg_price`\n- rezultat ima tačno jedan red\n- prosek je zaokružen na dve decimale\n\nPrimeri:\n- nad početnim podacima rezultat je `10`, `900`, `210`\n- za cene 10, 10 i 15 rezultat bi bio `10`, `15`, `11.67`, jer je prosek 11.666...",
+    "en": "Three more functions turn many rows into one value:\n\n- `min(column)` is the smallest value\n- `max(column)` is the largest value\n- `avg(column)` is the average, and it can have many decimals\n\nThe function `round` with two parameters rounds to the requested number of decimals: `round(3.14159, 2)` is `3.14`.\n\n```\nSELECT min(stock) AS a, round(avg(stock), 1) AS b\nFROM products;\n```\n\nWrite a query that returns the lowest, the highest and the average price from the `products` table.\n\nRules:\n- the columns are, in this order: `min_price`, `max_price`, `avg_price`\n- the result has exactly one row\n- the average is rounded to two decimals\n\nExamples:\n- over the starting data the result is `10`, `900`, `210`\n- for the prices 10, 10 and 15 the result would be `10`, `15`, `11.67`, because the average is 11.666..."
+  },
+  "starterCode": "SELECT min(price) AS min_price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"najniža, najviša i prosečna cena\",\"en\":\"lowest, highest and average price\"},\"columns\":[\"min_price\",\"max_price\",\"avg_price\"],\"rows\":[[10,900,210]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"average with many decimals\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id > 3; UPDATE products SET price = 10 WHERE id < 3; UPDATE products SET price = 15 WHERE id = 3;\",\"columns\":[\"min_price\",\"max_price\",\"avg_price\"],\"rows\":[[10,15,11.67]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "min, max i avg",
+        "en": "min, max and avg"
+      },
+      "code": "SELECT\n  min(price) AS min_price,\n  max(price) AS max_price,\n  round(avg(price), 2) AS avg_price\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Najmanja i najveća cena. Svaka funkcija prođe kroz sve redove i vrati jednu vrednost, pa zajedno staju u jedan red rezultata.",
+            "en": "The smallest and the largest price. Each function goes through all the rows and returns one value, so together they fit into one row of the result."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Prosek, zaokružen.\n\n- `avg(price)` sabira cene i deli ih brojem redova. Iako su cene celi brojevi, prosek je decimalan.\n- `round(..., 2)` ostavlja dve decimale.",
+            "en": "The average, rounded.\n\n- `avg(price)` adds up the prices and divides them by the number of rows. Although the prices are whole numbers, the average is a decimal.\n- `round(..., 2)` leaves two decimals."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Sve tri vrednosti se računaju iz iste tabele, u jednom čitanju.",
+            "en": "All three values are calculated from the same table, in one read."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Uz ove funkcije ne možeš samo da dodaš `name`: rezultat je jedan red, a imena ima osam. Baza bi javila grešku.",
+        "en": "You cannot simply add `name` next to these functions: the result is one row, and there are eight names. The database would report an error."
+      }
+    }
+  ]
+}

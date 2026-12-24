@@ -1,0 +1,97 @@
+{
+  "id": "anti-join-01",
+  "title": {
+    "sr": "Proizvodi koje niko nije naručio",
+    "en": "Products nobody ordered"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "null",
+    "where"
+  ],
+  "description": {
+    "sr": "Pomoću `LEFT JOIN` možeš da nađeš redove koji **nemaju** par u drugoj tabeli. Spojiš tabele, pa zadržiš samo redove u kojima je desna strana ostala `NULL`:\n\n```\nSELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;\n```\n\nOvo su kupci bez ijedne porudžbine.\n\nNapiši upit koji vraća proizvode koji nisu ni u jednoj porudžbini.\n\nPravila:\n- kolone su, ovim redom: `id`, `name` (iz tabele `products`)\n- šta je naručeno piše u tabeli `order_items`\n- i otkazana porudžbina se računa kao porudžbina\n- ako je svaki proizvod naručen bar jednom, rezultat je prazan\n- redosled redova nije bitan\n\nPrimeri:\n- `6`, `Speaker` ulazi, jer nije ni u jednoj porudžbini\n- `Monitor` ne ulazi, iako je samo u otkazanoj porudžbini\n- nov proizvod koji još niko nije naručio bi ušao",
+    "en": "With `LEFT JOIN` you can find the rows that have **no** match in another table. You join the tables and keep only the rows in which the right side stayed `NULL`:\n\n```\nSELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;\n```\n\nThese are the customers without a single order.\n\nWrite a query that returns the products that are not in any order.\n\nRules:\n- the columns are, in this order: `id`, `name` (from the `products` table)\n- what was ordered is in the `order_items` table\n- a cancelled order counts as an order too\n- if every product was ordered at least once, the result is empty\n- the order of the rows does not matter\n\nExamples:\n- `6`, `Speaker` is included, because it is not in any order\n- `Monitor` is not included, even though it is only in a cancelled order\n- a new product that nobody has ordered yet would be included"
+  },
+  "starterCode": "SELECT id, name\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"proizvodi bez porudžbina\",\"en\":\"products without orders\"},\"columns\":[\"id\",\"name\"],\"rows\":[[6,\"Speaker\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new product, deleted items\",\"setup\":\"INSERT INTO products VALUES (9, 'Webcam', 'accessories', 60, 3); DELETE FROM order_items WHERE product_id = 8;\",\"columns\":[\"id\",\"name\"],\"rows\":[[8,\"Tablet\"],[6,\"Speaker\"],[9,\"Webcam\"]]},\n  {\"name\":\"everything was ordered\",\"setup\":\"INSERT INTO order_items VALUES (1, 6, 1);\",\"columns\":[\"id\",\"name\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "LEFT JOIN i IS NULL",
+        "en": "LEFT JOIN and IS NULL"
+      },
+      "code": "SELECT p.id, p.name\nFROM products p\nLEFT JOIN order_items i ON i.product_id = p.id\nWHERE i.product_id IS NULL;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo broj i ime proizvoda. Proizvodi su leva tabela, jer hoćemo da ih sve zadržimo u spajanju.",
+            "en": "We pick the product's number and name. The products are the left table, because we want to keep all of them in the join."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Svakom proizvodu dodajemo stavke u kojima se pojavljuje. Proizvod koji niko nije naručio dobija jedan red sa `NULL` umesto stavke.",
+            "en": "To every product we add the items in which it appears. A product nobody ordered gets one row with `NULL` instead of an item."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zadržavamo baš te redove. `i.product_id` je `NULL` samo kad stavka ne postoji.\n\n```\nLaptop  → stavke u porudžbinama 1 i 7 → izbačen\nSpeaker → NULL                        → ostaje\n```",
+            "en": "We keep exactly those rows. `i.product_id` is `NULL` only when the item does not exist.\n\n```\nLaptop  → items in orders 1 and 7 → dropped\nSpeaker → NULL                    → stays\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Drugo rešenje se čita gotovo kao rečenica: „proizvodi za koje ne postoji stavka“. Oba su uobičajena.",
+        "en": "The second solution reads almost like a sentence: “products for which no item exists”. Both are common."
+      }
+    },
+    {
+      "label": {
+        "sr": "NOT EXISTS",
+        "en": "NOT EXISTS"
+      },
+      "code": "SELECT id, name\nFROM products\nWHERE NOT EXISTS (\n  SELECT 1 FROM order_items\n  WHERE order_items.product_id = products.id\n);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo broj i ime iz tabele `products`, ovog puta bez spajanja.",
+            "en": "We pick the number and the name from the `products` table, this time without joining."
+          }
+        },
+        {
+          "lines": [
+            3,
+            6
+          ],
+          "text": {
+            "sr": "Za svaki proizvod proveravamo da li postoji bar jedna stavka sa njim.\n\n- U zagradi je upit unutar upita. On traži stavke baš tog proizvoda, `products.id`.\n- `EXISTS` je tačno ako taj upit vrati bar jedan red, a `NOT` to okreće.\n- `SELECT 1` znači da nam sam sadržaj nije bitan, samo da li red postoji.",
+            "en": "For every product we check whether there is at least one item with it.\n\n- In the brackets is a query inside a query. It looks for items of exactly that product, `products.id`.\n- `EXISTS` is true if that query returns at least one row, and `NOT` reverses it.\n- `SELECT 1` means that the content does not matter to us, only whether a row exists."
+          }
+        }
+      ]
+    }
+  ]
+}

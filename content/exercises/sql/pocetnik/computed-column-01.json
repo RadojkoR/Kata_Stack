@@ -1,0 +1,58 @@
+{
+  "id": "computed-column-01",
+  "title": {
+    "sr": "Vrednost robe na stanju",
+    "en": "Value of the stock"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "aliases",
+    "math"
+  ],
+  "description": {
+    "sr": "U `SELECT` ne moraju da stoje samo kolone. Možeš i da računaš: `+`, `-`, `*` (puta) i `/` (podeljeno). Račun se radi posebno za svaki red:\n\n```\nSELECT name, price + 5 AS new_price\nFROM products;\n```\n\nIzračunatoj koloni skoro uvek daješ ime pomoću `AS`, jer inače nema smisleno ime.\n\nNapiši upit koji za svaki proizvod iz tabele `products` računa koliko vredi sva roba na stanju: cena puta količina.\n\nPravila:\n- kolone su, ovim redom: `name`, `stock_value`\n- `stock_value` je `price` pomnoženo sa `stock`\n- proizvod kojeg nema na stanju takođe ulazi, sa vrednošću `0`\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Laptop`, `4500`, jer je 900 puta 5\n- `Mouse`, `0`, jer ga nema na stanju",
+    "en": "`SELECT` does not have to contain only columns. You can also calculate: `+`, `-`, `*` (times) and `/` (divided by). The calculation is done separately for each row:\n\n```\nSELECT name, price + 5 AS new_price\nFROM products;\n```\n\nYou almost always name a calculated column with `AS`, because otherwise it has no meaningful name.\n\nWrite a query that calculates, for every product in the `products` table, how much all of its stock is worth: price times quantity.\n\nRules:\n- the columns are, in this order: `name`, `stock_value`\n- `stock_value` is `price` multiplied by `stock`\n- a product that is out of stock is included too, with the value `0`\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `Laptop`, `4500`, because it is 900 times 5\n- `Mouse`, `0`, because it is out of stock"
+  },
+  "starterCode": "SELECT name\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"vrednost robe za svaki proizvod\",\"en\":\"stock value of every product\"},\"columns\":[\"name\",\"stock_value\"],\"rows\":[[\"Laptop\",4500],[\"Monitor\",2400],[\"Keyboard\",1500],[\"Mouse\",0],[\"Headphones\",1200],[\"Speaker\",0],[\"USB cable\",1000],[\"Tablet\",2100]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"changed price and stock\",\"setup\":\"UPDATE products SET price = 7, stock = 3 WHERE id = 1; UPDATE products SET stock = 0 WHERE id = 2;\",\"columns\":[\"name\",\"stock_value\"],\"rows\":[[\"Keyboard\",1500],[\"Mouse\",0],[\"Headphones\",1200],[\"Speaker\",0],[\"USB cable\",1000],[\"Tablet\",2100],[\"Laptop\",21],[\"Monitor\",0]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Množenje dve kolone",
+        "en": "Multiplying two columns"
+      },
+      "code": "SELECT name, price * stock AS stock_value\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Uz ime proizvoda vraćamo i izračunatu vrednost.\n\n- `price * stock` množi dve kolone istog reda. Zvezdica je ovde znak za množenje, jer stoji između dve vrednosti.\n- `AS stock_value` daje ime toj koloni. U tabeli ona ne postoji, nastaje samo u rezultatu.\n\n```\nLaptop: 900 * 5 = 4500\nMouse :  20 * 0 = 0\n```",
+            "en": "Along with the product name we return a calculated value.\n\n- `price * stock` multiplies two columns of the same row. Here the asterisk is the multiplication sign, because it stands between two values.\n- `AS stock_value` names that column. It does not exist in the table; it appears only in the result.\n\n```\nLaptop: 900 * 5 = 4500\nMouse :  20 * 0 = 0\n```"
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo sve proizvode. Kolone `price` i `stock` smemo da koristimo u računu iako ih same ne vraćamo.",
+            "en": "We read all the products. We may use the columns `price` and `stock` in the calculation even though we do not return them themselves."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ako deliš dva cela broja, PostgreSQL odbacuje decimale: `7 / 2` je `3`. Za `3.5` bar jedan broj mora biti decimalan: `7 / 2.0`.",
+        "en": "If you divide two whole numbers, PostgreSQL drops the decimals: `7 / 2` is `3`. To get `3.5`, at least one number has to be a decimal: `7 / 2.0`."
+      }
+    }
+  ]
+}

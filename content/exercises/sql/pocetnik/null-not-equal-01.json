@@ -1,0 +1,97 @@
+{
+  "id": "null-not-equal-01",
+  "title": {
+    "sr": "Svi osim jednog emaila",
+    "en": "Everyone except one email"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where",
+    "null"
+  ],
+  "description": {
+    "sr": "Poređenje sa `NULL` ne daje ni tačno ni netačno. To važi i za `<>`, pa ovaj upit neočekivano preskače kupce bez emaila:\n\n```\nSELECT name FROM customers\nWHERE email <> 'ivan@example.com';\n```\n\nZa čoveka, ko nema email sigurno nema ni taj email. Za bazu je njegov email nepoznat, pa red ne prolazi.\n\nProdavnica šalje poštu svima osim Ani, čiji je email `ana@example.com`. Napiši upit koji iz tabele `customers` čita sve kupce čiji email nije `ana@example.com`.\n\nPravila:\n- rezultat ima jednu kolonu: `name`\n- kupci bez emaila (`NULL`) **ulaze** u rezultat\n- redosled redova nije bitan\n\nPrimeri:\n- `Marko` ulazi, jer ima drugi email\n- `Jelena` ulazi, iako nema email\n- `Ana` ne ulazi",
+    "en": "A comparison with `NULL` gives neither true nor false. This holds for `<>` too, so this query unexpectedly skips the customers without an email:\n\n```\nSELECT name FROM customers\nWHERE email <> 'ivan@example.com';\n```\n\nFor a person, someone without an email certainly does not have that email. For the database their email is unknown, so the row does not pass.\n\nThe shop is sending letters to everyone except Ana, whose email is `ana@example.com`. Write a query that reads from the `customers` table all the customers whose email is not `ana@example.com`.\n\nRules:\n- the result has one column: `name`\n- customers without an email (`NULL`) **are included** in the result\n- the order of the rows does not matter\n\nExamples:\n- `Marko` is included, because Marko has a different email\n- `Jelena` is included, even without an email\n- `Ana` is not included"
+  },
+  "starterCode": "SELECT name\nFROM customers\nWHERE email <> 'ana@example.com';\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"svi osim Ane, i oni bez emaila\",\"en\":\"everyone except Ana, including those without an email\"},\"columns\":[\"name\"],\"rows\":[[\"Marko\"],[\"Jelena\"],[\"Ivan\"],[\"Sara\"],[\"Petar\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"another customer has that email\",\"setup\":\"UPDATE customers SET email = NULL WHERE id = 1; UPDATE customers SET email = 'ana@example.com' WHERE id = 4;\",\"columns\":[\"name\"],\"rows\":[[\"Marko\"],[\"Jelena\"],[\"Sara\"],[\"Petar\"],[\"Ana\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poseban uslov za NULL",
+        "en": "A separate condition for NULL"
+      },
+      "code": "SELECT name\nFROM customers\nWHERE email <> 'ana@example.com'\n   OR email IS NULL;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo ime iz tabele `customers`.",
+            "en": "We pick the name from the `customers` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prvi uslov pušta kupce koji imaju neki drugi email. Kod kupca bez emaila rezultat poređenja je nepoznat, pa ga ovaj uslov sam ne bi pustio.",
+            "en": "The first condition lets through the customers who have some other email. For a customer without an email the result of the comparison is unknown, so this condition alone would not let them through."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Drugi uslov izričito dodaje kupce bez emaila. `OR` znači da je dovoljan jedan od dva uslova.\n\n```\nMarko : drugi email → prvi uslov važi   → ulazi\nJelena: NULL        → drugi uslov važi  → ulazi\nAna   :               ne važi nijedan   → ne ulazi\n```",
+            "en": "The second condition explicitly adds the customers without an email. `OR` means that one of the two conditions is enough.\n\n```\nMarko : another email → the first condition holds  → included\nJelena: NULL          → the second condition holds → included\nAna   :                 neither holds              → not included\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad god u uslovu koristiš `<>` ili `NOT IN`, zapitaj se da li kolona može da bude `NULL`.",
+        "en": "Whenever you use `<>` or `NOT IN` in a condition, ask yourself whether the column can be `NULL`."
+      }
+    },
+    {
+      "label": {
+        "sr": "IS DISTINCT FROM",
+        "en": "IS DISTINCT FROM"
+      },
+      "code": "SELECT name\nFROM customers\nWHERE email IS DISTINCT FROM 'ana@example.com';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Isti početak: ime iz tabele `customers`.",
+            "en": "The same start: the name from the `customers` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`IS DISTINCT FROM` znači „razlikuje se od“, kao `<>`, ali `NULL` smatra običnom, različitom vrednošću. Zato poseban uslov nije potreban.",
+            "en": "`IS DISTINCT FROM` means “differs from”, like `<>`, but it treats `NULL` as an ordinary, different value. That is why no separate condition is needed."
+          }
+        }
+      ]
+    }
+  ]
+}

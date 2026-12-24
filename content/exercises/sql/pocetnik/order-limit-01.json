@@ -1,0 +1,68 @@
+{
+  "id": "order-limit-01",
+  "title": {
+    "sr": "Tri najskuplja proizvoda",
+    "en": "Three most expensive products"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "order-by",
+    "limit"
+  ],
+  "description": {
+    "sr": "Bez dodatnog uputstva baza vraća redove kojim god redom hoće. Redosled tražiš sa `ORDER BY` i imenom kolone. Podrazumevano ide od manjeg ka većem; `DESC` posle kolone okreće redosled. Možeš da navedeš i više kolona: druga odlučuje samo kad je prva ista.\n\n`LIMIT` na kraju upita ograničava broj redova. Na primer, prva dva kupca po abecedi:\n\n```\nSELECT name\nFROM customers\nORDER BY name\nLIMIT 2;\n```\n\nNapiši upit koji iz tabele `products` čita tri najskuplja proizvoda.\n\nPravila:\n- kolone su, ovim redom: `name`, `price`\n- najskuplji proizvod je prvi; redosled redova se ovde proverava\n- ako dva proizvoda imaju istu cenu, prvo ide onaj čije je ime ranije po abecedi\n- ako tabela ima manje od tri proizvoda, vraćaju se svi\n\nPrimeri:\n- prvi red rezultata je `Laptop`, `900`\n- kad bi i `Camera` koštala 300, išla bi ispred `Tablet` (300), jer je C pre T",
+    "en": "Without further instructions the database returns rows in any order it likes. You ask for an order with `ORDER BY` and a column name. By default it goes from smaller to larger; `DESC` after the column reverses it. You can also list several columns: the second one decides only when the first one is equal.\n\n`LIMIT` at the end of the query limits the number of rows. For example, the first two customers alphabetically:\n\n```\nSELECT name\nFROM customers\nORDER BY name\nLIMIT 2;\n```\n\nWrite a query that reads the three most expensive products from the `products` table.\n\nRules:\n- the columns are, in this order: `name`, `price`\n- the most expensive product comes first; the order of the rows is checked here\n- if two products have the same price, the one whose name comes first alphabetically goes first\n- if the table has fewer than three products, all of them are returned\n\nExamples:\n- the first row of the result is `Laptop`, `900`\n- if `Camera` also cost 300, it would go before `Tablet` (300), because C comes before T"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"tri najskuplja, od najskupljeg\",\"en\":\"the three most expensive, most expensive first\"},\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Tablet\",300],[\"Monitor\",200]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"same price, order by name\",\"setup\":\"INSERT INTO products VALUES (9, 'Camera', 'computers', 300, 2);\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Camera\",300],[\"Tablet\",300]],\"ordered\":true},\n  {\"name\":\"same price at the limit\",\"setup\":\"INSERT INTO products VALUES (9, 'Dock', 'computers', 200, 2);\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Tablet\",300],[\"Dock\",200]],\"ordered\":true},\n  {\"name\":\"fewer than three products\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id > 2;\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",200]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ORDER BY po dve kolone i LIMIT",
+        "en": "ORDER BY on two columns and LIMIT"
+      },
+      "code": "SELECT name, price\nFROM products\nORDER BY price DESC, name\nLIMIT 3;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo kolone `name` i `price` iz tabele `products`. Uslova nema, pa u sortiranje ulaze svi proizvodi.",
+            "en": "We pick the columns `name` and `price` from the `products` table. There is no condition, so all the products take part in the sorting."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Određujemo redosled redova.\n\n- `ORDER BY price DESC` ređa po ceni od najveće ka najmanjoj. Bez `DESC` bi prvi bio najjeftiniji.\n- `, name` je drugi kriterijum: koristi se samo za redove sa istom cenom. `DESC` važi samo za kolonu ispred sebe, pa se `name` ređa po abecedi, od A.\n\n```\nTablet 300, Camera 300 → ista cena, odlučuje ime: Camera, Tablet\n```",
+            "en": "We set the order of the rows.\n\n- `ORDER BY price DESC` sorts by price from the largest to the smallest. Without `DESC` the cheapest one would come first.\n- `, name` is the second criterion: it is used only for rows with the same price. `DESC` applies only to the column before it, so `name` is sorted alphabetically, from A.\n\n```\nTablet 300, Camera 300 → same price, the name decides: Camera, Tablet\n```"
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zadržavamo samo prva tri reda.\n\n- `LIMIT 3` se primenjuje na kraju, posle sortiranja. Zato dobijamo baš tri najskuplja, a ne bilo koja tri.\n- Ako redova ima manje od tri, `LIMIT` ne smeta: vraćaju se svi.\n- `;` na kraju označava kraj naredbe. Kad je naredba samo jedna, PostgreSQL je prihvata i bez njega, ali je dobra navika da ga uvek pišeš.",
+            "en": "We keep only the first three rows.\n\n- `LIMIT 3` is applied at the end, after the sorting. That is why we get exactly the three most expensive ones and not any three.\n- If there are fewer than three rows, `LIMIT` does no harm: all of them are returned.\n- `;` marks the end of the statement. When there is only one statement PostgreSQL accepts it without the semicolon too, but writing it every time is a good habit."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`LIMIT` bez `ORDER BY` ne garantuje koje ćeš redove dobiti. Zato uvek idu zajedno kad ti trebaju „prvih N“.",
+        "en": "`LIMIT` without `ORDER BY` does not guarantee which rows you get. That is why they always go together when you need the “first N”."
+      }
+    }
+  ]
+}

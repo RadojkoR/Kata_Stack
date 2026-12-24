@@ -1,0 +1,57 @@
+{
+  "id": "distinct-values-01",
+  "title": {
+    "sr": "Koje kategorije postoje",
+    "en": "Which categories exist"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "distinct"
+  ],
+  "description": {
+    "sr": "Upit vraća po jedan red za svaki red tabele, pa se iste vrednosti ponavljaju. Reč `DISTINCT` posle `SELECT` izbacuje ponovljene redove iz rezultata:\n\n```\nSELECT DISTINCT city FROM customers;\n```\n\nTri kupca su iz Beograda, ali se `Belgrade` u rezultatu pojavljuje jednom.\n\nNapiši upit koji iz tabele `products` vraća sve kategorije, svaku samo jednom.\n\nPravila:\n- rezultat ima jednu kolonu: `category`\n- svaka kategorija se pojavljuje tačno jednom\n- broje se i kategorije proizvoda kojih nema na stanju\n- redosled redova nije bitan\n\nPrimeri:\n- u tabeli su tri proizvoda iz kategorije `computers`, a u rezultatu je jedan red `computers`\n- rezultat nad početnim podacima ima 3 reda",
+    "en": "A query returns one row for every row of the table, so the same values repeat. The word `DISTINCT` after `SELECT` removes repeated rows from the result:\n\n```\nSELECT DISTINCT city FROM customers;\n```\n\nThree customers are from Belgrade, but `Belgrade` appears once in the result.\n\nWrite a query that returns all the categories from the `products` table, each only once.\n\nRules:\n- the result has one column: `category`\n- every category appears exactly once\n- categories of products that are out of stock count too\n- the order of the rows does not matter\n\nExamples:\n- the table has three products in the `computers` category, and the result has one row `computers`\n- the result over the starting data has 3 rows"
+  },
+  "starterCode": "SELECT category\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"svaka kategorija jednom\",\"en\":\"every category once\"},\"columns\":[\"category\"],\"rows\":[[\"accessories\"],[\"audio\"],[\"computers\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new category, out of stock\",\"setup\":\"INSERT INTO products VALUES (9, 'Desk', 'furniture', 150, 0), (10, 'Chair', 'furniture', 90, 0);\",\"columns\":[\"category\"],\"rows\":[[\"accessories\"],[\"furniture\"],[\"audio\"],[\"computers\"]]},\n  {\"name\":\"all in one category\",\"setup\":\"UPDATE products SET category = 'audio';\",\"columns\":[\"category\"],\"rows\":[[\"audio\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "DISTINCT",
+        "en": "DISTINCT"
+      },
+      "code": "SELECT DISTINCT category\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Tražimo kategorije bez ponavljanja.\n\n- `DISTINCT` stoji odmah posle `SELECT` i važi za ceo red rezultata.\n- Rezultat ima samo kolonu `category`, pa su dva reda ista čim im je kategorija ista.",
+            "en": "We ask for the categories without repetition.\n\n- `DISTINCT` stands right after `SELECT` and applies to the whole row of the result.\n- The result has only the `category` column, so two rows are the same as soon as their category is the same."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Baza prođe kroz svih osam proizvoda, a ostavi tri različite vrednosti.",
+            "en": "The database goes through all eight products and leaves three different values."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`SELECT DISTINCT category, name` ne bi pomoglo: tada se poredi par kategorija i ime, a svi parovi su različiti.",
+        "en": "`SELECT DISTINCT category, name` would not help: then the pair of category and name is compared, and all the pairs are different."
+      }
+    }
+  ]
+}

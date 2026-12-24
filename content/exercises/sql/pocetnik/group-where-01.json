@@ -1,0 +1,68 @@
+{
+  "id": "group-where-01",
+  "title": {
+    "sr": "Važeće porudžbine po kupcu",
+    "en": "Valid orders per customer"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "group-by",
+    "where"
+  ],
+  "description": {
+    "sr": "`WHERE` i `GROUP BY` mogu zajedno. `WHERE` stoji ispred i radi prvi: izbaci redove koji ne ispunjavaju uslov, a tek ono što ostane deli se u grupe:\n\n```\nSELECT city, count(*) AS total\nFROM customers\nWHERE email IS NOT NULL\nGROUP BY city;\n```\n\nNapiši upit koji iz tabele `orders` računa koliko porudžbina ima svaki kupac, ne računajući otkazane.\n\nPravila:\n- kolone su, ovim redom: `customer_id`, `order_count`\n- otkazane porudžbine (status `cancelled`) se ne broje\n- kupac kome su sve porudžbine otkazane ne pojavljuje se u rezultatu\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `1`, `2`: kupac 1 ima tri porudžbine, ali je jedna otkazana\n- `2`, `1`: od dve porudžbine jedna je otkazana\n- kad bi porudžbina `5` bila otkazana, kupca `4` ne bi bilo u rezultatu",
+    "en": "`WHERE` and `GROUP BY` can work together. `WHERE` stands before it and works first: it removes the rows that do not meet the condition, and only what is left is split into groups:\n\n```\nSELECT city, count(*) AS total\nFROM customers\nWHERE email IS NOT NULL\nGROUP BY city;\n```\n\nWrite a query that calculates from the `orders` table how many orders each customer has, not counting the cancelled ones.\n\nRules:\n- the columns are, in this order: `customer_id`, `order_count`\n- cancelled orders (status `cancelled`) are not counted\n- a customer whose orders are all cancelled does not appear in the result\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `1`, `2`: customer 1 has three orders, but one is cancelled\n- `2`, `1`: one of the two orders is cancelled\n- if order `5` were cancelled, customer `4` would not be in the result"
+  },
+  "starterCode": "SELECT customer_id, count(*) AS order_count\nFROM orders\nGROUP BY customer_id;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"porudžbine koje nisu otkazane\",\"en\":\"orders that are not cancelled\"},\"columns\":[\"customer_id\",\"order_count\"],\"rows\":[[3,1],[4,1],[2,1],[1,2]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"only cancelled orders of a customer\",\"setup\":\"UPDATE orders SET status = 'cancelled' WHERE id = 5; UPDATE orders SET status = 'shipped' WHERE id = 7;\",\"columns\":[\"customer_id\",\"order_count\"],\"rows\":[[3,1],[2,2],[1,2]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "WHERE pre GROUP BY",
+        "en": "WHERE before GROUP BY"
+      },
+      "code": "SELECT customer_id, count(*) AS order_count\nFROM orders\nWHERE status <> 'cancelled'\nGROUP BY customer_id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Uz broj kupca vraćamo broj redova u njegovoj grupi, odnosno broj njegovih porudžbina.",
+            "en": "Along with the customer number we return the number of rows in that customer's group, that is, the number of their orders."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Iz tabele `orders` prvo izbacujemo otkazane porudžbine. One zato ne stignu ni do grupisanja ni do brojanja.",
+            "en": "From the `orders` table we first remove the cancelled orders. That is why they reach neither the grouping nor the counting."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Preostale porudžbine delimo po kupcu. Ako kupcu nije ostala nijedna, nema ni grupe, pa ga nema u rezultatu.\n\n```\nkupac 1: porudžbine 1, 6 (3 je otkazana) → 2\nkupac 2: porudžbina 2 (7 je otkazana)    → 1\n```",
+            "en": "We split the remaining orders by customer. If a customer has none left, there is no group either, so the customer is not in the result.\n\n```\ncustomer 1: orders 1, 6 (3 is cancelled) → 2\ncustomer 2: order 2 (7 is cancelled)     → 1\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Redosled pisanja je i redosled rada: `FROM`, `WHERE`, `GROUP BY`. Samo se `SELECT` piše prvi, a računa kasnije.",
+        "en": "The order of writing is also the order of work: `FROM`, `WHERE`, `GROUP BY`. Only `SELECT` is written first and calculated later."
+      }
+    }
+  ]
+}

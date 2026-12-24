@@ -1,0 +1,88 @@
+{
+  "id": "join-four-01",
+  "title": {
+    "sr": "Šta je Ana kupovala",
+    "en": "What Ana bought"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "where",
+    "distinct"
+  ],
+  "description": {
+    "sr": "Možeš da spojiš i više od dve tabele, jednu za drugom. Svaki `JOIN` ima svoj `ON` i oslanja se na ono što je već spojeno:\n\n```\nSELECT o.order_date, i.quantity\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items i ON i.order_id = o.id;\n```\n\nPut od kupca do proizvoda ide ovako: `customers` → `orders` → `order_items` → `products`.\n\nNapiši upit koji vraća imena svih proizvoda koje je naručio kupac po imenu `Ana`.\n\nPravila:\n- rezultat ima jednu kolonu: `product`\n- računaju se sve Anine porudžbine, bez obzira na status\n- proizvod koji je naručen više puta pojavljuje se samo jednom\n- redosled redova nije bitan\n\nPrimeri:\n- `Laptop` ulazi, iz porudžbine 1\n- `Monitor` ulazi, iako je porudžbina 3 otkazana\n- `Tablet` ne ulazi, jer ga je naručio Ivan\n- kad bi Ana naručila `Mouse` i drugi put, `Mouse` bi i dalje bio jednom u rezultatu",
+    "en": "You can join more than two tables, one after another. Every `JOIN` has its own `ON` and builds on what is already joined:\n\n```\nSELECT o.order_date, i.quantity\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items i ON i.order_id = o.id;\n```\n\nThe path from a customer to a product goes like this: `customers` → `orders` → `order_items` → `products`.\n\nWrite a query that returns the names of all the products ordered by the customer called `Ana`.\n\nRules:\n- the result has one column: `product`\n- all of Ana's orders count, whatever their status\n- a product ordered several times appears only once\n- the order of the rows does not matter\n\nExamples:\n- `Laptop` is included, from order 1\n- `Monitor` is included, even though order 3 is cancelled\n- `Tablet` is not included, because it was ordered by Ivan\n- if Ana ordered `Mouse` a second time, `Mouse` would still be in the result once"
+  },
+  "starterCode": "SELECT p.name AS product\nFROM products p;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"proizvodi iz svih Aninih porudžbina\",\"en\":\"products from all of Ana's orders\"},\"columns\":[\"product\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"],[\"Monitor\"],[\"Mouse\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"the same product twice, another customer\",\"setup\":\"INSERT INTO order_items VALUES (6, 4, 1), (6, 1, 1), (5, 6, 1);\",\"columns\":[\"product\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"],[\"Monitor\"],[\"Mouse\"]]},\n  {\"name\":\"Ana has no orders\",\"setup\":\"UPDATE orders SET customer_id = 6 WHERE customer_id = 1;\",\"columns\":[\"product\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tri JOIN-a",
+        "en": "Three JOINs"
+      },
+      "code": "SELECT DISTINCT p.name AS product\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items i ON i.order_id = o.id\nJOIN products p ON p.id = i.product_id\nWHERE c.name = 'Ana';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Vraćamo ime proizvoda. `DISTINCT` izbacuje ponavljanja, za slučaj da je isti proizvod u više porudžbina.",
+            "en": "We return the product name. `DISTINCT` removes repetitions, in case the same product is in several orders."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Polazimo od kupaca i svakom dodajemo njegove porudžbine. Kupac sa tri porudžbine sada zauzima tri reda.",
+            "en": "We start from the customers and add their orders to each one. A customer with three orders now takes up three rows."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Svakoj porudžbini dodajemo njene stavke. U stavci piše samo broj proizvoda.",
+            "en": "To each order we add its items. An item contains only the product number."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Svakoj stavci dodajemo proizvod, i tako stižemo do imena.",
+            "en": "To each item we add the product, and that is how we reach the name."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zadržavamo samo redove kupca Ane.\n\n```\nAna → porudžbina 1 → Laptop, Mouse\n    → porudžbina 3 → Monitor\n    → porudžbina 6 → Keyboard\n```",
+            "en": "We keep only the rows of the customer Ana.\n\n```\nAna → order 1 → Laptop, Mouse\n    → order 3 → Monitor\n    → order 6 → Keyboard\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad spajaš više tabela, kreni od jedne i dodaj sledeću tek kad znaš kojom kolonom je povezana. Možeš i da pokreneš upit posle svakog dodatog `JOIN`-a.",
+        "en": "When you join several tables, start from one and add the next only when you know which column connects it. You can also run the query after each `JOIN` you add."
+      }
+    }
+  ]
+}

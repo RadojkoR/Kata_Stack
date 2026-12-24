@@ -1,0 +1,58 @@
+{
+  "id": "coalesce-01",
+  "title": {
+    "sr": "Tekst umesto praznog emaila",
+    "en": "Text instead of a missing email"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "null",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Funkcija `coalesce` prima više vrednosti i vraća prvu koja nije `NULL`. Najčešće služi da umesto nepoznate vrednosti prikažeš nešto razumljivo:\n\n```\nSELECT coalesce(NULL, 'nothing') AS a, coalesce('hi', 'nothing') AS b;\n```\n\nOvde je `a` jednako `nothing`, a `b` jednako `hi`.\n\nNapiši upit koji za svakog kupca iz tabele `customers` vraća kontakt: email, a ako email nije upisan, tekst `no email`.\n\nPravila:\n- kolone su, ovim redom: `name`, `contact`\n- u rezultatu su svi kupci\n- menja se samo `NULL`; upisan email ostaje kakav jeste\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Ana`, `ana@example.com`\n- `Jelena`, `no email`, jer email nije upisan",
+    "en": "The function `coalesce` takes several values and returns the first one that is not `NULL`. Most often it is used to show something understandable instead of an unknown value:\n\n```\nSELECT coalesce(NULL, 'nothing') AS a, coalesce('hi', 'nothing') AS b;\n```\n\nHere `a` equals `nothing`, and `b` equals `hi`.\n\nWrite a query that returns a contact for every customer in the `customers` table: the email, or the text `no email` if no email was entered.\n\nRules:\n- the columns are, in this order: `name`, `contact`\n- the result contains all the customers\n- only `NULL` is replaced; an entered email stays as it is\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `Ana`, `ana@example.com`\n- `Jelena`, `no email`, because no email was entered"
+  },
+  "starterCode": "SELECT name, email\nFROM customers;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"email ili tekst no email\",\"en\":\"the email or the text no email\"},\"columns\":[\"name\",\"contact\"],\"rows\":[[\"Ana\",\"ana@example.com\"],[\"Marko\",\"marko@example.com\"],[\"Jelena\",\"no email\"],[\"Ivan\",\"ivan@example.com\"],[\"Sara\",\"no email\"],[\"Petar\",\"petar@example.com\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"emails added and removed\",\"setup\":\"UPDATE customers SET email = 'jelena@example.com' WHERE id = 3; UPDATE customers SET email = NULL WHERE id IN (1, 2);\",\"columns\":[\"name\",\"contact\"],\"rows\":[[\"Ivan\",\"ivan@example.com\"],[\"Sara\",\"no email\"],[\"Petar\",\"petar@example.com\"],[\"Jelena\",\"jelena@example.com\"],[\"Ana\",\"no email\"],[\"Marko\",\"no email\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "coalesce",
+        "en": "coalesce"
+      },
+      "code": "SELECT name, coalesce(email, 'no email') AS contact\nFROM customers;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Uz ime vraćamo kontakt koji nikad nije prazan.\n\n- `coalesce(email, 'no email')` gleda vrednosti s leva na desno. Ako `email` postoji, vraća njega. Ako je `NULL`, vraća `'no email'`.\n- `AS contact` imenuje kolonu; bez toga bi se zvala `coalesce`.",
+            "en": "Along with the name we return a contact that is never empty.\n\n- `coalesce(email, 'no email')` looks at the values from left to right. If `email` exists, it returns it. If it is `NULL`, it returns `'no email'`.\n- `AS contact` names the column; without it the column would be called `coalesce`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo sve kupce, bez uslova. U tabeli `email` ostaje `NULL`; menja se samo ono što vidimo u rezultatu.",
+            "en": "We read all the customers, without a condition. In the table `email` stays `NULL`; only what we see in the result changes."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Sve vrednosti u `coalesce` treba da budu istog tipa. `coalesce(price, 'free')` bi javilo grešku, jer je `price` broj.",
+        "en": "All the values in `coalesce` should have the same type. `coalesce(price, 'free')` would report an error, because `price` is a number."
+      }
+    }
+  ]
+}

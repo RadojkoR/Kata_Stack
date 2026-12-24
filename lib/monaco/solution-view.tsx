@@ -11,7 +11,7 @@ import { SimpleMarkdown } from "@/components/workspace/SimpleMarkdown";
 
 export type StepView = {
   code: string;
-  language: "javascript" | "typescript";
+  language: "javascript" | "typescript" | "pgsql";
   /** Jedinstvena putanja modela rešenja. */
   path: string;
   from: number;

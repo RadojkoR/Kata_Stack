@@ -1,7 +1,9 @@
 /** Pomoćni kod samo za Vitest: pokreće isti kod van browsera. Ne uvozi se iz aplikacije. */
 import { Worker } from "node:worker_threads";
+import { PGlite } from "@electric-sql/pglite";
 import ts from "typescript";
 import { executeTests, type ExecInput } from "./execute";
+import { executeSql, type SqlInput } from "./sql/execute";
 import type { TypeChecker } from "./adapters/worker-ts";
 import type { WorkerFactory, WorkerLike } from "./adapters/worker";
 import { WEB_API_DTS } from "./test-lib/web-dts";
@@ -27,6 +29,35 @@ export const createInProcessWorker: WorkerFactory = () => {
   };
   return w;
 };
+
+/**
+ * SQL "Worker" u istom procesu. Baza je zajednička (podizanje traje sekundu-dve); `executeSql` je vraća na
+ * početno stanje pre svake provere. Pokretanja zato ne smeju da idu paralelno.
+ */
+export function createInProcessSqlWorker(): WorkerFactory {
+  let db: Promise<PGlite> | undefined;
+  return () => {
+    let terminated = false;
+    const w: WorkerLike = {
+      onmessage: null,
+      onerror: null,
+      postMessage(message) {
+        void (async () => {
+          const ready = await (db ??= PGlite.create());
+          const emit = (data: unknown) => {
+            if (!terminated) w.onmessage?.({ data });
+          };
+          emit({ type: "started" });
+          await executeSql(ready, message as SqlInput, emit);
+        })();
+      },
+      terminate() {
+        terminated = true;
+      },
+    };
+    return w;
+  };
+}
 
 /** Pravi Node `worker_threads` Worker iz fajla, sa istim sučeljem kao Web Worker. */
 export function createNodeWorker(file: string): WorkerFactory {

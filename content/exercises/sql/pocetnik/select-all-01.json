@@ -1,0 +1,85 @@
+{
+  "id": "select-all-01",
+  "title": {
+    "sr": "Svi podaci o kupcima",
+    "en": "All customer data"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select"
+  ],
+  "description": {
+    "sr": "U prošlom zadatku su kolone navedene po imenu. Kad ti trebaju **sve** kolone tabele, umesto spiska možeš da napišeš zvezdicu `*`. Kolone tada dolaze onim redom kojim su napravljene u tabeli:\n\n```\nSELECT * FROM orders;\n```\n\nZvezdica je zgodna kad prvi put gledaš tabelu i hoćeš da vidiš šta je u njoj.\n\nNapiši upit koji iz tabele `customers` čita sve kolone za sve kupce.\n\nPravila:\n- kolone su, ovim redom: `id`, `name`, `city`, `email`\n- u rezultatu su svi kupci\n- kupac bez emaila takođe ulazi; na tom mestu piše `NULL`, što znači da vrednost nije upisana\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `1`, `Ana`, `Belgrade`, `ana@example.com`\n- `3`, `Jelena`, `Belgrade`, `NULL`, jer Jelena nema upisan email",
+    "en": "In the previous exercise the columns were listed by name. When you need **all** the columns of a table, you can write an asterisk `*` instead of the list. The columns then come in the order in which they were created in the table:\n\n```\nSELECT * FROM orders;\n```\n\nThe asterisk is handy when you look at a table for the first time and want to see what is in it.\n\nWrite a query that reads all the columns for all customers from the `customers` table.\n\nRules:\n- the columns are, in this order: `id`, `name`, `city`, `email`\n- the result contains all the customers\n- a customer without an email is included too; that place says `NULL`, which means that no value was entered\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `1`, `Ana`, `Belgrade`, `ana@example.com`\n- `3`, `Jelena`, `Belgrade`, `NULL`, because Jelena has no email entered"
+  },
+  "starterCode": "SELECT name\nFROM customers;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"svi kupci sa svim kolonama\",\"en\":\"all customers with all columns\"},\"columns\":[\"id\",\"name\",\"city\",\"email\"],\"rows\":[[1,\"Ana\",\"Belgrade\",\"ana@example.com\"],[2,\"Marko\",\"Novi Sad\",\"marko@example.com\"],[3,\"Jelena\",\"Belgrade\",null],[4,\"Ivan\",\"Nis\",\"ivan@example.com\"],[5,\"Sara\",\"Novi Sad\",null],[6,\"Petar\",\"Belgrade\",\"petar@example.com\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new customer\",\"setup\":\"INSERT INTO customers VALUES (7, 'Mina', 'Subotica', NULL);\",\"columns\":[\"id\",\"name\",\"city\",\"email\"],\"rows\":[[1,\"Ana\",\"Belgrade\",\"ana@example.com\"],[2,\"Marko\",\"Novi Sad\",\"marko@example.com\"],[3,\"Jelena\",\"Belgrade\",null],[4,\"Ivan\",\"Nis\",\"ivan@example.com\"],[5,\"Sara\",\"Novi Sad\",null],[6,\"Petar\",\"Belgrade\",\"petar@example.com\"],[7,\"Mina\",\"Subotica\",null]]},\n  {\"name\":\"no customers\",\"setup\":\"TRUNCATE customers CASCADE;\",\"columns\":[\"id\",\"name\",\"city\",\"email\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zvezdica",
+        "en": "The asterisk"
+      },
+      "code": "SELECT *\nFROM customers;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Tražimo sve kolone.\n\n- `*` posle `SELECT` znači „svaka kolona iz tabele“. Baza je zameni spiskom kolona, onim redom kojim su napravljene.\n- Zvezdica bira kolone, a ne redove. Svi redovi dolaze zato što nema uslova.",
+            "en": "We ask for all the columns.\n\n- `*` after `SELECT` means “every column of the table”. The database replaces it with the list of columns, in the order in which they were created.\n- The asterisk picks columns, not rows. All the rows come because there is no condition."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo iz tabele `customers`. Baš iz nje baza zna koje kolone zvezdica obuhvata.",
+            "en": "We read from the `customers` table. This is how the database knows which columns the asterisk covers."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U programima se zvezdica izbegava: ako neko kasnije doda kolonu u tabelu, upit odjednom vraća više podataka nego što program očekuje.",
+        "en": "In programs the asterisk is avoided: if someone later adds a column to the table, the query suddenly returns more data than the program expects."
+      }
+    },
+    {
+      "label": {
+        "sr": "Sve kolone po imenu",
+        "en": "All columns by name"
+      },
+      "code": "SELECT id, name, city, email\nFROM customers;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Isti rezultat, samo su sve četiri kolone napisane. Duže je, ali se odmah vidi šta upit vraća, i redosled biraš ti.",
+            "en": "The same result, only with all four columns written out. It is longer, but you can see at once what the query returns, and you choose the order."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo iz tabele `customers`, bez uslova, pa dolaze svi kupci.",
+            "en": "We read from the `customers` table, without a condition, so all the customers come."
+          }
+        }
+      ]
+    }
+  ]
+}

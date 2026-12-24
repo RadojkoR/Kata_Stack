@@ -1,0 +1,68 @@
+{
+  "id": "group-count-01",
+  "title": {
+    "sr": "Broj kupaca po gradu",
+    "en": "Customers per city"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "group-by",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Funkcija `count(*)` broji redove. Uz `GROUP BY` se redovi prvo podele u grupe po vrednosti neke kolone, pa se broji posebno za svaku grupu. Na primer, koliko proizvoda ima u svakoj kategoriji:\n\n```\nSELECT category, count(*) AS total\nFROM products\nGROUP BY category;\n```\n\n`AS total` daje ime koloni u rezultatu.\n\nNapiši upit koji iz tabele `customers` broji kupce u svakom gradu.\n\nPravila:\n- kolone su, ovim redom: `city`, `customer_count`\n- rezultat ima po jedan red za svaki grad u kom postoji bar jedan kupac\n- broje se svi kupci, i oni koji nemaju email (`email` je kod njih `NULL`, što znači da vrednost nije upisana)\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Belgrade`, `3`, iako Jelena nema email\n- `Nis`, `1`",
+    "en": "The function `count(*)` counts rows. With `GROUP BY` the rows are first split into groups by the value of a column, and then counted separately for each group. For example, how many products there are in each category:\n\n```\nSELECT category, count(*) AS total\nFROM products\nGROUP BY category;\n```\n\n`AS total` gives a name to the column in the result.\n\nWrite a query that counts the customers in each city from the `customers` table.\n\nRules:\n- the columns are, in this order: `city`, `customer_count`\n- the result has one row for each city that has at least one customer\n- all customers are counted, including those without an email (their `email` is `NULL`, which means that no value was entered)\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `Belgrade`, `3`, even though Jelena has no email\n- `Nis`, `1`"
+  },
+  "starterCode": "SELECT city\nFROM customers;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"broj kupaca u svakom gradu\",\"en\":\"number of customers in each city\"},\"columns\":[\"city\",\"customer_count\"],\"rows\":[[\"Belgrade\",3],[\"Novi Sad\",2],[\"Nis\",1]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new city, no email\",\"setup\":\"INSERT INTO customers VALUES (7, 'Mina', 'Subotica', NULL), (8, 'Luka', 'Nis', NULL);\",\"columns\":[\"city\",\"customer_count\"],\"rows\":[[\"Belgrade\",3],[\"Novi Sad\",2],[\"Nis\",2],[\"Subotica\",1]]},\n  {\"name\":\"customer moved, city disappears\",\"setup\":\"UPDATE customers SET city = 'Novi Sad' WHERE id = 4;\",\"columns\":[\"city\",\"customer_count\"],\"rows\":[[\"Belgrade\",3],[\"Novi Sad\",3]]},\n  {\"name\":\"no customers\",\"setup\":\"TRUNCATE customers CASCADE;\",\"columns\":[\"city\",\"customer_count\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "GROUP BY i count(*)",
+        "en": "GROUP BY and count(*)"
+      },
+      "code": "SELECT city, count(*) AS customer_count\nFROM customers\nGROUP BY city;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Za svaku grupu vraćamo dve vrednosti.\n\n- `city` je grad po kome je grupa napravljena.\n- `count(*)` je broj redova u grupi, znači broj kupaca iz tog grada. Zvezdica znači „broji redove“, bez obzira na to šta u njima piše. Zato se broje i kupci bez emaila; `count(email)` bi njih preskočio.\n- `AS customer_count` daje koloni ime koje zadatak traži. Bez toga bi se zvala `count`.",
+            "en": "We return two values for each group.\n\n- `city` is the city by which the group was made.\n- `count(*)` is the number of rows in the group, so the number of customers from that city. The asterisk means “count rows”, no matter what is in them. That is why customers without an email are counted too; `count(email)` would skip them.\n- `AS customer_count` gives the column the name the task asks for. Without it the column would be called `count`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo iz tabele `customers`, u kojoj je svaki red jedan kupac.",
+            "en": "We read from the `customers` table, in which every row is one customer."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Delimo kupce u grupe po gradu.\n\n- `GROUP BY city` stavlja sve redove sa istim gradom u jednu grupu. Od svake grupe nastaje jedan red rezultata.\n- `;` na kraju označava kraj naredbe. Kad je naredba samo jedna, PostgreSQL je prihvata i bez njega, ali je dobra navika da ga uvek pišeš.\n\n```\nBelgrade: Ana, Jelena, Petar → 3\nNovi Sad: Marko, Sara        → 2\nNis     : Ivan               → 1\n```",
+            "en": "We split the customers into groups by city.\n\n- `GROUP BY city` puts all the rows with the same city into one group. Each group becomes one row of the result.\n- `;` marks the end of the statement. When there is only one statement PostgreSQL accepts it without the semicolon too, but writing it every time is a good habit.\n\n```\nBelgrade: Ana, Jelena, Petar → 3\nNovi Sad: Marko, Sara        → 2\nNis     : Ivan               → 1\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad koristiš `GROUP BY`, u `SELECT` smeju da stoje kolone po kojima grupišeš i računanja kao `count(*)`. Za `name` bi baza javila grešku, jer grupa ima više različitih imena.",
+        "en": "When you use `GROUP BY`, `SELECT` may contain the columns you group by and calculations such as `count(*)`. For `name` the database would report an error, because a group has several different names."
+      }
+    }
+  ]
+}

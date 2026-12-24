@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { LocalizedStringSchema } from "@/i18n/localized";
 
-export const AREAS = ["javascript", "typescript", "react-next", "node"] as const;
+export const AREAS = ["javascript", "typescript", "react-next", "node", "sql"] as const;
 export const LEVELS = ["pocetnik", "srednji", "expert"] as const;
-export const RUNTIMES = ["worker", "worker-ts", "types", "iframe-react", "webcontainer"] as const;
+export const RUNTIMES = ["worker", "worker-ts", "types", "sql", "iframe-react", "webcontainer"] as const;
 
 export const AreaSchema = z.enum(AREAS);
 export const LevelSchema = z.enum(LEVELS);

@@ -1,0 +1,58 @@
+{
+  "id": "count-rows-01",
+  "title": {
+    "sr": "Koliko porudžbina je plaćeno",
+    "en": "How many orders are paid"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "where",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Do sada je svaki red tabele davao jedan red rezultata. Funkcija `count(*)` radi drugačije: prebroji sve redove i vraća **jedan** broj:\n\n```\nSELECT count(*) AS total FROM customers;\n```\n\nRezultat je jedan red sa brojem 6. Ako postoji `WHERE`, broje se samo redovi koji ga ispunjavaju.\n\nNapiši upit koji broji koliko porudžbina u tabeli `orders` ima status `paid`.\n\nPravila:\n- rezultat ima jednu kolonu, `paid_orders`, i tačno jedan red\n- broje se samo porudžbine sa statusom `paid`\n- ako nijedna nije plaćena, rezultat je i dalje jedan red, sa brojem `0`\n\nPrimeri:\n- nad početnim podacima rezultat je `3`\n- kad bi sve porudžbine bile otkazane, rezultat bi bio `0`, a ne prazna tabela",
+    "en": "Until now every row of the table gave one row of the result. The function `count(*)` works differently: it counts all the rows and returns **one** number:\n\n```\nSELECT count(*) AS total FROM customers;\n```\n\nThe result is one row with the number 6. If there is a `WHERE`, only the rows that meet it are counted.\n\nWrite a query that counts how many orders in the `orders` table have the status `paid`.\n\nRules:\n- the result has one column, `paid_orders`, and exactly one row\n- only the orders with the status `paid` are counted\n- if none is paid, the result is still one row, with the number `0`\n\nExamples:\n- over the starting data the result is `3`\n- if all the orders were cancelled, the result would be `0`, and not an empty table"
+  },
+  "starterCode": "SELECT id, status\nFROM orders;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"broj plaćenih porudžbina\",\"en\":\"the number of paid orders\"},\"columns\":[\"paid_orders\"],\"rows\":[[3]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"another paid order\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id IN (5, 6);\",\"columns\":[\"paid_orders\"],\"rows\":[[5]]},\n  {\"name\":\"none paid\",\"setup\":\"UPDATE orders SET status = 'cancelled';\",\"columns\":[\"paid_orders\"],\"rows\":[[0]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "count sa uslovom",
+        "en": "count with a condition"
+      },
+      "code": "SELECT count(*) AS paid_orders\nFROM orders\nWHERE status = 'paid';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Tražimo broj redova, a ne same redove.\n\n- `count(*)` broji redove, šta god u njima pisalo.\n- `AS paid_orders` imenuje kolonu; bez toga bi se zvala `count`.",
+            "en": "We ask for the number of rows, not the rows themselves.\n\n- `count(*)` counts rows, whatever is in them.\n- `AS paid_orders` names the column; without it the column would be called `count`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Uslov se primenjuje pre brojanja: prvo ostanu samo plaćene porudžbine, pa se one prebroje. Kad ne ostane nijedna, `count` vraća `0`.",
+            "en": "The condition is applied before the counting: first only the paid orders are left, and then they are counted. When none is left, `count` returns `0`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Funkcije koje od više redova prave jednu vrednost zovu se **agregatne** funkcije. Uz `count` to su i `sum`, `avg`, `min` i `max`.",
+        "en": "Functions that turn many rows into one value are called **aggregate** functions. Besides `count` these are also `sum`, `avg`, `min` and `max`."
+      }
+    }
+  ]
+}

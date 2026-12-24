@@ -1,0 +1,76 @@
+{
+  "id": "create-table-01",
+  "title": {
+    "sr": "Tabela za ocene",
+    "en": "A table for reviews"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "create-table"
+  ],
+  "description": {
+    "sr": "Novu tabelu pravi `CREATE TABLE`. U zagradi su kolone razdvojene zarezom; za svaku pišeš ime, pa tip podatka:\n\n```\nCREATE TABLE suppliers (\n  id integer,\n  company text,\n  since date\n);\n```\n\nTipovi koji ti najčešće trebaju: `integer` (ceo broj), `text` (tekst), `boolean` (`true` ili `false`), `date` (datum).\n\nNapiši naredbu koja pravi tabelu `reviews` za ocene proizvoda.\n\nKolone su, ovim redom:\n- `id`, ceo broj\n- `product_id`, ceo broj\n- `rating`, ceo broj\n- `comment`, tekst\n- `verified`, `true` ili `false`\n- `created_on`, datum\n\nPravila:\n- imena, tipovi i redosled kolona moraju da budu baš ovakvi; za tekst koristi `text`\n- posle poslednje kolone nema zareza\n- tabela ostaje prazna; test čita spisak njenih kolona i upisuje probni red\n\nPrimeri:\n- u tabelu može da se upiše `1`, `4`, `5`, `'Great'`, `true`, `'2025-04-01'`\n- kolona `rating` tipa `text` ne prolazi, jer se traži ceo broj",
+    "en": "`CREATE TABLE` creates a new table. In the brackets are the columns separated by commas; for each one you write the name and then the data type:\n\n```\nCREATE TABLE suppliers (\n  id integer,\n  company text,\n  since date\n);\n```\n\nThe types you will need most often: `integer` (a whole number), `text`, `boolean` (`true` or `false`), `date`.\n\nWrite a statement that creates a table `reviews` for product reviews.\n\nThe columns are, in this order:\n- `id`, a whole number\n- `product_id`, a whole number\n- `rating`, a whole number\n- `comment`, text\n- `verified`, `true` or `false`\n- `created_on`, a date\n\nRules:\n- the names, types and order of the columns have to be exactly like this; use `text` for text\n- there is no comma after the last column\n- the table stays empty; the test reads the list of its columns and writes a trial row\n\nExamples:\n- `1`, `4`, `5`, `'Great'`, `true`, `'2025-04-01'` can be written into the table\n- a `rating` column of the type `text` does not pass, because a whole number is asked for"
+  },
+  "starterCode": "-- Your statement\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"kolone i njihovi tipovi\",\"en\":\"columns and their types\"},\"query\":\"SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'reviews' ORDER BY ordinal_position\",\"columns\":[\"column_name\",\"data_type\"],\"rows\":[[\"id\",\"integer\"],[\"product_id\",\"integer\"],[\"rating\",\"integer\"],[\"comment\",\"text\"],[\"verified\",\"boolean\"],[\"created_on\",\"date\"]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"a row can be written\",\"query\":\"INSERT INTO reviews VALUES (1, 4, 5, 'Great', true, '2025-04-01'); SELECT * FROM reviews\",\"columns\":[\"id\",\"product_id\",\"rating\",\"comment\",\"verified\",\"created_on\"],\"rows\":[[1,4,5,\"Great\",true,\"2025-04-01\"]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "CREATE TABLE sa šest kolona",
+        "en": "CREATE TABLE with six columns"
+      },
+      "code": "CREATE TABLE reviews (\n  id integer,\n  product_id integer,\n  rating integer,\n  comment text,\n  verified boolean,\n  created_on date\n);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Pravimo praznu tabelu po imenu `reviews`. Zagrada otvara spisak kolona.",
+            "en": "We create an empty table called `reviews`. The bracket opens the list of columns."
+          }
+        },
+        {
+          "lines": [
+            2,
+            4
+          ],
+          "text": {
+            "sr": "Tri kolone sa celim brojevima: broj ocene, proizvod na koji se odnosi i sama ocena. Baza neće dozvoliti da se u njih upiše tekst kao `'five'`.",
+            "en": "Three columns with whole numbers: the number of the review, the product it refers to and the rating itself. The database will not allow text such as `'five'` to be written into them."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "`text` prima tekst bilo koje dužine. `boolean` prima samo `true` i `false`; ovde kaže da li je kupac zaista kupio proizvod.",
+            "en": "`text` takes text of any length. `boolean` takes only `true` and `false`; here it says whether the customer really bought the product."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "`date` čuva datum bez vremena. Posle poslednje kolone nema zareza, a `)` i `;` završavaju naredbu.",
+            "en": "`date` stores a date without a time. There is no comma after the last column, and `)` and `;` end the statement."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Tip kolone je prva zaštita podataka: pogrešan podatak baza odbija pre nego što napravi štetu.",
+        "en": "The type of a column is the first protection of the data: the database refuses wrong data before it does any harm."
+      }
+    }
+  ]
+}

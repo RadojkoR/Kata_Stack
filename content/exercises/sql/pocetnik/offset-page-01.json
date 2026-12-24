@@ -1,0 +1,68 @@
+{
+  "id": "offset-page-01",
+  "title": {
+    "sr": "Druga stranica proizvoda",
+    "en": "The second page of products"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "order-by",
+    "limit"
+  ],
+  "description": {
+    "sr": "Prodavnice prikazuju proizvode po stranicama. `LIMIT` kaže koliko redova staje na stranicu, a `OFFSET` koliko redova se pre toga preskače:\n\n```\nSELECT name FROM customers\nORDER BY name\nLIMIT 2 OFFSET 4;\n```\n\nOvo preskače četiri kupca i vraća sledeća dva.\n\nNa stranicu staju 3 proizvoda, poređana po `id`. Napiši upit koji iz tabele `products` vraća **drugu** stranicu.\n\nPravila:\n- kolone su, ovim redom: `id`, `name`\n- proizvodi idu po `id`, od manjeg ka većem; redosled se proverava\n- druga stranica su četvrti, peti i šesti proizvod po redu\n- broji se mesto u redosledu, a ne vrednost `id`: kad neki proizvod nedostaje, ostali se pomeraju\n- ako za drugu stranicu nema dovoljno proizvoda, vraća se koliko ih ima\n\nPrimeri:\n- rezultat su proizvodi `4`, `5` i `6`\n- kad proizvoda `1` ne bi bilo, druga stranica bi bila `5`, `6`, `7`\n- kad bi ih bilo ukupno četiri, druga stranica bi imala jedan red",
+    "en": "Shops show products in pages. `LIMIT` says how many rows fit on a page, and `OFFSET` how many rows are skipped before that:\n\n```\nSELECT name FROM customers\nORDER BY name\nLIMIT 2 OFFSET 4;\n```\n\nThis skips four customers and returns the next two.\n\nA page holds 3 products, ordered by `id`. Write a query that returns the **second** page from the `products` table.\n\nRules:\n- the columns are, in this order: `id`, `name`\n- the products go by `id`, from smaller to larger; the order is checked\n- the second page is the fourth, fifth and sixth product in the order\n- the position in the order counts, not the value of `id`: when a product is missing, the others move up\n- if there are not enough products for the second page, as many as there are get returned\n\nExamples:\n- the result is the products `4`, `5` and `6`\n- if product `1` did not exist, the second page would be `5`, `6`, `7`\n- if there were four of them in total, the second page would have one row"
+  },
+  "starterCode": "SELECT id, name\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"četvrti, peti i šesti proizvod\",\"en\":\"the fourth, fifth and sixth product\"},\"columns\":[\"id\",\"name\"],\"rows\":[[4,\"Mouse\"],[5,\"Headphones\"],[6,\"Speaker\"]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"a product is missing\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id = 1;\",\"columns\":[\"id\",\"name\"],\"rows\":[[5,\"Headphones\"],[6,\"Speaker\"],[7,\"USB cable\"]],\"ordered\":true},\n  {\"name\":\"only four products\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id > 4;\",\"columns\":[\"id\",\"name\"],\"rows\":[[4,\"Mouse\"]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "LIMIT i OFFSET",
+        "en": "LIMIT and OFFSET"
+      },
+      "code": "SELECT id, name\nFROM products\nORDER BY id\nLIMIT 3 OFFSET 3;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo broj i ime proizvoda.",
+            "en": "We pick the number and the name of the product."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Redosled je obavezan kod stranica. Bez njega baza ne garantuje isti raspored, pa bi se isti proizvod mogao pojaviti na dve stranice.",
+            "en": "The order is a must with pages. Without it the database does not guarantee the same arrangement, so the same product could appear on two pages."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Uzimamo drugu stranicu.\n\n- `OFFSET 3` preskače prva tri reda, a to je cela prva stranica.\n- `LIMIT 3` zatim uzima najviše tri reda.\n- Za treću stranicu bi bilo `OFFSET 6`: broj preskočenih je (stranica - 1) puta 3.",
+            "en": "We take the second page.\n\n- `OFFSET 3` skips the first three rows, and that is the whole first page.\n- `LIMIT 3` then takes at most three rows.\n- For the third page it would be `OFFSET 6`: the number of skipped rows is (page - 1) times 3."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`WHERE id BETWEEN 4 AND 6` daje isto samo dok nijedan proizvod nije obrisan.",
+        "en": "`WHERE id BETWEEN 4 AND 6` gives the same only as long as no product has been deleted."
+      }
+    }
+  ]
+}

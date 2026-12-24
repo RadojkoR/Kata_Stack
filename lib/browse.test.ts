@@ -127,7 +127,7 @@ describe("isPlayable", () => {
     expect(isPlayable({ type: "classic", runtime: "types" })).toBe(true);
     expect(isPlayable({ type: "classic", runtime: "iframe-react" })).toBe(false);
     expect(isPlayable({ type: "bug-hunt", runtime: "worker" })).toBe(false);
-    expect(SUPPORTED_RUNTIMES).toEqual(["worker", "worker-ts", "types"]);
+    expect(SUPPORTED_RUNTIMES).toEqual(["worker", "worker-ts", "types", "sql"]);
   });
 });
 

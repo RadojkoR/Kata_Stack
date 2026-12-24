@@ -1,0 +1,59 @@
+{
+  "id": "like-search-01",
+  "title": {
+    "sr": "Imena koja počinju slovom",
+    "en": "Names starting with a letter"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where",
+    "like",
+    "strings"
+  ],
+  "description": {
+    "sr": "`LIKE` proverava da li tekst ima određeni oblik. Znak `%` u tom obliku znači „bilo šta, pa i ništa“:\n\n- `'K%'` je tekst koji počinje sa K\n- `'%er'` je tekst koji se završava sa er\n- `'%o%'` je tekst koji negde sadrži o\n\n```\nSELECT name FROM customers WHERE city LIKE '%Sad';\n```\n\n`LIKE` razlikuje velika i mala slova.\n\nNapiši upit koji iz tabele `products` čita proizvode čije ime počinje velikim slovom `M`.\n\nPravila:\n- rezultat ima jednu kolonu: `name`\n- ime mora da počinje sa `M`; nije dovoljno da ga sadrži\n- malo `m` na početku ne prolazi\n- redosled redova nije bitan\n\nPrimeri:\n- `Monitor` i `Mouse` ulaze\n- `Gaming Mouse` ne bi ušao, jer počinje sa G\n- `microphone` ne bi ušao, jer počinje malim slovom\n- proizvod koji se zove samo `M` bi ušao",
+    "en": "`LIKE` checks whether a text has a certain shape. The `%` sign in that shape means “anything, even nothing”:\n\n- `'K%'` is a text that starts with K\n- `'%er'` is a text that ends with er\n- `'%o%'` is a text that contains o somewhere\n\n```\nSELECT name FROM customers WHERE city LIKE '%Sad';\n```\n\n`LIKE` treats upper-case and lower-case letters as different.\n\nWrite a query that reads from the `products` table the products whose name starts with a capital `M`.\n\nRules:\n- the result has one column: `name`\n- the name has to start with `M`; containing it is not enough\n- a lower-case `m` at the start does not pass\n- the order of the rows does not matter\n\nExamples:\n- `Monitor` and `Mouse` are included\n- `Gaming Mouse` would not be, because it starts with G\n- `microphone` would not be, because it starts with a lower-case letter\n- a product called just `M` would be included"
+  },
+  "starterCode": "SELECT name\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"imena koja počinju sa M\",\"en\":\"names starting with M\"},\"columns\":[\"name\"],\"rows\":[[\"Monitor\"],[\"Mouse\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"M in the middle, lower case, only M\",\"setup\":\"INSERT INTO products VALUES (9, 'Gaming Mouse', 'accessories', 70, 3), (10, 'microphone', 'audio', 90, 2), (11, 'M', 'audio', 5, 2);\",\"columns\":[\"name\"],\"rows\":[[\"Monitor\"],[\"Mouse\"],[\"M\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "LIKE sa procentom na kraju",
+        "en": "LIKE with a percent sign at the end"
+      },
+      "code": "SELECT name\nFROM products\nWHERE name LIKE 'M%';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo ime iz tabele `products`.",
+            "en": "We pick the name from the `products` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ime mora da ima oblik `'M%'`.\n\n- `M` na početku mora da bude baš prvo slovo.\n- `%` posle njega pušta bilo kakav nastavak, i prazan. Zato prolazi i ime koje je samo `M`.\n- Ispred `M` nema `%`, pa ništa ne sme da stoji pre njega.\n\n```\nMouse        → počinje sa M      → ulazi\nGaming Mouse → prvo slovo je G   → ne ulazi\n```",
+            "en": "The name has to have the shape `'M%'`.\n\n- `M` at the start has to be the very first letter.\n- `%` after it allows any continuation, even an empty one. That is why a name that is just `M` passes too.\n- There is no `%` before the `M`, so nothing may come before it.\n\n```\nMouse        → starts with M          → included\nGaming Mouse → the first letter is G  → not included\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Sa `=` umesto `LIKE` bi `%` bio običan znak, pa bi se tražio proizvod koji se zove baš `M%`.",
+        "en": "With `=` instead of `LIKE` the `%` would be an ordinary character, so you would be looking for a product called exactly `M%`."
+      }
+    }
+  ]
+}

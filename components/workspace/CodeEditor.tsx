@@ -14,7 +14,7 @@ export type CodeEditorHandle = { editor: editor.IStandaloneCodeEditor; monaco: M
 type Props = {
   /** Jedinstvena putanja modela; razdvaja modele različitih zadataka. */
   path: string;
-  language: "javascript" | "typescript";
+  language: "javascript" | "typescript" | "pgsql";
   initialValue: string;
   theme: Theme;
   loadingLabel: string;

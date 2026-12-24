@@ -3,6 +3,8 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { failureMessage, interpolate, runErrorMessage, testTitle } from "@/lib/runner/messages";
 import { allPassed, type RunResult } from "@/lib/runner/types";
 
+import { ResultTable } from "./ResultTable";
+
 export type Outcome = { kind: "run" | "submit"; result: RunResult };
 
 type Props = {
@@ -62,9 +64,15 @@ function Body({ outcome, locale, labels, runnerLabels, onGotoLine }: Omit<Props,
               <span aria-hidden className={test.passed ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
                 {test.passed ? "✓" : "✗"}
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p>{testTitle(test, locale, runnerLabels)}</p>
                 {message && <p className="mt-0.5 break-words font-mono text-xs text-zinc-500">{message}</p>}
+                {test.expectedTable && (
+                  <div className="mt-2 space-y-2">
+                    <ResultTable caption={labels.sql.expected} table={test.expectedTable} labels={labels.sql} />
+                    {test.actualTable && <ResultTable caption={labels.sql.actual} table={test.actualTable} labels={labels.sql} />}
+                  </div>
+                )}
               </div>
             </li>
           );

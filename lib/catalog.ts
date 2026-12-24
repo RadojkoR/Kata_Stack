@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sqlChecksProblem } from "@/lib/runner/sql/checks";
 import {
   AREAS,
   LEVELS,
@@ -49,6 +50,14 @@ export function parseExerciseFile(file: string, raw: string): Exercise {
     throw new ContentError(
       `${file}: fajl je u folderu ${area}/${level}, a zadatak kaže ${exercise.area}/${exercise.level}`,
     );
+  }
+
+  if (exercise.runtime === "sql") {
+    for (const field of ["tests", "hiddenTests"] as const) {
+      const source = exercise[field];
+      const problem = source === undefined ? null : sqlChecksProblem(source);
+      if (problem) throw new ContentError(`${file}: ${field}: ${problem}`);
+    }
   }
 
   if (exercise.type === "classic") {

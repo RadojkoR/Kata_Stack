@@ -1,0 +1,86 @@
+{
+  "id": "where-in-01",
+  "title": {
+    "sr": "Kupci iz dva grada",
+    "en": "Customers from two cities"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where"
+  ],
+  "description": {
+    "sr": "Kad kolona sme da ima jednu od više vrednosti, umesto niza `OR` uslova pišeš `IN` i spisak u zagradi:\n\n```\nSELECT name FROM products WHERE id IN (2, 5, 7);\n```\n\nUslov je tačan ako je vrednost kolone jednaka bilo kojoj sa spiska. `NOT IN` je suprotno: vrednost nije na spisku.\n\nNapiši upit koji iz tabele `customers` čita kupce iz gradova Novi Sad i Nis.\n\nPravila:\n- kolone su, ovim redom: `name`, `city`\n- gradovi su u tabeli upisani kao `Novi Sad` i `Nis`\n- ostali gradovi ne ulaze\n- redosled redova nije bitan\n\nPrimeri:\n- `Marko` (Novi Sad) ulazi\n- `Ivan` (Nis) ulazi\n- `Ana` (Belgrade) ne ulazi",
+    "en": "When a column may have one of several values, instead of a chain of `OR` conditions you write `IN` and a list in brackets:\n\n```\nSELECT name FROM products WHERE id IN (2, 5, 7);\n```\n\nThe condition is true if the value of the column equals any of the values in the list. `NOT IN` is the opposite: the value is not in the list.\n\nWrite a query that reads from the `customers` table the customers from the cities Novi Sad and Nis.\n\nRules:\n- the columns are, in this order: `name`, `city`\n- the cities are written in the table as `Novi Sad` and `Nis`\n- other cities are not included\n- the order of the rows does not matter\n\nExamples:\n- `Marko` (Novi Sad) is included\n- `Ivan` (Nis) is included\n- `Ana` (Belgrade) is not"
+  },
+  "starterCode": "SELECT name, city\nFROM customers;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"kupci iz Novog Sada i Niša\",\"en\":\"customers from Novi Sad and Nis\"},\"columns\":[\"name\",\"city\"],\"rows\":[[\"Marko\",\"Novi Sad\"],[\"Ivan\",\"Nis\"],[\"Sara\",\"Novi Sad\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"other cities and moved customers\",\"setup\":\"INSERT INTO customers VALUES (7, 'Mina', 'Subotica', NULL), (8, 'Luka', 'Nis', NULL); UPDATE customers SET city = 'Belgrade' WHERE id = 2;\",\"columns\":[\"name\",\"city\"],\"rows\":[[\"Ivan\",\"Nis\"],[\"Sara\",\"Novi Sad\"],[\"Luka\",\"Nis\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "IN sa spiskom",
+        "en": "IN with a list"
+      },
+      "code": "SELECT name, city\nFROM customers\nWHERE city IN ('Novi Sad', 'Nis');",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo ime i grad iz tabele `customers`.",
+            "en": "We pick the name and the city from the `customers` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Grad mora da bude jedan sa spiska.\n\n- `IN (...)` poredi `city` sa svakom vrednošću u zagradi; dovoljno je da se jedna poklopi.\n- Vrednosti su tekst, pa svaka ide u svoje navodnike, a između njih je zarez.",
+            "en": "The city has to be one from the list.\n\n- `IN (...)` compares `city` with every value in the brackets; one match is enough.\n- The values are text, so each one goes in its own quotes, with a comma between them."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`IN` čita kao „je jedan od“. Kad hoćeš opseg brojeva, a ne spisak, zgodniji je `BETWEEN`, koji dolazi u sledećem zadatku.",
+        "en": "Read `IN` as “is one of”. When you want a range of numbers rather than a list, `BETWEEN` is handier; it comes in the next exercise."
+      }
+    },
+    {
+      "label": {
+        "sr": "Dva uslova sa OR",
+        "en": "Two conditions with OR"
+      },
+      "code": "SELECT name, city\nFROM customers\nWHERE city = 'Novi Sad' OR city = 'Nis';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Isti početak: ime i grad iz tabele `customers`.",
+            "en": "The same start: name and city from the `customers` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Isto značenje, samo je svako poređenje napisano posebno. Za dva grada je u redu, ali za deset bi bilo dugačko i lako bi se pogrešilo.",
+            "en": "The same meaning, only every comparison is written separately. For two cities it is fine, but for ten it would be long and easy to get wrong."
+          }
+        }
+      ]
+    }
+  ]
+}

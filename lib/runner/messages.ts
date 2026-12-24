@@ -33,6 +33,19 @@ export function failureMessage(test: TestResult, labels: RunnerLabels): string |
       return interpolate(labels.assertion.resolvedUnexpectedly, vars);
     case "rejected-unexpectedly":
       return interpolate(labels.assertion.rejectedUnexpectedly, vars);
+    case "sql-no-result":
+      return labels.sql.noResult;
+    case "sql-columns":
+      return interpolate(labels.sql.columns, {
+        expected: test.expectedTable?.columns.join(", "),
+        actual: test.actualTable?.columns.join(", "),
+      });
+    case "sql-row-count":
+      return interpolate(labels.sql.rowCount, { expected: test.expectedTable?.total, actual: test.actualTable?.total });
+    case "sql-rows":
+      return labels.sql.rows;
+    case "sql-order":
+      return labels.sql.order;
     default:
       return undefined;
   }
@@ -42,6 +55,10 @@ export function runErrorMessage(error: RunError, labels: RunnerLabels): string {
   switch (error.code) {
     case "timeout":
       return interpolate(labels.timeout, { ms: error.ms });
+    case "sql":
+      return `${error.line ? interpolate(labels.sql.errorLine, { n: error.line }) : labels.sql.error}: ${error.message}`;
+    case "sql-load":
+      return `${labels.sql.load}: ${error.message}`;
     case "exception":
       return `${labels.exception}: ${error.message}`;
     case "transpile":

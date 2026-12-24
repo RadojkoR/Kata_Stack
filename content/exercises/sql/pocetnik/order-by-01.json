@@ -1,0 +1,58 @@
+{
+  "id": "order-by-01",
+  "title": {
+    "sr": "Porudžbine od najnovije",
+    "en": "Orders, newest first"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "order-by",
+    "dates"
+  ],
+  "description": {
+    "sr": "Baza vraća redove kojim god redom hoće, osim ako redosled ne zatražiš. To radi `ORDER BY` na kraju upita:\n\n```\nSELECT name FROM customers ORDER BY name;\n```\n\nPodrazumevano se ide od manjeg ka većem: brojevi rastu, tekst ide po abecedi, a datumi od najstarijeg. Reč `DESC` posle kolone okreće redosled.\n\nMožeš da navedeš i drugu kolonu, posle zareza. Ona odlučuje samo kad je prva ista.\n\nNapiši upit koji čita sve porudžbine iz tabele `orders`, od najnovije ka najstarijoj.\n\nPravila:\n- kolone su, ovim redom: `id`, `order_date`\n- redosled redova se ovde proverava\n- ako su dve porudžbine istog dana, prvo ide ona sa manjim `id`\n\nPrimeri:\n- prva dva reda su porudžbine `6` i `7`: obe su od 2025-03-12, a 6 je manje\n- poslednji red je porudžbina `1` od 2025-01-10",
+    "en": "The database returns rows in any order it likes, unless you ask for an order. That is what `ORDER BY` at the end of the query does:\n\n```\nSELECT name FROM customers ORDER BY name;\n```\n\nBy default it goes from smaller to larger: numbers grow, text goes alphabetically, and dates start from the oldest. The word `DESC` after the column reverses the order.\n\nYou can also give a second column, after a comma. It decides only when the first one is equal.\n\nWrite a query that reads all the orders from the `orders` table, from the newest to the oldest.\n\nRules:\n- the columns are, in this order: `id`, `order_date`\n- the order of the rows is checked here\n- if two orders are from the same day, the one with the smaller `id` goes first\n\nExamples:\n- the first two rows are the orders `6` and `7`: both are from 2025-03-12, and 6 is smaller\n- the last row is order `1` from 2025-01-10"
+  },
+  "starterCode": "SELECT id, order_date\nFROM orders;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"od najnovije ka najstarijoj\",\"en\":\"from the newest to the oldest\"},\"columns\":[\"id\",\"order_date\"],\"rows\":[[6,\"2025-03-12\"],[7,\"2025-03-12\"],[5,\"2025-03-05\"],[4,\"2025-02-20\"],[3,\"2025-02-03\"],[2,\"2025-01-15\"],[1,\"2025-01-10\"]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new orders, some on the same day\",\"setup\":\"INSERT INTO orders VALUES (9, 5, '2025-01-15', 'new'), (8, 5, '2025-01-15', 'new'), (10, 5, '2024-12-31', 'paid');\",\"columns\":[\"id\",\"order_date\"],\"rows\":[[6,\"2025-03-12\"],[7,\"2025-03-12\"],[5,\"2025-03-05\"],[4,\"2025-02-20\"],[3,\"2025-02-03\"],[2,\"2025-01-15\"],[8,\"2025-01-15\"],[9,\"2025-01-15\"],[1,\"2025-01-10\"],[10,\"2024-12-31\"]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Datum opadajuće, pa id",
+        "en": "Date descending, then id"
+      },
+      "code": "SELECT id, order_date\nFROM orders\nORDER BY order_date DESC, id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo broj i datum porudžbine iz tabele `orders`.",
+            "en": "We pick the number and the date of the order from the `orders` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Određujemo redosled.\n\n- `order_date DESC` stavlja najkasniji datum na početak.\n- `, id` odlučuje kad je datum isti. Uz njega nema `DESC`, pa ide od manjeg ka većem.\n\n```\n7: 2025-03-12, 6: 2025-03-12 → isti dan, manji id prvi: 6, 7\n```",
+            "en": "We set the order.\n\n- `order_date DESC` puts the latest date at the start.\n- `, id` decides when the date is the same. There is no `DESC` with it, so it goes from smaller to larger.\n\n```\n7: 2025-03-12, 6: 2025-03-12 → same day, the smaller id first: 6, 7\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Bez drugog kriterijuma bi porudžbine istog dana mogle da dođu bilo kojim redom, i to svaki put drugačije.",
+        "en": "Without the second criterion the orders from the same day could come in any order, and in a different one each time."
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "group-order-01",
+  "title": {
+    "sr": "Najčešći statusi",
+    "en": "Most frequent statuses"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "group-by",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Rezultat grupisanja se ređa kao i svaki drugi. U `ORDER BY` smeš da napišeš ime koje si u `SELECT` dao pomoću `AS`:\n\n```\nSELECT category, sum(stock) AS pieces\nFROM products\nGROUP BY category\nORDER BY pieces DESC;\n```\n\nNapiši upit koji iz tabele `orders` broji porudžbine po statusu, od najčešćeg statusa ka najređem.\n\nPravila:\n- kolone su, ovim redom: `status`, `order_count`\n- rezultat ima po jedan red za svaki status koji postoji u tabeli\n- status sa najviše porudžbina je prvi; redosled redova se proverava\n- statusi sa istim brojem idu po abecedi\n\nPrimeri:\n- prvi red je `paid`, `3`\n- zatim `cancelled`, `2`, pa `new`, `2`: broj je isti, a c je pre n\n- kad bi najviše bilo novih porudžbina, prvi red bi bio `new`",
+    "en": "The result of grouping is sorted like any other. In `ORDER BY` you may use the name you gave in `SELECT` with `AS`:\n\n```\nSELECT category, sum(stock) AS pieces\nFROM products\nGROUP BY category\nORDER BY pieces DESC;\n```\n\nWrite a query that counts the orders in the `orders` table by status, from the most frequent status to the least frequent.\n\nRules:\n- the columns are, in this order: `status`, `order_count`\n- the result has one row for each status that exists in the table\n- the status with the most orders comes first; the order of the rows is checked\n- statuses with the same number go alphabetically\n\nExamples:\n- the first row is `paid`, `3`\n- then `cancelled`, `2`, and `new`, `2`: the number is the same, and c comes before n\n- if new orders were the most numerous, the first row would be `new`"
+  },
+  "starterCode": "SELECT status, count(*) AS order_count\nFROM orders\nGROUP BY status;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"statusi od najčešćeg\",\"en\":\"statuses from the most frequent\"},\"columns\":[\"status\",\"order_count\"],\"rows\":[[\"paid\",3],[\"cancelled\",2],[\"new\",2]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new is the most frequent, equal numbers\",\"setup\":\"UPDATE orders SET status = 'new' WHERE id IN (1, 2, 3); UPDATE orders SET status = 'shipped' WHERE id = 4;\",\"columns\":[\"status\",\"order_count\"],\"rows\":[[\"new\",5],[\"cancelled\",1],[\"shipped\",1]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ORDER BY po izračunatoj koloni",
+        "en": "ORDER BY on a calculated column"
+      },
+      "code": "SELECT status, count(*) AS order_count\nFROM orders\nGROUP BY status\nORDER BY order_count DESC, status;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Delimo porudžbine po statusu i brojimo svaku grupu. Do ovde redosled redova nije određen.",
+            "en": "We split the orders by status and count each group. Up to here the order of the rows is not defined."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Ređamo gotove grupe.\n\n- `order_count DESC` stavlja najveći broj na početak. Ime `order_count` smemo da koristimo jer se `ORDER BY` radi posle `SELECT`.\n- `, status` po abecedi razrešava iste brojeve.",
+            "en": "We sort the finished groups.\n\n- `order_count DESC` puts the largest number first. We may use the name `order_count` because `ORDER BY` runs after `SELECT`.\n- `, status` settles equal numbers alphabetically."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U `WHERE` ime iz `AS` ne bi radilo, jer se `WHERE` izvršava pre nego što `SELECT` izračuna kolonu.",
+        "en": "In `WHERE` a name from `AS` would not work, because `WHERE` runs before `SELECT` calculates the column."
+      }
+    }
+  ]
+}

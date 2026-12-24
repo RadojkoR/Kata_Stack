@@ -1,0 +1,57 @@
+{
+  "id": "column-alias-01",
+  "title": {
+    "sr": "Druga imena kolona",
+    "en": "Other column names"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Kolona u rezultatu se obično zove isto kao u tabeli. Rečju `AS` joj daješ drugo ime, koje važi samo u rezultatu tog upita. Tabela se ne menja:\n\n```\nSELECT city AS town FROM customers;\n```\n\nTo ime se zove **alias**. Koristi se kad je ime iz tabele nejasno ili kad program očekuje baš određeno ime.\n\nNapiši upit koji iz tabele `products` čita ime i cenu svakog proizvoda, pod drugim imenima.\n\nPravila:\n- kolone u rezultatu su, ovim redom: `product` (ime proizvoda) i `cost` (cena)\n- u rezultatu su svi proizvodi\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `product` je `Laptop`, `cost` je `900`\n- `product` je `Mouse`, `cost` je `20`",
+    "en": "A column in the result usually has the same name as in the table. With the word `AS` you give it another name, which holds only in the result of that query. The table does not change:\n\n```\nSELECT city AS town FROM customers;\n```\n\nSuch a name is called an **alias**. It is used when the name from the table is unclear or when a program expects one particular name.\n\nWrite a query that reads the name and price of every product from the `products` table, under other names.\n\nRules:\n- the columns in the result are, in this order: `product` (the product name) and `cost` (the price)\n- the result contains all the products\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `product` is `Laptop`, `cost` is `900`\n- `product` is `Mouse`, `cost` is `20`"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"kolone se zovu product i cost\",\"en\":\"the columns are called product and cost\"},\"columns\":[\"product\",\"cost\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",200],[\"Keyboard\",50],[\"Mouse\",20],[\"Headphones\",80],[\"Speaker\",120],[\"USB cable\",10],[\"Tablet\",300]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"changed price and new product\",\"setup\":\"UPDATE products SET price = 25 WHERE id = 4; INSERT INTO products VALUES (9, 'Webcam', 'accessories', 60, 3);\",\"columns\":[\"product\",\"cost\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",200],[\"Keyboard\",50],[\"Headphones\",80],[\"Speaker\",120],[\"USB cable\",10],[\"Tablet\",300],[\"Mouse\",25],[\"Webcam\",60]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Alias sa AS",
+        "en": "An alias with AS"
+      },
+      "code": "SELECT name AS product, price AS cost\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Svakoj koloni dajemo novo ime.\n\n- `name AS product`: čita se kolona `name`, a u rezultatu se zove `product`.\n- `price AS cost`: isto to za cenu.\n- Levo od `AS` je uvek ono što postoji u tabeli, a desno ime koje ti biraš.",
+            "en": "We give each column a new name.\n\n- `name AS product`: the column `name` is read, and in the result it is called `product`.\n- `price AS cost`: the same for the price.\n- On the left of `AS` is always what exists in the table, and on the right the name you choose."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Podaci dolaze iz tabele `products`. U njoj se kolone i dalje zovu `name` i `price`.",
+            "en": "The data comes from the `products` table. There the columns are still called `name` and `price`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Reč `AS` sme i da se izostavi (`name product`), ali se sa njom lakše čita.",
+        "en": "The word `AS` may also be left out (`name product`), but the query is easier to read with it."
+      }
+    }
+  ]
+}

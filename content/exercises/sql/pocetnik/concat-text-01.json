@@ -1,0 +1,87 @@
+{
+  "id": "concat-text-01",
+  "title": {
+    "sr": "Kupac sa gradom u zagradi",
+    "en": "Customer with the city in brackets"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "strings",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Tekstovi se u SQL-u spajaju znakom `||`. Između mogu da stoje i kolone i tekst koji sam napišeš, u jednostrukim navodnicima. Razmak se ne dodaje sam, mora da se napiše:\n\n```\nSELECT name || ': ' || category AS info\nFROM products;\n```\n\nZa `Mouse` ovo daje `Mouse: accessories`.\n\nNapiši upit koji za svakog kupca iz tabele `customers` pravi tekst sa imenom i gradom u zagradi.\n\nPravila:\n- rezultat ima jednu kolonu: `label`\n- oblik je ime, jedan razmak, pa grad u okruglim zagradama\n- u rezultatu su svi kupci, a redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Ana (Belgrade)`\n- `Marko (Novi Sad)`, razmak unutar imena grada ostaje",
+    "en": "In SQL, texts are joined with the `||` sign. Between them you can put both columns and text you write yourself, in single quotes. A space is not added by itself, it has to be written:\n\n```\nSELECT name || ': ' || category AS info\nFROM products;\n```\n\nFor `Mouse` this gives `Mouse: accessories`.\n\nWrite a query that makes, for every customer in the `customers` table, a text with the name and the city in brackets.\n\nRules:\n- the result has one column: `label`\n- the form is the name, one space, and then the city in round brackets\n- the result contains all the customers, and the order of the rows does not matter\n\nExamples of rows in the result:\n- `Ana (Belgrade)`\n- `Marko (Novi Sad)`, the space inside the city name stays"
+  },
+  "starterCode": "SELECT name\nFROM customers;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"ime i grad u jednoj koloni\",\"en\":\"name and city in one column\"},\"columns\":[\"label\"],\"rows\":[[\"Ana (Belgrade)\"],[\"Marko (Novi Sad)\"],[\"Jelena (Belgrade)\"],[\"Ivan (Nis)\"],[\"Sara (Novi Sad)\"],[\"Petar (Belgrade)\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"moved and new customers\",\"setup\":\"UPDATE customers SET city = 'Nis' WHERE id = 1; INSERT INTO customers VALUES (7, 'Ana Marija', 'Subotica', NULL);\",\"columns\":[\"label\"],\"rows\":[[\"Marko (Novi Sad)\"],[\"Jelena (Belgrade)\"],[\"Ivan (Nis)\"],[\"Sara (Novi Sad)\"],[\"Petar (Belgrade)\"],[\"Ana (Nis)\"],[\"Ana Marija (Subotica)\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spajanje sa dve crte",
+        "en": "Joining with two bars"
+      },
+      "code": "SELECT name || ' (' || city || ')' AS label\nFROM customers;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Tekst pravimo od četiri dela, s leva na desno.\n\n- `name` je ime kupca iz tabele.\n- `' ('` je razmak i otvorena zagrada. Razmak mora da bude unutar navodnika.\n- `city` je grad, a `')'` zatvorena zagrada.\n- `||` spaja deo levo i deo desno od sebe. `AS label` imenuje kolonu.\n\n```\n'Ana' || ' (' || 'Belgrade' || ')' → 'Ana (Belgrade)'\n```",
+            "en": "We build the text from four parts, from left to right.\n\n- `name` is the customer's name from the table.\n- `' ('` is a space and an opening bracket. The space has to be inside the quotes.\n- `city` is the city, and `')'` is the closing bracket.\n- `||` joins the part on its left with the part on its right. `AS label` names the column.\n\n```\n'Ana' || ' (' || 'Belgrade' || ')' → 'Ana (Belgrade)'\n```"
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Tekst se pravi za svaki red tabele `customers`, znači za svakog kupca.",
+            "en": "The text is made for every row of the `customers` table, that is, for every customer."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Jednostruki navodnici su za tekst. U dvostrukim navodnicima PostgreSQL traži ime kolone, pa bi `\" (\"` dalo grešku.",
+        "en": "Single quotes are for text. In double quotes PostgreSQL looks for a column name, so `\" (\"` would give an error."
+      }
+    },
+    {
+      "label": {
+        "sr": "Funkcija concat",
+        "en": "The concat function"
+      },
+      "code": "SELECT concat(name, ' (', city, ')') AS label\nFROM customers;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`concat` prima delove razdvojene zarezom i spaja ih istim redom. Razlika je kod vrednosti `NULL`: `concat` je preskoči, a sa `||` ceo rezultat postane `NULL`. Kolone `name` i `city` su uvek upisane, pa je ovde svejedno.",
+            "en": "`concat` takes the parts separated by commas and joins them in the same order. The difference shows with a `NULL` value: `concat` skips it, while with `||` the whole result becomes `NULL`. The columns `name` and `city` always have a value, so here it makes no difference."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo sve kupce.",
+            "en": "We read all the customers."
+          }
+        }
+      ]
+    }
+  ]
+}

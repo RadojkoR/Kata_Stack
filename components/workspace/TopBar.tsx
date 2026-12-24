@@ -16,7 +16,8 @@ type Props = {
   onRun: () => void;
   onSubmit: () => void;
   onReset: () => void;
-  onFormat: () => void;
+  /** Izostavljeno kad za jezik zadatka nema formatiranja. */
+  onFormat?: () => void;
   onToggleFocus: () => void;
 };
 
@@ -66,9 +67,11 @@ export function TopBar({
         ⏱ {formatTime(elapsedSeconds)}
       </span>
 
-      <button type="button" onClick={onFormat} className={button}>
-        {labels.format}
-      </button>
+      {onFormat && (
+        <button type="button" onClick={onFormat} className={button}>
+          {labels.format}
+        </button>
+      )}
       <button
         type="button"
         onClick={onReset}

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Kata Stack",
-    "description": "A platform for practicing JavaScript, TypeScript, React and Node.js"
+    "description": "A platform for practicing JavaScript, TypeScript, React, Node.js and SQL"
   },
   "language": {
     "label": "Language",
@@ -97,7 +97,20 @@
     "backToMyCode": "Back to my code",
     "prevStep": "Previous step",
     "nextStep": "Next step",
-    "stepOf": "step {i} of {n}"
+    "stepOf": "step {i} of {n}",
+    "sql": {
+      "tables": "Tables and result",
+      "result": "Result",
+      "resultEmpty": "Run the query (Ctrl+Enter) to see its result. The starting data is in the tabs named after the tables.",
+      "noStatement": "There is no SQL statement in the editor.",
+      "noTable": "The code ran, but it did not return a table.",
+      "changed": "Rows changed: {n}",
+      "after": "State after running",
+      "rowCount": "Rows: {n}",
+      "truncated": "Showing the first {shown} of {n} rows",
+      "expected": "Expected",
+      "actual": "Your result"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -129,13 +142,24 @@
       "notThrown": "Expected an error to be thrown",
       "resolvedUnexpectedly": "Expected the promise to reject, but it resolved with {actual}",
       "rejectedUnexpectedly": "Expected the promise to resolve, but it rejected: {actual}"
+    },
+    "sql": {
+      "error": "SQL error",
+      "errorLine": "SQL error, line {n}",
+      "load": "The database could not be loaded. Refresh the page and try again",
+      "noResult": "The code did not return a table.",
+      "columns": "Expected columns: {expected}. Actual columns: {actual}.",
+      "rowCount": "Expected rows: {expected}, got: {actual}.",
+      "rows": "The number of rows is right, but the values are not.",
+      "order": "The rows are right, but not in the requested order."
     }
   },
   "areas": {
     "javascript": "JavaScript",
     "typescript": "TypeScript",
     "react-next": "React/Next.js",
-    "node": "Node.js"
+    "node": "Node.js",
+    "sql": "SQL (PostgreSQL)"
   },
   "levels": {
     "pocetnik": "beginner",
@@ -210,6 +234,21 @@
     "security": "security",
     "validation": "validation",
     "events": "events",
-    "callbacks": "callbacks"
+    "callbacks": "callbacks",
+    "select": "SELECT",
+    "where": "WHERE",
+    "order-by": "ORDER BY",
+    "limit": "LIMIT",
+    "aggregation": "aggregation",
+    "group-by": "GROUP BY",
+    "joins": "joining tables",
+    "data-changes": "changing data",
+    "aliases": "column names",
+    "null": "NULL",
+    "distinct": "DISTINCT",
+    "like": "LIKE",
+    "having": "HAVING",
+    "subqueries": "subqueries",
+    "create-table": "CREATE TABLE"
   }
 }

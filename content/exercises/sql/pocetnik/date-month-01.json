@@ -1,0 +1,78 @@
+{
+  "id": "date-month-01",
+  "title": {
+    "sr": "Mesec porudžbine",
+    "en": "Month of the order"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "dates",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Iz datuma možeš da izvučeš samo jedan deo pomoću `extract`. U zagradi se piše koji deo hoćeš, reč `FROM`, pa datum:\n\n```\nSELECT extract(year FROM order_date) AS year\nFROM orders;\n```\n\nUmesto `year` (godina) može i `month` (mesec) ili `day` (dan). Rezultat je broj.\n\nNapiši upit koji za svaku porudžbinu iz tabele `orders` vraća mesec i dan.\n\nPravila:\n- kolone su, ovim redom: `id`, `month`, `day`\n- mesec je broj od 1 do 12, bez nule ispred\n- u rezultatu su sve porudžbine, a redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `1`, `1`, `10`, jer je porudžbina 1 od 2025-01-10\n- `4`, `2`, `20`, jer je porudžbina 4 od 2025-02-20\n- porudžbina od 2024-12-31 bi imala mesec `12` i dan `31`",
+    "en": "You can take just one part out of a date with `extract`. In the brackets you write which part you want, the word `FROM`, and then the date:\n\n```\nSELECT extract(year FROM order_date) AS year\nFROM orders;\n```\n\nInstead of `year` you can also use `month` or `day`. The result is a number.\n\nWrite a query that returns the month and the day of every order in the `orders` table.\n\nRules:\n- the columns are, in this order: `id`, `month`, `day`\n- the month is a number from 1 to 12, without a leading zero\n- the result contains all the orders, and the order of the rows does not matter\n\nExamples of rows in the result:\n- `1`, `1`, `10`, because order 1 is from 2025-01-10\n- `4`, `2`, `20`, because order 4 is from 2025-02-20\n- an order from 2024-12-31 would have the month `12` and the day `31`"
+  },
+  "starterCode": "SELECT id, order_date\nFROM orders;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"mesec i dan svake porudžbine\",\"en\":\"the month and day of every order\"},\"columns\":[\"id\",\"month\",\"day\"],\"rows\":[[1,1,10],[2,1,15],[3,2,3],[4,2,20],[5,3,5],[6,3,12],[7,3,12]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"end of the year\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2024-12-31', 'paid'), (9, 5, '2025-10-01', 'new');\",\"columns\":[\"id\",\"month\",\"day\"],\"rows\":[[1,1,10],[2,1,15],[3,2,3],[4,2,20],[5,3,5],[6,3,12],[7,3,12],[8,12,31],[9,10,1]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "extract dva puta",
+        "en": "extract twice"
+      },
+      "code": "SELECT id,\n  extract(month FROM order_date) AS month,\n  extract(day FROM order_date) AS day\nFROM orders;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Prva kolona je broj porudžbine, da se zna na koju se ostalo odnosi.",
+            "en": "The first column is the order number, so we know which order the rest refers to."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Vadimo mesec iz datuma.\n\n- `extract(month FROM order_date)` vraća broj: za `2025-02-20` to je `2`.\n- Reč `FROM` ovde je deo funkcije `extract`. Ona nema veze sa `FROM orders` na kraju upita.",
+            "en": "We take the month out of the date.\n\n- `extract(month FROM order_date)` returns a number: for `2025-02-20` it is `2`.\n- The word `FROM` here is part of the `extract` function. It has nothing to do with `FROM orders` at the end of the query."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Isto to za dan u mesecu. Za `2025-02-20` je `20`.",
+            "en": "The same for the day of the month. For `2025-02-20` it is `20`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Čitamo sve porudžbine iz tabele `orders`.",
+            "en": "We read all the orders from the `orders` table."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad ti treba samo jedan mesec jedne godine, bolje je poređenje datuma nego `extract`: mart 2024. i mart 2025. ovde daju isti broj.",
+        "en": "When you need just one month of one year, comparing dates is better than `extract`: March 2024 and March 2025 give the same number here."
+      }
+    }
+  ]
+}

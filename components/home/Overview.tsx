@@ -51,7 +51,7 @@ export function Overview({ items, locale, labels }: Props) {
         </div>
       </header>
 
-      <section aria-label={labels.nav.areas} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+      <section aria-label={labels.nav.areas} className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-5">
         {AREAS.map((area) => {
           const soon = COMING_SOON_AREAS.includes(area);
           const areaStats = countSolved(

@@ -1,0 +1,67 @@
+{
+  "id": "create-table-rules-01",
+  "title": {
+    "sr": "Tabela sa pravilima",
+    "en": "A table with rules"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "create-table",
+    "validation"
+  ],
+  "description": {
+    "sr": "Tabela može sama da odbije loše podatke. Posle tipa kolone dodaješ pravila:\n\n- `PRIMARY KEY`: vrednost je obavezna i ne sme da se ponovi\n- `NOT NULL`: vrednost mora da bude upisana\n- `CHECK (uslov)`: uslov ne sme da bude netačan\n\n```\nCREATE TABLE rooms (\n  code text PRIMARY KEY,\n  beds integer NOT NULL CHECK (beds > 0)\n);\n```\n\nNapiši naredbu koja pravi tabelu `coupons` za kodove za popust.\n\nKolone su, ovim redom:\n- `code`, tekst (`text`); svaki kod postoji samo jednom\n- `discount`, ceo broj; obavezan i od 1 do 90\n\nPravila:\n- popusti `1` i `90` su dozvoljeni, a `0` i `91` nisu\n- popust ne sme da bude `NULL`\n- test pokušava da upiše i loše redove, pa čita šta je ostalo u tabeli\n\nPrimeri:\n- `'SUMMER'`, `20` se upisuje\n- drugi red sa kodom `'SUMMER'` se odbija, jer kod već postoji\n- `'FREE'`, `100` se odbija, jer je popust veći od 90\n- `'EMPTY'`, `NULL` se odbija, jer popust nije upisan",
+    "en": "A table can refuse bad data by itself. After the column type you add rules:\n\n- `PRIMARY KEY`: the value is required and must not repeat\n- `NOT NULL`: a value has to be entered\n- `CHECK (condition)`: the condition must not be false\n\n```\nCREATE TABLE rooms (\n  code text PRIMARY KEY,\n  beds integer NOT NULL CHECK (beds > 0)\n);\n```\n\nWrite a statement that creates a table `coupons` for discount codes.\n\nThe columns are, in this order:\n- `code`, `text`; every code exists only once\n- `discount`, a whole number; required and from 1 to 90\n\nRules:\n- the discounts `1` and `90` are allowed, and `0` and `91` are not\n- the discount must not be `NULL`\n- the test tries to write bad rows too, and then reads what is left in the table\n\nExamples:\n- `'SUMMER'`, `20` is written\n- a second row with the code `'SUMMER'` is refused, because the code already exists\n- `'FREE'`, `100` is refused, because the discount is greater than 90\n- `'EMPTY'`, `NULL` is refused, because the discount was not entered"
+  },
+  "starterCode": "CREATE TABLE coupons (\n  code text,\n  discount integer\n);\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"dobar popust se upisuje, a 100 se odbija\",\"en\":\"a good discount is written, and 100 is refused\"},\"query\":\"INSERT INTO coupons (code, discount) VALUES ('SUMMER', 20); DO $$ BEGIN INSERT INTO coupons (code, discount) VALUES ('FREE', 100); EXCEPTION WHEN integrity_constraint_violation THEN NULL; END $$; SELECT code, discount FROM coupons\",\"columns\":[\"code\",\"discount\"],\"rows\":[[\"SUMMER\",20]]},\n  {\"name\":{\"sr\":\"isti kod se odbija\",\"en\":\"the same code is refused\"},\"query\":\"INSERT INTO coupons (code, discount) VALUES ('SUMMER', 20); DO $$ BEGIN INSERT INTO coupons (code, discount) VALUES ('SUMMER', 30); EXCEPTION WHEN integrity_constraint_violation THEN NULL; END $$; SELECT code, discount FROM coupons\",\"columns\":[\"code\",\"discount\"],\"rows\":[[\"SUMMER\",20]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"limits\",\"query\":\"INSERT INTO coupons (code, discount) VALUES ('A', 1), ('B', 90); DO $$ BEGIN INSERT INTO coupons (code, discount) VALUES ('C', 0); EXCEPTION WHEN integrity_constraint_violation THEN NULL; END $$; DO $$ BEGIN INSERT INTO coupons (code, discount) VALUES ('D', 91); EXCEPTION WHEN integrity_constraint_violation THEN NULL; END $$; SELECT code, discount FROM coupons\",\"columns\":[\"code\",\"discount\"],\"rows\":[[\"A\",1],[\"B\",90]]},\n  {\"name\":\"empty discount and empty code\",\"query\":\"DO $$ BEGIN INSERT INTO coupons (code, discount) VALUES ('EMPTY', NULL); EXCEPTION WHEN integrity_constraint_violation THEN NULL; END $$; DO $$ BEGIN INSERT INTO coupons (code, discount) VALUES (NULL, 10); EXCEPTION WHEN integrity_constraint_violation THEN NULL; END $$; SELECT code, discount FROM coupons\",\"columns\":[\"code\",\"discount\"],\"rows\":[]},\n  {\"name\":\"column types\",\"query\":\"SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'coupons'\",\"columns\":[\"column_name\",\"data_type\"],\"rows\":[[\"code\",\"text\"],[\"discount\",\"integer\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "PRIMARY KEY, NOT NULL i CHECK",
+        "en": "PRIMARY KEY, NOT NULL and CHECK"
+      },
+      "code": "CREATE TABLE coupons (\n  code text PRIMARY KEY,\n  discount integer NOT NULL CHECK (discount BETWEEN 1 AND 90)\n);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Pravimo tabelu `coupons` i otvaramo spisak kolona.",
+            "en": "We create the table `coupons` and open the list of columns."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Kod je glavni ključ tabele. `PRIMARY KEY` znači dve stvari odjednom: kod mora da bude upisan i ne sme da se ponovi. Po njemu se red uvek može tačno naći.",
+            "en": "The code is the primary key of the table. `PRIMARY KEY` means two things at once: the code has to be entered and must not repeat. With it a row can always be found exactly."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Popust ima dva pravila.\n\n- `NOT NULL` odbija red bez popusta.\n- `CHECK (discount BETWEEN 1 AND 90)` odbija brojeve van opsega; oba kraja su dozvoljena.\n- `CHECK` sam nije dovoljan. Poređenje sa `NULL` nije netačno nego nepoznato, pa bi prazan popust prošao.\n- `)` i `;` završavaju naredbu.",
+            "en": "The discount has two rules.\n\n- `NOT NULL` refuses a row without a discount.\n- `CHECK (discount BETWEEN 1 AND 90)` refuses numbers outside the range; both ends are allowed.\n- `CHECK` alone is not enough. A comparison with `NULL` is not false but unknown, so an empty discount would pass.\n- `)` and `;` end the statement."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Iste provere obično postoje i u programu, zbog lepše poruke korisniku. Pravila u bazi su poslednja odbrana, i kad program pogreši.",
+        "en": "The same checks usually exist in the program too, for a nicer message to the user. The rules in the database are the last line of defence, even when the program makes a mistake."
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "sum-value-01",
+  "title": {
+    "sr": "Vrednost celog magacina",
+    "en": "Value of the whole warehouse"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "math",
+    "null",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Funkcija `sum` sabira vrednosti iz svih redova. U zagradi može da stoji kolona ili račun; račun se uradi za svaki red, pa se rezultati saberu:\n\n```\nSELECT sum(stock) AS pieces FROM products;\n```\n\nJedna zamka: kad nema nijednog reda, `sum` vraća `NULL`, a ne `0`. Funkcija `coalesce(vrednost, 0)` tada daje nulu.\n\nNapiši upit koji računa koliko ukupno vredi sva roba iz tabele `products`: zbir cene puta količine za svaki proizvod.\n\nPravila:\n- rezultat ima jednu kolonu, `total_value`, i tačno jedan red\n- za svaki proizvod se množe `price` i `stock`, pa se sve sabere\n- ako u tabeli nema proizvoda, rezultat je `0`\n\nPrimeri:\n- nad početnim podacima rezultat je `12700`\n- sa samo dva proizvoda, 10 puta 3 i 5 puta 2, rezultat bi bio `40`\n- za praznu tabelu rezultat je `0`, a ne `NULL`",
+    "en": "The function `sum` adds up the values from all the rows. The brackets may contain a column or a calculation; the calculation is done for each row, and then the results are added:\n\n```\nSELECT sum(stock) AS pieces FROM products;\n```\n\nOne trap: when there are no rows, `sum` returns `NULL`, not `0`. The function `coalesce(value, 0)` then gives zero.\n\nWrite a query that calculates how much all the goods in the `products` table are worth in total: the sum of price times quantity for every product.\n\nRules:\n- the result has one column, `total_value`, and exactly one row\n- for every product `price` and `stock` are multiplied, and then everything is added up\n- if there are no products in the table, the result is `0`\n\nExamples:\n- over the starting data the result is `12700`\n- with only two products, 10 times 3 and 5 times 2, the result would be `40`\n- for an empty table the result is `0`, not `NULL`"
+  },
+  "starterCode": "SELECT price * stock AS total_value\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"ukupna vrednost robe\",\"en\":\"total value of the goods\"},\"columns\":[\"total_value\"],\"rows\":[[12700]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"two products\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id > 2; UPDATE products SET price = 10, stock = 3 WHERE id = 1; UPDATE products SET price = 5, stock = 2 WHERE id = 2;\",\"columns\":[\"total_value\"],\"rows\":[[40]]},\n  {\"name\":\"empty table\",\"setup\":\"TRUNCATE products CASCADE;\",\"columns\":[\"total_value\"],\"rows\":[[0]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "sum od proizvoda dve kolone",
+        "en": "sum of the product of two columns"
+      },
+      "code": "SELECT coalesce(sum(price * stock), 0) AS total_value\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Čitamo izraz iznutra ka spolja.\n\n- `price * stock` je vrednost jednog proizvoda i računa se za svaki red.\n- `sum(...)` sabira te vrednosti u jedan broj.\n- `coalesce(..., 0)` menja `NULL` nulom kad je tabela prazna.\n\n```\nLaptop 900 * 5 = 4500\nMonitor 200 * 12 = 2400\n... i tako redom, zbir je 12700\n```",
+            "en": "We read the expression from the inside out.\n\n- `price * stock` is the value of one product and is calculated for each row.\n- `sum(...)` adds those values into one number.\n- `coalesce(..., 0)` replaces `NULL` with zero when the table is empty.\n\n```\nLaptop 900 * 5 = 4500\nMonitor 200 * 12 = 2400\n... and so on, the sum is 12700\n```"
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "U zbir ulaze svi proizvodi iz tabele `products`.",
+            "en": "All the products in the `products` table go into the sum."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`sum(price) * sum(stock)` nije isto. Tada se sabiraju sve cene i sve količine, pa se množe zbirovi, i dobije se mnogo veći broj.",
+        "en": "`sum(price) * sum(stock)` is not the same. That adds up all the prices and all the quantities and multiplies the sums, which gives a much larger number."
+      }
+    }
+  ]
+}

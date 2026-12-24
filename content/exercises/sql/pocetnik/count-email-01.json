@@ -1,0 +1,58 @@
+{
+  "id": "count-email-01",
+  "title": {
+    "sr": "Koliko kupaca ima email",
+    "en": "How many customers have an email"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "null",
+    "aliases"
+  ],
+  "description": {
+    "sr": "`count` ima dva oblika koji se razlikuju kad postoji `NULL`:\n\n- `count(*)` broji sve redove\n- `count(kolona)` broji samo redove u kojima je ta kolona upisana, odnosno nije `NULL`\n\nU istom upitu može da stoji više takvih funkcija, a rezultat je i dalje jedan red:\n\n```\nSELECT count(*) AS a, count(name) AS b FROM products;\n```\n\nNapiši upit koji iz tabele `customers` vraća ukupan broj kupaca i broj kupaca sa upisanim emailom.\n\nPravila:\n- kolone su, ovim redom: `total`, `with_email`\n- rezultat ima tačno jedan red\n- prazan tekst `''` je upisana vrednost, pa se računa kao email\n- za praznu tabelu oba broja su `0`\n\nPrimeri:\n- nad početnim podacima rezultat je `6`, `4`, jer Jelena i Sara nemaju email\n- kad niko ne bi imao email, rezultat bi bio `6`, `0`",
+    "en": "`count` has two forms, which differ when there is a `NULL`:\n\n- `count(*)` counts all the rows\n- `count(column)` counts only the rows in which that column has a value, that is, is not `NULL`\n\nOne query may contain several such functions, and the result is still one row:\n\n```\nSELECT count(*) AS a, count(name) AS b FROM products;\n```\n\nWrite a query that returns from the `customers` table the total number of customers and the number of customers with an email entered.\n\nRules:\n- the columns are, in this order: `total`, `with_email`\n- the result has exactly one row\n- an empty text `''` is an entered value, so it counts as an email\n- for an empty table both numbers are `0`\n\nExamples:\n- over the starting data the result is `6`, `4`, because Jelena and Sara have no email\n- if nobody had an email, the result would be `6`, `0`"
+  },
+  "starterCode": "SELECT count(*) AS total\nFROM customers;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"svi kupci i kupci sa emailom\",\"en\":\"all customers and customers with an email\"},\"columns\":[\"total\",\"with_email\"],\"rows\":[[6,4]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"nobody has an email\",\"setup\":\"UPDATE customers SET email = NULL;\",\"columns\":[\"total\",\"with_email\"],\"rows\":[[6,0]]},\n  {\"name\":\"empty text counts\",\"setup\":\"UPDATE customers SET email = '' WHERE id = 3;\",\"columns\":[\"total\",\"with_email\"],\"rows\":[[6,5]]},\n  {\"name\":\"empty table\",\"setup\":\"TRUNCATE customers CASCADE;\",\"columns\":[\"total\",\"with_email\"],\"rows\":[[0,0]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "count(*) i count(email)",
+        "en": "count(*) and count(email)"
+      },
+      "code": "SELECT count(*) AS total, count(email) AS with_email\nFROM customers;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dva brojanja nad istim redovima.\n\n- `count(*)` broji redove, pa dobijamo sve kupce.\n- `count(email)` preskače redove u kojima je `email` jednak `NULL`.\n- Razlika ta dva broja je broj kupaca bez emaila.",
+            "en": "Two counts over the same rows.\n\n- `count(*)` counts rows, so we get all the customers.\n- `count(email)` skips the rows in which `email` is `NULL`.\n- The difference between the two numbers is the number of customers without an email."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo celu tabelu `customers`. `WHERE email IS NOT NULL` ovde ne bi valjalo, jer bi smanjilo i ukupan broj.",
+            "en": "We read the whole `customers` table. `WHERE email IS NOT NULL` would not work here, because it would reduce the total number too."
+          }
+        }
+      ],
+      "note": {
+        "sr": "I ostale agregatne funkcije (`sum`, `avg`, `min`, `max`) preskaču `NULL`.",
+        "en": "The other aggregate functions (`sum`, `avg`, `min`, `max`) skip `NULL` too."
+      }
+    }
+  ]
+}

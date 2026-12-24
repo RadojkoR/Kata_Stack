@@ -1,0 +1,58 @@
+{
+  "id": "subquery-avg-01",
+  "title": {
+    "sr": "Skuplji od proseka",
+    "en": "More expensive than average"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "subqueries",
+    "aggregation",
+    "where"
+  ],
+  "description": {
+    "sr": "Ponekad uslov zavisi od vrednosti koju tek treba izračunati. Tada u zagradu stavljaš drugi upit, koji se zove **podupit**. Baza ga izračuna i koristi njegov rezultat:\n\n```\nSELECT name FROM products\nWHERE stock = (SELECT max(stock) FROM products);\n```\n\nOvo je proizvod kojeg ima najviše. Bez podupita ne ide: `WHERE stock = max(stock)` javlja grešku, jer se u `WHERE` ne smeju koristiti agregatne funkcije.\n\nNapiši upit koji iz tabele `products` čita proizvode koji su skuplji od prosečne cene svih proizvoda.\n\nPravila:\n- kolone su, ovim redom: `name`, `price`\n- prosek se računa nad svim proizvodima i ne zaokružuje se\n- proizvod čija je cena jednaka proseku ne ulazi\n- redosled redova nije bitan\n\nPrimeri:\n- prosek početnih cena je 210, pa ulaze `Laptop` (900) i `Tablet` (300)\n- `Monitor` (200) ne ulazi, jer je ispod proseka\n- kad bi svi koštali isto, rezultat bi bio prazan",
+    "en": "Sometimes a condition depends on a value that still has to be calculated. Then you put another query in brackets, called a **subquery**. The database calculates it and uses its result:\n\n```\nSELECT name FROM products\nWHERE stock = (SELECT max(stock) FROM products);\n```\n\nThis is the product with the most pieces. It does not work without a subquery: `WHERE stock = max(stock)` reports an error, because aggregate functions are not allowed in `WHERE`.\n\nWrite a query that reads from the `products` table the products that are more expensive than the average price of all products.\n\nRules:\n- the columns are, in this order: `name`, `price`\n- the average is calculated over all the products and is not rounded\n- a product whose price equals the average is not included\n- the order of the rows does not matter\n\nExamples:\n- the average of the starting prices is 210, so `Laptop` (900) and `Tablet` (300) are included\n- `Monitor` (200) is not, because it is below the average\n- if everything cost the same, the result would be empty"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"skuplji od proseka\",\"en\":\"more expensive than the average\"},\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Tablet\",300]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"a different average\",\"setup\":\"UPDATE products SET price = 100 WHERE id = 1;\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Monitor\",200],[\"Speaker\",120],[\"Tablet\",300]]},\n  {\"name\":\"all prices the same\",\"setup\":\"UPDATE products SET price = 70;\",\"columns\":[\"name\",\"price\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Podupit u uslovu",
+        "en": "A subquery in the condition"
+      },
+      "code": "SELECT name, price\nFROM products\nWHERE price > (SELECT avg(price) FROM products);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo ime i cenu iz tabele `products`.",
+            "en": "We pick the name and the price from the `products` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Cenu svakog proizvoda poredimo sa prosekom.\n\n- `(SELECT avg(price) FROM products)` je podupit. Vraća jednu vrednost, prosečnu cenu, i mora da bude u zagradi.\n- `>` je strogo veće, pa cena jednaka proseku ne ulazi.\n- Prosek ne upisujemo kao broj 210: čim se promeni neka cena, on više ne bi bio tačan.",
+            "en": "We compare the price of every product with the average.\n\n- `(SELECT avg(price) FROM products)` is a subquery. It returns one value, the average price, and it has to be in brackets.\n- `>` is strictly greater, so a price equal to the average is not included.\n- We do not write the average as the number 210: as soon as a price changes, it would no longer be right."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad pišeš podupit, prvo pokreni samo njega. Tako odmah vidiš da li vraća ono što očekuješ.",
+        "en": "When you write a subquery, run it on its own first. That way you see at once whether it returns what you expect."
+      }
+    }
+  ]
+}

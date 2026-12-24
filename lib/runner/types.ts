@@ -4,6 +4,7 @@
  */
 
 import type { LocalizedString } from "@/i18n/localized";
+import type { SqlCell } from "@/lib/sql/shop";
 
 /** Ime testa: običan string ili po jedan tekst za svaki jezik. */
 export type TestName = string | LocalizedString;
@@ -26,7 +27,35 @@ export type AssertionCode =
   /** `.rejects`: promise je razrešen. */
   | "resolved-unexpectedly"
   /** `.resolves`: promise je odbijen. */
-  | "rejected-unexpectedly";
+  | "rejected-unexpectedly"
+  /** SQL: kod nije vratio tabelu. */
+  | "sql-no-result"
+  /** SQL: imena ili redosled kolona nisu očekivani. */
+  | "sql-columns"
+  /** SQL: broj redova nije očekivan. */
+  | "sql-row-count"
+  /** SQL: broj redova je dobar, ali vrednosti nisu. */
+  | "sql-rows"
+  /** SQL: redovi su dobri, ali nisu traženim redom. */
+  | "sql-order";
+
+/** Rezultat upita. `rows` može biti skraćen za prikaz; `total` je pravi broj redova. */
+export interface SqlTable {
+  columns: string[];
+  rows: SqlCell[][];
+  total: number;
+}
+
+/** Šta je korisnikov SQL vratio nad početnim podacima. */
+export interface SqlOutput {
+  table?: SqlTable;
+  /** Broj redova koje su INSERT, UPDATE i DELETE promenili. */
+  changed: number;
+  /** Stanje tabele posle izvršavanja, kod zadataka koji menjaju podatke. */
+  after?: SqlTable;
+  /** Nema nijedne naredbe (prazan editor ili samo komentari). */
+  empty: boolean;
+}
 
 export interface TestResult {
   name: TestName;
@@ -38,6 +67,9 @@ export interface TestResult {
   failure?: { code: AssertionCode; matcher: string };
   expected?: string;
   actual?: string;
+  /** SQL: ceo očekivani i dobijeni rezultat, za prikaz u tabeli. */
+  expectedTable?: SqlTable;
+  actualTable?: SqlTable;
   /** Poruka izuzetka koji je test bacio mimo `expect` (izvorna poruka JavaScript-a). */
   error?: string;
 }
@@ -56,6 +88,10 @@ export interface TypeErrorInfo {
 
 export type RunError =
   | { code: "timeout"; ms: number }
+  /** Greška koju je prijavio PostgreSQL; `line` je linija u korisnikovom kodu. */
+  | { code: "sql"; message: string; line?: number }
+  /** Baza nije mogla da se podigne. */
+  | { code: "sql-load"; message: string }
   /** Izuzetak ili sintaksna greška pri učitavanju koda; `message` je izvorna poruka. */
   | { code: "exception" | "transpile" | "worker"; message: string };
 
@@ -65,6 +101,7 @@ export interface RunResult {
   /** Greška van testova. */
   error?: RunError;
   typeErrors?: TypeErrorInfo[];
+  sql?: SqlOutput;
   timedOut: boolean;
   durationMs: number;
 }

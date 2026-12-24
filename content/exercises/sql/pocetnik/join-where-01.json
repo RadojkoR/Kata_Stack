@@ -1,0 +1,67 @@
+{
+  "id": "join-where-01",
+  "title": {
+    "sr": "Porudžbine iz jednog grada",
+    "en": "Orders from one city"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "where"
+  ],
+  "description": {
+    "sr": "Posle spajanja tabela možeš da koristiš `WHERE` kao i do sada, i to po kolonama iz bilo koje od njih:\n\n```\nSELECT o.id, c.name\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE o.status = 'new';\n```\n\nOvde su `o` i `c` kratka imena tabela. Pišu se odmah posle imena tabele i važe u celom upitu.\n\nNapiši upit koji vraća plaćene porudžbine kupaca iz Beograda.\n\nPravila:\n- kolone su, ovim redom: `order_id` (`id` porudžbine), `customer_name` (`name` kupca)\n- grad je u tabeli `customers` i piše se `Belgrade`\n- plaćena porudžbina ima status `paid`\n- redosled redova nije bitan\n\nPrimeri:\n- `1`, `Ana` ulazi: Ana je iz Beograda, a porudžbina je plaćena\n- porudžbina `6` ne ulazi, jer nije plaćena, iako je Anina\n- porudžbina `2` ne ulazi, jer je Marko iz Novog Sada",
+    "en": "After joining tables you can use `WHERE` as before, on the columns of either of them:\n\n```\nSELECT o.id, c.name\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE o.status = 'new';\n```\n\nHere `o` and `c` are short table names. They are written right after the table name and hold in the whole query.\n\nWrite a query that returns the paid orders of customers from Belgrade.\n\nRules:\n- the columns are, in this order: `order_id` (the `id` of the order), `customer_name` (the `name` of the customer)\n- the city is in the `customers` table and is written `Belgrade`\n- a paid order has the status `paid`\n- the order of the rows does not matter\n\nExamples:\n- `1`, `Ana` is included: Ana is from Belgrade, and the order is paid\n- order `6` is not included, because it is not paid, even though it is Ana's\n- order `2` is not included, because Marko is from Novi Sad"
+  },
+  "starterCode": "SELECT o.id AS order_id, c.name AS customer_name\nFROM orders o\nJOIN customers c ON c.id = o.customer_id;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"plaćene porudžbine iz Beograda\",\"en\":\"paid orders from Belgrade\"},\"columns\":[\"order_id\",\"customer_name\"],\"rows\":[[1,\"Ana\"],[4,\"Jelena\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"moved customer and changed statuses\",\"setup\":\"UPDATE customers SET city = 'Nis' WHERE id = 3; UPDATE customers SET city = 'Belgrade' WHERE id = 2; UPDATE orders SET status = 'paid' WHERE id = 6;\",\"columns\":[\"order_id\",\"customer_name\"],\"rows\":[[1,\"Ana\"],[2,\"Marko\"],[6,\"Ana\"]]},\n  {\"name\":\"no paid orders\",\"setup\":\"UPDATE orders SET status = 'new';\",\"columns\":[\"order_id\",\"customer_name\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "JOIN i dva uslova",
+        "en": "JOIN and two conditions"
+      },
+      "code": "SELECT o.id AS order_id, c.name AS customer_name\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE c.city = 'Belgrade'\n  AND o.status = 'paid';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Spajamo svaku porudžbinu sa njenim kupcem i uzimamo broj porudžbine i ime. Posle ovoga svaki red zna i status porudžbine i grad kupca.",
+            "en": "We join every order with its customer and take the order number and the name. After this every row knows both the status of the order and the customer's city."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Uslov po koloni iz tabele `customers`: kupac je iz Beograda.",
+            "en": "A condition on a column from the `customers` table: the customer is from Belgrade."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Uslov po koloni iz tabele `orders`: porudžbina je plaćena. `AND` traži da važe oba.\n\n```\n1: Ana, Belgrade, paid   → ulazi\n6: Ana, Belgrade, new    → ne ulazi\n2: Marko, Novi Sad, paid → ne ulazi\n```",
+            "en": "A condition on a column from the `orders` table: the order is paid. `AND` asks for both to hold.\n\n```\n1: Ana, Belgrade, paid   → included\n6: Ana, Belgrade, new    → not included\n2: Marko, Novi Sad, paid → not included\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "U `ON` pišeš kako se tabele spajaju, a u `WHERE` koje redove hoćeš. Tako se upit lakše čita.",
+        "en": "In `ON` you write how the tables are joined, and in `WHERE` which rows you want. That makes the query easier to read."
+      }
+    }
+  ]
+}

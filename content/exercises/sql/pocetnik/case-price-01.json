@@ -1,0 +1,88 @@
+{
+  "id": "case-price-01",
+  "title": {
+    "sr": "Cenovni razred",
+    "en": "Price range"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "conditionals",
+    "aliases"
+  ],
+  "description": {
+    "sr": "`CASE` je grananje u upitu, kao `if` i `else` u programiranju. Uslovi se proveravaju redom; uzima se vrednost posle prvog koji je tačan. Ako nijedan nije tačan, važi `ELSE`:\n\n```\nSELECT name,\n  CASE WHEN stock = 0 THEN 'sold out' ELSE 'available' END AS status\nFROM products;\n```\n\n`WHEN` delova može da bude više, a `END` na kraju je obavezan.\n\nNapiši upit koji svakom proizvodu iz tabele `products` dodeljuje cenovni razred.\n\nPravila:\n- kolone su, ovim redom: `name`, `price_range`\n- cena manja od 50 je `cheap`\n- cena od 50 do 199 je `medium`\n- cena 200 i više je `expensive`\n- u rezultatu su svi proizvodi, a redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Mouse` (20), `cheap`\n- `Keyboard` (50), `medium`, jer 50 više nije manje od 50\n- `Monitor` (200), `expensive`\n- proizvod od 199 bi bio `medium`, a od 49 `cheap`",
+    "en": "`CASE` is branching inside a query, like `if` and `else` in programming. The conditions are checked in order; the value after the first true one is used. If none is true, `ELSE` applies:\n\n```\nSELECT name,\n  CASE WHEN stock = 0 THEN 'sold out' ELSE 'available' END AS status\nFROM products;\n```\n\nThere may be several `WHEN` parts, and `END` at the end is required.\n\nWrite a query that assigns a price range to every product in the `products` table.\n\nRules:\n- the columns are, in this order: `name`, `price_range`\n- a price less than 50 is `cheap`\n- a price from 50 to 199 is `medium`\n- a price of 200 and more is `expensive`\n- the result contains all the products, and the order of the rows does not matter\n\nExamples of rows in the result:\n- `Mouse` (20), `cheap`\n- `Keyboard` (50), `medium`, because 50 is no longer less than 50\n- `Monitor` (200), `expensive`\n- a product that costs 199 would be `medium`, and one that costs 49 `cheap`"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"razred za svaki proizvod\",\"en\":\"the range of every product\"},\"columns\":[\"name\",\"price_range\"],\"rows\":[[\"Laptop\",\"expensive\"],[\"Monitor\",\"expensive\"],[\"Keyboard\",\"medium\"],[\"Mouse\",\"cheap\"],[\"Headphones\",\"medium\"],[\"Speaker\",\"medium\"],[\"USB cable\",\"cheap\"],[\"Tablet\",\"expensive\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"prices at the limits\",\"setup\":\"INSERT INTO products VALUES (9, 'A', 'audio', 49, 1), (10, 'B', 'audio', 199, 1), (11, 'C', 'audio', 201, 1), (12, 'D', 'audio', 51, 1);\",\"columns\":[\"name\",\"price_range\"],\"rows\":[[\"Laptop\",\"expensive\"],[\"Monitor\",\"expensive\"],[\"Keyboard\",\"medium\"],[\"Mouse\",\"cheap\"],[\"Headphones\",\"medium\"],[\"Speaker\",\"medium\"],[\"USB cable\",\"cheap\"],[\"Tablet\",\"expensive\"],[\"A\",\"cheap\"],[\"B\",\"medium\"],[\"C\",\"expensive\"],[\"D\",\"medium\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "CASE sa dva uslova",
+        "en": "CASE with two conditions"
+      },
+      "code": "SELECT name,\n  CASE\n    WHEN price < 50 THEN 'cheap'\n    WHEN price < 200 THEN 'medium'\n    ELSE 'expensive'\n  END AS price_range\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Prva kolona je ime. Druga je ceo izraz `CASE` koji sledi, pa ga zbog dužine pišemo u novim redovima.",
+            "en": "The first column is the name. The second is the whole `CASE` expression that follows, so we write it on new lines because of its length."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "`CASE` počinje grananje. Prvi uslov hvata cene ispod 50 i daje `'cheap'`. Kad je uslov tačan, ostali se ne proveravaju.",
+            "en": "`CASE` starts the branching. The first condition catches the prices under 50 and gives `'cheap'`. When a condition is true, the others are not checked."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Do ovog uslova stižu samo cene od 50 naviše, jer je manje već uhvatio prethodni. Zato je dovoljno `price < 200`, bez ponavljanja donje granice.",
+            "en": "Only prices from 50 up reach this condition, because the previous one already caught the smaller ones. That is why `price < 200` is enough, without repeating the lower limit."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Sve što je ostalo košta 200 ili više. Bez `ELSE` bi ti proizvodi dobili `NULL`.",
+            "en": "Everything that is left costs 200 or more. Without `ELSE` those products would get `NULL`."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "`END` zatvara `CASE`, a `AS price_range` imenuje kolonu. Zatim navodimo tabelu iz koje čitamo.",
+            "en": "`END` closes the `CASE`, and `AS price_range` names the column. Then we give the table we read from."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Redosled uslova je bitan: kad bi `price < 200` bio prvi, i miš od 20 bi postao `medium`.",
+        "en": "The order of the conditions matters: if `price < 200` came first, even the mouse at 20 would become `medium`."
+      }
+    }
+  ]
+}

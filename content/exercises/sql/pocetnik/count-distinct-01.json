@@ -1,0 +1,58 @@
+{
+  "id": "count-distinct-01",
+  "title": {
+    "sr": "Koliko kupaca je naručivalo",
+    "en": "How many customers have ordered"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "distinct",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Isti kupac može da ima više porudžbina, pa `count(customer_id)` broji porudžbine, a ne kupce. Kad u zagradu dodaš `DISTINCT`, svaka vrednost se broji samo jednom:\n\n```\nSELECT count(DISTINCT city) AS cities FROM customers;\n```\n\nKupaca je šest, a gradova tri, pa je rezultat 3.\n\nNapiši upit koji iz tabele `orders` računa koliko **različitih** kupaca je nešto naručilo.\n\nPravila:\n- rezultat ima jednu kolonu, `customers_count`, i tačno jedan red\n- kupac sa više porudžbina broji se jednom\n- računaju se sve porudžbine, i otkazane\n- ako nema porudžbina, rezultat je `0`\n\nPrimeri:\n- nad početnim podacima rezultat je `4`: porudžbina je sedam, ali su od kupaca 1, 2, 3 i 4\n- kad bi sve porudžbine bile od istog kupca, rezultat bi bio `1`",
+    "en": "The same customer can have several orders, so `count(customer_id)` counts orders, not customers. When you add `DISTINCT` inside the brackets, every value is counted only once:\n\n```\nSELECT count(DISTINCT city) AS cities FROM customers;\n```\n\nThere are six customers and three cities, so the result is 3.\n\nWrite a query that calculates from the `orders` table how many **different** customers have ordered something.\n\nRules:\n- the result has one column, `customers_count`, and exactly one row\n- a customer with several orders is counted once\n- all orders count, cancelled ones too\n- if there are no orders, the result is `0`\n\nExamples:\n- over the starting data the result is `4`: there are seven orders, but they are from the customers 1, 2, 3 and 4\n- if all the orders were from the same customer, the result would be `1`"
+  },
+  "starterCode": "SELECT count(customer_id) AS customers_count\nFROM orders;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"broj različitih kupaca\",\"en\":\"the number of different customers\"},\"columns\":[\"customers_count\"],\"rows\":[[4]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"all orders from one customer\",\"setup\":\"UPDATE orders SET customer_id = 6;\",\"columns\":[\"customers_count\"],\"rows\":[[1]]},\n  {\"name\":\"a customer with only a cancelled order\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'cancelled');\",\"columns\":[\"customers_count\"],\"rows\":[[5]]},\n  {\"name\":\"no orders\",\"setup\":\"TRUNCATE orders CASCADE;\",\"columns\":[\"customers_count\"],\"rows\":[[0]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "count sa DISTINCT",
+        "en": "count with DISTINCT"
+      },
+      "code": "SELECT count(DISTINCT customer_id) AS customers_count\nFROM orders;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Brojimo različite vrednosti kolone `customer_id`.\n\n- `DISTINCT` unutar zagrade prvo izbaci ponavljanja, pa `count` broji ono što ostane.\n\n```\ncustomer_id: 1, 2, 1, 3, 4, 1, 2 → bez ponavljanja 1, 2, 3, 4 → 4\n```",
+            "en": "We count the different values of the `customer_id` column.\n\n- `DISTINCT` inside the brackets first removes the repetitions, and then `count` counts what is left.\n\n```\ncustomer_id: 1, 2, 1, 3, 4, 1, 2 → without repetitions 1, 2, 3, 4 → 4\n```"
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Tabela `orders` ima po jedan red za svaku porudžbinu i u njemu piše čija je.",
+            "en": "The `orders` table has one row for each order, and it says whose order it is."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Mesto reči `DISTINCT` je bitno. `SELECT DISTINCT count(customer_id)` prvo prebroji sve, pa izbacuje ponavljanja iz jednog jedinog reda, i vraća 7.",
+        "en": "The position of the word `DISTINCT` matters. `SELECT DISTINCT count(customer_id)` first counts everything and then removes repetitions from a single row, and returns 7."
+      }
+    }
+  ]
+}

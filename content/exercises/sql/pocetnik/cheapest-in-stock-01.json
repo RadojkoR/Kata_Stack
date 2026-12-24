@@ -1,0 +1,79 @@
+{
+  "id": "cheapest-in-stock-01",
+  "title": {
+    "sr": "Najjeftiniji proizvod na stanju",
+    "en": "The cheapest product in stock"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where",
+    "order-by",
+    "limit"
+  ],
+  "description": {
+    "sr": "Delovi upita uvek idu istim redom: `SELECT`, `FROM`, `WHERE`, `ORDER BY`, `LIMIT`. Baza prvo izdvoji redove po uslovu, zatim ih poređa, i na kraju uzme prvih nekoliko:\n\n```\nSELECT name FROM customers\nWHERE city = 'Belgrade'\nORDER BY name\nLIMIT 1;\n```\n\nOvo je prvi kupac iz Beograda po abecedi.\n\nNapiši upit koji iz tabele `products` nalazi najjeftiniji proizvod kojeg ima na stanju.\n\nPravila:\n- kolone su, ovim redom: `name`, `price`\n- proizvod je na stanju ako je `stock` veći od `0`\n- vraća se najviše jedan red\n- ako dva proizvoda imaju istu najnižu cenu, vraća se onaj čije je ime ranije po abecedi\n- ako ničega nema na stanju, rezultat je prazan\n\nPrimeri:\n- rezultat je `USB cable`, `10`\n- kad `USB cable` ne bi bio na stanju, rezultat bi bio `Keyboard`, `50`; `Mouse` od 20 se preskače, jer ga nema na stanju\n- kad bi i `Adapter` koštao 10, rezultat bi bio `Adapter`",
+    "en": "The parts of a query always go in the same order: `SELECT`, `FROM`, `WHERE`, `ORDER BY`, `LIMIT`. The database first picks the rows by the condition, then sorts them, and at the end takes the first few:\n\n```\nSELECT name FROM customers\nWHERE city = 'Belgrade'\nORDER BY name\nLIMIT 1;\n```\n\nThis is the first customer from Belgrade alphabetically.\n\nWrite a query that finds the cheapest product in stock in the `products` table.\n\nRules:\n- the columns are, in this order: `name`, `price`\n- a product is in stock if `stock` is greater than `0`\n- at most one row is returned\n- if two products share the lowest price, the one whose name comes first alphabetically is returned\n- if nothing is in stock, the result is empty\n\nExamples:\n- the result is `USB cable`, `10`\n- if `USB cable` were out of stock, the result would be `Keyboard`, `50`; `Mouse` at 20 is skipped, because it is out of stock\n- if `Adapter` also cost 10, the result would be `Adapter`"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"najjeftiniji koji je na stanju\",\"en\":\"the cheapest one in stock\"},\"columns\":[\"name\",\"price\"],\"rows\":[[\"USB cable\",10]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"the cheapest is out of stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE id = 7;\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Keyboard\",50]]},\n  {\"name\":\"same price\",\"setup\":\"INSERT INTO products VALUES (9, 'Adapter', 'accessories', 10, 4);\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Adapter\",10]]},\n  {\"name\":\"nothing in stock\",\"setup\":\"UPDATE products SET stock = 0;\",\"columns\":[\"name\",\"price\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov, redosled, pa jedan red",
+        "en": "Condition, order, then one row"
+      },
+      "code": "SELECT name, price\nFROM products\nWHERE stock > 0\nORDER BY price, name\nLIMIT 1;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo ime i cenu iz tabele `products`.",
+            "en": "We pick the name and the price from the `products` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prvo izbacujemo proizvode kojih nema. To mora da se desi pre izbora najjeftinijeg, inače bi `Mouse` sa 0 komada mogao da bude rezultat.",
+            "en": "First we remove the products that are out of stock. This has to happen before the cheapest is chosen, otherwise `Mouse` with 0 pieces could be the result."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Najjeftiniji ide na početak. Bez `DESC` se ređa od manje cene ka većoj. Kad je cena ista, `name` odlučuje po abecedi.",
+            "en": "The cheapest goes first. Without `DESC` the order is from the lower price to the higher. When the price is the same, `name` decides alphabetically."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Uzimamo samo prvi red, a to je najjeftiniji. Ako posle uslova nije ostao nijedan red, rezultat je prazan.",
+            "en": "We take only the first row, and that is the cheapest one. If no row is left after the condition, the result is empty."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Redosled delova ne možeš da menjaš: `ORDER BY` ispred `WHERE` je sintaksna greška.",
+        "en": "You cannot change the order of the parts: `ORDER BY` before `WHERE` is a syntax error."
+      }
+    }
+  ]
+}

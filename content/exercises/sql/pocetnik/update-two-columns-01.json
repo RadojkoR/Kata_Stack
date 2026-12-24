@@ -1,0 +1,67 @@
+{
+  "id": "update-two-columns-01",
+  "title": {
+    "sr": "Nova cena i nova količina",
+    "en": "New price and new stock"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "where"
+  ],
+  "description": {
+    "sr": "Jedna naredba `UPDATE` može da promeni više kolona. Posle `SET` ih razdvajaš zarezom:\n\n```\nUPDATE customers\nSET city = 'Nis', email = NULL\nWHERE id = 2;\n```\n\nReč `SET` se piše samo jednom. `WHERE` se proverava pre promene, nad starim vrednostima.\n\nProizvodi kojih nema na stanju su ponovo nabavljeni, ali po višoj ceni. Napiši naredbu koja u tabeli `products` svim proizvodima kojima je `stock` jednak `0` povećava cenu za 10 i postavlja `stock` na 20.\n\nPravila:\n- nova cena je stara cena plus 10, a nova količina je uvek 20\n- proizvodi kojih ima na stanju ostaju isti\n- naredba ne mora ništa da vrati; test posle nje čita tabelu `products`\n\nPrimeri:\n- `Mouse`: cena 20 postaje 30, a količina 0 postaje 20\n- `Speaker`: cena 120 postaje 130, a količina 0 postaje 20\n- `Laptop` ostaje 900 i 5, jer ga ima na stanju",
+    "en": "One `UPDATE` statement can change several columns. After `SET` you separate them with a comma:\n\n```\nUPDATE customers\nSET city = 'Nis', email = NULL\nWHERE id = 2;\n```\n\nThe word `SET` is written only once. `WHERE` is checked before the change, over the old values.\n\nThe products that were out of stock have been bought again, but at a higher price. Write a statement that, in the `products` table, raises the price by 10 and sets `stock` to 20 for all products whose `stock` is `0`.\n\nRules:\n- the new price is the old price plus 10, and the new quantity is always 20\n- products that are in stock stay the same\n- the statement does not have to return anything; the test reads the `products` table after it\n\nExamples:\n- `Mouse`: the price 20 becomes 30, and the quantity 0 becomes 20\n- `Speaker`: the price 120 becomes 130, and the quantity 0 becomes 20\n- `Laptop` stays 900 and 5, because it is in stock"
+  },
+  "starterCode": "-- Your statement\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"cene i količine posle nabavke\",\"en\":\"prices and quantities after buying\"},\"query\":\"SELECT id, name, price, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"name\",\"price\",\"stock\"],\"rows\":[[1,\"Laptop\",900,5],[2,\"Monitor\",200,12],[3,\"Keyboard\",50,30],[4,\"Mouse\",30,20],[5,\"Headphones\",80,15],[6,\"Speaker\",130,20],[7,\"USB cable\",10,100],[8,\"Tablet\",300,7]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"other products are out of stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE id IN (1, 7); UPDATE products SET stock = 1 WHERE id = 4;\",\"query\":\"SELECT id, name, price, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"name\",\"price\",\"stock\"],\"rows\":[[1,\"Laptop\",910,20],[2,\"Monitor\",200,12],[3,\"Keyboard\",50,30],[4,\"Mouse\",20,1],[5,\"Headphones\",80,15],[6,\"Speaker\",130,20],[7,\"USB cable\",20,20],[8,\"Tablet\",300,7]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dve kolone u jednom SET",
+        "en": "Two columns in one SET"
+      },
+      "code": "UPDATE products\nSET price = price + 10, stock = 20\nWHERE stock = 0;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Menjamo postojeće redove u tabeli `products`.",
+            "en": "We change existing rows in the `products` table."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Dve promene, razdvojene zarezom.\n\n- `price = price + 10` računa novu cenu iz stare, za svaki red posebno.\n- `stock = 20` upisuje isti broj svim izabranim proizvodima.",
+            "en": "Two changes, separated by a comma.\n\n- `price = price + 10` calculates the new price from the old one, separately for each row.\n- `stock = 20` writes the same number for all the selected products."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Biramo proizvode kojih nema na stanju. Uslov gleda stare vrednosti, pa nije problem što ista naredba menja i `stock`.",
+            "en": "We pick the products that are out of stock. The condition looks at the old values, so it is no problem that the same statement also changes `stock`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Sa dve odvojene naredbe redosled postaje bitan: ako prvo upišeš `stock = 20`, druga naredba više ne nalazi nijedan red sa `stock = 0`.",
+        "en": "With two separate statements the order becomes important: if you first write `stock = 20`, the second statement no longer finds any row with `stock = 0`."
+      }
+    }
+  ]
+}

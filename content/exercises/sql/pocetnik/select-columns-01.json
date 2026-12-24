@@ -1,0 +1,56 @@
+{
+  "id": "select-columns-01",
+  "title": {
+    "sr": "Imena i cene proizvoda",
+    "en": "Product names and prices"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select"
+  ],
+  "description": {
+    "sr": "Baza podataka čuva podatke u **tabelama**. Tabela ima kolone (npr. `name`, `price`) i redove; svaki red je jedan zapis, npr. jedan proizvod.\n\nPodaci se čitaju naredbom `SELECT`. Posle `SELECT` navodiš kolone, a posle `FROM` tabelu iz koje čitaš. Na primer, ovo čita imena i gradove svih kupaca:\n\n```\nSELECT name, city FROM customers;\n```\n\nNapiši upit koji iz tabele `products` čita ime i cenu svakog proizvoda.\n\nPravila:\n- rezultat ima tačno dve kolone, ovim redom: `name`, `price`\n- u rezultatu su svi proizvodi iz tabele\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Laptop`, `900`\n- `Mouse`, `20`\n\nSve početne tabele vidiš ispod editora. Skriveni testovi pokreću tvoj upit i nad drugačijim podacima, pa rezultat mora da dođe iz tabele.",
+    "en": "A database keeps data in **tables**. A table has columns (such as `name`, `price`) and rows; each row is one record, for example one product.\n\nData is read with the `SELECT` statement. After `SELECT` you list the columns, and after `FROM` the table you read from. For example, this reads the names and cities of all customers:\n\n```\nSELECT name, city FROM customers;\n```\n\nWrite a query that reads the name and price of every product from the `products` table.\n\nRules:\n- the result has exactly two columns, in this order: `name`, `price`\n- the result contains all the products from the table\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `Laptop`, `900`\n- `Mouse`, `20`\n\nYou can see all the starting tables below the editor. The hidden tests also run your query over different data, so the result has to come from the table."
+  },
+  "starterCode": "-- Your query\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"ime i cena svakog proizvoda\",\"en\":\"name and price of every product\"},\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",200],[\"Keyboard\",50],[\"Mouse\",20],[\"Headphones\",80],[\"Speaker\",120],[\"USB cable\",10],[\"Tablet\",300]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new product and changed price\",\"setup\":\"INSERT INTO products VALUES (9, 'Webcam', 'accessories', 60, 3); UPDATE products SET price = 25 WHERE id = 4;\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",200],[\"Keyboard\",50],[\"Mouse\",25],[\"Headphones\",80],[\"Speaker\",120],[\"USB cable\",10],[\"Tablet\",300],[\"Webcam\",60]]},\n  {\"name\":\"empty table\",\"setup\":\"TRUNCATE products CASCADE;\",\"columns\":[\"name\",\"price\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "SELECT sa spiskom kolona",
+        "en": "SELECT with a list of columns"
+      },
+      "code": "SELECT name, price\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde kažemo **šta** želimo da pročitamo.\n\n- `SELECT` je početak svake naredbe koja čita podatke.\n- `name, price` je spisak kolona, razdvojen zarezom. Kolone u rezultatu idu istim redom kojim ih navedemo.\n- Ostale kolone (`id`, `category`, `stock`) ne navodimo, pa ih u rezultatu nema.",
+            "en": "Here we say **what** we want to read.\n\n- `SELECT` starts every statement that reads data.\n- `name, price` is the list of columns, separated by a comma. The columns in the result come in the same order in which we list them.\n- We do not list the other columns (`id`, `category`, `stock`), so they are not in the result."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Ovde kažemo **odakle** čitamo.\n\n- `FROM products` znači: iz tabele `products`.\n- Nismo naveli nikakav uslov, pa baza vraća po jedan red za svaki proizvod.\n- `;` na kraju označava kraj naredbe. Kad je naredba samo jedna, PostgreSQL je prihvata i bez njega, ali je dobra navika da ga uvek pišeš.\n\n```\nid | name   | category    | price | stock\n 4 | Mouse  | accessories |    20 |     0\n→ u rezultat ide: Mouse, 20\n```",
+            "en": "Here we say **where** we read from.\n\n- `FROM products` means: from the table `products`.\n- We gave no condition, so the database returns one row for every product.\n- `;` marks the end of the statement. When there is only one statement PostgreSQL accepts it without the semicolon too, but writing it every time is a good habit.\n\n```\nid | name   | category    | price | stock\n 4 | Mouse  | accessories |    20 |     0\n→ goes into the result: Mouse, 20\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Postoji i `SELECT *`, koji vraća sve kolone. Ovde ne prolazi, jer se traže samo dve. I u pravom kodu je bolje navesti kolone koje ti trebaju.",
+        "en": "There is also `SELECT *`, which returns all the columns. It does not pass here, because only two are asked for. In real code too it is better to list the columns you need."
+      }
+    }
+  ]
+}

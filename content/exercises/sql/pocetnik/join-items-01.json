@@ -1,0 +1,68 @@
+{
+  "id": "join-items-01",
+  "title": {
+    "sr": "Stavke jedne porudžbine",
+    "en": "Items of one order"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "math",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Tabela `order_items` kaže šta je u porudžbini: broj porudžbine, broj proizvoda i količina. Ime i cena su u tabeli `products`. Kad ih spojiš, možeš i da računaš sa kolonama iz obe tabele:\n\n```\nSELECT p.name, i.quantity + p.stock AS sum\nFROM order_items i\nJOIN products p ON p.id = i.product_id;\n```\n\nNapiši upit koji pravi račun za porudžbinu broj `1`: šta je kupljeno, koliko komada i koliko to košta.\n\nPravila:\n- kolone su, ovim redom: `name`, `quantity`, `line_total`\n- `line_total` je cena proizvoda puta količina\n- ulaze samo stavke porudžbine `1`\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Laptop`, `1`, `900`\n- `Mouse`, `2`, `40`, jer su dva komada po 20\n- `Keyboard` ne ulazi, jer nije u porudžbini 1",
+    "en": "The `order_items` table says what is in an order: the order number, the product number and the quantity. The name and the price are in the `products` table. When you join them, you can also calculate with columns from both tables:\n\n```\nSELECT p.name, i.quantity + p.stock AS sum\nFROM order_items i\nJOIN products p ON p.id = i.product_id;\n```\n\nWrite a query that makes a bill for order number `1`: what was bought, how many pieces and how much that costs.\n\nRules:\n- the columns are, in this order: `name`, `quantity`, `line_total`\n- `line_total` is the product's price times the quantity\n- only the items of order `1` are included\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `Laptop`, `1`, `900`\n- `Mouse`, `2`, `40`, because it is two pieces at 20 each\n- `Keyboard` is not included, because it is not in order 1"
+  },
+  "starterCode": "SELECT product_id, quantity\nFROM order_items\nWHERE order_id = 1;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"stavke porudžbine 1\",\"en\":\"items of order 1\"},\"columns\":[\"name\",\"quantity\",\"line_total\"],\"rows\":[[\"Laptop\",1,900],[\"Mouse\",2,40]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"more items and a new price\",\"setup\":\"INSERT INTO order_items VALUES (1, 7, 5); UPDATE products SET price = 25 WHERE id = 4;\",\"columns\":[\"name\",\"quantity\",\"line_total\"],\"rows\":[[\"Laptop\",1,900],[\"USB cable\",5,50],[\"Mouse\",2,50]]},\n  {\"name\":\"order without items\",\"setup\":\"DELETE FROM order_items WHERE order_id = 1;\",\"columns\":[\"name\",\"quantity\",\"line_total\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "JOIN sa računanjem",
+        "en": "JOIN with a calculation"
+      },
+      "code": "SELECT p.name, i.quantity, p.price * i.quantity AS line_total\nFROM order_items i\nJOIN products p ON p.id = i.product_id\nWHERE i.order_id = 1;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Uzimamo ime iz `products`, količinu iz `order_items`, a treću kolonu računamo.\n\n- `p.price * i.quantity` množi vrednosti iz dve tabele. To može jer su posle spajanja u istom redu.\n- Kolona dobija ime `line_total`.",
+            "en": "We take the name from `products`, the quantity from `order_items`, and calculate the third column.\n\n- `p.price * i.quantity` multiplies values from two tables. That works because after joining they are in the same row.\n- The column gets the name `line_total`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Polazimo od stavki, a svakoj dodajemo njen proizvod. Stavka i proizvod se poklapaju kad je `p.id` jednak `i.product_id`.",
+            "en": "We start from the items and add its product to each one. An item and a product match when `p.id` equals `i.product_id`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zadržavamo samo stavke porudžbine 1.\n\n```\nLaptop: 900 * 1 = 900\nMouse :  20 * 2 = 40\n```",
+            "en": "We keep only the items of order 1.\n\n```\nLaptop: 900 * 1 = 900\nMouse :  20 * 2 = 40\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Tabela kao `order_items`, koja povezuje dve druge, postoji zato što jedna porudžbina ima više proizvoda, a isti proizvod je u više porudžbina.",
+        "en": "A table like `order_items`, which connects two others, exists because one order has several products, and the same product is in several orders."
+      }
+    }
+  ]
+}

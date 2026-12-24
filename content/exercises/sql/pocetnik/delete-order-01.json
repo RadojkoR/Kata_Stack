@@ -1,0 +1,57 @@
+{
+  "id": "delete-order-01",
+  "title": {
+    "sr": "Brisanje porudžbine",
+    "en": "Deleting an order"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "where"
+  ],
+  "description": {
+    "sr": "`DELETE FROM` briše redove koji ispunjavaju uslov:\n\n```\nDELETE FROM products WHERE id = 6;\n```\n\n**Pazi:** bez `WHERE` se brišu svi redovi tabele.\n\nBaza čuva veze između tabela. Dok stavke u `order_items` pokazuju na neku porudžbinu, ona ne može da se obriše i dobijaš grešku. Zato prvo brišeš stavke, pa porudžbinu. Više naredbi pišeš jednu za drugom, svaku sa `;` na kraju.\n\nNapiši naredbe koje potpuno brišu porudžbinu broj `5`.\n\nPravila:\n- iz tabele `order_items` nestaju sve stavke porudžbine 5, koliko god ih ima\n- iz tabele `orders` nestaje porudžbina 5\n- ostale porudžbine i njihove stavke ostaju\n- test posle naredbi čita obe tabele; `product_id` je `NULL` kod porudžbine bez stavki\n\nPrimeri:\n- posle brisanja u tabeli `orders` je 6 porudžbina\n- porudžbina `1` i dalje ima svoje dve stavke",
+    "en": "`DELETE FROM` deletes the rows that meet the condition:\n\n```\nDELETE FROM products WHERE id = 6;\n```\n\n**Careful:** without `WHERE` all the rows of the table are deleted.\n\nThe database protects the links between tables. While items in `order_items` point to an order, the order cannot be deleted and you get an error. That is why you delete the items first and then the order. You write several statements one after another, each with `;` at the end.\n\nWrite the statements that completely delete order number `5`.\n\nRules:\n- all the items of order 5 disappear from the `order_items` table, however many there are\n- order 5 disappears from the `orders` table\n- the other orders and their items stay\n- after the statements the test reads both tables; `product_id` is `NULL` for an order without items\n\nExamples:\n- after the deletion the `orders` table has 6 orders\n- order `1` still has its two items"
+  },
+  "starterCode": "-- Your statements\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"porudžbine 5 i njenih stavki nema\",\"en\":\"order 5 and its items are gone\"},\"query\":\"SELECT o.id AS order_id, i.product_id FROM orders o LEFT JOIN order_items i ON i.order_id = o.id ORDER BY o.id, i.product_id\",\"columns\":[\"order_id\",\"product_id\"],\"rows\":[[1,1],[1,4],[2,3],[2,7],[3,2],[4,5],[4,7],[6,3],[7,1]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"order 5 has several items\",\"setup\":\"INSERT INTO order_items VALUES (5, 1, 1), (5, 2, 3); INSERT INTO orders VALUES (8, 5, '2025-04-01', 'new');\",\"query\":\"SELECT o.id AS order_id, i.product_id FROM orders o LEFT JOIN order_items i ON i.order_id = o.id ORDER BY o.id, i.product_id\",\"columns\":[\"order_id\",\"product_id\"],\"rows\":[[1,1],[1,4],[2,3],[2,7],[3,2],[4,5],[4,7],[6,3],[7,1],[8,null]],\"ordered\":true},\n  {\"name\":\"order 5 has no items\",\"setup\":\"DELETE FROM order_items WHERE order_id = 5;\",\"query\":\"SELECT o.id AS order_id, i.product_id FROM orders o LEFT JOIN order_items i ON i.order_id = o.id ORDER BY o.id, i.product_id\",\"columns\":[\"order_id\",\"product_id\"],\"rows\":[[1,1],[1,4],[2,3],[2,7],[3,2],[4,5],[4,7],[6,3],[7,1]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo stavke, pa porudžbina",
+        "en": "Items first, then the order"
+      },
+      "code": "DELETE FROM order_items\nWHERE order_id = 5;\nDELETE FROM orders\nWHERE id = 5;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Prvo brišemo stavke.\n\n- U `order_items` broj porudžbine je u koloni `order_id`.\n- Uslov hvata sve stavke te porudžbine, bilo da je jedna ili ih je više.",
+            "en": "First we delete the items.\n\n- In `order_items` the order number is in the `order_id` column.\n- The condition catches all the items of that order, whether there is one or several."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Sada na porudžbinu više ništa ne pokazuje, pa može da se obriše. Ovde se ista vrednost zove `id`, jer je to broj same porudžbine.\n\nObrnutim redom bi baza javila grešku `violates foreign key constraint`.",
+            "en": "Now nothing points to the order any more, so it can be deleted. Here the same value is called `id`, because it is the number of the order itself.\n\nIn the opposite order the database would report the error `violates foreign key constraint`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kolona koja pokazuje na red u drugoj tabeli zove se **strani ključ** (foreign key). Ona sprečava da ostanu stavke porudžbine koja više ne postoji.",
+        "en": "A column that points to a row in another table is called a **foreign key**. It prevents items from being left behind for an order that no longer exists."
+      }
+    }
+  ]
+}

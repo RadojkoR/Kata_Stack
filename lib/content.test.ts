@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 import { getExercises } from "./content";
 import { getRunner } from "./runner";
 import { allPassed } from "./runner/types";
-import { createInProcessWorker, createTsChecker } from "./runner/testing";
+import { SUPPORTED_RUNTIMES } from "./runner/runtimes";
+import { createInProcessSqlWorker, createInProcessWorker, createTsChecker } from "./runner/testing";
 
 /**
  * Svaki zadatak mora biti rešiv: sva njegova rešenja prolaze vidljive i skrivene testove,
  * a početni kod ne sme da prođe (inače zadatak nema smisla).
  */
-const deps = { createWorker: createInProcessWorker, typeCheck: createTsChecker() };
+const deps = { createWorker: createInProcessWorker, typeCheck: createTsChecker(), createSqlWorker: createInProcessSqlWorker() };
 
-describe.each(getExercises().filter((e) => e.type === "classic" && ["worker", "worker-ts", "types"].includes(e.runtime)))(
+describe.each(getExercises().filter((e) => e.type === "classic" && SUPPORTED_RUNTIMES.includes(e.runtime)))(
   "zadatak $id",
   (exercise) => {
     if (exercise.type !== "classic") return;

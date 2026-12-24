@@ -1,0 +1,95 @@
+{
+  "id": "insert-products-01",
+  "title": {
+    "sr": "Novi proizvodi",
+    "en": "New products"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "data-changes"
+  ],
+  "description": {
+    "sr": "Do sada su se podaci samo čitali. Nove redove dodaje `INSERT INTO`. Posle imena tabele ide spisak kolona, a posle `VALUES` vrednosti istim redom:\n\n```\nINSERT INTO customers (id, name, city)\nVALUES (7, 'Mina', 'Subotica');\n```\n\nKolona koju ne navedeš ostaje `NULL`, ako tabela to dozvoljava. Više redova dodaješ odjednom, tako što grupe u zagradama razdvojiš zarezom.\n\nNapiši naredbu koja u tabelu `products` dodaje dva proizvoda:\n\n- `id` 9, ime `Webcam`, kategorija `accessories`, cena 60, na stanju 25\n- `id` 10, ime `Microphone`, kategorija `audio`, cena 110, na stanju 8\n\nPravila:\n- postojeći proizvodi ostaju isti\n- naredba ne mora ništa da vrati; test posle nje čita tabelu `products`\n\nPrimeri:\n- posle naredbe u tabeli je 10 proizvoda\n- red sa `id` 9 je `Webcam`, `accessories`, `60`, `25`",
+    "en": "Until now the data was only read. `INSERT INTO` adds new rows. After the table name comes the list of columns, and after `VALUES` the values in the same order:\n\n```\nINSERT INTO customers (id, name, city)\nVALUES (7, 'Mina', 'Subotica');\n```\n\nA column you do not list stays `NULL`, if the table allows it. You add several rows at once by separating the groups in brackets with a comma.\n\nWrite a statement that adds two products to the `products` table:\n\n- `id` 9, name `Webcam`, category `accessories`, price 60, stock 25\n- `id` 10, name `Microphone`, category `audio`, price 110, stock 8\n\nRules:\n- the existing products stay the same\n- the statement does not have to return anything; the test reads the `products` table after it\n\nExamples:\n- after the statement the table has 10 products\n- the row with `id` 9 is `Webcam`, `accessories`, `60`, `25`"
+  },
+  "starterCode": "-- Your statement\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"tabela posle dodavanja\",\"en\":\"the table after adding\"},\"query\":\"SELECT id, name, category, price, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"name\",\"category\",\"price\",\"stock\"],\"rows\":[[1,\"Laptop\",\"computers\",900,5],[2,\"Monitor\",\"computers\",200,12],[3,\"Keyboard\",\"accessories\",50,30],[4,\"Mouse\",\"accessories\",20,0],[5,\"Headphones\",\"audio\",80,15],[6,\"Speaker\",\"audio\",120,0],[7,\"USB cable\",\"accessories\",10,100],[8,\"Tablet\",\"computers\",300,7],[9,\"Webcam\",\"accessories\",60,25],[10,\"Microphone\",\"audio\",110,8]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"other existing data\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id < 4; UPDATE products SET price = 99 WHERE id = 5;\",\"query\":\"SELECT id, name, category, price, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"name\",\"category\",\"price\",\"stock\"],\"rows\":[[4,\"Mouse\",\"accessories\",20,0],[5,\"Headphones\",\"audio\",99,15],[6,\"Speaker\",\"audio\",120,0],[7,\"USB cable\",\"accessories\",10,100],[8,\"Tablet\",\"computers\",300,7],[9,\"Webcam\",\"accessories\",60,25],[10,\"Microphone\",\"audio\",110,8]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan INSERT sa dva reda",
+        "en": "One INSERT with two rows"
+      },
+      "code": "INSERT INTO products (id, name, category, price, stock)\nVALUES\n  (9, 'Webcam', 'accessories', 60, 25),\n  (10, 'Microphone', 'audio', 110, 8);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Kažemo u koju tabelu i u koje kolone upisujemo.\n\n- `INSERT INTO products` dodaje redove, a postojeće ne dira.\n- Spisak u zagradi određuje redosled vrednosti koje slede.",
+            "en": "We say which table and which columns we write to.\n\n- `INSERT INTO products` adds rows and does not touch the existing ones.\n- The list in brackets sets the order of the values that follow."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Prvi proizvod. Vrednosti idu istim redom kao kolone: `9` u `id`, `'Webcam'` u `name` i tako dalje. Tekst je u navodnicima, a brojevi nisu.",
+            "en": "The first product. The values go in the same order as the columns: `9` into `id`, `'Webcam'` into `name` and so on. Text is in quotes, and numbers are not."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Drugi proizvod, u svojoj zagradi. Zagrade su razdvojene zarezom, a `;` je tek na kraju cele naredbe.",
+            "en": "The second product, in its own brackets. The brackets are separated by a comma, and `;` comes only at the end of the whole statement."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Spisak kolona sme i da se izostavi, ali tada vrednosti moraju da prate redosled kolona u tabeli. Sa spiskom je sigurnije.",
+        "en": "The list of columns may be left out, but then the values have to follow the order of the columns in the table. It is safer with the list."
+      }
+    },
+    {
+      "label": {
+        "sr": "Dve naredbe",
+        "en": "Two statements"
+      },
+      "code": "INSERT INTO products (id, name, category, price, stock)\nVALUES (9, 'Webcam', 'accessories', 60, 25);\nINSERT INTO products (id, name, category, price, stock)\nVALUES (10, 'Microphone', 'audio', 110, 8);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Prva naredba dodaje kameru. `;` na kraju je ovde obavezan, jer posle nje sledi još jedna naredba.",
+            "en": "The first statement adds the webcam. The `;` at the end is required here, because another statement follows."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Druga naredba dodaje mikrofon. Rezultat je isti, samo je više pisanja; za mnogo redova je jedan `INSERT` i brži.",
+            "en": "The second statement adds the microphone. The result is the same, only with more writing; for many rows a single `INSERT` is also faster."
+          }
+        }
+      ]
+    }
+  ]
+}

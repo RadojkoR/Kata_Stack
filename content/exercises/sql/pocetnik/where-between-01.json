@@ -1,0 +1,86 @@
+{
+  "id": "where-between-01",
+  "title": {
+    "sr": "Srednji cenovni rang",
+    "en": "Mid-range prices"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where"
+  ],
+  "description": {
+    "sr": "Uslov `BETWEEN a AND b` proverava da li je vrednost u opsegu. Oba kraja ulaze:\n\n```\nSELECT name FROM products WHERE stock BETWEEN 5 AND 15;\n```\n\nOvo je isto što i `stock >= 5 AND stock <= 15`. Manji broj mora da bude prvi, inače nijedan red ne prolazi.\n\nNapiši upit koji iz tabele `products` čita proizvode čija je cena od 50 do 200.\n\nPravila:\n- kolone su, ovim redom: `name`, `price`\n- cene `50` i `200` ulaze u rezultat\n- redosled redova nije bitan\n\nPrimeri:\n- `Headphones` (80) ulazi\n- `Keyboard` (50) i `Monitor` (200) ulaze, jer su krajevi uključeni\n- proizvod sa cenom 49 ili 201 ne ulazi",
+    "en": "The condition `BETWEEN a AND b` checks whether a value is in a range. Both ends are included:\n\n```\nSELECT name FROM products WHERE stock BETWEEN 5 AND 15;\n```\n\nThis is the same as `stock >= 5 AND stock <= 15`. The smaller number has to come first, otherwise no row passes.\n\nWrite a query that reads from the `products` table the products whose price is from 50 to 200.\n\nRules:\n- the columns are, in this order: `name`, `price`\n- the prices `50` and `200` are included in the result\n- the order of the rows does not matter\n\nExamples:\n- `Headphones` (80) is included\n- `Keyboard` (50) and `Monitor` (200) are included, because the ends count\n- a product with the price 49 or 201 is not included"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"cene od 50 do 200\",\"en\":\"prices from 50 to 200\"},\"columns\":[\"name\",\"price\"],\"rows\":[[\"Monitor\",200],[\"Keyboard\",50],[\"Headphones\",80],[\"Speaker\",120]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"prices just outside the range\",\"setup\":\"INSERT INTO products VALUES (9, 'A', 'audio', 49, 1), (10, 'B', 'audio', 201, 1), (11, 'C', 'audio', 199, 1);\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Monitor\",200],[\"Keyboard\",50],[\"Headphones\",80],[\"Speaker\",120],[\"C\",199]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "BETWEEN",
+        "en": "BETWEEN"
+      },
+      "code": "SELECT name, price\nFROM products\nWHERE price BETWEEN 50 AND 200;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo ime i cenu iz tabele `products`.",
+            "en": "We pick the name and the price from the `products` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Cena mora da bude u opsegu.\n\n- `BETWEEN 50 AND 200` uključuje i 50 i 200.\n- Reč `AND` je ovde deo `BETWEEN`-a: razdvaja donju i gornju granicu, ne spaja dva uslova.",
+            "en": "The price has to be in the range.\n\n- `BETWEEN 50 AND 200` includes both 50 and 200.\n- The word `AND` is part of `BETWEEN` here: it separates the lower and the upper limit, it does not join two conditions."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`BETWEEN 200 AND 50` nije greška, ali ne vraća ništa: nijedan broj nije i veći od 200 i manji od 50.",
+        "en": "`BETWEEN 200 AND 50` is not an error, but it returns nothing: no number is both greater than 200 and less than 50."
+      }
+    },
+    {
+      "label": {
+        "sr": "Dva poređenja",
+        "en": "Two comparisons"
+      },
+      "code": "SELECT name, price\nFROM products\nWHERE price >= 50 AND price <= 200;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Isti početak: ime i cena iz tabele `products`.",
+            "en": "The same start: name and price from the `products` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Isti opseg napisan sa dva poređenja. Znak `=` u `>=` i `<=` uključuje krajeve. Ovaj oblik ti treba kad jedan kraj ne sme da uđe.",
+            "en": "The same range written with two comparisons. The `=` in `>=` and `<=` includes the ends. You need this form when one end must not be included."
+          }
+        }
+      ]
+    }
+  ]
+}

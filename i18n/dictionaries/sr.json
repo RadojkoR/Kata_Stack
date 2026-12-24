@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Kata Stack",
-    "description": "Platforma za vežbanje JavaScript-a, TypeScript-a, React-a i Node.js-a"
+    "description": "Platforma za vežbanje JavaScript-a, TypeScript-a, React-a, Node.js-a i SQL-a"
   },
   "language": {
     "label": "Jezik",
@@ -97,7 +97,20 @@
     "backToMyCode": "Nazad na moj kod",
     "prevStep": "Prethodni korak",
     "nextStep": "Sledeći korak",
-    "stepOf": "korak {i} od {n}"
+    "stepOf": "korak {i} od {n}",
+    "sql": {
+      "tables": "Tabele i rezultat",
+      "result": "Rezultat",
+      "resultEmpty": "Pokreni upit (Ctrl+Enter) da vidiš njegov rezultat. Početne podatke vidiš u karticama sa imenima tabela.",
+      "noStatement": "U editoru nema nijedne SQL naredbe.",
+      "noTable": "Kod je izvršen, ali nije vratio tabelu.",
+      "changed": "Promenjeno redova: {n}",
+      "after": "Stanje posle izvršavanja",
+      "rowCount": "Redova: {n}",
+      "truncated": "Prikazano prvih {shown} od {n} redova",
+      "expected": "Očekivano",
+      "actual": "Tvoj rezultat"
+    }
   },
   "settings": {
     "title": "Podešavanja",
@@ -129,13 +142,24 @@
       "notThrown": "Očekivano je da bude bačena greška",
       "resolvedUnexpectedly": "Očekivano je odbijanje (reject), a promise je razrešen vrednošću {actual}",
       "rejectedUnexpectedly": "Očekivano je razrešenje (resolve), a promise je odbijen: {actual}"
+    },
+    "sql": {
+      "error": "Greška u SQL-u",
+      "errorLine": "Greška u SQL-u, red {n}",
+      "load": "Baza nije mogla da se učita. Osveži stranicu i probaj ponovo",
+      "noResult": "Kod nije vratio tabelu.",
+      "columns": "Očekivane kolone: {expected}. Dobijene kolone: {actual}.",
+      "rowCount": "Očekivano redova: {expected}, dobijeno: {actual}.",
+      "rows": "Broj redova je dobar, ali vrednosti nisu.",
+      "order": "Redovi su dobri, ali nisu traženim redom."
     }
   },
   "areas": {
     "javascript": "JavaScript",
     "typescript": "TypeScript",
     "react-next": "React/Next.js",
-    "node": "Node.js"
+    "node": "Node.js",
+    "sql": "SQL (PostgreSQL)"
   },
   "levels": {
     "pocetnik": "početnik",
@@ -210,6 +234,21 @@
     "security": "bezbednost",
     "validation": "validacija",
     "events": "događaji",
-    "callbacks": "callback funkcije"
+    "callbacks": "callback funkcije",
+    "select": "SELECT",
+    "where": "WHERE",
+    "order-by": "ORDER BY",
+    "limit": "LIMIT",
+    "aggregation": "agregacija",
+    "group-by": "GROUP BY",
+    "joins": "spajanje tabela",
+    "data-changes": "izmena podataka",
+    "aliases": "imena kolona",
+    "null": "NULL",
+    "distinct": "DISTINCT",
+    "like": "LIKE",
+    "having": "HAVING",
+    "subqueries": "podupiti",
+    "create-table": "CREATE TABLE"
   }
 }

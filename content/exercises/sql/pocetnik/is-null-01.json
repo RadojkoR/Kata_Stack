@@ -1,0 +1,58 @@
+{
+  "id": "is-null-01",
+  "title": {
+    "sr": "Kupci bez emaila",
+    "en": "Customers without an email"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where",
+    "null"
+  ],
+  "description": {
+    "sr": "`NULL` znači da vrednost nije upisana, odnosno da je nepoznata. To nije isto što i prazan tekst `''` ili broj `0`.\n\nSa `NULL` se ne može porediti znakom `=`. Poređenje sa nepoznatim ne daje ni tačno ni netačno, pa takav red nikad ne prolazi. Zato postoje posebni uslovi `IS NULL` (nije upisano) i `IS NOT NULL` (upisano je):\n\n```\nSELECT name FROM customers WHERE email IS NOT NULL;\n```\n\nNapiši upit koji iz tabele `customers` čita kupce koji nemaju upisan email.\n\nPravila:\n- kolone su, ovim redom: `id`, `name`\n- ulaze samo kupci kod kojih je `email` baš `NULL`\n- prazan tekst `''` nije `NULL`, pa takav kupac ne ulazi\n- redosled redova nije bitan\n\nPrimeri:\n- `Jelena` i `Sara` ulaze\n- `Ana` ne ulazi, jer ima email\n- kupac čiji je email `''` ne bi ušao",
+    "en": "`NULL` means that no value was entered, in other words that it is unknown. It is not the same as an empty text `''` or the number `0`.\n\nYou cannot compare with `NULL` using the `=` sign. A comparison with something unknown gives neither true nor false, so such a row never passes. That is why there are special conditions, `IS NULL` (not entered) and `IS NOT NULL` (entered):\n\n```\nSELECT name FROM customers WHERE email IS NOT NULL;\n```\n\nWrite a query that reads from the `customers` table the customers who have no email entered.\n\nRules:\n- the columns are, in this order: `id`, `name`\n- only customers whose `email` is really `NULL` are included\n- an empty text `''` is not `NULL`, so such a customer is not included\n- the order of the rows does not matter\n\nExamples:\n- `Jelena` and `Sara` are included\n- `Ana` is not, because Ana has an email\n- a customer whose email is `''` would not be included"
+  },
+  "starterCode": "SELECT id, name\nFROM customers;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"kupci bez emaila\",\"en\":\"customers without an email\"},\"columns\":[\"id\",\"name\"],\"rows\":[[3,\"Jelena\"],[5,\"Sara\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"empty text is not NULL\",\"setup\":\"UPDATE customers SET email = '' WHERE id = 3; UPDATE customers SET email = NULL WHERE id = 1;\",\"columns\":[\"id\",\"name\"],\"rows\":[[5,\"Sara\"],[1,\"Ana\"]]},\n  {\"name\":\"everyone has an email\",\"setup\":\"UPDATE customers SET email = 'x@example.com';\",\"columns\":[\"id\",\"name\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "IS NULL",
+        "en": "IS NULL"
+      },
+      "code": "SELECT id, name\nFROM customers\nWHERE email IS NULL;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo broj i ime kupca iz tabele `customers`. Kolonu `email` ne vraćamo, ali je koristimo u uslovu.",
+            "en": "We pick the number and the name of the customer from the `customers` table. We do not return the `email` column, but we use it in the condition."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zadržavamo redove u kojima email nije upisan.\n\n- `IS NULL` je jedini ispravan način da se to proveri.\n- `email = NULL` ne javlja grešku, ali uvek vraća prazan rezultat. To je jedna od najčešćih grešaka u SQL-u.",
+            "en": "We keep the rows in which the email was not entered.\n\n- `IS NULL` is the only correct way to check that.\n- `email = NULL` does not report an error, but it always returns an empty result. This is one of the most common mistakes in SQL."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Zapamti: za `NULL` se piše `IS`, a ne `=`.",
+        "en": "Remember: for `NULL` you write `IS`, not `=`."
+      }
+    }
+  ]
+}

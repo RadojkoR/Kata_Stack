@@ -1,0 +1,59 @@
+{
+  "id": "ilike-search-01",
+  "title": {
+    "sr": "Pretraga proizvoda",
+    "en": "Product search"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where",
+    "like",
+    "strings"
+  ],
+  "description": {
+    "sr": "Ko koristi pretragu na sajtu ne pazi na velika i mala slova. Za to PostgreSQL ima `ILIKE`: radi isto što i `LIKE`, ali su mu `A` i `a` isto:\n\n```\nSELECT name FROM customers WHERE city ILIKE '%SAD%';\n```\n\nOvo nalazi kupce iz mesta `Novi Sad`.\n\nNapiši upit koji iz tabele `products` čita proizvode čije ime bilo gde sadrži `top` ili `tab`, bez obzira na velika i mala slova.\n\nPravila:\n- rezultat ima jednu kolonu: `name`\n- traženi tekst sme da bude na početku, u sredini ili na kraju imena\n- velika i mala slova se ne razlikuju\n- proizvod koji sadrži oba teksta pojavljuje se jednom\n- redosled redova nije bitan\n\nPrimeri:\n- `Laptop` ulazi, jer se završava sa `top`\n- `Tablet` ulazi, iako ima veliko T\n- `DESKTOP PC` bi ušao, a `Mouse` ne ulazi\n- `Tabletop stand` bi ušao, i to samo jednom",
+    "en": "People who use the search on a website do not pay attention to upper and lower case. PostgreSQL has `ILIKE` for that: it works the same as `LIKE`, but for it `A` and `a` are the same:\n\n```\nSELECT name FROM customers WHERE city ILIKE '%SAD%';\n```\n\nThis finds the customers from `Novi Sad`.\n\nWrite a query that reads from the `products` table the products whose name contains `top` or `tab` anywhere, regardless of upper and lower case.\n\nRules:\n- the result has one column: `name`\n- the searched text may be at the start, in the middle or at the end of the name\n- upper and lower case are treated as the same\n- a product that contains both texts appears once\n- the order of the rows does not matter\n\nExamples:\n- `Laptop` is included, because it ends with `top`\n- `Tablet` is included, even though it has a capital T\n- `DESKTOP PC` would be included, and `Mouse` is not\n- `Tabletop stand` would be included, and only once"
+  },
+  "starterCode": "SELECT name\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"ime sadrži top ili tab\",\"en\":\"the name contains top or tab\"},\"columns\":[\"name\"],\"rows\":[[\"Laptop\"],[\"Tablet\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"upper case, both words\",\"setup\":\"INSERT INTO products VALUES (9, 'DESKTOP PC', 'computers', 700, 3), (10, 'Tabletop stand', 'accessories', 40, 2), (11, 'Stop watch', 'accessories', 15, 2), (12, 'Tap', 'accessories', 15, 2);\",\"columns\":[\"name\"],\"rows\":[[\"Laptop\"],[\"Tablet\"],[\"DESKTOP PC\"],[\"Tabletop stand\"],[\"Stop watch\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ILIKE dva puta",
+        "en": "ILIKE twice"
+      },
+      "code": "SELECT name\nFROM products\nWHERE name ILIKE '%top%' OR name ILIKE '%tab%';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo ime iz tabele `products`.",
+            "en": "We pick the name from the `products` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ime mora da sadrži jedan od dva teksta.\n\n- `'%top%'` ima `%` sa obe strane, pa `top` sme da bude bilo gde.\n- `ILIKE` ne razlikuje velika i mala slova: `DESKTOP` se poklapa sa `top`.\n- `OR` traži da važi bar jedno. Ako važe oba, red se i dalje vraća jednom, jer uslov samo odlučuje da li red ulazi.",
+            "en": "The name has to contain one of the two texts.\n\n- `'%top%'` has `%` on both sides, so `top` may be anywhere.\n- `ILIKE` does not distinguish upper and lower case: `DESKTOP` matches `top`.\n- `OR` asks for at least one to hold. If both hold, the row is still returned once, because the condition only decides whether the row is included."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`ILIKE` postoji u PostgreSQL-u, ali ne u svim bazama. Tamo se obično piše `lower(name) LIKE '%top%'`.",
+        "en": "`ILIKE` exists in PostgreSQL, but not in every database. Elsewhere people usually write `lower(name) LIKE '%top%'`."
+      }
+    }
+  ]
+}

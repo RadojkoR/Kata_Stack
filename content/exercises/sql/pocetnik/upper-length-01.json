@@ -1,0 +1,58 @@
+{
+  "id": "upper-length-01",
+  "title": {
+    "sr": "Velika slova i dužina imena",
+    "en": "Upper case and name length"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "strings",
+    "aliases"
+  ],
+  "description": {
+    "sr": "SQL ima gotove funkcije za tekst. Pišu se kao ime i vrednost u zagradi, i računaju se za svaki red:\n\n- `upper(tekst)` pretvara sva slova u velika\n- `lower(tekst)` pretvara sva slova u mala\n- `length(tekst)` vraća broj znakova, računajući i razmake\n\n```\nSELECT lower(city) AS city, length(city) AS size\nFROM customers;\n```\n\nNapiši upit koji za svaki proizvod iz tabele `products` vraća ime velikim slovima i dužinu imena.\n\nPravila:\n- kolone su, ovim redom: `upper_name`, `name_length`\n- razmaci se broje u dužinu\n- u rezultatu su svi proizvodi, a redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `MOUSE`, `5`\n- `USB CABLE`, `9`, jer se broji i razmak",
+    "en": "SQL has ready-made functions for text. They are written as a name and a value in brackets, and they are calculated for every row:\n\n- `upper(text)` turns all letters into upper case\n- `lower(text)` turns all letters into lower case\n- `length(text)` returns the number of characters, counting spaces too\n\n```\nSELECT lower(city) AS city, length(city) AS size\nFROM customers;\n```\n\nWrite a query that returns, for every product in the `products` table, the name in upper case and the length of the name.\n\nRules:\n- the columns are, in this order: `upper_name`, `name_length`\n- spaces count towards the length\n- the result contains all the products, and the order of the rows does not matter\n\nExamples of rows in the result:\n- `MOUSE`, `5`\n- `USB CABLE`, `9`, because the space counts too"
+  },
+  "starterCode": "SELECT name\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"ime velikim slovima i dužina\",\"en\":\"the name in upper case and its length\"},\"columns\":[\"upper_name\",\"name_length\"],\"rows\":[[\"LAPTOP\",6],[\"MONITOR\",7],[\"KEYBOARD\",8],[\"MOUSE\",5],[\"HEADPHONES\",10],[\"SPEAKER\",7],[\"USB CABLE\",9],[\"TABLET\",6]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new names\",\"setup\":\"INSERT INTO products VALUES (9, 'Gaming mouse pad', 'accessories', 15, 3); UPDATE products SET name = 'tv' WHERE id = 1;\",\"columns\":[\"upper_name\",\"name_length\"],\"rows\":[[\"MONITOR\",7],[\"KEYBOARD\",8],[\"MOUSE\",5],[\"HEADPHONES\",10],[\"SPEAKER\",7],[\"USB CABLE\",9],[\"TABLET\",6],[\"GAMING MOUSE PAD\",16],[\"TV\",2]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "upper i length",
+        "en": "upper and length"
+      },
+      "code": "SELECT upper(name) AS upper_name, length(name) AS name_length\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Istu kolonu koristimo dva puta, na dva načina.\n\n- `upper(name)` vraća nov tekst velikim slovima. U tabeli ime ostaje kakvo je bilo.\n- `length(name)` vraća broj znakova.\n- Obe izračunate kolone dobijaju ime pomoću `AS`.\n\n```\nUSB cable → USB CABLE, 9\n```",
+            "en": "We use the same column twice, in two ways.\n\n- `upper(name)` returns a new text in upper case. In the table the name stays as it was.\n- `length(name)` returns the number of characters.\n- Both calculated columns get a name with `AS`.\n\n```\nUSB cable → USB CABLE, 9\n```"
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Funkcije se računaju za svaki proizvod iz tabele `products`.",
+            "en": "The functions are calculated for every product in the `products` table."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Funkcije smeju i u `WHERE`: `WHERE length(name) > 6` zadržava samo duža imena.",
+        "en": "Functions are allowed in `WHERE` too: `WHERE length(name) > 6` keeps only the longer names."
+      }
+    }
+  ]
+}

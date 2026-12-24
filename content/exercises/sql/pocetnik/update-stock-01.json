@@ -1,0 +1,67 @@
+{
+  "id": "update-stock-01",
+  "title": {
+    "sr": "Dopuna zaliha",
+    "en": "Restocking"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "where"
+  ],
+  "description": {
+    "sr": "Postojeće redove menja naredba `UPDATE`: posle nje ide tabela, posle `SET` nova vrednost kolone, a `WHERE` kaže koji se redovi menjaju. Nova vrednost sme da se računa iz stare:\n\n```\nUPDATE products\nSET price = price + 5\nWHERE id = 7;\n```\n\n**Pazi:** `UPDATE` bez `WHERE` menja sve redove u tabeli.\n\nU prodavnicu je stigla roba. Napiši naredbu koja u tabeli `products` povećava `stock` za 10 svim proizvodima iz kategorije `accessories`.\n\nPravila:\n- nova vrednost je stara vrednost `stock` plus 10\n- proizvodi iz drugih kategorija ostaju isti\n- naredba ne mora ništa da vrati; test posle nje čita tabelu `products`\n\nPrimeri:\n- `Mouse` (accessories): 0 postaje 10\n- `USB cable` (accessories): 100 postaje 110\n- `Laptop` (computers): ostaje 5",
+    "en": "Existing rows are changed by the `UPDATE` statement: it is followed by the table, after `SET` comes the new value of the column, and `WHERE` says which rows are changed. The new value may be calculated from the old one:\n\n```\nUPDATE products\nSET price = price + 5\nWHERE id = 7;\n```\n\n**Careful:** `UPDATE` without `WHERE` changes all the rows in the table.\n\nNew goods have arrived at the shop. Write a statement that increases `stock` by 10 in the `products` table for all products in the `accessories` category.\n\nRules:\n- the new value is the old value of `stock` plus 10\n- products from other categories stay the same\n- the statement does not have to return anything; the test reads the `products` table after it\n\nExamples:\n- `Mouse` (accessories): 0 becomes 10\n- `USB cable` (accessories): 100 becomes 110\n- `Laptop` (computers): stays 5"
+  },
+  "starterCode": "-- Your statement\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"zalihe posle dopune\",\"en\":\"stock after restocking\"},\"query\":\"SELECT name, category, stock FROM products ORDER BY id\",\"columns\":[\"name\",\"category\",\"stock\"],\"rows\":[[\"Laptop\",\"computers\",5],[\"Monitor\",\"computers\",12],[\"Keyboard\",\"accessories\",40],[\"Mouse\",\"accessories\",10],[\"Headphones\",\"audio\",15],[\"Speaker\",\"audio\",0],[\"USB cable\",\"accessories\",110],[\"Tablet\",\"computers\",7]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new accessory\",\"setup\":\"INSERT INTO products VALUES (9, 'Webcam', 'accessories', 60, 3); UPDATE products SET category = 'audio' WHERE id = 4;\",\"query\":\"SELECT id, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"stock\"],\"rows\":[[1,5],[2,12],[3,40],[4,0],[5,15],[6,0],[7,110],[8,7],[9,13]],\"ordered\":true},\n  {\"name\":\"other columns stay the same\",\"query\":\"SELECT id, name, category, price FROM products ORDER BY id\",\"columns\":[\"id\",\"name\",\"category\",\"price\"],\"rows\":[[1,\"Laptop\",\"computers\",900],[2,\"Monitor\",\"computers\",200],[3,\"Keyboard\",\"accessories\",50],[4,\"Mouse\",\"accessories\",20],[5,\"Headphones\",\"audio\",80],[6,\"Speaker\",\"audio\",120],[7,\"USB cable\",\"accessories\",10],[8,\"Tablet\",\"computers\",300]],\"ordered\":true}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "UPDATE sa uslovom",
+        "en": "UPDATE with a condition"
+      },
+      "code": "UPDATE products\nSET stock = stock + 10\nWHERE category = 'accessories';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`UPDATE products` kaže da menjamo postojeće redove u tabeli `products`. Novi redovi se ovako ne dodaju, za to služi `INSERT`.",
+            "en": "`UPDATE products` says that we are changing existing rows in the `products` table. This does not add new rows; `INSERT` is used for that."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Ovde kažemo šta se menja.\n\n- `SET stock = ...` upisuje novu vrednost u kolonu `stock`. Ostale kolone se ne diraju.\n- `stock + 10` se računa za svaki red posebno, iz njegove stare vrednosti: `0` postaje `10`, a `100` postaje `110`.\n- `SET stock = 10` bi bilo pogrešno, jer bi svima upisalo isti broj.",
+            "en": "Here we say what is changed.\n\n- `SET stock = ...` writes a new value into the `stock` column. The other columns are not touched.\n- `stock + 10` is calculated for every row separately, from its old value: `0` becomes `10`, and `100` becomes `110`.\n- `SET stock = 10` would be wrong, because it would write the same number for all of them."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Biramo redove koji se menjaju.\n\n- `category = 'accessories'` važi za tri proizvoda: `Keyboard`, `Mouse` i `USB cable`.\n- Tekst ide u jednostruke navodnike. Dvostruki u PostgreSQL-u označavaju ime kolone ili tabele, pa bi `\"accessories\"` dalo grešku.\n- `;` na kraju označava kraj naredbe. Kad je naredba samo jedna, PostgreSQL je prihvata i bez njega, ali je dobra navika da ga uvek pišeš.",
+            "en": "We pick the rows to change.\n\n- `category = 'accessories'` holds for three products: `Keyboard`, `Mouse` and `USB cable`.\n- Text goes in single quotes. In PostgreSQL double quotes mark the name of a column or a table, so `\"accessories\"` would give an error.\n- `;` marks the end of the statement. When there is only one statement PostgreSQL accepts it without the semicolon too, but writing it every time is a good habit."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Dobra navika: pre `UPDATE` prvo pokreni `SELECT` sa istim `WHERE`, da vidiš koje ćeš redove promeniti.",
+        "en": "A good habit: before an `UPDATE`, first run a `SELECT` with the same `WHERE`, to see which rows you are about to change."
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "id": "where-filter-01",
+  "title": {
+    "sr": "Jeftini proizvodi na stanju",
+    "en": "Cheap products in stock"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where"
+  ],
+  "description": {
+    "sr": "Upit bez uslova vraća sve redove. Kad ti trebaju samo neki, posle tabele dodaješ `WHERE` i uslov. U rezultat ulaze samo redovi za koje je uslov tačan:\n\n```\nSELECT name\nFROM customers\nWHERE city = 'Belgrade';\n```\n\nUslove spajaš rečju `AND` (oba moraju da važe) ili `OR` (dovoljan je jedan). Porede se znakovima `=`, `<>` (nije jednako), `<`, `<=`, `>`, `>=`. Tekst se piše u jednostrukim navodnicima, a broj bez njih.\n\nNapiši upit koji iz tabele `products` čita proizvode koji koštaju najviše 100 i kojih ima na stanju.\n\nPravila:\n- kolone su, ovim redom: `name`, `price`\n- cena `100` ulazi u rezultat\n- proizvod je na stanju ako je `stock` veći od `0`\n- redosled redova nije bitan\n\nPrimeri:\n- `Keyboard` (cena 50, na stanju 30) ulazi\n- `Mouse` (cena 20, na stanju 0) ne ulazi, jer ga nema na stanju\n- `Monitor` (cena 200) ne ulazi, jer je preskup\n- proizvod sa cenom 100 i jednim komadom na stanju bi ušao",
+    "en": "A query without a condition returns all the rows. When you need only some of them, you add `WHERE` and a condition after the table. Only the rows for which the condition is true go into the result:\n\n```\nSELECT name\nFROM customers\nWHERE city = 'Belgrade';\n```\n\nYou join conditions with `AND` (both must hold) or `OR` (one is enough). You compare with `=`, `<>` (not equal), `<`, `<=`, `>`, `>=`. Text is written in single quotes, a number without them.\n\nWrite a query that reads from the `products` table the products that cost at most 100 and are in stock.\n\nRules:\n- the columns are, in this order: `name`, `price`\n- the price `100` is included in the result\n- a product is in stock if `stock` is greater than `0`\n- the order of the rows does not matter\n\nExamples:\n- `Keyboard` (price 50, stock 30) is included\n- `Mouse` (price 20, stock 0) is not, because it is out of stock\n- `Monitor` (price 200) is not, because it is too expensive\n- a product with the price 100 and one piece in stock would be included"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"cena najviše 100 i ima ga na stanju\",\"en\":\"price at most 100 and in stock\"},\"columns\":[\"name\",\"price\"],\"rows\":[[\"Keyboard\",50],[\"Headphones\",80],[\"USB cable\",10]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"price exactly 100, 101, and stock 1\",\"setup\":\"INSERT INTO products VALUES (9, 'Webcam', 'accessories', 100, 1), (10, 'Router', 'computers', 101, 5);\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Keyboard\",50],[\"Headphones\",80],[\"USB cable\",10],[\"Webcam\",100]]},\n  {\"name\":\"stock changed\",\"setup\":\"UPDATE products SET stock = 0 WHERE name = 'Keyboard'; UPDATE products SET stock = 1 WHERE name = 'Mouse';\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Mouse\",20],[\"Headphones\",80],[\"USB cable\",10]]},\n  {\"name\":\"nothing matches\",\"setup\":\"UPDATE products SET stock = 0;\",\"columns\":[\"name\",\"price\"],\"rows\":[]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva uslova spojena sa AND",
+        "en": "Two conditions joined with AND"
+      },
+      "code": "SELECT name, price\nFROM products\nWHERE price <= 100\n  AND stock > 0;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo kolone `name` i `price` iz tabele `products`.\n\nKolonu `stock` ne navodimo u `SELECT`, jer se ne traži u rezultatu. U uslovu je ipak možemo koristiti: `WHERE` vidi sve kolone tabele, ne samo one iz `SELECT`.",
+            "en": "We pick the columns `name` and `price` from the `products` table.\n\nWe do not list `stock` in `SELECT`, because it is not asked for in the result. We can still use it in the condition: `WHERE` sees all the columns of the table, not only the ones in `SELECT`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prvi uslov: cena je najviše 100.\n\n- `WHERE` počinje uslov. Baza ga proverava za svaki red posebno i zadržava samo redove za koje je tačan.\n- `<=` znači „manje ili jednako“, pa cena `100` ulazi. Sa `<` ne bi ušla.",
+            "en": "The first condition: the price is at most 100.\n\n- `WHERE` starts the condition. The database checks it for every row separately and keeps only the rows for which it is true.\n- `<=` means “less than or equal”, so the price `100` is included. With `<` it would not be."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Drugi uslov: proizvoda ima na stanju.\n\n- `AND` znači da oba uslova moraju da važe za isti red.\n- `stock > 0` izbacuje proizvode kojih nema.\n- `;` na kraju označava kraj naredbe. Kad je naredba samo jedna, PostgreSQL je prihvata i bez njega, ali je dobra navika da ga uvek pišeš.\n\n```\nKeyboard: 50 <= 100 da, 30 > 0 da → ulazi\nMouse   : 20 <= 100 da,  0 > 0 ne → ne ulazi\nMonitor : 200 <= 100 ne           → ne ulazi\n```",
+            "en": "The second condition: the product is in stock.\n\n- `AND` means that both conditions must hold for the same row.\n- `stock > 0` removes the products that have run out.\n- `;` marks the end of the statement. When there is only one statement PostgreSQL accepts it without the semicolon too, but writing it every time is a good habit.\n\n```\nKeyboard: 50 <= 100 yes, 30 > 0 yes → included\nMouse   : 20 <= 100 yes,  0 > 0 no  → not included\nMonitor : 200 <= 100 no             → not included\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Da smo umesto `AND` napisali `OR`, u rezultat bi ušli i skupi proizvodi na stanju i jeftini kojih nema.",
+        "en": "With `OR` instead of `AND`, the result would also contain expensive products in stock and cheap ones that have run out."
+      }
+    }
+  ]
+}

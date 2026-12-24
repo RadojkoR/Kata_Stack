@@ -1,0 +1,68 @@
+{
+  "id": "order-total-01",
+  "title": {
+    "sr": "Iznos svake porudžbine",
+    "en": "Total of every order"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "aggregation",
+    "group-by"
+  ],
+  "description": {
+    "sr": "Spajanje i grupisanje često idu zajedno: prvo `JOIN` skupi podatke iz dve tabele, pa `GROUP BY` od više redova napravi jedan:\n\n```\nSELECT c.city, count(*) AS orders\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.city;\n```\n\nNapiši upit koji za svaku porudžbinu računa ukupan iznos: zbir cene puta količine za sve njene stavke.\n\nPravila:\n- kolone su, ovim redom: `order_id`, `total`\n- stavke su u tabeli `order_items`, a cene u tabeli `products`\n- računaju se sve porudžbine koje imaju stavke, i otkazane\n- porudžbina bez stavki se ne pojavljuje\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `1`, `940`, jer je 900 puta 1 plus 20 puta 2\n- `2`, `80`, jer je 50 puta 1 plus 10 puta 3\n- kad bi se sve stavke porudžbine 5 obrisale, nje ne bi bilo u rezultatu",
+    "en": "Joining and grouping often go together: first `JOIN` collects the data from two tables, and then `GROUP BY` turns several rows into one:\n\n```\nSELECT c.city, count(*) AS orders\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.city;\n```\n\nWrite a query that calculates the total of every order: the sum of price times quantity over all its items.\n\nRules:\n- the columns are, in this order: `order_id`, `total`\n- the items are in the `order_items` table, and the prices in the `products` table\n- all orders that have items count, cancelled ones too\n- an order without items does not appear\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `1`, `940`, because it is 900 times 1 plus 20 times 2\n- `2`, `80`, because it is 50 times 1 plus 10 times 3\n- if all the items of order 5 were deleted, it would not be in the result"
+  },
+  "starterCode": "SELECT order_id, quantity\nFROM order_items;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"iznos svake porudžbine\",\"en\":\"the total of every order\"},\"columns\":[\"order_id\",\"total\"],\"rows\":[[3,200],[5,300],[4,100],[6,100],[2,80],[7,900],[1,940]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new item, new price, order without items\",\"setup\":\"INSERT INTO order_items VALUES (3, 4, 10); UPDATE products SET price = 55 WHERE id = 3; DELETE FROM order_items WHERE order_id = 5;\",\"columns\":[\"order_id\",\"total\"],\"rows\":[[3,400],[4,100],[6,110],[2,85],[7,900],[1,940]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "JOIN, pa GROUP BY",
+        "en": "JOIN, then GROUP BY"
+      },
+      "code": "SELECT i.order_id, sum(p.price * i.quantity) AS total\nFROM order_items i\nJOIN products p ON p.id = i.product_id\nGROUP BY i.order_id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Za svaku porudžbinu vraćamo njen broj i zbir.\n\n- `p.price * i.quantity` je iznos jedne stavke.\n- `sum(...)` sabira iznose svih stavki iste porudžbine.",
+            "en": "For every order we return its number and the sum.\n\n- `p.price * i.quantity` is the amount of one item.\n- `sum(...)` adds up the amounts of all the items of the same order."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Svakoj stavci dodajemo njen proizvod, da bismo znali cenu.",
+            "en": "To each item we add its product, so that we know the price."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Stavke sa istim brojem porudžbine idu u istu grupu.\n\n```\nporudžbina 1: 900 * 1 = 900, 20 * 2 = 40 → 940\n```",
+            "en": "Items with the same order number go into the same group.\n\n```\norder 1: 900 * 1 = 900, 20 * 2 = 40 → 940\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Tabela `orders` ovde nije potrebna, jer broj porudžbine već piše u `order_items`. Trebala bi kad bi se tražio, na primer, datum.",
+        "en": "The `orders` table is not needed here, because the order number is already in `order_items`. It would be needed if, for example, the date were asked for."
+      }
+    }
+  ]
+}

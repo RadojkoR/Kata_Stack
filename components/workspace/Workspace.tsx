@@ -9,7 +9,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { createMonacoTypeChecker } from "@/lib/monaco/setup";
 import { createSolutionViewer, type SolutionViewer } from "@/lib/monaco/solution-view";
 import { interpolate } from "@/lib/runner/messages";
-import { createBrowserWorker } from "@/lib/runner/browser-worker";
+import { createBrowserWorker, createSqlWorkers } from "@/lib/runner/browser-worker";
 import { runCode, UnsupportedRuntimeError, type RunnerDeps } from "@/lib/runner";
 import { allPassed, type LogEntry } from "@/lib/runner/types";
 import { getProgressStore } from "@/lib/storage";
@@ -22,6 +22,7 @@ import { CodeEditor, type CodeEditorHandle } from "./CodeEditor";
 import { NotesPanel } from "./NotesPanel";
 import { SolutionsPanel, type ActiveStep, type WorkspaceSolution } from "./SolutionsPanel";
 import { OutputConsole } from "./OutputConsole";
+import { SqlPanel } from "./SqlPanel";
 import { SimpleMarkdown } from "./SimpleMarkdown";
 import { TestResults, type Outcome } from "./TestResults";
 import { TopBar } from "./TopBar";
@@ -162,7 +163,9 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
   // Korak rešenja koji je otvoren u editoru (kod rešenja, samo za čitanje, sa objašnjenjem ispod linija).
   const [view, setView] = useState<ActiveStep | null>(null);
   const openedAt = useRef(0);
-  const isTs = exercise.runtime !== "worker";
+  const isSql = exercise.runtime === "sql";
+  const language = isSql ? "pgsql" : exercise.runtime === "worker" ? "javascript" : "typescript";
+  const extension = { pgsql: "sql", javascript: "js", typescript: "ts" }[language];
 
   useEffect(() => {
     openedAt.current = Date.now();
@@ -181,13 +184,13 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     if (!solution || !step) return;
     viewer.show({
       code: solution.code,
-      language: isTs ? "typescript" : "javascript",
-      path: `file:///solutions/${exercise.id}-${view.solution}.${isTs ? "ts" : "js"}`,
+      language,
+      path: `file:///solutions/${exercise.id}-${view.solution}.${extension}`,
       from: step.from,
       to: step.to,
       text: step.text,
     });
-  }, [view, editorReady, exercise, isTs]);
+  }, [view, editorReady, exercise, language, extension]);
 
   // Pri napuštanju stranice vraća se korisnikov model, da ne ostane otvoren model rešenja.
   useEffect(
@@ -232,10 +235,22 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     return () => clearTimeout(id);
   }, [code, storage, exercise.id, exercise.starterCode]);
 
+  const [sqlWorkers] = useState(() => createSqlWorkers());
   const deps = useMemo<RunnerDeps>(
-    () => ({ createWorker: createBrowserWorker, typeCheck: createMonacoTypeChecker(() => loader.init()) }),
-    [],
+    () => ({
+      createWorker: createBrowserWorker,
+      typeCheck: createMonacoTypeChecker(() => loader.init()),
+      createSqlWorker: sqlWorkers.create,
+    }),
+    [sqlWorkers],
   );
+
+  // Baza se učitava samo na SQL zadacima, odmah po otvaranju, da prvo pokretanje ne čeka.
+  useEffect(() => {
+    if (!isSql) return;
+    sqlWorkers.warmUp();
+    return () => sqlWorkers.dispose();
+  }, [isSql, sqlWorkers]);
 
   const run = useCallback(
     async (kind: "run" | "submit") => {
@@ -265,7 +280,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         });
         setLogs(result.logs);
         if (kind === "submit" && allPassed(result)) setSolved(true);
-        if (result.logs.length > 0 && consolePanel.current?.isCollapsed()) consolePanel.current.expand();
+        if ((result.logs.length > 0 || result.sql) && consolePanel.current?.isCollapsed()) consolePanel.current.expand();
       } catch (e) {
         setNotice(e instanceof UnsupportedRuntimeError ? labels.unsupportedRuntime : String(e));
       } finally {
@@ -312,7 +327,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         import("prettier/plugins/typescript"),
       ]);
       const formatted = await prettier.format(handle.editor.getValue(), {
-        parser: isTs ? "typescript" : "babel",
+        parser: language === "typescript" ? "typescript" : "babel",
         plugins: [babel, estree, typescript],
       });
       const model = handle.editor.getModel();
@@ -321,7 +336,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     } catch {
       setNotice(labels.formatFailed);
     }
-  }, [isTs, labels.formatFailed, closeView]);
+  }, [language, labels.formatFailed, closeView]);
 
   const gotoLine = useCallback(
     (line: number) => {
@@ -367,7 +382,7 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
         onRun={() => void run("run")}
         onSubmit={() => void run("submit")}
         onReset={reset}
-        onFormat={() => void format()}
+        onFormat={isSql ? undefined : () => void format()}
         onToggleFocus={toggleFocus}
       />
       {notice && (
@@ -455,8 +470,8 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
                   )}
                   <div className="min-h-0 flex-1">
                     <CodeEditor
-                      path={`file:///exercises/${exercise.id}.${isTs ? "ts" : "js"}`}
-                      language={isTs ? "typescript" : "javascript"}
+                      path={`file:///exercises/${exercise.id}.${extension}`}
+                      language={language}
                       initialValue={initialCode}
                       theme={theme}
                       loadingLabel={labels.loading}
@@ -475,7 +490,11 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
               </Panel>
               <Separator className={`${resizeHandle} h-px data-[orientation=horizontal]:h-px`} />
               <Panel id="console" panelRef={consolePanel} collapsible collapsedSize={0} minSize="10%" defaultSize="25%">
-                <OutputConsole title={labels.console} emptyLabel={labels.consoleEmpty} logs={logs} />
+                {isSql ? (
+                  <SqlPanel output={outcome?.result.sql} labels={labels.sql} />
+                ) : (
+                  <OutputConsole title={labels.console} emptyLabel={labels.consoleEmpty} logs={logs} />
+                )}
               </Panel>
             </Group>
           </Panel>

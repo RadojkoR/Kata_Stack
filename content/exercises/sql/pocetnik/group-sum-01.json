@@ -1,0 +1,58 @@
+{
+  "id": "group-sum-01",
+  "title": {
+    "sr": "Komada po kategoriji",
+    "en": "Pieces per category"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "group-by",
+    "aliases"
+  ],
+  "description": {
+    "sr": "`GROUP BY` radi sa svakom agregatnom funkcijom, ne samo sa `count`. Redovi se podele u grupe, pa se `sum`, `min`, `max` ili `avg` računa posebno za svaku grupu:\n\n```\nSELECT category, max(price) AS top_price\nFROM products\nGROUP BY category;\n```\n\nNapiši upit koji za svaku kategoriju iz tabele `products` računa koliko ukupno komada ima na stanju i koliko košta najjeftiniji proizvod.\n\nPravila:\n- kolone su, ovim redom: `category`, `total_stock`, `min_price`\n- rezultat ima po jedan red za svaku kategoriju\n- `min_price` se računa nad svim proizvodima, i nad onima kojih nema na stanju\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `computers`, `24`, `200`, jer je 5 + 12 + 7 = 24\n- `audio`, `15`, `80`, jer zvučnika nema, a slušalica je 15\n- kategorija u kojoj ničega nema na stanju bi imala `total_stock` jednak `0`",
+    "en": "`GROUP BY` works with every aggregate function, not only with `count`. The rows are split into groups, and then `sum`, `min`, `max` or `avg` is calculated separately for each group:\n\n```\nSELECT category, max(price) AS top_price\nFROM products\nGROUP BY category;\n```\n\nWrite a query that calculates, for every category in the `products` table, how many pieces there are in stock in total and how much the cheapest product costs.\n\nRules:\n- the columns are, in this order: `category`, `total_stock`, `min_price`\n- the result has one row for each category\n- `min_price` is calculated over all the products, including those out of stock\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `computers`, `24`, `200`, because 5 + 12 + 7 = 24\n- `audio`, `15`, `80`, because there are no speakers and 15 headphones\n- a category with nothing in stock would have `total_stock` equal to `0`"
+  },
+  "starterCode": "SELECT category\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"zbir komada i najniža cena\",\"en\":\"the sum of pieces and the lowest price\"},\"columns\":[\"category\",\"total_stock\",\"min_price\"],\"rows\":[[\"accessories\",130,10],[\"audio\",15,80],[\"computers\",24,200]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"cheapest out of stock, new empty category\",\"setup\":\"UPDATE products SET price = 5, stock = 0 WHERE id = 1; INSERT INTO products VALUES (9, 'Desk', 'furniture', 150, 0);\",\"columns\":[\"category\",\"total_stock\",\"min_price\"],\"rows\":[[\"accessories\",130,10],[\"furniture\",0,150],[\"audio\",15,80],[\"computers\",19,5]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "sum i min po grupi",
+        "en": "sum and min per group"
+      },
+      "code": "SELECT category, sum(stock) AS total_stock, min(price) AS min_price\nFROM products\nGROUP BY category;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Za svaku kategoriju vraćamo njeno ime i dva računa.\n\n- `sum(stock)` sabira komade svih proizvoda iz te kategorije.\n- `min(price)` nalazi najnižu cenu u toj kategoriji.",
+            "en": "For every category we return its name and two calculations.\n\n- `sum(stock)` adds up the pieces of all the products in that category.\n- `min(price)` finds the lowest price in that category."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Proizvode iz tabele `products` delimo u grupe po kategoriji. Od svake grupe nastaje jedan red.\n\n```\naudio: Headphones (15 kom, 80), Speaker (0 kom, 120)\n→ total_stock = 15 + 0 = 15, min_price = 80\n```",
+            "en": "We split the products from the `products` table into groups by category. Each group becomes one row.\n\n```\naudio: Headphones (15 pcs, 80), Speaker (0 pcs, 120)\n→ total_stock = 15 + 0 = 15, min_price = 80\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Bez `GROUP BY` bi baza javila grešku: ne zna koju kategoriju da napiše pored zbira svih proizvoda.",
+        "en": "Without `GROUP BY` the database would report an error: it does not know which category to write next to the sum of all the products."
+      }
+    }
+  ]
+}

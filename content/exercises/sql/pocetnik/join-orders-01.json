@@ -1,0 +1,96 @@
+{
+  "id": "join-orders-01",
+  "title": {
+    "sr": "Čija je porudžbina",
+    "en": "Whose order is it"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "select"
+  ],
+  "description": {
+    "sr": "U tabeli `orders` ne piše ime kupca, nego samo njegov broj, `customer_id`. Ime je u tabeli `customers`. `JOIN` spaja redove dve tabele, a posle `ON` piše po čemu se spajaju:\n\n```\nSELECT orders.id, customers.city\nFROM orders\nJOIN customers ON customers.id = orders.customer_id;\n```\n\nObe tabele imaju kolonu `id`, pa ispred kolone pišeš ime tabele i tačku, da se zna koja je.\n\nNapiši upit koji za svaku porudžbinu vraća njen broj i ime kupca.\n\nPravila:\n- kolone su, ovim redom: `order_id`, `customer_name`\n- `order_id` je `id` iz tabele `orders`, a `customer_name` je `name` iz tabele `customers`\n- rezultat ima po jedan red za svaku porudžbinu\n- kupac bez porudžbina se ne pojavljuje\n- redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `1`, `Ana`\n- `6`, `Ana`, jer Ana ima više porudžbina\n- `Sara` se ne pojavljuje, jer nema nijednu porudžbinu",
+    "en": "The `orders` table does not contain the customer's name, only their number, `customer_id`. The name is in the `customers` table. `JOIN` connects rows of two tables, and after `ON` you write how they are matched:\n\n```\nSELECT orders.id, customers.city\nFROM orders\nJOIN customers ON customers.id = orders.customer_id;\n```\n\nBoth tables have a column `id`, so you write the table name and a dot before the column, to make clear which one it is.\n\nWrite a query that returns the number of every order and the name of its customer.\n\nRules:\n- the columns are, in this order: `order_id`, `customer_name`\n- `order_id` is `id` from the `orders` table, and `customer_name` is `name` from the `customers` table\n- the result has one row for each order\n- a customer without orders does not appear\n- the order of the rows does not matter\n\nExamples of rows in the result:\n- `1`, `Ana`\n- `6`, `Ana`, because Ana has several orders\n- `Sara` does not appear, because Sara has no orders"
+  },
+  "starterCode": "SELECT id AS order_id\nFROM orders;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"porudžbina i ime kupca\",\"en\":\"the order and the customer's name\"},\"columns\":[\"order_id\",\"customer_name\"],\"rows\":[[1,\"Ana\"],[2,\"Marko\"],[3,\"Ana\"],[4,\"Jelena\"],[5,\"Ivan\"],[6,\"Ana\"],[7,\"Marko\"]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new orders and a renamed customer\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'new'), (9, 6, '2025-04-02', 'new'); UPDATE customers SET name = 'Anja' WHERE id = 1;\",\"columns\":[\"order_id\",\"customer_name\"],\"rows\":[[1,\"Anja\"],[2,\"Marko\"],[3,\"Anja\"],[4,\"Jelena\"],[5,\"Ivan\"],[6,\"Anja\"],[7,\"Marko\"],[8,\"Sara\"],[9,\"Petar\"]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "JOIN po broju kupca",
+        "en": "JOIN by the customer number"
+      },
+      "code": "SELECT orders.id AS order_id, customers.name AS customer_name\nFROM orders\nJOIN customers ON customers.id = orders.customer_id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Uzimamo po jednu kolonu iz svake tabele.\n\n- `orders.id` je broj porudžbine. Samo `id` bi dalo grešku, jer ga imaju obe tabele.\n- `customers.name` je ime kupca. `AS` obe kolone imenuje kako se traži.",
+            "en": "We take one column from each table.\n\n- `orders.id` is the order number. Just `id` would give an error, because both tables have it.\n- `customers.name` is the customer's name. `AS` names both columns as requested."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Polazimo od porudžbina.",
+            "en": "We start from the orders."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Svakoj porudžbini dodajemo red njenog kupca.\n\n- `JOIN customers` kaže koju tabelu dodajemo.\n- `ON customers.id = orders.customer_id` kaže koji redovi idu zajedno: kupac čiji je `id` jednak broju upisanom u porudžbini.\n\n```\nporudžbina 1: customer_id = 1 → kupac 1 je Ana → 1, Ana\n```",
+            "en": "To every order we add the row of its customer.\n\n- `JOIN customers` says which table we add.\n- `ON customers.id = orders.customer_id` says which rows belong together: the customer whose `id` equals the number written in the order.\n\n```\norder 1: customer_id = 1 → customer 1 is Ana → 1, Ana\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Zašto ime kupca ne piše u svakoj porudžbini? Kad se ime promeni, ovako se menja na samo jednom mestu.",
+        "en": "Why is the customer's name not written in every order? When the name changes, this way it changes in only one place."
+      }
+    },
+    {
+      "label": {
+        "sr": "Kratka imena tabela",
+        "en": "Short table names"
+      },
+      "code": "SELECT o.id AS order_id, c.name AS customer_name\nFROM orders o\nJOIN customers c ON c.id = o.customer_id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Isto kao gore, samo se tabele zovu `o` i `c`. Ta imena su određena u naredne dve linije.",
+            "en": "The same as above, only the tables are called `o` and `c`. Those names are defined on the next two lines."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Kratko ime se piše odmah posle imena tabele: `orders o`, `customers c`. Važi samo u ovom upitu i u praksi se skoro uvek koristi, jer je upit kraći.",
+            "en": "A short name is written right after the table name: `orders o`, `customers c`. It holds only in this query, and in practice it is used almost always, because the query is shorter."
+          }
+        }
+      ]
+    }
+  ]
+}

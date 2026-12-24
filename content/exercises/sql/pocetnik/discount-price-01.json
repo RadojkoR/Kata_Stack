@@ -1,0 +1,87 @@
+{
+  "id": "discount-price-01",
+  "title": {
+    "sr": "Cena sa popustom",
+    "en": "Price with a discount"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "math",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Kad ceo broj pomnožiš decimalnim, rezultat je decimalan. Funkcija `round` ga zaokružuje na najbliži ceo broj, a tačnu polovinu naviše:\n\n```\nSELECT round(7.4) AS a, round(7.5) AS b;\n```\n\nOvde je `a` jednako 7, a `b` jednako 8. Decimale se pišu sa tačkom.\n\nProdavnica daje 15% popusta na sve. Kupac tada plaća 85% cene, odnosno cenu puta `0.85`.\n\nNapiši upit koji za svaki proizvod iz tabele `products` računa cenu sa popustom, zaokruženu na ceo broj.\n\nPravila:\n- kolone su, ovim redom: `name`, `sale_price`\n- popust je 15%, a zaokružuje se tek konačan rezultat\n- u rezultatu su svi proizvodi, a redosled redova nije bitan\n\nPrimeri redova u rezultatu:\n- `Laptop`, `765`, jer je 900 puta 0.85 tačno 765\n- `Keyboard`, `43`, jer je 50 puta 0.85 jednako 42.5\n- proizvod od 19 bi koštao `16`, jer je 19 puta 0.85 jednako 16.15",
+    "en": "When you multiply a whole number by a decimal one, the result is a decimal. The function `round` rounds it to the nearest whole number, and an exact half goes up:\n\n```\nSELECT round(7.4) AS a, round(7.5) AS b;\n```\n\nHere `a` equals 7, and `b` equals 8. Decimals are written with a point.\n\nThe shop gives a 15% discount on everything. The customer then pays 85% of the price, that is, the price times `0.85`.\n\nWrite a query that calculates the discounted price of every product in the `products` table, rounded to a whole number.\n\nRules:\n- the columns are, in this order: `name`, `sale_price`\n- the discount is 15%, and only the final result is rounded\n- the result contains all the products, and the order of the rows does not matter\n\nExamples of rows in the result:\n- `Laptop`, `765`, because 900 times 0.85 is exactly 765\n- `Keyboard`, `43`, because 50 times 0.85 is 42.5\n- a product that costs 19 would cost `16`, because 19 times 0.85 is 16.15"
+  },
+  "starterCode": "SELECT name, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"cene sa 15% popusta\",\"en\":\"prices with a 15% discount\"},\"columns\":[\"name\",\"sale_price\"],\"rows\":[[\"Laptop\",765],[\"Monitor\",170],[\"Keyboard\",43],[\"Mouse\",17],[\"Headphones\",68],[\"Speaker\",102],[\"USB cable\",9],[\"Tablet\",255]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"other prices\",\"setup\":\"UPDATE products SET price = 19 WHERE id = 1; UPDATE products SET price = 33 WHERE id = 2; UPDATE products SET price = 1 WHERE id = 3;\",\"columns\":[\"name\",\"sale_price\"],\"rows\":[[\"Mouse\",17],[\"Headphones\",68],[\"Speaker\",102],[\"USB cable\",9],[\"Tablet\",255],[\"Laptop\",16],[\"Monitor\",28],[\"Keyboard\",1]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Množenje i round",
+        "en": "Multiplication and round"
+      },
+      "code": "SELECT name, round(price * 0.85) AS sale_price\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Računamo cenu sa popustom.\n\n- `price * 0.85` je 85% cene, znači cena bez 15%.\n- `round(...)` se računa poslednji, nad gotovim proizvodom, i vraća ceo broj.\n- `AS sale_price` imenuje kolonu.\n\n```\nKeyboard: 50 * 0.85 = 42.5 → 43\nMouse   : 20 * 0.85 = 17\n```",
+            "en": "We calculate the discounted price.\n\n- `price * 0.85` is 85% of the price, that is, the price without 15%.\n- `round(...)` is calculated last, over the finished product, and returns a whole number.\n- `AS sale_price` names the column.\n\n```\nKeyboard: 50 * 0.85 = 42.5 → 43\nMouse   : 20 * 0.85 = 17\n```"
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Račun se ponavlja za svaki proizvod. Cene u tabeli se ne menjaju.",
+            "en": "The calculation is repeated for every product. The prices in the table do not change."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`price * 85 / 100` izgleda isto, ali računa samo sa celim brojevima, pa odbacuje decimale: za 50 daje 42, a ne 43.",
+        "en": "`price * 85 / 100` looks the same, but it works only with whole numbers, so it drops the decimals: for 50 it gives 42, not 43."
+      }
+    },
+    {
+      "label": {
+        "sr": "Oduzimanje popusta",
+        "en": "Subtracting the discount"
+      },
+      "code": "SELECT name, round(price - price * 0.15) AS sale_price\nFROM products;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Od cene oduzimamo 15% te cene. Množenje se računa pre oduzimanja, pa zagrade oko `price * 0.15` nisu potrebne. Zaokružuje se tek razlika.",
+            "en": "We subtract 15% of the price from the price. Multiplication is done before subtraction, so no brackets are needed around `price * 0.15`. Only the difference is rounded."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čitamo sve proizvode.",
+            "en": "We read all the products."
+          }
+        }
+      ]
+    }
+  ]
+}

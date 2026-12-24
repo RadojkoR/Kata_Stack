@@ -1,0 +1,67 @@
+{
+  "id": "where-or-01",
+  "title": {
+    "sr": "Mali pokloni",
+    "en": "Small gifts"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "pocetnik",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "where"
+  ],
+  "description": {
+    "sr": "Kad u istom uslovu mešaš `AND` i `OR`, baza prvo računa `AND`, pa tek onda `OR`, kao što se množenje računa pre sabiranja. Ako hoćeš drugačije, stavi zagrade:\n\n```\nSELECT name FROM customers\nWHERE (city = 'Nis' OR city = 'Belgrade') AND id > 3;\n```\n\nBez zagrada bi `id > 3` važilo samo za Beograd, a iz Niša bi ušli svi.\n\nNapiši upit koji iz tabele `products` čita proizvode iz kategorija `audio` i `accessories` koji koštaju manje od 100.\n\nPravila:\n- kolone su, ovim redom: `name`, `category`, `price`\n- cena `100` ne ulazi, traži se manje od 100\n- uslov za cenu važi za obe kategorije\n- redosled redova nije bitan\n\nPrimeri:\n- `Headphones` (audio, 80) ulazi\n- `Speaker` (audio, 120) ne ulazi, jer je preskup\n- proizvod iz `computers` ne ulazi ni kad košta 30\n- `accessories` proizvod od 100 ne ulazi",
+    "en": "When you mix `AND` and `OR` in the same condition, the database evaluates `AND` first and only then `OR`, just as multiplication is done before addition. If you want it differently, use brackets:\n\n```\nSELECT name FROM customers\nWHERE (city = 'Nis' OR city = 'Belgrade') AND id > 3;\n```\n\nWithout the brackets `id > 3` would apply only to Belgrade, and everyone from Nis would be included.\n\nWrite a query that reads from the `products` table the products from the categories `audio` and `accessories` that cost less than 100.\n\nRules:\n- the columns are, in this order: `name`, `category`, `price`\n- the price `100` is not included, less than 100 is asked for\n- the price condition applies to both categories\n- the order of the rows does not matter\n\nExamples:\n- `Headphones` (audio, 80) is included\n- `Speaker` (audio, 120) is not, because it is too expensive\n- a product from `computers` is not included even if it costs 30\n- an `accessories` product that costs 100 is not included"
+  },
+  "starterCode": "SELECT name, category, price\nFROM products;\n",
+  "tests": "[\n  {\"name\":{\"sr\":\"audio i accessories ispod 100\",\"en\":\"audio and accessories under 100\"},\"columns\":[\"name\",\"category\",\"price\"],\"rows\":[[\"Keyboard\",\"accessories\",50],[\"Mouse\",\"accessories\",20],[\"Headphones\",\"audio\",80],[\"USB cable\",\"accessories\",10]]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"expensive accessory, cheap computer, price 100\",\"setup\":\"INSERT INTO products VALUES (9, 'Dock', 'accessories', 250, 3), (10, 'USB stick', 'computers', 30, 9), (11, 'Webcam', 'accessories', 100, 2), (12, 'Earbuds', 'audio', 99, 1);\",\"columns\":[\"name\",\"category\",\"price\"],\"rows\":[[\"Keyboard\",\"accessories\",50],[\"Mouse\",\"accessories\",20],[\"Headphones\",\"audio\",80],[\"USB cable\",\"accessories\",10],[\"Earbuds\",\"audio\",99]]}\n]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zagrade oko OR",
+        "en": "Brackets around OR"
+      },
+      "code": "SELECT name, category, price\nFROM products\nWHERE (category = 'audio' OR category = 'accessories')\n  AND price < 100;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Biramo tri kolone iz tabele `products`.",
+            "en": "We pick three columns from the `products` table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prvi deo uslova: kategorija je jedna od dve.\n\n- `OR` je tačno kad važi bar jedna strana. Proizvod ima samo jednu kategoriju, pa bi `AND` ovde uvek bio netačan.\n- Ime kolone se piše sa obe strane: `category = 'audio' OR 'accessories'` nije ispravno.\n- Zagrade spajaju ceo izbor kategorije u jednu celinu.",
+            "en": "The first part of the condition: the category is one of the two.\n\n- `OR` is true when at least one side holds. A product has only one category, so `AND` would always be false here.\n- The column name is written on both sides: `category = 'audio' OR 'accessories'` is not valid.\n- The brackets turn the whole choice of category into one unit."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Drugi deo: cena ispod 100, za sve što je prošlo zagradu.\n\nBez zagrada bi baza ovo čitala kao „audio po bilo kojoj ceni, ili accessories ispod 100“, pa bi ušao i `Speaker` od 120.",
+            "en": "The second part: a price under 100, for everything that passed the brackets.\n\nWithout the brackets the database would read this as “audio at any price, or accessories under 100”, so `Speaker` at 120 would be included too."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad u uslovu imaš i `AND` i `OR`, stavi zagrade i kad nisu obavezne. Onome ko čita odmah je jasno šta ide zajedno.",
+        "en": "When a condition has both `AND` and `OR`, add brackets even when they are not required. The reader then sees at once what belongs together."
+      }
+    }
+  ]
+}
