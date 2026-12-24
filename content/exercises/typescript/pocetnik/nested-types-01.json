@@ -1,0 +1,157 @@
+{
+  "id": "nested-types-01",
+  "title": {
+    "sr": "Tip za porudžbinu",
+    "en": "A type for an order"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "objects",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Podaci iz stvarnih aplikacija su objekti u objektima. Napiši tipove za porudžbinu koja izgleda ovako:\n\nPodaci:\n```\nconst order = {\n  id: 1,\n  customer: { name: 'Ana', email: 'ana@example.com' },\n  items: [\n    { product: 'Lamp', price: 20, quantity: 2 },\n    { product: 'Chair', price: 50, quantity: 1 },\n  ],\n  note: 'Ring twice', // može da nedostaje\n};\n```\n\nNapiši tri tipa: `Customer` (kupac), `OrderItem` (jedna stavka) i `Order` (cela porudžbina). `Order` koristi prva dva, a `note` sme da nedostaje.\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Data in real applications consists of objects inside objects. Write the types for an order that looks like this:\n\nThe data:\n```\nconst order = {\n  id: 1,\n  customer: { name: 'Ana', email: 'ana@example.com' },\n  items: [\n    { product: 'Lamp', price: 20, quantity: 2 },\n    { product: 'Chair', price: 50, quantity: 1 },\n  ],\n  note: 'Ring twice', // may be missing\n};\n```\n\nWrite three types: `Customer`, `OrderItem` (a single item) and `Order` (the whole order). `Order` uses the first two, and `note` may be missing.\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Customer = unknown;\ntype OrderItem = unknown;\ntype Order = unknown;",
+  "tests": "type Case1 = Expect<Equal<Customer, { name: string; email: string }>>;\ntype Case2 = Expect<Equal<OrderItem, { product: string; price: number; quantity: number }>>;\ntype Case3 = Expect<Equal<Order['items'], OrderItem[]>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Order['customer'], Customer>>;\ntype Case5 = Expect<Equal<Order, { id: number; customer: Customer; items: OrderItem[]; note?: string }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tri tipa",
+        "en": "Three types"
+      },
+      "code": "type Customer = { name: string; email: string };\n\ntype OrderItem = {\n  product: string;\n  price: number;\n  quantity: number;\n};\n\ntype Order = {\n  id: number;\n  customer: Customer;\n  items: OrderItem[];\n  note?: string;\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Kupac je mali objekat sa dva teksta.",
+            "en": "The customer is a small object with two texts."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Počinje tip za jednu stavku. Kad ima više svojstava, pišemo ih jedno ispod drugog.",
+            "en": "The type for a single item starts here. When there are more properties, we write them one below another."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Naziv proizvoda.",
+            "en": "The name of the product."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Cena jednog komada.",
+            "en": "The price of one piece."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Broj komada.",
+            "en": "The number of pieces."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara tip otvoren u liniji 3.",
+            "en": "Closes the type opened on line 3."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Počinje tip za celu porudžbinu.",
+            "en": "The type for the whole order starts here."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Broj porudžbine.",
+            "en": "The number of the order."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Umesto da ponovo pišemo `{ name: string; email: string }`, koristimo ime `Customer`.",
+            "en": "Instead of writing `{ name: string; email: string }` again, we use the name `Customer`."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "`OrderItem[]` je niz stavki, koliko god da ih ima. Bez `[]` bi porudžbina imala tačno jednu stavku.",
+            "en": "`OrderItem[]` is an array of items, however many there are. Without `[]` the order would have exactly one item."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Upitnik znači da napomena sme da nedostaje.",
+            "en": "The question mark means the note may be missing."
+          }
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Zatvara tip otvoren u liniji 9.",
+            "en": "Closes the type opened on line 9."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kreni od najmanjih delova i sklapaj ih: svaki deo dobija ime koje može da se koristi i drugde.",
+        "en": "Start from the smallest parts and compose them: every part gets a name that can be used elsewhere too."
+      }
+    }
+  ]
+}

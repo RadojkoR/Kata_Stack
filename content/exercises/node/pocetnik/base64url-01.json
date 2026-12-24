@@ -1,0 +1,68 @@
+{
+  "id": "base64url-01",
+  "title": {
+    "sr": "Base64 za adrese",
+    "en": "Base64 for addresses"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "conversion",
+    "strings",
+    "security"
+  ],
+  "description": {
+    "sr": "Base64 zapisuje podatke pomoću slova, cifara i znakova `+`, `/` i `=`. U adresi ti znakovi imaju posebno značenje, pa se za tokene (npr. JWT) koristi oblik base64url: `+` postaje `-`, `/` postaje `_`, a `=` na kraju se izostavlja.\n\nNapiši funkciju `toBase64Url(text)` koja tekst zapisuje u obliku base64url.\n\nPravila:\n- običan base64 dobijaš sa `btoa(text)`\n- menja se svaki `+` i svaki `/`, a ne samo prvi\n\nPrimeri:\n- `toBase64Url('hello')` → `'aGVsbG8'`, jer je `btoa('hello')` `'aGVsbG8='`\n- `toBase64Url('a>>?')` → `'YT4-Pw'`, jer je `btoa('a>>?')` `'YT4+Pw=='`\n- `toBase64Url('')` → `''`\n\nTekst sadrži samo engleska slova, cifre i obične znakove, jer `btoa` ne prima slova kao `š`.",
+    "en": "Base64 writes data using letters, digits and the characters `+`, `/` and `=`. In an address those characters have a special meaning, so tokens (e.g. JWT) use the form base64url: `+` becomes `-`, `/` becomes `_`, and the `=` at the end is left out.\n\nWrite a function `toBase64Url(text)` that writes a text in the base64url form.\n\nRules:\n- you get ordinary base64 with `btoa(text)`\n- every `+` and every `/` is replaced, not just the first\n\nExamples:\n- `toBase64Url('hello')` → `'aGVsbG8'`, because `btoa('hello')` is `'aGVsbG8='`\n- `toBase64Url('a>>?')` → `'YT4-Pw'`, because `btoa('a>>?')` is `'YT4+Pw=='`\n- `toBase64Url('')` → `''`\n\nThe text contains only English letters, digits and ordinary symbols, because `btoa` does not accept letters such as `š`."
+  },
+  "starterCode": "function toBase64Url(text: string): string {\n  // your code\n  return '?';\n}",
+  "tests": "test({ sr: 'bez = na kraju', en: 'without = at the end' }, () => {\n  expect(toBase64Url('hello')).toBe('aGVsbG8');\n});\ntest({ sr: 'plus postaje crtica', en: 'a plus becomes a dash' }, () => {\n  expect(toBase64Url('a>>?')).toBe('YT4-Pw');\n});",
+  "hiddenTests": "test('a slash becomes an underscore', () => {\n  expect(toBase64Url('???')).toBe('Pz8_');\n});\ntest('several characters are replaced', () => {\n  expect(toBase64Url('??????')).toBe('Pz8_Pz8_');\n  expect(toBase64Url('>>>>>>')).toBe('Pj4-Pj4-');\n});\ntest('an empty text and no padding', () => {\n  expect(toBase64Url('')).toBe('');\n  expect(toBase64Url('abc')).toBe('YWJj');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "replace",
+        "en": "replace"
+      },
+      "code": "function toBase64Url(text: string): string {\n  return btoa(text).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `toBase64Url`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `text: string` je običan tekst.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `toBase64Url`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `text: string` is an ordinary text.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Četiri koraka.\n\n- `btoa` pravi običan base64.\n- `/\\+/g` menja svaki plus. U izrazu `+` ima posebno značenje, pa ispred stoji `\\`.\n- `/\\//g` menja svaku kosu crtu.\n- `/=+$/` briše jedan ili dva znaka `=` na kraju.",
+            "en": "Four steps.\n\n- `btoa` makes ordinary base64.\n- `/\\+/g` replaces every plus. In an expression `+` has a special meaning, so `\\` stands before it.\n- `/\\//g` replaces every slash.\n- `/=+$/` deletes one or two `=` characters at the end."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U Node-u isto radi `Buffer.from(text).toString('base64url')`.",
+        "en": "In Node `Buffer.from(text).toString('base64url')` does the same."
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "error-message-01",
+  "title": {
+    "sr": "Poruka iz bilo koje greške",
+    "en": "A message from any error"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "errors",
+    "type-guards"
+  ],
+  "description": {
+    "sr": "U JavaScript-u se `throw` može pozvati sa bilo kojom vrednošću, ne samo sa `Error`. Zato je u `catch (error)` tip `unknown`. `error instanceof Error` proverava da li je objekat napravljen klasom `Error` (ili klasom koja je proširuje), i sužava tip.\n\nNapiši funkciju `getErrorMessage(error: unknown): string` koja uvek vraća tekst za prikaz.\n\nPravila:\n- za `Error` vraća njegovu poruku\n- za tekst vraća taj tekst\n- za sve ostalo, i kad je poruka ili tekst prazan, vraća `'Unknown error'`\n\nPrimeri:\n- `getErrorMessage(new Error('No network'))` → `'No network'`\n- `getErrorMessage(new TypeError('Bad type'))` → `'Bad type'`\n- `getErrorMessage('Timeout')` → `'Timeout'`\n- `getErrorMessage(404)` → `'Unknown error'`\n- `getErrorMessage(null)` → `'Unknown error'`\n- `getErrorMessage(new Error(''))` → `'Unknown error'`",
+    "en": "In JavaScript `throw` can be used with any value, not only with an `Error`. That is why the type in `catch (error)` is `unknown`. `error instanceof Error` checks whether an object was made by the class `Error` (or a class that extends it), and narrows the type.\n\nWrite a function `getErrorMessage(error: unknown): string` that always returns a text to display.\n\nRules:\n- for an `Error` it returns its message\n- for a text it returns that text\n- for everything else, and when the message or the text is empty, it returns `'Unknown error'`\n\nExamples:\n- `getErrorMessage(new Error('No network'))` → `'No network'`\n- `getErrorMessage(new TypeError('Bad type'))` → `'Bad type'`\n- `getErrorMessage('Timeout')` → `'Timeout'`\n- `getErrorMessage(404)` → `'Unknown error'`\n- `getErrorMessage(null)` → `'Unknown error'`\n- `getErrorMessage(new Error(''))` → `'Unknown error'`"
+  },
+  "starterCode": "function getErrorMessage(error: unknown): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'poruka iz Error-a', en: 'the message from an Error' }, () => {\n  expect(getErrorMessage(new Error('No network'))).toBe('No network');\n});\ntest({ sr: 'bačen tekst', en: 'a thrown text' }, () => {\n  expect(getErrorMessage('Timeout')).toBe('Timeout');\n});\ntest({ sr: 'nešto treće', en: 'something else' }, () => {\n  expect(getErrorMessage(404)).toBe('Unknown error');\n});",
+  "hiddenTests": "test('subclasses of Error', () => {\n  expect(getErrorMessage(new TypeError('Bad type'))).toBe('Bad type');\n});\ntest('null and undefined', () => {\n  expect(getErrorMessage(null)).toBe('Unknown error');\n  expect(getErrorMessage(undefined)).toBe('Unknown error');\n});\ntest('empty messages', () => {\n  expect(getErrorMessage(new Error(''))).toBe('Unknown error');\n  expect(getErrorMessage('')).toBe('Unknown error');\n});\ntest('a plain object is not an Error', () => {\n  expect(getErrorMessage({ message: 'fake' })).toBe('Unknown error');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "instanceof i typeof",
+        "en": "instanceof and typeof"
+      },
+      "code": "function getErrorMessage(error: unknown): string {\n  if (error instanceof Error && error.message) return error.message;\n  if (typeof error === 'string' && error) return error;\n  return 'Unknown error';\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `getErrorMessage`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `error: unknown` je bilo šta što je bačeno sa `throw`.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 5.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `getErrorMessage`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `error: unknown` is anything that was thrown with `throw`.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 5 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Posle `instanceof Error` TypeScript zna da postoji `message`. Drugi deo uslova odbacuje praznu poruku. `TypeError` proširuje `Error`, pa i on prolazi.",
+            "en": "After `instanceof Error` TypeScript knows that `message` exists. The second part of the condition rejects an empty message. `TypeError` extends `Error`, so it passes too."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Neko može da napiše i `throw 'Timeout'`. Tekst vraćamo kakav jeste, ako nije prazan.",
+            "en": "Someone may also write `throw 'Timeout'`. We return the text as it is, if it is not empty."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Broj, `null`, običan objekat: za njih nemamo dobru poruku, pa vraćamo opštu.",
+            "en": "A number, `null`, a plain object: we have no good message for them, so we return a general one."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ovakva funkcija postoji u skoro svakom TypeScript projektu.",
+        "en": "A function like this exists in almost every TypeScript project."
+      }
+    }
+  ]
+}

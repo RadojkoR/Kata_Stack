@@ -1,0 +1,67 @@
+{
+  "id": "my-record-01",
+  "title": {
+    "sr": "Sopstveni Record tip",
+    "en": "Your own Record type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "utility-types"
+  ],
+  "description": {
+    "sr": "Mapirani tip ne mora da ide kroz ključeve postojećeg tipa. Posle `in` može da stoji bilo koja unija tekstova: `{ [K in 'a' | 'b']: number }` je `{ a: number; b: number }`.\n\nNapiši tip `MyRecord<K, V>`: objekat čiji su ključevi `K`, a sve vrednosti tipa `V`. To radi ugrađeni `Record`; napiši ga bez njegove upotrebe.\n\nKljuč objekta sme da bude samo tekst, broj ili simbol, pa je ograničenje `K extends string | number | symbol` već napisano.\n\nPrimer:\n```\ntype Role = 'admin' | 'guest';\ntype Access = MyRecord<Role, boolean>; // { admin: boolean; guest: boolean }\ntype Prices = MyRecord<string, number>; // bilo koji ključ, vrednost je broj\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A mapped type does not have to go through the keys of an existing type. After `in` there can be any union of texts: `{ [K in 'a' | 'b']: number }` is `{ a: number; b: number }`.\n\nWrite a type `MyRecord<K, V>`: an object whose keys are `K` and whose values are all of type `V`. That is what the built-in `Record` does; write it without using it.\n\nAn object key can only be a string, a number or a symbol, so the constraint `K extends string | number | symbol` is already written.\n\nExample:\n```\ntype Role = 'admin' | 'guest';\ntype Access = MyRecord<Role, boolean>; // { admin: boolean; guest: boolean }\ntype Prices = MyRecord<string, number>; // any key, the value is a number\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type MyRecord<K extends string | number | symbol, V> = unknown;",
+  "tests": "type Case1 = Expect<Equal<MyRecord<'admin' | 'guest', boolean>, { admin: boolean; guest: boolean }>>;\ntype Case2 = Expect<Equal<MyRecord<string, number>, { [key: string]: number }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<MyRecord<'a', string[]>, { a: string[] }>>;\ntype Case4 = Expect<Equal<MyRecord<1 | 2, string>, { 1: string; 2: string }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Mapirani tip nad unijom",
+        "en": "Mapped type over a union"
+      },
+      "code": "type MyRecord<K extends string | number | symbol, V> = {\n  [P in K]: V;\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dva parametra: `K` su ključevi, a `V` je tip vrednosti. `extends` ovde znači „mora biti“: `MyRecord<boolean, string>` je greška, jer `boolean` ne može da bude ključ.",
+            "en": "Two parameters: `K` are the keys and `V` is the type of the values. `extends` here means “must be”: `MyRecord<boolean, string>` is an error, because `boolean` cannot be a key."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`P` redom postaje svaki član unije `K`, a tip je uvek isti, `V`.\n\n```\nK = 'admin' | 'guest', V = boolean\nP = 'admin' → admin: boolean\nP = 'guest' → guest: boolean\n```\n\nKad je `K` ceo tip `string`, nastaje indeksni potpis `{ [x: string]: V }`.",
+            "en": "`P` becomes every member of the union `K` in turn, and the type is always the same, `V`.\n\n```\nK = 'admin' | 'guest', V = boolean\nP = 'admin' → admin: boolean\nP = 'guest' → guest: boolean\n```\n\nWhen `K` is the whole type `string`, an index signature `{ [x: string]: V }` is created."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara tip otvoren u liniji 1.",
+            "en": "Closes the type opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Sa unijom literala dobijaš i proveru da nijedan ključ nije zaboravljen.",
+        "en": "With a union of literals you also get a check that no key has been forgotten."
+      }
+    }
+  ]
+}

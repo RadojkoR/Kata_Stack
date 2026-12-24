@@ -1,0 +1,118 @@
+{
+  "id": "mime-type-01",
+  "title": {
+    "sr": "Tip sadržaja po ekstenziji",
+    "en": "Content type by extension"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "objects",
+    "paths"
+  ],
+  "description": {
+    "sr": "Kad server šalje fajl, u zaglavlju `content-type` kaže šta je u njemu, npr. `image/png`. Ta oznaka se zove MIME tip, i po njoj browser zna da li da prikaže sliku ili da izvrši skriptu.\n\nNapiši funkciju `mimeType(fileName)` koja vraća MIME tip po ekstenziji:\n\n- `html` → `text/html`\n- `css` → `text/css`\n- `js` → `text/javascript`\n- `json` → `application/json`\n- `png` → `image/png`\n\nPravila:\n- velika i mala slova u ekstenziji nisu bitna\n- za svaku drugu ekstenziju, i kad je nema, vraća `application/octet-stream` („nepoznati bajtovi“)\n\nPrimeri:\n- `mimeType('index.html')` → `'text/html'`\n- `mimeType('LOGO.PNG')` → `'image/png'`\n- `mimeType('data.min.js')` → `'text/javascript'`\n- `mimeType('video.xyz')` → `'application/octet-stream'`\n- `mimeType('html')` → `'application/octet-stream'`, jer to je ime fajla bez ekstenzije",
+    "en": "When a server sends a file, the header `content-type` says what is in it, e.g. `image/png`. That label is called a MIME type, and it tells the browser whether to show an image or run a script.\n\nWrite a function `mimeType(fileName)` that returns the MIME type by extension:\n\n- `html` → `text/html`\n- `css` → `text/css`\n- `js` → `text/javascript`\n- `json` → `application/json`\n- `png` → `image/png`\n\nRules:\n- upper and lower case in the extension do not matter\n- for any other extension, and when there is none, it returns `application/octet-stream` (“unknown bytes”)\n\nExamples:\n- `mimeType('index.html')` → `'text/html'`\n- `mimeType('LOGO.PNG')` → `'image/png'`\n- `mimeType('data.min.js')` → `'text/javascript'`\n- `mimeType('video.xyz')` → `'application/octet-stream'`\n- `mimeType('html')` → `'application/octet-stream'`, because it is a file name without an extension"
+  },
+  "starterCode": "function mimeType(fileName: string): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'poznati tipovi', en: 'known types' }, () => {\n  expect(mimeType('index.html')).toBe('text/html');\n  expect(mimeType('style.css')).toBe('text/css');\n  expect(mimeType('data.json')).toBe('application/json');\n});\ntest({ sr: 'velika slova', en: 'capital letters' }, () => {\n  expect(mimeType('LOGO.PNG')).toBe('image/png');\n});\ntest({ sr: 'nepoznata ekstenzija', en: 'an unknown extension' }, () => {\n  expect(mimeType('video.xyz')).toBe('application/octet-stream');\n});",
+  "hiddenTests": "test('several dots', () => {\n  expect(mimeType('data.min.js')).toBe('text/javascript');\n});\ntest('no extension', () => {\n  expect(mimeType('html')).toBe('application/octet-stream');\n  expect(mimeType('')).toBe('application/octet-stream');\n});\ntest('a name that exists on every object', () => {\n  expect(mimeType('x.constructor')).toBe('application/octet-stream');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map i ekstenzija",
+        "en": "A Map and the extension"
+      },
+      "code": "const TYPES = new Map([\n  ['.html', 'text/html'],\n  ['.css', 'text/css'],\n  ['.js', 'text/javascript'],\n  ['.json', 'application/json'],\n  ['.png', 'image/png'],\n]);\n\nfunction mimeType(fileName: string): string {\n  const dot = fileName.lastIndexOf('.');\n  const ext = dot === -1 ? '' : fileName.slice(dot).toLowerCase();\n  return TYPES.get(ext) ?? 'application/octet-stream';\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`Map` čuva parove ključ i vrednost. Pravi se jednom, izvan funkcije, a ne pri svakom pozivu.",
+            "en": "A `Map` stores pairs of a key and a value. It is made once, outside the function, not at every call."
+          }
+        },
+        {
+          "lines": [
+            2,
+            6
+          ],
+          "text": {
+            "sr": "Ključ je ekstenzija sa tačkom, vrednost je MIME tip.",
+            "en": "The key is the extension with the dot, the value is the MIME type."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara deo otvoren u liniji 1.",
+            "en": "Closes the part opened on line 1."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `mimeType`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `fileName: string` je ime fajla, bez foldera.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 13.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `mimeType`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `fileName: string` is a file name, without folders.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 13 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Mesto poslednje tačke, ili `-1` ako je nema.",
+            "en": "The place of the last dot, or `-1` if there is none."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Ekstenzija malim slovima, zbog imena kao `LOGO.PNG`.",
+            "en": "The extension in small letters, because of names such as `LOGO.PNG`."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "`get` za nepoznat ključ vraća `undefined`, a `??` ga menja u opšti tip.",
+            "en": "`get` returns `undefined` for an unknown key, and `??` changes it to the general type."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 9.",
+            "en": "Closes the function body opened on line 9."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Nov tip fajla znači samo još jedan red u `Map`-u.",
+        "en": "A new file type means just one more line in the `Map`."
+      }
+    }
+  ]
+}

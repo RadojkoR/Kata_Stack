@@ -1,0 +1,128 @@
+{
+  "id": "url-parts-01",
+  "title": {
+    "sr": "Delovi adrese",
+    "en": "The parts of an address"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "parsing",
+    "errors"
+  ],
+  "description": {
+    "sr": "Klasa `URL` rastavlja adresu na delove, i u Node-u i u browser-u. Za `new URL('https://shop.dev:8080/cart?id=5')` je `url.protocol` `'https:'`, `url.host` `'shop.dev:8080'`, a `url.pathname` `'/cart'`. Ako adresa nije ispravna, `new URL` baca grešku.\n\nNapiši funkciju `urlParts(text)` koja vraća objekat sa svojstvima `host`, `path` i `secure`.\n\nPravila:\n- `secure` je `true` samo za `https`\n- za neispravnu adresu vraća `null`\n\nPrimeri:\n- `urlParts('https://shop.dev:8080/cart?id=5')` → `{ host: 'shop.dev:8080', path: '/cart', secure: true }`\n- `urlParts('http://example.com')` → `{ host: 'example.com', path: '/', secure: false }`\n- `urlParts('shop')` → `null`",
+    "en": "The class `URL` takes an address apart, both in Node and in the browser. For `new URL('https://shop.dev:8080/cart?id=5')` the value of `url.protocol` is `'https:'`, `url.host` is `'shop.dev:8080'` and `url.pathname` is `'/cart'`. If the address is not valid, `new URL` throws an error.\n\nWrite a function `urlParts(text)` that returns an object with the properties `host`, `path` and `secure`.\n\nRules:\n- `secure` is `true` only for `https`\n- for an invalid address it returns `null`\n\nExamples:\n- `urlParts('https://shop.dev:8080/cart?id=5')` → `{ host: 'shop.dev:8080', path: '/cart', secure: true }`\n- `urlParts('http://example.com')` → `{ host: 'example.com', path: '/', secure: false }`\n- `urlParts('shop')` → `null`"
+  },
+  "starterCode": "type UrlParts = { host: string; path: string; secure: boolean };\n\nfunction urlParts(text: string): UrlParts | null {\n  // your code\n  return { host: '', path: '', secure: false };\n}",
+  "tests": "test({ sr: 'cela adresa', en: 'a full address' }, () => {\n  expect(urlParts('https://shop.dev:8080/cart?id=5')).toEqual({ host: 'shop.dev:8080', path: '/cart', secure: true });\n});\ntest({ sr: 'bez putanje', en: 'without a path' }, () => {\n  expect(urlParts('http://example.com')).toEqual({ host: 'example.com', path: '/', secure: false });\n});\ntest({ sr: 'neispravna adresa', en: 'an invalid address' }, () => {\n  expect(urlParts('shop')).toBe(null);\n});",
+  "hiddenTests": "test('only a path is not a full address', () => {\n  expect(urlParts('/cart')).toBe(null);\n  expect(urlParts('')).toBe(null);\n});\ntest('capital letters in the host', () => {\n  expect(urlParts('HTTPS://Shop.DEV/A/b')).toEqual({ host: 'shop.dev', path: '/A/b', secure: true });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "URL i try",
+        "en": "URL and try"
+      },
+      "code": "type UrlParts = { host: string; path: string; secure: boolean };\n\nfunction urlParts(text: string): UrlParts | null {\n  try {\n    const url = new URL(text);\n    return { host: url.host, path: url.pathname, secure: url.protocol === 'https:' };\n  } catch {\n    return null;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dati tip rezultata.",
+            "en": "The given result type."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `urlParts`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `text: string` je adresa kao tekst.\n- `: UrlParts | null` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 10.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `urlParts`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `text: string` is an address as text.\n- `: UrlParts | null` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 10 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`new URL` može da baci grešku, pa ga stavljamo u `try`.",
+            "en": "`new URL` may throw an error, so we put it in `try`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Ovde se adresa proverava i rastavlja.",
+            "en": "Here the address is checked and taken apart."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Čitamo gotove delove. `protocol` uključuje i dvotačku. Kad u adresi nema putanje, `pathname` je `'/'`.",
+            "en": "We read the ready parts. `protocol` includes the colon. When the address has no path, `pathname` is `'/'`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Adresa nije ispravna.",
+            "en": "The address is not valid."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Umesto greške vraćamo `null`, pa pozivalac proverava rezultat.",
+            "en": "Instead of an error we return `null`, so the caller checks the result."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Zatvara deo otvoren u liniji 7.",
+            "en": "Closes the part opened on line 7."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 3.",
+            "en": "Closes the function body opened on line 3."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ne piši regularni izraz za adrese: `URL` zna sva pravila.",
+        "en": "Do not write a regular expression for addresses: `URL` knows all the rules."
+      }
+    }
+  ]
+}

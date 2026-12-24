@@ -1,0 +1,56 @@
+{
+  "id": "is-string-type-01",
+  "title": {
+    "sr": "Pitanje o tipu",
+    "en": "A question about a type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "conditional-types"
+  ],
+  "description": {
+    "sr": "Uslovni tip bira jedan od dva tipa: `A extends B ? X : Y` daje `X` ako svaka vrednost tipa `A` odgovara tipu `B`, a inače `Y`. Liči na ternarni operator, ali radi sa tipovima. Na primer, `'hi' extends string` je tačno, a `string extends 'hi'` nije.\n\nNapiši dva tipa:\n\n- `IsString<T>`: tip `true` ako je `T` tekst, inače `false`\n- `TypeLabel<T>`: `'text'` ako je `T` tekst, `'number'` ako je broj, a za sve ostalo `'other'`\n\nPrimer:\n```\ntype A = IsString<string>;     // true\ntype B = IsString<'hello'>;    // true, 'hello' je takođe tekst\ntype C = IsString<number>;     // false\ntype D = TypeLabel<42>;        // 'number'\ntype E = TypeLabel<boolean[]>; // 'other'\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A conditional type picks one of two types: `A extends B ? X : Y` gives `X` if every value of type `A` fits the type `B`, otherwise `Y`. It looks like the ternary operator, but it works with types. For example, `'hi' extends string` is true and `string extends 'hi'` is not.\n\nWrite two types:\n\n- `IsString<T>`: the type `true` if `T` is a text, otherwise `false`\n- `TypeLabel<T>`: `'text'` if `T` is a text, `'number'` if it is a number, and `'other'` for everything else\n\nExample:\n```\ntype A = IsString<string>;     // true\ntype B = IsString<'hello'>;    // true, 'hello' is a text too\ntype C = IsString<number>;     // false\ntype D = TypeLabel<42>;        // 'number'\ntype E = TypeLabel<boolean[]>; // 'other'\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type IsString<T> = unknown;\ntype TypeLabel<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<IsString<string>, true>>;\ntype Case2 = Expect<Equal<IsString<number>, false>>;\ntype Case3 = Expect<Equal<TypeLabel<'hi'>, 'text'>>;\ntype Case4 = Expect<Equal<TypeLabel<42>, 'number'>>;",
+  "hiddenTests": "type Case5 = Expect<Equal<IsString<'hello'>, true>>;\ntype Case6 = Expect<Equal<IsString<string[]>, false>>;\ntype Case7 = Expect<Equal<TypeLabel<boolean[]>, 'other'>>;\ntype Case8 = Expect<Equal<TypeLabel<null>, 'other'>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslovni tip",
+        "en": "Conditional type"
+      },
+      "code": "type IsString<T> = T extends string ? true : false;\ntype TypeLabel<T> = T extends string ? 'text' : T extends number ? 'number' : 'other';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ako `T` odgovara tipu `string`, rezultat je tip `true`, inače `false`. Ovde su `true` i `false` tipovi (literali), a ne vrednosti.",
+            "en": "If `T` fits the type `string`, the result is the type `true`, otherwise `false`. Here `true` and `false` are types (literals), not values."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "U drugoj grani može da stoji još jedan uslov. Čita se redom: ako je tekst, `'text'`; inače, ako je broj, `'number'`; inače `'other'`.",
+            "en": "The second branch can hold another condition. It is read in order: if it is a text, `'text'`; otherwise, if it is a number, `'number'`; otherwise `'other'`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Uslovni tipovi su `if` za tipove. Na njima počivaju ugrađeni `Exclude` i `Extract`.",
+        "en": "Conditional types are the `if` for types. The built-in `Exclude` and `Extract` are based on them."
+      }
+    }
+  ]
+}

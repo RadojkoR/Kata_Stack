@@ -1,0 +1,148 @@
+{
+  "id": "match-route-01",
+  "title": {
+    "sr": "Putanja sa parametrima",
+    "en": "A path with parameters"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "routing",
+    "http",
+    "loops"
+  ],
+  "description": {
+    "sr": "Server po putanji bira koji kod se izvršava. U obrascu `/users/:id` deo koji počinje sa `:` je parametar: odgovara bilo kojoj vrednosti na tom mestu. Tako radi, na primer, Express.\n\nNapiši funkciju `matchRoute(pattern, path)` koja vraća objekat sa vrednostima parametara, ili `null` ako putanja ne odgovara obrascu.\n\nPravila:\n- broj delova mora da bude isti\n- delovi bez `:` moraju da budu jednaki\n- kosa crta na kraju putanje nije bitna\n- vrednost parametra se dekodira: `Novi%20Sad` postaje `Novi Sad`\n\nPrimeri:\n- `matchRoute('/users/:id', '/users/42')` → `{ id: '42' }`\n- `matchRoute('/users/:id/posts/:postId', '/users/1/posts/7')` → `{ id: '1', postId: '7' }`\n- `matchRoute('/users/:id', '/users')` → `null`\n- `matchRoute('/users/:id', '/posts/42')` → `null`\n- `matchRoute('/about', '/about/')` → `{}`\n- `matchRoute('/city/:name', '/city/Novi%20Sad')` → `{ name: 'Novi Sad' }`\n\nZa dekodiranje postoji `decodeURIComponent(text)`. Putanja je uvek ispravno kodirana.",
+    "en": "A server picks which code to run by the path. In the pattern `/users/:id` the part that starts with `:` is a parameter: it matches any value in that place. This is how Express works, for example.\n\nWrite a function `matchRoute(pattern, path)` that returns an object with the parameter values, or `null` if the path does not match the pattern.\n\nRules:\n- the number of parts must be the same\n- parts without `:` must be equal\n- a slash at the end of the path does not matter\n- a parameter value is decoded: `Novi%20Sad` becomes `Novi Sad`\n\nExamples:\n- `matchRoute('/users/:id', '/users/42')` → `{ id: '42' }`\n- `matchRoute('/users/:id/posts/:postId', '/users/1/posts/7')` → `{ id: '1', postId: '7' }`\n- `matchRoute('/users/:id', '/users')` → `null`\n- `matchRoute('/users/:id', '/posts/42')` → `null`\n- `matchRoute('/about', '/about/')` → `{}`\n- `matchRoute('/city/:name', '/city/Novi%20Sad')` → `{ name: 'Novi Sad' }`\n\nFor decoding there is `decodeURIComponent(text)`. The path is always encoded correctly."
+  },
+  "starterCode": "function matchRoute(pattern: string, path: string): Record<string, string> | null {\n  // your code\n  return { '?': '?' };\n}",
+  "tests": "test({ sr: 'jedan parametar', en: 'one parameter' }, () => {\n  expect(matchRoute('/users/:id', '/users/42')).toEqual({ id: '42' });\n});\ntest({ sr: 'dva parametra', en: 'two parameters' }, () => {\n  expect(matchRoute('/users/:id/posts/:postId', '/users/1/posts/7')).toEqual({ id: '1', postId: '7' });\n});\ntest({ sr: 'ne odgovara', en: 'does not match' }, () => {\n  expect(matchRoute('/users/:id', '/posts/42')).toBe(null);\n});",
+  "hiddenTests": "test('a different number of parts', () => {\n  expect(matchRoute('/users/:id', '/users')).toBe(null);\n  expect(matchRoute('/users/:id', '/users/1/edit')).toBe(null);\n});\ntest('no parameters, a slash at the end', () => {\n  expect(matchRoute('/about', '/about/')).toEqual({});\n  expect(matchRoute('/', '/')).toEqual({});\n});\ntest('decoding', () => {\n  expect(matchRoute('/city/:name', '/city/Novi%20Sad')).toEqual({ name: 'Novi Sad' });\n});\ntest('a difference after the parameter', () => {\n  expect(matchRoute('/users/:id/edit', '/users/1/view')).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Deo po deo",
+        "en": "Part by part"
+      },
+      "code": "function matchRoute(pattern: string, path: string): Record<string, string> | null {\n  const expected = pattern.split('/').filter(Boolean);\n  const actual = path.split('/').filter(Boolean);\n  if (expected.length !== actual.length) return null;\n\n  const params: Record<string, string> = {};\n  for (const [i, part] of expected.entries()) {\n    if (part.startsWith(':')) params[part.slice(1)] = decodeURIComponent(actual[i]);\n    else if (part !== actual[i]) return null;\n  }\n  return params;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `matchRoute`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `pattern: string` je obrazac, bez kose crte na kraju.\n- `path: string` je putanja iz zahteva.\n- `: Record<string, string> | null` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 12.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `matchRoute`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `pattern: string` is the pattern, without a slash at the end.\n- `path: string` is the path from the request.\n- `: Record<string, string> | null` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 12 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Delimo obrazac po kosoj crti. `filter(Boolean)` izbacuje prazne delove, koji nastaju od kose crte na početku i kraju.",
+            "en": "We split the pattern by the slash. `filter(Boolean)` removes the empty parts that come from a slash at the start and end."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Isto za putanju, pa je `/about/` isto što i `/about`.",
+            "en": "The same for the path, so `/about/` is the same as `/about`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Sa različitim brojem delova ne može da odgovara.",
+            "en": "With a different number of parts it cannot match."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Ovde skupljamo parametre. Ako ih obrazac nema, vraća se prazan objekat, a to je uspeh, za razliku od `null`.",
+            "en": "Here we collect the parameters. If the pattern has none, an empty object is returned, and that is a success, unlike `null`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "`entries()` daje redni broj i deo obrasca.",
+            "en": "`entries()` gives the index and the part of the pattern."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Parametar: ime je bez dvotačke, a vrednost je deo putanje sa istog mesta.",
+            "en": "A parameter: the name is without the colon, and the value is the part of the path from the same place."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Običan deo mora da bude isti. Prva razlika završava posao.",
+            "en": "An ordinary part must be the same. The first difference ends the work."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 7.",
+            "en": "Closes the loop body opened on line 7."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Svi delovi odgovaraju.",
+            "en": "All the parts match."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Tri različita ishoda: parametri, prazan objekat i `null`. Zato pozivalac treba da proveri baš `null`.",
+        "en": "Three different outcomes: parameters, an empty object and `null`. So the caller should check for `null` itself."
+      }
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "join-path-01",
+  "title": {
+    "sr": "Spoji delove putanje",
+    "en": "Join the parts of a path"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "paths",
+    "rest",
+    "strings"
+  ],
+  "description": {
+    "sr": "Spajanje putanje običnim `+` lako napravi `'uploads//a.png'` ili `'uploadsa.png'`. Zato u Node-u postoji `path.join`, koji sam brine o kosim crtama.\n\nNapiši funkciju `joinPath(...parts)` koja prima bilo koliko delova i vraća jednu putanju.\n\nPravila:\n- između delova je tačno jedna `/`, bez obzira na to da li je deo već ima na početku ili kraju\n- prazni delovi se preskaču\n- ako nema nijednog nepraznog dela, vraća `'.'`\n\nPrimeri:\n- `joinPath('uploads', 'a.png')` → `'uploads/a.png'`\n- `joinPath('/var/', '/www', 'index.html')` → `'/var/www/index.html'`\n- `joinPath('a', '', 'b')` → `'a/b'`\n- `joinPath()` → `'.'`\n\n`..` ne moraš da razrešavaš.",
+    "en": "Joining a path with a plain `+` easily produces `'uploads//a.png'` or `'uploadsa.png'`. That is why Node has `path.join`, which takes care of the slashes itself.\n\nWrite a function `joinPath(...parts)` that takes any number of parts and returns one path.\n\nRules:\n- there is exactly one `/` between the parts, whether or not a part already has it at the start or end\n- empty parts are skipped\n- if there is no non-empty part, it returns `'.'`\n\nExamples:\n- `joinPath('uploads', 'a.png')` → `'uploads/a.png'`\n- `joinPath('/var/', '/www', 'index.html')` → `'/var/www/index.html'`\n- `joinPath('a', '', 'b')` → `'a/b'`\n- `joinPath()` → `'.'`\n\nYou do not have to resolve `..`."
+  },
+  "starterCode": "function joinPath(...parts: string[]): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'dva dela', en: 'two parts' }, () => {\n  expect(joinPath('uploads', 'a.png')).toBe('uploads/a.png');\n});\ntest({ sr: 'kose crte na krajevima', en: 'slashes at the ends' }, () => {\n  expect(joinPath('/var/', '/www', 'index.html')).toBe('/var/www/index.html');\n});\ntest({ sr: 'prazan deo', en: 'an empty part' }, () => {\n  expect(joinPath('a', '', 'b')).toBe('a/b');\n});",
+  "hiddenTests": "test('nothing to join', () => {\n  expect(joinPath()).toBe('.');\n  expect(joinPath('', '')).toBe('.');\n});\ntest('an empty part at the start does not make the path absolute', () => {\n  expect(joinPath('', 'a')).toBe('a');\n});\ntest('slashes in every place', () => {\n  expect(joinPath('a//', '//b/', '/c')).toBe('a/b/c');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "join i replace",
+        "en": "join and replace"
+      },
+      "code": "function joinPath(...parts: string[]): string {\n  const joined = parts.filter((part) => part !== '').join('/');\n  return joined.replace(/\\/+/g, '/') || '.';\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `joinPath`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `...parts: string[]` je svi prosleđeni delovi, kao niz tekstova.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 4.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `joinPath`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `...parts: string[]` is all the parts passed in, as an array of texts.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 4 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`...parts` skuplja sve argumente u niz. Izbacujemo prazne, a ostale spajamo kosom crtom.",
+            "en": "`...parts` collects all the arguments into an array. We remove the empty ones and join the rest with a slash."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Izraz `/\\/+/g` nalazi jednu ili više kosih crta zaredom, a `replace` svaki takav niz menja jednom. Ako je rezultat prazan tekst, `||` vraća `'.'`.",
+            "en": "The expression `/\\/+/g` finds one or more slashes in a row, and `replace` changes every such run into one. If the result is an empty text, `||` returns `'.'`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Lakše je spojiti pa srediti višak nego unapred proveravati svaki kraj i početak.",
+        "en": "It is easier to join and then clean up the extra slashes than to check every end and start in advance."
+      }
+    }
+  ]
+}

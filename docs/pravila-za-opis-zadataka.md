@@ -71,7 +71,7 @@ Početnik ne čita potpis funkcije kao dokumentaciju. Napiši: "`items` je niz b
 - Detaljnije ne znači duže: prvo dodaj primer, pa tek onda rečenicu.
 
 ### 3.9 Formatiranje
-Prikaz opisa podržava samo: pasuse, liste sa `- `, `kod` u liniji i blokove koda sa tri obrnuta apostrofa. **Nema** naslova, podebljanog teksta ni tabela.
+Prikaz opisa podržava samo: pasuse, liste sa `- `, `kod` u liniji, **podebljan tekst** i blokove koda sa tri obrnuta apostrofa. **Nema** naslova ni tabela.
 
 - Nazivi delova se pišu kao običan red sa dvotačkom: `Primeri:`, `Pravila:`.
 - Primer u jednoj liniji: `ime(ulaz)` → `izlaz`.

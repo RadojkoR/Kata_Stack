@@ -1,18 +1,21 @@
 import type { ReactNode } from "react";
+import { parseInline, type InlineToken } from "@/lib/inline-markdown";
 
-/** Najmanji deo Markdown-a koji opisi zadataka koriste: pasusi, liste sa "- ", `kod` u liniji i ``` blokovi. */
+/** Najmanji deo Markdown-a koji opisi zadataka koriste: pasusi, liste sa "- ", `kod` i **podebljano** u liniji i ``` blokovi. */
 
-function inline(text: string): ReactNode[] {
-  return text.split(/(`[^`]+`)/g).map((part, i) =>
-    part.startsWith("`") && part.endsWith("`") && part.length > 1 ? (
+function render(tokens: InlineToken[]): ReactNode[] {
+  return tokens.map((token, i) => {
+    if (token.type === "text") return token.text;
+    if (token.type === "strong") return <strong key={i}>{render(token.children)}</strong>;
+    return (
       <code key={i} className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[0.9em] dark:bg-zinc-800">
-        {part.slice(1, -1)}
+        {token.text}
       </code>
-    ) : (
-      part
-    ),
-  );
+    );
+  });
 }
+
+const inline = (text: string) => render(parseInline(text));
 
 export function SimpleMarkdown({ source }: { source: string }) {
   const blocks: ReactNode[] = [];

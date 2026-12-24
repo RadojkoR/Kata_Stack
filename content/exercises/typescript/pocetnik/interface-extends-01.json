@@ -1,0 +1,117 @@
+{
+  "id": "interface-extends-01",
+  "title": {
+    "sr": "Nasleđivanje interface-a",
+    "en": "Extending an interface"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "interfaces",
+    "objects"
+  ],
+  "description": {
+    "sr": "Interface može da proširi drugi: `interface Student extends Person { school: string }` ima sve iz `Person` i još `school`. Tako se zajednička svojstva pišu samo jednom.\n\n`Animal` je već napisan. Napiši:\n\n- `Dog`, koji proširuje `Animal` i dodaje `breed` (tekst)\n- `GuideDog`, koji proširuje `Dog` i dodaje `owner` (tekst) i `trained` (`boolean`)\n\nPrimer:\n```\nconst rex: Dog = { name: 'Rex', age: 3, breed: 'Labrador' };\nconst max: GuideDog = { name: 'Max', age: 5, breed: 'Poodle', owner: 'Ana', trained: true };\nconst bad: Dog = { breed: 'Labrador' }; // greška: fale name i age\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "An interface can extend another one: `interface Student extends Person { school: string }` has everything from `Person` plus `school`. This way the shared properties are written only once.\n\n`Animal` is already written. Write:\n\n- `Dog`, which extends `Animal` and adds `breed` (text)\n- `GuideDog`, which extends `Dog` and adds `owner` (text) and `trained` (`boolean`)\n\nExample:\n```\nconst rex: Dog = { name: 'Rex', age: 3, breed: 'Labrador' };\nconst max: GuideDog = { name: 'Max', age: 5, breed: 'Poodle', owner: 'Ana', trained: true };\nconst bad: Dog = { breed: 'Labrador' }; // error: name and age are missing\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "interface Animal {\n  name: string;\n  age: number;\n}\n\ninterface Dog {\n  // your code\n}\n\ninterface GuideDog {\n  // your code\n}",
+  "tests": "type Case1 = Expect<Equal<keyof Dog, 'name' | 'age' | 'breed'>>;\ntype Case2 = Expect<Equal<keyof GuideDog, 'name' | 'age' | 'breed' | 'owner' | 'trained'>>;\ntype Case3 = Expect<Equal<GuideDog['trained'], boolean>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Dog['breed'], string>>;\ntype Case5 = Expect<GuideDog extends Dog ? true : false>;\ntype Case6 = Expect<Dog extends Animal ? true : false>;\ntype Case7 = Expect<Equal<GuideDog['owner'], string>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "extends",
+        "en": "extends"
+      },
+      "code": "interface Animal {\n  name: string;\n  age: number;\n}\n\ninterface Dog extends Animal {\n  breed: string;\n}\n\ninterface GuideDog extends Dog {\n  owner: string;\n  trained: boolean;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Osnovni oblik koji je dat u zadatku: svaka životinja ima ime i godine.",
+            "en": "The base shape given in the task: every animal has a name and an age."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "`extends Animal` preuzima `name` i `age`, pa ih ne pišemo ponovo.",
+            "en": "`extends Animal` takes over `name` and `age`, so we do not write them again."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Dodajemo samo ono što je novo.",
+            "en": "We add only what is new."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatvara tip otvoren u liniji 6.",
+            "en": "Closes the type opened on line 6."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Proširivanje može da ide u više koraka: `GuideDog` dobija `breed` iz `Dog`, a preko njega i `name` i `age`.",
+            "en": "Extending can go in several steps: `GuideDog` gets `breed` from `Dog`, and through it `name` and `age` as well."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Ime vlasnika.",
+            "en": "The name of the owner."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Da li je pas završio obuku.",
+            "en": "Whether the dog has finished training."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Zatvara tip otvoren u liniji 10.",
+            "en": "Closes the type opened on line 10."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad se u `Animal` doda svojstvo, automatski ga dobijaju i `Dog` i `GuideDog`.",
+        "en": "When a property is added to `Animal`, both `Dog` and `GuideDog` get it automatically."
+      }
+    }
+  ]
+}

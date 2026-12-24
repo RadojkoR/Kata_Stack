@@ -1,0 +1,57 @@
+{
+  "id": "my-readonly-01",
+  "title": {
+    "sr": "Sopstveni Readonly i Required",
+    "en": "Your own Readonly and Required"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "utility-types"
+  ],
+  "description": {
+    "sr": "U mapiranom tipu oznake `readonly` i `?` mogu da se dodaju, ali i da se skinu. Minus ispred oznake je uklanja: `-?` pravi obavezno svojstvo od opcionog.\n\nNapiši dva tipa, bez ugrađenih `Readonly` i `Required`:\n\n- `MyReadonly<T>`: ista svojstva, ali nijedno ne sme da se menja\n- `MyRequired<T>`: ista svojstva, ali nijedno ne sme da nedostaje\n\nPravila:\n- oba rade samo na prvom nivou: objekat unutar objekta ostaje kakav je bio\n\nPrimer:\n```\ntype User = { id: number; nick?: string };\ntype Frozen = MyReadonly<User>;  // { readonly id: number; readonly nick?: string }\ntype Full = MyRequired<User>;    // { id: number; nick: string }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "In a mapped type the marks `readonly` and `?` can be added, but also removed. A minus before a mark removes it: `-?` makes an optional property required.\n\nWrite two types, without the built-in `Readonly` and `Required`:\n\n- `MyReadonly<T>`: the same properties, but none of them may be changed\n- `MyRequired<T>`: the same properties, but none of them may be missing\n\nRules:\n- both work only on the first level: an object inside the object stays as it was\n\nExample:\n```\ntype User = { id: number; nick?: string };\ntype Frozen = MyReadonly<User>;  // { readonly id: number; readonly nick?: string }\ntype Full = MyRequired<User>;    // { id: number; nick: string }\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type MyReadonly<T> = unknown;\ntype MyRequired<T> = unknown;",
+  "tests": "type User = { id: number; nick?: string };\ntype Case1 = Expect<Equal<MyReadonly<User>, { readonly id: number; readonly nick?: string }>>;\ntype Case2 = Expect<Equal<MyRequired<User>, { id: number; nick: string }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<MyReadonly<{ a: { b: number } }>, { readonly a: { b: number } }>>;\ntype Case4 = Expect<Equal<MyRequired<{ a?: { b?: number } }>, { a: { b?: number } }>>;\ntype Case5 = Expect<Equal<MyRequired<{ a: string }>, { a: string }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dodavanje i skidanje oznaka",
+        "en": "Adding and removing marks"
+      },
+      "code": "type MyReadonly<T> = { readonly [K in keyof T]: T[K] };\ntype MyRequired<T> = { [K in keyof T]-?: T[K] };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`readonly` ispred zagrade dodaje se svakom svojstvu. Upitnik ne pominjemo, pa opciona svojstva ostaju opciona.",
+            "en": "`readonly` before the bracket is added to every property. We do not mention the question mark, so optional properties stay optional."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`-?` skida upitnik sa svakog svojstva. Usput iz tipa nestaje i `undefined` koji je upitnik doneo, pa je `nick` tačno `string`.",
+            "en": "`-?` removes the question mark from every property. The `undefined` that the question mark brought also disappears from the type, so `nick` is exactly `string`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Oznaka može i sa plusom (`+?`, `+readonly`), ali plus se podrazumeva.",
+        "en": "A mark can also be written with a plus (`+?`, `+readonly`), but the plus is the default."
+      }
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "id": "read-lines-01",
+  "title": {
+    "sr": "Redovi iz fajla",
+    "en": "Lines from a file"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "files",
+    "strings",
+    "filter"
+  ],
+  "description": {
+    "sr": "Kad u Node-u pročitaš tekstualni fajl, dobiješ jedan dugačak tekst. Redovi su razdvojeni znakom `\\n`, a u fajlovima sa Windows-a sa dva znaka, `\\r\\n`. Ako deliš samo po `\\n`, na kraju svakog reda ostaje nevidljiv `\\r`.\n\nNapiši funkciju `readLines(content)` koja vraća niz redova.\n\nPravila:\n- podržava i `\\n` i `\\r\\n`\n- razmaci na početku i kraju reda se skidaju\n- redovi koji su posle toga prazni se izbacuju\n\nPrimeri:\n- `readLines('a\\nb')` → `['a', 'b']`\n- `readLines('a\\r\\nb\\r\\n')` → `['a', 'b']`\n- `readLines('  a \\n\\n   \\nb c')` → `['a', 'b c']`\n- `readLines('')` → `[]`",
+    "en": "When you read a text file in Node, you get one long text. The lines are separated by the character `\\n`, and in files from Windows by two characters, `\\r\\n`. If you split only by `\\n`, an invisible `\\r` is left at the end of every line.\n\nWrite a function `readLines(content)` that returns an array of lines.\n\nRules:\n- it supports both `\\n` and `\\r\\n`\n- spaces at the start and end of a line are removed\n- lines that are empty after that are removed\n\nExamples:\n- `readLines('a\\nb')` → `['a', 'b']`\n- `readLines('a\\r\\nb\\r\\n')` → `['a', 'b']`\n- `readLines('  a \\n\\n   \\nb c')` → `['a', 'b c']`\n- `readLines('')` → `[]`"
+  },
+  "starterCode": "function readLines(content: string): string[] {\n  // your code\n  return [];\n}",
+  "tests": "test({ sr: 'dva reda', en: 'two lines' }, () => {\n  expect(readLines('a\\nb')).toEqual(['a', 'b']);\n});\ntest({ sr: 'Windows fajl', en: 'a Windows file' }, () => {\n  expect(readLines('a\\r\\nb\\r\\n')).toEqual(['a', 'b']);\n});\ntest({ sr: 'prazni redovi i razmaci', en: 'empty lines and spaces' }, () => {\n  expect(readLines('  a \\n\\n   \\nb c')).toEqual(['a', 'b c']);\n});",
+  "hiddenTests": "test('an empty file', () => {\n  expect(readLines('')).toEqual([]);\n  expect(readLines('\\n\\n')).toEqual([]);\n});\ntest('spaces inside a line stay', () => {\n  expect(readLines('one  two\\nthree')).toEqual(['one  two', 'three']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "split, map, filter",
+        "en": "split, map, filter"
+      },
+      "code": "function readLines(content: string): string[] {\n  return content\n    .split('\\n')\n    .map((line) => line.trim())\n    .filter((line) => line !== '');\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `readLines`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `content: string` je ceo sadržaj fajla kao jedan tekst.\n- `: string[]` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 6.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `readLines`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `content: string` is the whole content of the file as one text.\n- `: string[]` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 6 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Krećemo od celog teksta i na njega nadovezujemo tri koraka.",
+            "en": "We start from the whole text and chain three steps onto it."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Delimo tekst na redove.",
+            "en": "We split the text into lines."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`trim()` skida razmake, ali i `\\r`, jer se i on računa kao praznina. Tako je rešen i Windows.",
+            "en": "`trim()` removes spaces, but also `\\r`, because it counts as whitespace too. That takes care of Windows."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zadržavamo samo redove u kojima je nešto ostalo. Ovo mora posle `trim()`, inače bi red od samih razmaka prošao.",
+            "en": "We keep only the lines in which something is left. This must come after `trim()`, otherwise a line of spaces only would pass."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad razmaci u redu treba da ostanu, deli po izrazu `/\\r?\\n/`.",
+        "en": "When the spaces in a line must stay, split by the expression `/\\r?\\n/`."
+      }
+    }
+  ]
+}

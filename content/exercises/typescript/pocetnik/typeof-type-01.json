@@ -1,0 +1,97 @@
+{
+  "id": "typeof-type-01",
+  "title": {
+    "sr": "Tip iz postojeće vrednosti",
+    "en": "A type from an existing value"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "annotations",
+    "objects"
+  ],
+  "description": {
+    "sr": "Kad vrednost već postoji, tip ne moraš da pišeš ručno. U tipu `typeof x` znači „tip promenljive `x`“: ako je `const n = { a: 1 }`, onda je `typeof n` isto što i `{ a: number }`.\n\nDati su objekat `defaults` i funkcija `createUser`. Napiši:\n\n- `Settings`: tip objekta `defaults`\n- `CreateUser`: tip funkcije `createUser`\n\nPrimer:\n```\nconst dark: Settings = { theme: 'dark', fontSize: 16, sound: false };\nconst bad: Settings = { theme: 'dark' }; // greška: fale fontSize i sound\n```\n\nPreporuka: koristi `typeof`, a ne prepisivanje tipa. Testovi proveravaju samo rezultat.\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "When a value already exists, you do not have to write its type by hand. In a type, `typeof x` means “the type of the variable `x`”: if `const n = { a: 1 }`, then `typeof n` is the same as `{ a: number }`.\n\nThe object `defaults` and the function `createUser` are given. Write:\n\n- `Settings`: the type of the object `defaults`\n- `CreateUser`: the type of the function `createUser`\n\nExample:\n```\nconst dark: Settings = { theme: 'dark', fontSize: 16, sound: false };\nconst bad: Settings = { theme: 'dark' }; // error: fontSize and sound are missing\n```\n\nRecommendation: use `typeof` rather than copying the type. The tests check only the result.\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "const defaults = { theme: 'light', fontSize: 14, sound: true };\n\nfunction createUser(name: string, age: number) {\n  return { name, age, active: true };\n}\n\ntype Settings = unknown;\ntype CreateUser = unknown;",
+  "tests": "type Case1 = Expect<Equal<Settings, { theme: string; fontSize: number; sound: boolean }>>;\ntype Case2 = Expect<Equal<Parameters<CreateUser>, [string, number]>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<ReturnType<CreateUser>, { name: string; age: number; active: boolean }>>;\ntype Case4 = Expect<Equal<Settings['fontSize'], number>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "typeof",
+        "en": "typeof"
+      },
+      "code": "const defaults = { theme: 'light', fontSize: 14, sound: true };\n\nfunction createUser(name: string, age: number) {\n  return { name, age, active: true };\n}\n\ntype Settings = typeof defaults;\ntype CreateUser = typeof createUser;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dati objekat. TypeScript sam zaključuje njegov tip: `{ theme: string; fontSize: number; sound: boolean }`.",
+            "en": "The given object. TypeScript infers its type by itself: `{ theme: string; fontSize: number; sound: boolean }`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `createUser`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `name: string` je ime korisnika.\n- `age: number` je broj godina.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 5.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `createUser`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `name: string` is the name of the user.\n- `age: number` is the age in years.\n- `{` opens the function body, and `}` on line 5 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`{ name, age }` je kraći zapis za `{ name: name, age: age }`. TypeScript iz ovoga zaključuje i tip rezultata funkcije.",
+            "en": "`{ name, age }` is short for `{ name: name, age: age }`. TypeScript also infers the result type of the function from this."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 3.",
+            "en": "Closes the function body opened on line 3."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "`typeof defaults` uzima tip promenljive. Kad u objekat dodaš svojstvo, `Settings` se sam promeni.",
+            "en": "`typeof defaults` takes the type of the variable. When you add a property to the object, `Settings` changes by itself."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Radi i za funkcije: rezultat je `(name: string, age: number) => { name: string; age: number; active: boolean }`.",
+            "en": "It works for functions too: the result is `(name: string, age: number) => { name: string; age: number; active: boolean }`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Postoje dva `typeof`: u kodu vraća tekst kao `'string'`, a u tipu daje ceo TypeScript tip.",
+        "en": "There are two `typeof`s: in code it returns a text such as `'string'`, and in a type it gives the whole TypeScript type."
+      }
+    }
+  ]
+}

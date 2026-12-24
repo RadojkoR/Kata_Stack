@@ -1,0 +1,67 @@
+{
+  "id": "sort-numbers-01",
+  "title": {
+    "sr": "Sortiranje brojeva",
+    "en": "Sorting numbers"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Metoda `sort` ima dve zamke. Prvo, bez argumenta poredi elemente kao tekst: `[10, 9, 1].sort()` daje `[1, 10, 9]`, jer tekst `'10'` dolazi pre teksta `'9'`. Drugo, menja niz nad kojim se poziva.\n\nZato mu se daje funkcija `(a, b) => ...`: negativan rezultat znači da `a` ide pre `b`, a pozitivan da ide posle.\n\nNapiši funkciju `sortNumbers(nums)` koja vraća nov niz sa istim brojevima, od najmanjeg ka najvećem.\n\n`nums` je niz brojeva.\n\nPravila:\n- brojevi se porede po vrednosti, ne kao tekst\n- isti brojevi ostaju onoliko puta koliko ih ima\n- originalni niz se ne menja\n\nPrimeri:\n- `sortNumbers([3, 1, 2])` → `[1, 2, 3]`\n- `sortNumbers([10, 9, 1])` → `[1, 9, 10]`\n- `sortNumbers([0, -5, 3, -10])` → `[-10, -5, 0, 3]`\n- `sortNumbers([2, 1, 2])` → `[1, 2, 2]`\n- `sortNumbers([])` → `[]`",
+    "en": "The `sort` method has two traps. First, without an argument it compares elements as text: `[10, 9, 1].sort()` gives `[1, 10, 9]`, because the text `'10'` comes before the text `'9'`. Second, it changes the array it is called on.\n\nThat is why it is given a function `(a, b) => ...`: a negative result means `a` goes before `b`, and a positive one that it goes after.\n\nWrite a function `sortNumbers(nums)` that returns a new array with the same numbers, from the smallest to the largest.\n\n`nums` is an array of numbers.\n\nRules:\n- numbers are compared by value, not as text\n- equal numbers stay as many times as they appear\n- the original array is not changed\n\nExamples:\n- `sortNumbers([3, 1, 2])` → `[1, 2, 3]`\n- `sortNumbers([10, 9, 1])` → `[1, 9, 10]`\n- `sortNumbers([0, -5, 3, -10])` → `[-10, -5, 0, 3]`\n- `sortNumbers([2, 1, 2])` → `[1, 2, 2]`\n- `sortNumbers([])` → `[]`"
+  },
+  "starterCode": "function sortNumbers(nums) {\n  // your code\n}",
+  "tests": "test({ sr: 'sortira rastuće', en: 'sorts in ascending order' }, () => {\n  expect(sortNumbers([3, 1, 2])).toEqual([1, 2, 3]);\n});\ntest({ sr: 'poredi kao brojeve, ne kao tekst', en: 'compares as numbers, not as text' }, () => {\n  expect(sortNumbers([10, 9, 1])).toEqual([1, 9, 10]);\n});\ntest({ sr: 'ne menja original', en: 'does not change the original' }, () => {\n  const input = [3, 1, 2];\n  sortNumbers(input);\n  expect(input).toEqual([3, 1, 2]);\n});",
+  "hiddenTests": "test('negative numbers and zero', () => {\n  expect(sortNumbers([0, -5, 3, -10])).toEqual([-10, -5, 0, 3]);\n});\ntest('duplicates stay', () => {\n  expect(sortNumbers([2, 1, 2])).toEqual([1, 2, 2]);\n});\ntest('empty and single', () => {\n  expect(sortNumbers([])).toEqual([]);\n  expect(sortNumbers([4])).toEqual([4]);\n});\ntest('always a new array', () => {\n  const sorted = [1, 2];\n  expect(sortNumbers(sorted)).not.toBe(sorted);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Kopija i sort",
+        "en": "Copy and sort"
+      },
+      "code": "function sortNumbers(nums) {\n  return [...nums].sort((a, b) => a - b);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `sortNumbers`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `nums` je niz brojeva koje sortiramo.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `sortNumbers`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `nums` is the array of numbers we sort.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Prvo pravimo kopiju, pa sortiramo nju.\n\n- `[...nums]` je nov niz sa istim elementima. Bez kopije bi `sort` izmenio originalni niz.\n- `(a, b) => a - b` je funkcija za poređenje. Kad je `a` manji, razlika je negativna i `a` ide prvi. Kad je `a` veći, razlika je pozitivna i ide posle. Kad su jednaki, razlika je `0` i redosled ostaje.\n- `b - a` bi sortiralo obrnuto, od najvećeg ka najmanjem.\n\n```\na    b    a - b   ko ide prvi\n9    10   -1      9\n10   1    9       1\n```",
+            "en": "First we make a copy, then we sort the copy.\n\n- `[...nums]` is a new array with the same elements. Without the copy `sort` would change the original array.\n- `(a, b) => a - b` is the comparison function. When `a` is smaller the difference is negative and `a` goes first. When `a` is larger the difference is positive and it goes after. When they are equal the difference is `0` and the order stays.\n- `b - a` would sort the other way round, from the largest to the smallest.\n\n```\na    b    a - b   which goes first\n9    10   -1      9\n10   1    9       1\n```"
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Dve stvari koje treba zapamtiti: funkcija za poređenje i kopija pre sortiranja.",
+        "en": "Two things to remember: the comparison function and the copy before sorting."
+      }
+    }
+  ]
+}

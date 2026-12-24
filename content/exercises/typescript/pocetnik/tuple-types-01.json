@@ -1,0 +1,67 @@
+{
+  "id": "tuple-types-01",
+  "title": {
+    "sr": "Tuple: niz sa tačnim mestima",
+    "en": "Tuple: an array with exact places"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "tuples",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Tuple je niz tačno određene dužine, u kome svako mesto ima svoj tip: `[string, boolean]` je par u kome je prvo tekst, a drugo `true` ili `false`. Mesto sa upitnikom sme da nedostaje: `[string, number?]`.\n\nNapiši tri tipa:\n\n- `Entry`: par od teksta i broja, tim redom\n- `Rgb`: tačno tri broja\n- `Range`: obavezan broj, pa još jedan broj koji sme da nedostaje\n\nPrimer:\n```\nconst age: Entry = ['Ana', 20];\nconst red: Rgb = [255, 0, 0];\nconst from5: Range = [5];\nconst from5to9: Range = [5, 9];\nconst bad: Rgb = [255, 0]; // greška: fali treći broj\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A tuple is an array of an exact length in which every place has its own type: `[string, boolean]` is a pair in which the first is a text and the second is `true` or `false`. A place with a question mark may be missing: `[string, number?]`.\n\nWrite three types:\n\n- `Entry`: a pair of a text and a number, in that order\n- `Rgb`: exactly three numbers\n- `Range`: a required number, then one more number that may be missing\n\nExample:\n```\nconst age: Entry = ['Ana', 20];\nconst red: Rgb = [255, 0, 0];\nconst from5: Range = [5];\nconst from5to9: Range = [5, 9];\nconst bad: Rgb = [255, 0]; // error: the third number is missing\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Entry = unknown;\ntype Rgb = unknown;\ntype Range = unknown;",
+  "tests": "type Case1 = Expect<Equal<Entry, [string, number]>>;\ntype Case2 = Expect<Equal<Rgb, [number, number, number]>>;\ntype Case3 = Expect<Equal<Range, [number, number?]>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Rgb['length'], 3>>;\ntype Case5 = Expect<Equal<Range['length'], 1 | 2>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tuple tipovi",
+        "en": "Tuple types"
+      },
+      "code": "type Entry = [string, number];\ntype Rgb = [number, number, number];\ntype Range = [number, number?];",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Na prvom mestu je tekst, na drugom broj. `[20, 'Ana']` bi bila greška, jer je redosled deo tipa.",
+            "en": "The first place is a text and the second a number. `[20, 'Ana']` would be an error, because the order is part of the type."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Tri mesta, sva tri brojevi. Za razliku od `number[]`, niz sa dva ili četiri broja ne prolazi.",
+            "en": "Three places, all three numbers. Unlike `number[]`, an array with two or four numbers does not pass."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`number?` na drugom mestu znači da ono sme da nedostaje, pa su dozvoljeni i `[5]` i `[5, 9]`. Opciona mesta moraju biti na kraju.",
+            "en": "`number?` in the second place means it may be missing, so both `[5]` and `[5, 9]` are allowed. Optional places must be at the end."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`useState` iz React-a vraća baš tuple: `[vrednost, funkcija]`.",
+        "en": "`useState` from React returns exactly a tuple: `[value, function]`."
+      }
+    }
+  ]
+}

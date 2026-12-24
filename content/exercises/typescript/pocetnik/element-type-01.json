@@ -1,0 +1,70 @@
+{
+  "id": "element-type-01",
+  "title": {
+    "sr": "Tip elementa niza",
+    "en": "The type of an array element"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "conditional-types",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Napiši tip `ElementOf<T>`: ako je `T` niz, daje tip njegovog elementa, a inače `never`.\n\nDva podsetnika: `List[number]` daje tip elementa niza, a uslovni tip `A extends B ? X : Y` bira između dva tipa.\n\nPravila:\n- radi i za nizove koji su `readonly`. Običan niz odgovara tipu `readonly unknown[]`, ali `readonly` niz ne odgovara tipu `unknown[]`.\n\nPrimer:\n```\ntype A = ElementOf<string[]>;            // string\ntype B = ElementOf<(number | null)[]>;   // number | null\ntype C = ElementOf<readonly boolean[]>;  // boolean\ntype D = ElementOf<string>;              // never, string nije niz\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write a type `ElementOf<T>`: if `T` is an array it gives the type of its element, otherwise `never`.\n\nTwo reminders: `List[number]` gives the type of an array element, and the conditional type `A extends B ? X : Y` picks one of two types.\n\nRules:\n- it also works for `readonly` arrays. An ordinary array fits the type `readonly unknown[]`, but a `readonly` array does not fit the type `unknown[]`.\n\nExample:\n```\ntype A = ElementOf<string[]>;            // string\ntype B = ElementOf<(number | null)[]>;   // number | null\ntype C = ElementOf<readonly boolean[]>;  // boolean\ntype D = ElementOf<string>;              // never, string is not an array\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type ElementOf<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<ElementOf<string[]>, string>>;\ntype Case2 = Expect<Equal<ElementOf<(number | null)[]>, number | null>>;\ntype Case3 = Expect<Equal<ElementOf<string>, never>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<ElementOf<readonly boolean[]>, boolean>>;\ntype Case5 = Expect<Equal<ElementOf<number[][]>, number[]>>;\ntype Case6 = Expect<Equal<ElementOf<{ length: number }>, never>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov pa [number]",
+        "en": "A condition, then [number]"
+      },
+      "code": "type ElementOf<T> = T extends readonly unknown[] ? T[number] : never;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dva dela:\n\n- `T extends readonly unknown[]` pita da li je `T` bilo kakav niz. `unknown` znači da nas tip elementa ovde ne zanima.\n- `T[number]` je tip onoga što stoji na bilo kom indeksu. TypeScript to dozvoljava samo zato što smo u grani u kojoj je `T` sigurno niz.\n- Ako `T` nije niz, rezultat je `never`.",
+            "en": "Two parts:\n\n- `T extends readonly unknown[]` asks whether `T` is any kind of array. `unknown` means we do not care about the element type here.\n- `T[number]` is the type of what is at any index. TypeScript allows this only because we are in the branch where `T` is certainly an array.\n- If `T` is not an array, the result is `never`."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Bez uslova bi `T[number]` bila greška, jer `T` može da bude bilo šta.",
+        "en": "Without the condition `T[number]` would be an error, because `T` can be anything."
+      }
+    },
+    {
+      "label": {
+        "sr": "infer",
+        "en": "infer"
+      },
+      "code": "type ElementOf<T> = T extends readonly (infer Item)[] ? Item : never;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`infer Item` znači „ako je ovo niz, zapamti tip elementa pod imenom `Item`“. To ime zatim koristimo kao rezultat.",
+            "en": "`infer Item` means “if this is an array, remember the element type under the name `Item`”. We then use that name as the result."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`infer` je moćniji alat, koji detaljnije dolazi na srednjem nivou.",
+        "en": "`infer` is a more powerful tool, covered in more detail at the intermediate level."
+      }
+    }
+  ]
+}

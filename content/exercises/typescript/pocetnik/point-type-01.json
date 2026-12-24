@@ -1,0 +1,57 @@
+{
+  "id": "point-type-01",
+  "title": {
+    "sr": "Tip za tačku",
+    "en": "A type for a point"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "objects",
+    "annotations"
+  ],
+  "description": {
+    "sr": "Ključna reč `type` daje ime tipu, da ga ne pišeš svaki put iz početka. Oblik objekta se opisuje kao objekat, ali umesto vrednosti stoje tipovi: `type Book = { title: string; pages: number };`.\n\nNapiši tip `Point` za tačku sa koordinatama `x` i `y`, i tip `Circle` za krug koji ima `center` (tačka) i `radius` (broj).\n\nPravila:\n- `x`, `y` i `radius` su brojevi\n- `center` koristi tip `Point`\n\nPrimer:\n```\nconst p: Point = { x: 1, y: 2 };\nconst c: Circle = { center: p, radius: 5 };\nconst bad: Point = { x: 1 }; // greška: fali y\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "The keyword `type` gives a type a name, so that you do not have to write it from scratch every time. The shape of an object is described like an object, but with types in place of values: `type Book = { title: string; pages: number };`.\n\nWrite a type `Point` for a point with the coordinates `x` and `y`, and a type `Circle` for a circle that has `center` (a point) and `radius` (a number).\n\nRules:\n- `x`, `y` and `radius` are numbers\n- `center` uses the type `Point`\n\nExample:\n```\nconst p: Point = { x: 1, y: 2 };\nconst c: Circle = { center: p, radius: 5 };\nconst bad: Point = { x: 1 }; // error: y is missing\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Point = unknown;\ntype Circle = unknown;",
+  "tests": "type Case1 = Expect<Equal<Point, { x: number; y: number }>>;\ntype Case2 = Expect<Equal<Circle['radius'], number>>;\ntype Case3 = Expect<Equal<Circle['center'], Point>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Circle, { center: { x: number; y: number }; radius: number }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva imenovana tipa",
+        "en": "Two named types"
+      },
+      "code": "type Point = { x: number; y: number };\ntype Circle = { center: Point; radius: number };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`type Point =` uvodi ime `Point`. Desno je oblik objekta: mora da ima oba svojstva, `x` i `y`, i oba su brojevi. Svojstva se razdvajaju tačkom i zarezom.",
+            "en": "`type Point =` introduces the name `Point`. On the right is the shape of the object: it must have both properties, `x` and `y`, and both are numbers. Properties are separated by a semicolon."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Imenovan tip se koristi kao svaki drugi: `center: Point` znači da je na tom mestu ceo objekat sa `x` i `y`.",
+            "en": "A named type is used like any other: `center: Point` means that a whole object with `x` and `y` is in that place."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Male tipove sklapamo u veće, umesto da `{ x: number; y: number }` pišemo na više mesta.",
+        "en": "We compose small types into larger ones, instead of writing `{ x: number; y: number }` in several places."
+      }
+    }
+  ]
+}

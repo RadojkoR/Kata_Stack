@@ -4,6 +4,7 @@ import ts from "typescript";
 import { executeTests, type ExecInput } from "./execute";
 import type { TypeChecker } from "./adapters/worker-ts";
 import type { WorkerFactory, WorkerLike } from "./adapters/worker";
+import { WEB_API_DTS } from "./test-lib/web-dts";
 
 /** "Worker" koji izvršava test u istom procesu. Ne može da prekine beskonačnu petlju. */
 export const createInProcessWorker: WorkerFactory = () => {
@@ -54,17 +55,25 @@ export function createTsChecker(): TypeChecker {
     skipLibCheck: true,
   };
 
+  // Biblioteke se parsiraju samo jednom: bez toga svaka provera traje dovoljno dugo da okine timeout testova.
+  const libs = new Map<string, ts.SourceFile | undefined>();
+  const webFile = ts.createSourceFile("web-api.d.ts", WEB_API_DTS, ts.ScriptTarget.ES2022);
+
   return async (source) => {
     const host = ts.createCompilerHost(options);
     const getSourceFile = host.getSourceFile.bind(host);
     const fileExists = host.fileExists.bind(host);
     const readFile = host.readFile.bind(host);
-    host.getSourceFile = (name, ...rest) =>
-      name === "main.ts" ? ts.createSourceFile(name, source, ts.ScriptTarget.ES2022) : getSourceFile(name, ...rest);
-    host.fileExists = (name) => name === "main.ts" || fileExists(name);
+    host.getSourceFile = (name, ...rest) => {
+      if (name === "main.ts") return ts.createSourceFile(name, source, ts.ScriptTarget.ES2022);
+      if (name === "web-api.d.ts") return webFile;
+      if (!libs.has(name)) libs.set(name, getSourceFile(name, ...rest));
+      return libs.get(name);
+    };
+    host.fileExists = (name) => name === "main.ts" || name === "web-api.d.ts" || fileExists(name);
     host.readFile = (name) => (name === "main.ts" ? source : readFile(name));
 
-    const program = ts.createProgram(["main.ts"], options, host);
+    const program = ts.createProgram(["web-api.d.ts", "main.ts"], options, host);
     return ts
       .getPreEmitDiagnostics(program)
       .filter((d) => d.file?.fileName === "main.ts" && d.start !== undefined)

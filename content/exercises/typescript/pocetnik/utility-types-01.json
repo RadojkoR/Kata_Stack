@@ -1,0 +1,77 @@
+{
+  "id": "utility-types-01",
+  "title": {
+    "sr": "Gotovi pomoćni tipovi",
+    "en": "Ready-made utility types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "utility-types",
+    "objects"
+  ],
+  "description": {
+    "sr": "TypeScript ima ugrađene tipove koji od jednog tipa prave drugi:\n\n- `Partial<T>`: ista svojstva, ali sva smeju da nedostaju\n- `Pick<T, 'a' | 'b'>`: samo navedena svojstva\n- `Omit<T, 'a'>`: sva svojstva osim navedenih\n\nDat je tip `User`. Napiši:\n\n- `NewUser`: korisnik pre upisa u bazu, sve osim `id`\n- `UserPreview`: samo `id` i `name`\n- `UserUpdate`: izmena korisnika, bez `id`, a sva ostala svojstva smeju da nedostaju\n\nPrimer:\n```\nconst created: NewUser = { name: 'Ana', email: 'ana@example.com' };\nconst update: UserUpdate = { email: 'new@example.com' }; // u redu, name nedostaje\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "TypeScript has built-in types that make one type out of another:\n\n- `Partial<T>`: the same properties, but all of them may be missing\n- `Pick<T, 'a' | 'b'>`: only the listed properties\n- `Omit<T, 'a'>`: all properties except the listed ones\n\nThe type `User` is given. Write:\n\n- `NewUser`: a user before being saved to the database, everything except `id`\n- `UserPreview`: only `id` and `name`\n- `UserUpdate`: a change of a user, without `id`, and all other properties may be missing\n\nExample:\n```\nconst created: NewUser = { name: 'Ana', email: 'ana@example.com' };\nconst update: UserUpdate = { email: 'new@example.com' }; // fine, name is missing\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type User = { id: number; name: string; email: string };\n\ntype NewUser = unknown;\ntype UserPreview = unknown;\ntype UserUpdate = unknown;",
+  "tests": "type Case1 = Expect<Equal<NewUser, { name: string; email: string }>>;\ntype Case2 = Expect<Equal<UserPreview, { id: number; name: string }>>;\ntype Case3 = Expect<Equal<UserUpdate, { name?: string; email?: string }>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<keyof UserUpdate, 'name' | 'email'>>;\ntype Case5 = Expect<Equal<keyof NewUser, 'name' | 'email'>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Omit, Pick i Partial",
+        "en": "Omit, Pick and Partial"
+      },
+      "code": "type User = { id: number; name: string; email: string };\n\ntype NewUser = Omit<User, 'id'>;\ntype UserPreview = Pick<User, 'id' | 'name'>;\ntype UserUpdate = Partial<NewUser>;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dati tip iz koga izvodimo ostale.",
+            "en": "The given type from which we derive the others."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Uzimamo sve iz `User` osim `id`. Ostaje `{ name: string; email: string }`.",
+            "en": "We take everything from `User` except `id`. What remains is `{ name: string; email: string }`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Navodimo šta želimo da zadržimo. Kad ih ima više, imena se spajaju sa `|`.",
+            "en": "We list what we want to keep. When there are several names, they are joined with `|`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`NewUser` već nema `id`, pa samo učinimo da sve ostalo sme da nedostaje. Pomoćni tipovi mogu da se kombinuju: isto je i `Partial<Omit<User, 'id'>>`.",
+            "en": "`NewUser` already has no `id`, so we only make everything else optional. Utility types can be combined: `Partial<Omit<User, 'id'>>` is the same."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Jedan glavni tip, a ostali izvedeni iz njega: kad se `User` promeni, menjaju se i oni.",
+        "en": "One main type and the others derived from it: when `User` changes, they change too."
+      }
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "id": "simple-listeners-01",
+  "title": {
+    "sr": "Javi svima koji slušaju",
+    "en": "Tell everyone who is listening"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "events",
+    "closures",
+    "functions"
+  ],
+  "description": {
+    "sr": "Veliki deo Node-a radi preko događaja: `server.on('request', fn)` znači „pozovi `fn` kad stigne zahtev“. Iza toga je jednostavna ideja: niz funkcija koje se redom pozovu kad se nešto desi.\n\nNapiši funkciju `createNotifier()` koja vraća objekat sa dve metode:\n\n- `on(listener)` pamti funkciju i vraća novu funkciju, koja je odjavljuje\n- `emit(data)` poziva sve zapamćene funkcije, redom kojim su dodate, i svakoj prosleđuje `data`\n\nPravila:\n- odjavljivanje uklanja samo tu funkciju\n- svaki poziv `createNotifier()` pravi nezavisan objekat\n\nPrimer:\n```\nconst notifier = createNotifier();\nconst stop = notifier.on((name) => console.log('Hi ' + name));\nnotifier.emit('Ana'); // Hi Ana\nstop();\nnotifier.emit('Bojan'); // ništa\n```",
+    "en": "A large part of Node works through events: `server.on('request', fn)` means “call `fn` when a request arrives”. Behind it is a simple idea: an array of functions that are called in order when something happens.\n\nWrite a function `createNotifier()` that returns an object with two methods:\n\n- `on(listener)` remembers a function and returns a new function that unsubscribes it\n- `emit(data)` calls all the remembered functions in the order they were added, and passes `data` to each\n\nRules:\n- unsubscribing removes only that function\n- every call of `createNotifier()` makes an independent object\n\nExample:\n```\nconst notifier = createNotifier();\nconst stop = notifier.on((name) => console.log('Hi ' + name));\nnotifier.emit('Ana'); // Hi Ana\nstop();\nnotifier.emit('Bojan'); // nothing\n```"
+  },
+  "starterCode": "type Listener = (data: string) => void;\n\nfunction createNotifier() {\n  // your code\n  return {\n    on(listener: Listener): () => void {\n      return () => {};\n    },\n    emit(data: string): void {},\n  };\n}",
+  "tests": "test({ sr: 'poziva redom', en: 'calls in order' }, () => {\n  const calls: string[] = [];\n  const n = createNotifier();\n  n.on((d) => calls.push('a ' + d));\n  n.on((d) => calls.push('b ' + d));\n  n.emit('x');\n  expect(calls).toEqual(['a x', 'b x']);\n});\ntest({ sr: 'odjavljivanje', en: 'unsubscribing' }, () => {\n  const calls: string[] = [];\n  const n = createNotifier();\n  const stop = n.on((d) => calls.push(d));\n  n.emit('1');\n  stop();\n  n.emit('2');\n  expect(calls).toEqual(['1']);\n});",
+  "hiddenTests": "test('unsubscribing removes only one function', () => {\n  const calls: string[] = [];\n  const n = createNotifier();\n  const stop = n.on((d) => calls.push('a' + d));\n  n.on((d) => calls.push('b' + d));\n  stop();\n  stop();\n  n.emit('1');\n  expect(calls).toEqual(['b1']);\n});\ntest('several events', () => {\n  const calls: string[] = [];\n  const n = createNotifier();\n  n.on((d) => calls.push(d));\n  n.emit('1');\n  n.emit('2');\n  expect(calls).toEqual(['1', '2']);\n});\ntest('notifiers are independent', () => {\n  const calls: string[] = [];\n  const a = createNotifier();\n  const b = createNotifier();\n  a.on((d) => calls.push(d));\n  b.emit('x');\n  expect(calls).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Niz funkcija",
+        "en": "An array of functions"
+      },
+      "code": "type Listener = (data: string) => void;\n\nfunction createNotifier() {\n  let listeners: Listener[] = [];\n\n  return {\n    on(listener: Listener): () => void {\n      listeners.push(listener);\n      return () => {\n        listeners = listeners.filter((item) => item !== listener);\n      };\n    },\n    emit(data: string): void {\n      for (const listener of listeners) listener(data);\n    },\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dati tip funkcije koja sluša.",
+            "en": "The given type of a listening function."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `createNotifier`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- Zagrade su prazne: funkcija nema parametre.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 17.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `createNotifier`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- The parentheses are empty: the function has no parameters.\n- `{` opens the function body, and `}` on line 17 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Niz je unutar funkcije, pa svaki objekat ima svoj. Metode ga vide i posle povratka: to je closure.",
+            "en": "The array is inside the function, so every object has its own. The methods see it even after the return: that is a closure."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Vraćamo objekat sa dve metode.",
+            "en": "We return an object with two methods."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Prima funkciju, a vraća funkciju za odjavu.",
+            "en": "It takes a function and returns a function for unsubscribing."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Dodajemo na kraj, pa redosled poziva prati redosled prijave.",
+            "en": "We add to the end, so the order of the calls follows the order of subscribing."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Ovo se ne izvršava odmah, nego tek kad pozivalac pozove `stop()`.",
+            "en": "This does not run now but only when the caller calls `stop()`."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Pravimo nov niz bez te funkcije. Nov niz je bezbedan i ako se neko odjavi usred `emit`-a.",
+            "en": "We make a new array without that function. A new array is safe even if someone unsubscribes in the middle of an `emit`."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Zatvara deo otvoren u liniji 9.",
+            "en": "Closes the part opened on line 9."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 7.",
+            "en": "Closes the method body opened on line 7."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Metoda koja obaveštava.",
+            "en": "The method that notifies."
+          }
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Pozivamo svaku funkciju sa istim podatkom.",
+            "en": "We call every function with the same data."
+          }
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 13.",
+            "en": "Closes the method body opened on line 13."
+          }
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": {
+            "sr": "Zatvara deo otvoren u liniji 6.",
+            "en": "Closes the part opened on line 6."
+          }
+        },
+        {
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 3.",
+            "en": "Closes the function body opened on line 3."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Node-ova klasa `EventEmitter` radi isto, samo za više vrsta događaja.",
+        "en": "Node's class `EventEmitter` does the same, only for several kinds of events."
+      }
+    }
+  ]
+}

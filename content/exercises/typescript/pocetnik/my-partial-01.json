@@ -1,0 +1,67 @@
+{
+  "id": "my-partial-01",
+  "title": {
+    "sr": "Sopstveni Partial tip",
+    "en": "Your own Partial type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "utility-types"
+  ],
+  "description": {
+    "sr": "Mapirani tip prolazi kroz ključeve i za svaki pravi jedno svojstvo, kao petlja za tipove. U `{ [K in keyof T]: T[K] }` promenljiva `K` redom postaje svako ime svojstva iz `T`, a `T[K]` je tip tog svojstva. Ovako napisan pravi kopiju tipa `T`.\n\nNapiši tip `MyPartial<T>` koji ima ista svojstva kao `T`, ali sva smeju da nedostaju. To radi ugrađeni `Partial`; napiši ga bez njegove upotrebe.\n\nPravila:\n- tip svakog svojstva ostaje isti\n- svojstvo koje je već opciono ostaje opciono\n\nPrimer:\n```\ntype User = { id: number; name: string };\ntype Update = MyPartial<User>; // { id?: number; name?: string }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A mapped type goes through the keys and creates one property for each, like a loop for types. In `{ [K in keyof T]: T[K] }` the variable `K` becomes the name of every property of `T` in turn, and `T[K]` is the type of that property. Written like this it makes a copy of the type `T`.\n\nWrite a type `MyPartial<T>` that has the same properties as `T`, but all of them may be missing. That is what the built-in `Partial` does; write it without using it.\n\nRules:\n- the type of every property stays the same\n- a property that is already optional stays optional\n\nExample:\n```\ntype User = { id: number; name: string };\ntype Update = MyPartial<User>; // { id?: number; name?: string }\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type MyPartial<T> = unknown;",
+  "tests": "type User = { id: number; name: string };\ntype Case1 = Expect<Equal<MyPartial<User>, { id?: number; name?: string }>>;\ntype Case2 = Expect<Equal<MyPartial<{ a: string[] }>, { a?: string[] }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<MyPartial<{}>, {}>>;\ntype Case4 = Expect<Equal<MyPartial<{ a?: number; b: string }>, { a?: number; b?: string }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Mapirani tip sa ?",
+        "en": "Mapped type with ?"
+      },
+      "code": "type MyPartial<T> = {\n  [K in keyof T]?: T[K];\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Generički tip: `T` je tip objekta od koga krećemo. `{` otvara novi objektni tip.",
+            "en": "A generic type: `T` is the type of the object we start from. `{` opens a new object type."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Ovde nastaju svojstva.\n\n- `[K in keyof T]` prolazi kroz sva imena svojstava.\n- `?` posle zagrade čini svako svojstvo opcionim.\n- `T[K]` zadržava prvobitni tip svojstva.\n\n```\nT = { id: number; name: string }\nK = 'id'   → id?: number\nK = 'name' → name?: string\n```",
+            "en": "The properties are created here.\n\n- `[K in keyof T]` goes through all property names.\n- `?` after the bracket makes every property optional.\n- `T[K]` keeps the original type of the property.\n\n```\nT = { id: number; name: string }\nK = 'id'   → id?: number\nK = 'name' → name?: string\n```"
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara tip otvoren u liniji 1.",
+            "en": "Closes the type opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Bez upitnika bi ovo bila obična kopija tipa. Jedan znak pravi celu razliku.",
+        "en": "Without the question mark this would be a plain copy of the type. One character makes all the difference."
+      }
+    }
+  ]
+}

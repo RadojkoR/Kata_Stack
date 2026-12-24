@@ -1,0 +1,151 @@
+{
+  "id": "load-or-fallback-01",
+  "title": {
+    "sr": "Učitaj ili uzmi zamenu",
+    "en": "Load, or use a replacement"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "async",
+    "errors",
+    "promises"
+  ],
+  "description": {
+    "sr": "Čitanje fajla ili poziv drugog servera traje, pa takve funkcije vraćaju `Promise`: obećanje da će vrednost stići kasnije. Unutar `async` funkcije `await` čeka tu vrednost. Ako obećanje ne uspe, `await` baca grešku, koju hvata običan `try/catch`.\n\nNapiši `async` funkciju `loadOr(load, fallback)`. `load` je funkcija bez parametara koja vraća `Promise` sa tekstom.\n\nPravila:\n- ako `load` uspe, rezultat je učitani tekst\n- ako ne uspe, rezultat je `fallback`\n- `load` se poziva tačno jednom\n\nPrimer:\n```\nawait loadOr(async () => 'data', 'none'); // 'data'\nawait loadOr(async () => { throw new Error('No file'); }, 'none'); // 'none'\n```",
+    "en": "Reading a file or calling another server takes time, so such functions return a `Promise`: a promise that the value will arrive later. Inside an `async` function `await` waits for that value. If the promise fails, `await` throws an error, which an ordinary `try/catch` catches.\n\nWrite an `async` function `loadOr(load, fallback)`. `load` is a function without parameters that returns a `Promise` with a text.\n\nRules:\n- if `load` succeeds, the result is the loaded text\n- if it fails, the result is `fallback`\n- `load` is called exactly once\n\nExample:\n```\nawait loadOr(async () => 'data', 'none'); // 'data'\nawait loadOr(async () => { throw new Error('No file'); }, 'none'); // 'none'\n```"
+  },
+  "starterCode": "async function loadOr(load: () => Promise<string>, fallback: string): Promise<string> {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'uspeh', en: 'success' }, async () => {\n  expect(await loadOr(async () => 'data', 'none')).toBe('data');\n});\ntest({ sr: 'neuspeh', en: 'failure' }, async () => {\n  expect(await loadOr(async () => { throw new Error('No file'); }, 'none')).toBe('none');\n});",
+  "hiddenTests": "test('an empty text is a success', async () => {\n  expect(await loadOr(async () => '', 'none')).toBe('');\n});\ntest('a slow failure', async () => {\n  expect(await loadOr(() => new Promise((_, reject) => setTimeout(() => reject(new Error('late')), 5)), 'none')).toBe('none');\n});\ntest('load is called once', async () => {\n  let calls = 0;\n  await loadOr(async () => { calls++; return 'x'; }, 'none');\n  await loadOr(async () => { calls++; throw new Error('x'); }, 'none');\n  expect(calls).toBe(2);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "try, await, catch",
+        "en": "try, await, catch"
+      },
+      "code": "async function loadOr(load: () => Promise<string>, fallback: string): Promise<string> {\n  try {\n    return await load();\n  } catch {\n    return fallback;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Asinhrona funkcija `loadOr`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `async` znači da funkcija uvek vraća promise, i da u njoj smemo da koristimo `await`.\n- `load: () => Promise<string>` je funkcija koja učitava tekst.\n- `fallback: string` je zamena ako učitavanje ne uspe.\n- `: Promise<string>` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 7.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "An async function `loadOr`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `async` means the function always returns a promise, and that we may use `await` in it.\n- `load: () => Promise<string>` is a function that loads a text.\n- `fallback: string` is the replacement if loading fails.\n- `: Promise<string>` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 7 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Hvatamo greške iz ovog bloka.",
+            "en": "We catch the errors from this block."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`await` je ovde obavezan. Samo `return load()` bi vratio obećanje pre nego što se zna ishod, pa ga ovaj `catch` ne bi uhvatio.",
+            "en": "`await` is required here. A plain `return load()` would return the promise before the outcome is known, so this `catch` would not catch it."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Ovde stižemo kad učitavanje ne uspe.",
+            "en": "We get here when loading fails."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Pozivalac dobija zamenu, a ne grešku.",
+            "en": "The caller gets the replacement, not an error."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zatvara deo otvoren u liniji 4.",
+            "en": "Closes the part opened on line 4."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ovako tiho preći preko greške je u redu samo kad zamena zaista ima smisla, npr. za podrazumevana podešavanja.",
+        "en": "Silently passing over an error like this is fine only when the replacement really makes sense, e.g. for default settings."
+      }
+    },
+    {
+      "label": {
+        "sr": "Metoda catch",
+        "en": "The catch method"
+      },
+      "code": "async function loadOr(load: () => Promise<string>, fallback: string): Promise<string> {\n  return load().catch(() => fallback);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Asinhrona funkcija `loadOr`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `async` znači da funkcija uvek vraća promise, i da u njoj smemo da koristimo `await`.\n- `load: () => Promise<string>` je funkcija koja učitava tekst.\n- `fallback: string` je zamena ako učitavanje ne uspe.\n- `: Promise<string>` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "An async function `loadOr`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `async` means the function always returns a promise, and that we may use `await` in it.\n- `load: () => Promise<string>` is a function that loads a text.\n- `fallback: string` is the replacement if loading fails.\n- `: Promise<string>` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`catch` nad obećanjem vraća novo obećanje: isto kao staro ako je uspelo, a sa vrednošću `fallback` ako nije.",
+            "en": "`catch` on a promise returns a new promise: the same as the old one if it succeeded, and with the value `fallback` if it did not."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kraće. Razlika: grešku koju bi `load` bacio pre nego što vrati obećanje ovo ne hvata.",
+        "en": "Shorter. The difference: an error that `load` throws before returning a promise is not caught here."
+      }
+    }
+  ]
+}

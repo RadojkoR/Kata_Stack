@@ -71,9 +71,9 @@
 
 ---
 
-## 5. Stanje (2026-11-10)
+## 5. Stanje (2026-12-23)
 
-**Ukupno pocetnik JavaScript: 40 od 50.** Testovi svi prolaze (277 posle grupe 6). `tsc`, lint i `npm run build` su čisti.
+**Ukupno pocetnik JavaScript: 50 od 50, završeno.** Testovi svi prolaze (511, sa svim oblastima). `tsc`, lint i `npm run build` su čisti.
 
 ### Pregledi kvaliteta
 
@@ -85,6 +85,9 @@ Pregled svake grupe obuhvata: pogrešna i alternativna rešenja kroz pravi `exec
 - **Grupa 3:** 32 rešenja, 15 tvrdnji, bez neočekivanih ishoda.
 - **Grupa 4** (2026-11-10): 36 rešenja, 28 tvrdnji. Ispravljeno: pogrešna linija u objašnjenju (`count-occurrences-01`, rešenje sa `filter`), opis nije tražio novi niz (`last-items-01`), dodat skriveni test za falsy vrednosti (`has-value-01`).
 - **Grupa 1** (2026-11-10): 63 rešenja, 49 tvrdnji, svi brojevi linija tačni. Ispravljeno: `startsWith('t')`, `includes('true')` i „samo prvo slovo“ su prolazili `parse-boolean-01`; dodat skriveni test.
+
+- **Grupe 5 i 6 i srednji** (2026-12-23): pregledano 15 zadataka. Ispravljeno 6 rupa u testovima, ključ `__proto__` u `group-by-js-01` i sitnice u tekstu.
+- **Grupe 7 i 8** (2026-12-23): pogrešna rešenja i svi primeri iz opisa kroz `executeTests`, pa drugo čitanje. Pregledao ih je samo model koji ih je pisao.
 
 ### Zadaci po grupama
 
@@ -98,10 +101,12 @@ Pregled svake grupe obuhvata: pogrešna i alternativna rešenja kroz pravi `exec
 | 3 | 4 | `truncate-text-01`, `contains-ignore-case-01`, `format-time-01` | provereno |
 | 4 | 4 | `split-list-01` | provereno |
 | 4 | 5 | `last-items-01`, `has-value-01`, `insert-at-01`, `count-occurrences-01` | provereno |
-| 5 | 6 | `word-lengths-01`, `long-words-01`, `first-adult-01`, `all-any-01` | napisano 2026-11-11, čeka potvrdu |
-| 5 | 7 | `full-name-01` | napisano 2026-11-11, čeka potvrdu |
-| 6 | 7 | `safe-city-01`, `merge-settings-01`, `format-entries-01` | napisano 2026-11-11, čeka potvrdu |
-| 6 | 8 | `greet-default-01`, `sum-all-01` | napisano 2026-11-11, čeka potvrdu |
+| 5 | 6 | `word-lengths-01`, `long-words-01`, `first-adult-01`, `all-any-01` | provereno 2026-12-23 |
+| 5 | 7 | `full-name-01` | provereno 2026-12-23 |
+| 6 | 7 | `safe-city-01`, `merge-settings-01`, `format-entries-01` | provereno 2026-12-23 |
+| 6 | 8 | `greet-default-01`, `sum-all-01` | provereno 2026-12-23 |
+| 7 | 8, 9 | `apply-twice-01`, `make-multiplier-01`, `clamp-01`, `pages-needed-01`, `average-rounded-01` | napisano 2026-12-23 |
+| 8 | 9, 10 | `is-whole-number-01`, `cart-total-01`, `passed-names-01`, `most-common-word-01`, `sort-numbers-01` | napisano 2026-12-23 |
 
 **Build** je prošao posle grupe 4 i posle izmena na front-endu. Grupe 1–4 su zatvorene.
 
@@ -110,10 +115,7 @@ Pregled svake grupe obuhvata: pogrešna i alternativna rešenja kroz pravi `exec
 | Tema | Gotovo |
 |---|---|
 | 1–5 | 4 / 4 svaka (20 zadataka, sve provereno) |
-| 6 | 4 / 4 (grupa 5, čeka potvrdu) |
-| 7 | 4 / 4 (grupe 5 i 6, čekaju potvrdu) |
-| 8 | 2 / 4 (grupa 6, čeka potvrdu) |
-| 9–10 | 0 / 8, još nije početo |
+| 6–10 | 4 / 4 svaka (20 zadataka) |
 
 Srednji (4/4) i expert (1/1) su gotovi.
 
@@ -128,7 +130,7 @@ Srednji (4/4) i expert (1/1) su gotovi.
 
 ## 6. Šta je sledeće
 
-### A. Grupe 5–8: preostalih 20 zadataka (teme 6–10)
+### A. Grupe 5–8 (teme 6–10): sve napisano
 
 Konačan spisak (zamenjuje ranije predloge ideja). Svaka stavka: **id**, potpis, šta radi, **Pojam** koji opis uvodi (pravilo 3.1 iz [pravila-za-opis-zadataka.md](pravila-za-opis-zadataka.md)), pa **Zamke**: granični slučajevi koje skriveni testovi pokrivaju i koje opis mora da pomene, svaki sa primerom.
 
@@ -159,7 +161,7 @@ Tekst koji funkcije vraćaju je na engleskom (`'Hello, Guest!'`), isti u oba jez
 - **is-whole-number-01** (tema 9) — `isWholeNumber(value)`. Pojam: `Number.isInteger`. Zamke: `5.0` je ceo; `'5'` nije, jer je tekst; `NaN` i `Infinity` nisu; negativni celi jesu.
 - **cart-total-01** (tema 10) — `cartTotal(items)`: zbir `price * quantity`. Kombinuje objekte i `reduce`. Zamke: prazna korpa daje `0`; `quantity` 0; ulaz se ne menja. Cene su celi brojevi. Razlika od `sum-evens-01`: sabiraju se svojstva objekata.
 - **passed-names-01** (tema 10) — `passedNames(students, minScore)`: imena učenika sa `score` bar `minScore`. Kombinuje `filter` i `map`. Zamke: tačno `minScore` prolazi; niko ne prolazi daje `[]`; redosled ostaje.
-- **word-frequency-01** (tema 10) — `wordFrequency(text)`: objekat reč → broj pojavljivanja. Kombinuje tekst, petlju i objekat kao brojač. Zamke: velika i mala slova su ista reč; više razmaka zaredom; prazan tekst daje `{}`. Razlika od `count-occurrences-01` (jedna vrednost u nizu) i `count-words-01` (samo ukupan broj).
+- **word-frequency-01** (tema 10; zamenjen sa `most-common-word-01`, jer je isti kao `count-words-01`) — `wordFrequency(text)`: objekat reč → broj pojavljivanja. Kombinuje tekst, petlju i objekat kao brojač. Zamke: velika i mala slova su ista reč; više razmaka zaredom; prazan tekst daje `{}`. Razlika od `count-occurrences-01` (jedna vrednost u nizu) i `count-words-01` (samo ukupan broj).
 - **sort-numbers-01** (tema 10) — `sortNumbers(nums)`: nov niz, rastuće. Pojam: `sort` bez argumenta poredi kao tekst (`[10, 9, 1]` daje `[1, 10, 9]`) i menja niz nad kojim se poziva. Zamke: dvocifreni i jednocifreni zajedno; negativni; ulaz se ne menja; duplikati ostaju.
 
 **Odstupanja od ranijeg rasporeda tema (namerna):**

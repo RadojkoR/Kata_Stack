@@ -1,0 +1,119 @@
+{
+  "id": "pages-needed-01",
+  "title": {
+    "sr": "Koliko stranica treba",
+    "en": "How many pages are needed"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "math"
+  ],
+  "description": {
+    "sr": "Za zaokruživanje na ceo broj postoje `Math.ceil`, koji uvek ide nagore, i `Math.floor`, koji uvek ide nadole. Na primer, `Math.ceil(2.1)` je `3`, a `Math.floor(2.9)` je `2`.\n\nNapiši funkciju `pagesNeeded(total, perPage)` koja vraća koliko stranica treba da se prikaže `total` stavki, ako na jednu stranicu staje `perPage` stavki.\n\n`total` je ceo broj, `0` ili veći. `perPage` je ceo broj, `1` ili veći. Funkcija vraća ceo broj.\n\nPravila:\n- i nepotpuna poslednja stranica se računa kao stranica\n- za `0` stavki treba `0` stranica\n\nPrimeri:\n- `pagesNeeded(20, 10)` → `2`\n- `pagesNeeded(21, 10)` → `3`, jer jedna stavka viška traži novu stranicu\n- `pagesNeeded(3, 10)` → `1`\n- `pagesNeeded(0, 10)` → `0`",
+    "en": "For rounding to a whole number there are `Math.ceil`, which always goes up, and `Math.floor`, which always goes down. For example, `Math.ceil(2.1)` is `3` and `Math.floor(2.9)` is `2`.\n\nWrite a function `pagesNeeded(total, perPage)` that returns how many pages are needed to show `total` items when one page holds `perPage` items.\n\n`total` is a whole number, `0` or more. `perPage` is a whole number, `1` or more. The function returns a whole number.\n\nRules:\n- an incomplete last page counts as a page too\n- `0` items need `0` pages\n\nExamples:\n- `pagesNeeded(20, 10)` → `2`\n- `pagesNeeded(21, 10)` → `3`, because one extra item needs a new page\n- `pagesNeeded(3, 10)` → `1`\n- `pagesNeeded(0, 10)` → `0`"
+  },
+  "starterCode": "function pagesNeeded(total, perPage) {\n  // your code\n}",
+  "tests": "test({ sr: 'deljivo bez ostatka', en: 'divides evenly' }, () => {\n  expect(pagesNeeded(20, 10)).toBe(2);\n});\ntest({ sr: 'jedna stavka viška otvara novu stranicu', en: 'one extra item opens a new page' }, () => {\n  expect(pagesNeeded(21, 10)).toBe(3);\n});\ntest({ sr: 'bez stavki nema stranica', en: 'no items, no pages' }, () => {\n  expect(pagesNeeded(0, 10)).toBe(0);\n});",
+  "hiddenTests": "test('fewer items than one page', () => {\n  expect(pagesNeeded(3, 10)).toBe(1);\n});\ntest('one item per page', () => {\n  expect(pagesNeeded(7, 1)).toBe(7);\n});\ntest('almost full last page', () => {\n  expect(pagesNeeded(29, 10)).toBe(3);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Math.ceil",
+        "en": "Math.ceil"
+      },
+      "code": "function pagesNeeded(total, perPage) {\n  return Math.ceil(total / perPage);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `pagesNeeded`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `total` je ukupan broj stavki.\n- `perPage` je broj stavki koji staje na jednu stranicu.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `pagesNeeded`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `total` is the total number of items.\n- `perPage` is the number of items that fit on one page.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Delimo i zaokružujemo nagore.\n\n- `total / perPage` je broj stranica sa decimalama: `21 / 10` je `2.1`.\n- `Math.ceil` ga podiže na prvi veći ceo broj. Ceo broj ostaje isti: `Math.ceil(2)` je `2`.\n- Sa `Math.floor` bi poslednja, nepotpuna stranica nestala. Sa `Math.round` bi `2.1` postalo `2`, što je ista greška.\n\n```\ntotal  perPage  deljenje  Math.ceil\n20     10       2         2\n21     10       2.1       3\n0      10       0         0\n```",
+            "en": "We divide and round up.\n\n- `total / perPage` is the number of pages with decimals: `21 / 10` is `2.1`.\n- `Math.ceil` lifts it to the next whole number. A whole number stays the same: `Math.ceil(2)` is `2`.\n- With `Math.floor` the last, incomplete page would disappear. With `Math.round` `2.1` would become `2`, which is the same mistake.\n\n```\ntotal  perPage  division  Math.ceil\n20     10       2         2\n21     10       2.1       3\n0      10       0         0\n```"
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Nula ne traži poseban slučaj, jer je `0 / perPage` jednako `0`.",
+        "en": "Zero needs no special case, because `0 / perPage` is `0`."
+      }
+    },
+    {
+      "label": {
+        "sr": "Ostatak pri deljenju",
+        "en": "Remainder"
+      },
+      "code": "function pagesNeeded(total, perPage) {\n  const full = Math.floor(total / perPage);\n  return total % perPage === 0 ? full : full + 1;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `pagesNeeded`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `total` je ukupan broj stavki.\n- `perPage` je broj stavki koji staje na jednu stranicu.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 4.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `pagesNeeded`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `total` is the total number of items.\n- `perPage` is the number of items that fit on one page.\n- `{` opens the function body, and `}` on line 4 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Broj potpuno punih stranica: `Math.floor` odbacuje decimale, pa `21 / 10` daje `2`.",
+            "en": "The number of completely full pages: `Math.floor` drops the decimals, so `21 / 10` gives `2`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`%` daje ostatak pri deljenju. Ako je `0`, sve je stalo na pune stranice i vraćamo `full`. Inače su neke stavke ostale, pa treba još jedna stranica: `full + 1`. Zapis `uslov ? a : b` bira `a` kad je uslov tačan, inače `b`.",
+            "en": "`%` gives the remainder of the division. If it is `0`, everything fitted on full pages and we return `full`. Otherwise some items are left, so one more page is needed: `full + 1`. The notation `condition ? a : b` picks `a` when the condition is true, otherwise `b`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Pokazuje šta `Math.ceil` ovde radi: dodaje stranicu kad ima ostatka.",
+        "en": "Shows what `Math.ceil` does here: it adds a page when there is a remainder."
+      }
+    }
+  ]
+}

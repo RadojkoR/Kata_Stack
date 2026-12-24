@@ -1,0 +1,130 @@
+{
+  "id": "clamp-01",
+  "title": {
+    "sr": "Broj u zadatom opsegu",
+    "en": "A number within a range"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "math",
+    "functions"
+  ],
+  "description": {
+    "sr": "`Math.min(a, b)` vraća manji, a `Math.max(a, b)` veći od datih brojeva. Na primer, `Math.min(3, 8)` je `3`, a `Math.max(3, 8)` je `8`.\n\nNapiši funkciju `clamp(n, min, max)` koja vraća `n`, ali nikad manje od `min` ni više od `max`.\n\nSva tri parametra su brojevi, a `min` je uvek manji od `max` ili jednak njemu. Funkcija vraća broj.\n\nPravila:\n- ako je `n` manji od `min`, vraća se `min`\n- ako je `n` veći od `max`, vraća se `max`\n- inače se vraća sam `n`, i kad je tačno na granici\n\nPrimeri:\n- `clamp(5, 0, 10)` → `5`\n- `clamp(-3, 0, 10)` → `0`\n- `clamp(15, 0, 10)` → `10`\n- `clamp(10, 0, 10)` → `10`\n- `clamp(-20, -10, -5)` → `-10`\n- `clamp(7, 4, 4)` → `4`, jer su `min` i `max` isti broj",
+    "en": "`Math.min(a, b)` returns the smaller and `Math.max(a, b)` the larger of the given numbers. For example, `Math.min(3, 8)` is `3` and `Math.max(3, 8)` is `8`.\n\nWrite a function `clamp(n, min, max)` that returns `n`, but never less than `min` or more than `max`.\n\nAll three parameters are numbers, and `min` is always less than or equal to `max`. The function returns a number.\n\nRules:\n- if `n` is less than `min`, `min` is returned\n- if `n` is greater than `max`, `max` is returned\n- otherwise `n` itself is returned, also when it is exactly on a limit\n\nExamples:\n- `clamp(5, 0, 10)` → `5`\n- `clamp(-3, 0, 10)` → `0`\n- `clamp(15, 0, 10)` → `10`\n- `clamp(10, 0, 10)` → `10`\n- `clamp(-20, -10, -5)` → `-10`\n- `clamp(7, 4, 4)` → `4`, because `min` and `max` are the same number"
+  },
+  "starterCode": "function clamp(n, min, max) {\n  // your code\n}",
+  "tests": "test({ sr: 'broj unutar opsega se ne menja', en: 'a number inside the range is unchanged' }, () => {\n  expect(clamp(5, 0, 10)).toBe(5);\n});\ntest({ sr: 'ispod opsega vraća min', en: 'below the range returns min' }, () => {\n  expect(clamp(-3, 0, 10)).toBe(0);\n});\ntest({ sr: 'iznad opsega vraća max', en: 'above the range returns max' }, () => {\n  expect(clamp(15, 0, 10)).toBe(10);\n});",
+  "hiddenTests": "test('exactly on the limits', () => {\n  expect(clamp(0, 0, 10)).toBe(0);\n  expect(clamp(10, 0, 10)).toBe(10);\n});\ntest('a negative range', () => {\n  expect(clamp(-20, -10, -5)).toBe(-10);\n  expect(clamp(0, -10, -5)).toBe(-5);\n  expect(clamp(-7, -10, -5)).toBe(-7);\n});\ntest('min equal to max', () => {\n  expect(clamp(7, 4, 4)).toBe(4);\n  expect(clamp(1, 4, 4)).toBe(4);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Math.min i Math.max",
+        "en": "Math.min and Math.max"
+      },
+      "code": "function clamp(n, min, max) {\n  return Math.min(Math.max(n, min), max);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `clamp`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `n` je broj koji ograničavamo.\n- `min` je najmanja dozvoljena vrednost.\n- `max` je najveća dozvoljena vrednost.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `clamp`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `n` is the number we limit.\n- `min` is the smallest allowed value.\n- `max` is the largest allowed value.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čita se iznutra ka spolja.\n\n- `Math.max(n, min)` vraća veći od ta dva broja. Ako je `n` ispod `min`, dobijamo `min`, pa rezultat nikad nije premali.\n- `Math.min(..., max)` zatim vraća manji od tog rezultata i `max`, pa rezultat nikad nije preveliki.\n- Pazi na prividnu suprotnost: donju granicu čuva `Math.max`, a gornju `Math.min`.\n\n```\nn     Math.max(n, 0)   Math.min(..., 10)\n-3    0                0\n5     5                5\n15    15               10\n```",
+            "en": "It is read from the inside out.\n\n- `Math.max(n, min)` returns the larger of those two numbers. If `n` is below `min` we get `min`, so the result is never too small.\n- `Math.min(..., max)` then returns the smaller of that result and `max`, so the result is never too large.\n- Mind the apparent contradiction: the lower limit is kept by `Math.max` and the upper one by `Math.min`.\n\n```\nn     Math.max(n, 0)   Math.min(..., 10)\n-3    0                0\n5     5                5\n15    15               10\n```"
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Uobičajen zapis: `Math.max` čuva donju, a `Math.min` gornju granicu.",
+        "en": "The usual notation: `Math.max` keeps the lower limit and `Math.min` the upper one."
+      }
+    },
+    {
+      "label": {
+        "sr": "Dva if-a",
+        "en": "Two ifs"
+      },
+      "code": "function clamp(n, min, max) {\n  if (n < min) return min;\n  if (n > max) return max;\n  return n;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `clamp`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `n` je broj koji ograničavamo.\n- `min` je najmanja dozvoljena vrednost.\n- `max` je najveća dozvoljena vrednost.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 5.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `clamp`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `n` is the number we limit.\n- `min` is the smallest allowed value.\n- `max` is the largest allowed value.\n- `{` opens the function body, and `}` on line 5 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Ako je `n` ispod donje granice, odmah vraćamo `min` i funkcija se tu završava.",
+            "en": "If `n` is below the lower limit we return `min` right away and the function ends there."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Isto za gornju granicu. Znak je strogo `>`: kad je `n` jednak `max`, svejedno je da li vraćamo `n` ili `max`.",
+            "en": "The same for the upper limit. The sign is strictly `>`: when `n` equals `max` it makes no difference whether we return `n` or `max`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Dovde stižemo samo ako je `n` unutar opsega, pa ga vraćamo nepromenjenog.",
+            "en": "We get here only if `n` is inside the range, so we return it unchanged."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Duže, ali se čita kao rečenica.",
+        "en": "Longer, but it reads like a sentence."
+      }
+    }
+  ]
+}

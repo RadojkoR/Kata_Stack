@@ -1,0 +1,77 @@
+{
+  "id": "intersection-types-01",
+  "title": {
+    "sr": "Spajanje tipova sa &",
+    "en": "Joining types with &"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "objects",
+    "intersections"
+  ],
+  "description": {
+    "sr": "Znak `&` („i“) spaja dva tipa: vrednost tipa `A & B` mora da ima sve iz `A` i sve iz `B`. To je suprotno od `A | B`, gde je dovoljan jedan od njih.\n\n`HasId` i `HasDates` su već napisani. Napiši:\n\n- `Post`: sve iz `HasId`, sve iz `HasDates`, i još `title` (tekst)\n- `Draft`: sve iz `HasId`, i još `title` (tekst)\n\nPrimer:\n```\nconst post: Post = { id: 1, createdAt: '2026-01-01', updatedAt: '2026-01-02', title: 'Hello' };\nconst draft: Draft = { id: 2, title: 'Later' };\nconst bad: Post = { id: 1, title: 'Hello' }; // greška: fale datumi\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "The sign `&` (“and”) joins two types: a value of type `A & B` must have everything from `A` and everything from `B`. It is the opposite of `A | B`, where one of them is enough.\n\n`HasId` and `HasDates` are already written. Write:\n\n- `Post`: everything from `HasId`, everything from `HasDates`, plus `title` (text)\n- `Draft`: everything from `HasId`, plus `title` (text)\n\nExample:\n```\nconst post: Post = { id: 1, createdAt: '2026-01-01', updatedAt: '2026-01-02', title: 'Hello' };\nconst draft: Draft = { id: 2, title: 'Later' };\nconst bad: Post = { id: 1, title: 'Hello' }; // error: the dates are missing\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type HasId = { id: number };\ntype HasDates = { createdAt: string; updatedAt: string };\n\ntype Post = unknown;\ntype Draft = unknown;",
+  "tests": "type Case1 = Expect<Equal<keyof Post, 'id' | 'createdAt' | 'updatedAt' | 'title'>>;\ntype Case2 = Expect<Equal<keyof Draft, 'id' | 'title'>>;\ntype Case3 = Expect<Equal<Post['title'], string>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Post['id'], number>>;\ntype Case5 = Expect<Post extends HasDates ? true : false>;\ntype Case6 = Expect<Equal<Draft['title'], string>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Presek",
+        "en": "Intersection"
+      },
+      "code": "type HasId = { id: number };\ntype HasDates = { createdAt: string; updatedAt: string };\n\ntype Post = HasId & HasDates & { title: string };\ntype Draft = HasId & { title: string };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Deo koji je dat: sve što ima `id`.",
+            "en": "A given part: everything that has an `id`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Drugi dati deo: datumi nastanka i izmene.",
+            "en": "The other given part: the dates of creation and change."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Spajamo tri tipa. Treći nema ime, nego je napisan na licu mesta: `{ title: string }`.",
+            "en": "We join three types. The third has no name and is written in place: `{ title: string }`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Nacrt nema datume, pa spajamo samo `HasId` i naslov.",
+            "en": "A draft has no dates, so we join only `HasId` and the title."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Za objekte `&` radi isto što i `extends`, ali može da spoji i tipove napisane sa `type`, i to više njih odjednom.",
+        "en": "For objects `&` does the same as `extends`, but it can also join types written with `type`, and several of them at once."
+      }
+    }
+  ]
+}

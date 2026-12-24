@@ -1,0 +1,172 @@
+{
+  "id": "passed-names-01",
+  "title": {
+    "sr": "Imena onih koji su položili",
+    "en": "Names of those who passed"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "filter",
+    "map",
+    "objects"
+  ],
+  "description": {
+    "sr": "Metode niza mogu da se nadovežu: `filter` vraća nov niz, pa na njega odmah može da se pozove `map`.\n\nNapiši funkciju `passedNames(students, minScore)` koja vraća imena učenika koji su položili.\n\n`students` je niz objekata, a svaki ima `name` (tekst) i `score` (broj). `minScore` je broj poena potreban za prolaz. Funkcija vraća nov niz tekstova.\n\nPravila:\n- učenik sa tačno `minScore` poena je položio\n- imena ostaju redom kojim su učenici u nizu\n- ako niko nije položio, rezultat je prazan niz\n- ni niz ni objekti u njemu se ne menjaju\n\nPrimer:\n```\nconst students = [\n  { name: 'Ana', score: 80 },\n  { name: 'Bojan', score: 45 },\n  { name: 'Cana', score: 50 },\n];\n\npassedNames(students, 50); // ['Ana', 'Cana'], Cana ima tačno 50\npassedNames(students, 90); // []\npassedNames([], 50);       // []\n```",
+    "en": "Array methods can be chained: `filter` returns a new array, so `map` can be called on it right away.\n\nWrite a function `passedNames(students, minScore)` that returns the names of the students who passed.\n\n`students` is an array of objects, each with `name` (text) and `score` (number). `minScore` is the number of points needed to pass. The function returns a new array of texts.\n\nRules:\n- a student with exactly `minScore` points has passed\n- the names stay in the order of the students in the array\n- if nobody passed, the result is an empty array\n- neither the array nor the objects in it are changed\n\nExample:\n```\nconst students = [\n  { name: 'Ana', score: 80 },\n  { name: 'Bojan', score: 45 },\n  { name: 'Cana', score: 50 },\n];\n\npassedNames(students, 50); // ['Ana', 'Cana'], Cana has exactly 50\npassedNames(students, 90); // []\npassedNames([], 50);       // []\n```"
+  },
+  "starterCode": "function passedNames(students, minScore) {\n  // your code\n}",
+  "tests": "const students = [\n  { name: 'Ana', score: 80 },\n  { name: 'Bojan', score: 45 },\n  { name: 'Cana', score: 50 },\n];\ntest({ sr: 'vraća imena onih koji su položili', en: 'returns the names of those who passed' }, () => {\n  expect(passedNames(students, 60)).toEqual(['Ana']);\n});\ntest({ sr: 'tačno minScore prolazi', en: 'exactly minScore passes' }, () => {\n  expect(passedNames(students, 50)).toEqual(['Ana', 'Cana']);\n});\ntest({ sr: 'niko nije položio', en: 'nobody passed' }, () => {\n  expect(passedNames(students, 90)).toEqual([]);\n});",
+  "hiddenTests": "test('an empty array', () => {\n  expect(passedNames([], 50)).toEqual([]);\n});\ntest('keeps the order of the students', () => {\n  expect(passedNames([{ name: 'Z', score: 10 }, { name: 'A', score: 20 }], 5)).toEqual(['Z', 'A']);\n});\ntest('a zero score can pass', () => {\n  expect(passedNames([{ name: 'X', score: 0 }], 0)).toEqual(['X']);\n});\ntest('does not change the input', () => {\n  const input = [{ name: 'A', score: 1 }, { name: 'B', score: 9 }];\n  passedNames(input, 5);\n  expect(input).toEqual([{ name: 'A', score: 1 }, { name: 'B', score: 9 }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "filter pa map",
+        "en": "filter then map"
+      },
+      "code": "function passedNames(students, minScore) {\n  return students\n    .filter((student) => student.score >= minScore)\n    .map((student) => student.name);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `passedNames`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `students` je niz objekata sa svojstvima `name` i `score`.\n- `minScore` je najmanji broj poena za prolaz.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 5.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `passedNames`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `students` is an array of objects with the properties `name` and `score`.\n- `minScore` is the smallest number of points needed to pass.\n- `{` opens the function body, and `}` on line 5 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Krećemo od celog niza. Pozivi u sledećim linijama se nadovezuju na njega; novi red ne prekida izraz.",
+            "en": "We start from the whole array. The calls on the next lines are chained to it; a new line does not end the expression."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`filter` zadržava samo učenike za koje je uslov tačan. `>=` znači da i tačno `minScore` prolazi. Rezultat je nov niz objekata.",
+            "en": "`filter` keeps only the students for whom the condition is true. `>=` means that exactly `minScore` passes too. The result is a new array of objects."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`map` od svakog preostalog objekta uzima samo ime.\n\n```\npočetak:      Ana 80, Bojan 45, Cana 50\nposle filter: Ana 80, Cana 50\nposle map:    ['Ana', 'Cana']\n```\n\nRedosled je bitan: posle `map` ostaju samo imena, bez poena, pa `filter` više ne bi imao šta da proveri.",
+            "en": "`map` takes only the name from every remaining object.\n\n```\nstart:        Ana 80, Bojan 45, Cana 50\nafter filter: Ana 80, Cana 50\nafter map:    ['Ana', 'Cana']\n```\n\nThe order matters: after `map` only names are left, without points, so `filter` would have nothing to check."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Dva koraka, svaki radi jednu stvar: prvo izbor, pa pretvaranje.",
+        "en": "Two steps, each doing one thing: first the selection, then the conversion."
+      }
+    },
+    {
+      "label": {
+        "sr": "Jedna petlja",
+        "en": "A single loop"
+      },
+      "code": "function passedNames(students, minScore) {\n  const names = [];\n  for (const student of students) {\n    if (student.score >= minScore) names.push(student.name);\n  }\n  return names;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `passedNames`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `students` je niz objekata sa svojstvima `name` i `score`.\n- `minScore` je najmanji broj poena za prolaz.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 7.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `passedNames`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `students` is an array of objects with the properties `name` and `score`.\n- `minScore` is the smallest number of points needed to pass.\n- `{` opens the function body, and `}` on line 7 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Prazan niz za imena. Ako niko ne položi, vraća se baš on.",
+            "en": "An empty array for the names. If nobody passes, exactly this one is returned."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prolazimo kroz učenike redom; `student` je jedan objekat.",
+            "en": "We go through the students in order; `student` is one object."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Ako ima dovoljno poena, dodajemo samo ime, ne ceo objekat.",
+            "en": "If there are enough points we add only the name, not the whole object."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 3.",
+            "en": "Closes the loop body opened on line 3."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Vraćamo sakupljena imena.",
+            "en": "We return the collected names."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Prolazi kroz niz samo jednom i radi oba posla zajedno.",
+        "en": "Goes through the array only once and does both jobs together."
+      }
+    }
+  ]
+}

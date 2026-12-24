@@ -1,0 +1,127 @@
+{
+  "id": "status-class-01",
+  "title": {
+    "sr": "Šta znači statusni kod",
+    "en": "What a status code means"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Svaki HTTP odgovor ima statusni kod, trocifren broj. Prva cifra kaže vrstu: `2xx` je uspeh, `3xx` preusmerenje, `4xx` greška u zahtevu (npr. `404`), a `5xx` greška na serveru.\n\nNapiši funkciju `statusClass(status)` koja vraća vrstu odgovora kao tekst.\n\nPravila:\n- od 200 do 299: `'success'`\n- od 300 do 399: `'redirect'`\n- od 400 do 499: `'client error'`\n- od 500 do 599: `'server error'`\n- za sve ostalo: `'unknown'`\n\nPrimeri:\n- `statusClass(200)` → `'success'`\n- `statusClass(404)` → `'client error'`\n- `statusClass(503)` → `'server error'`\n- `statusClass(700)` → `'unknown'`",
+    "en": "Every HTTP response has a status code, a three-digit number. The first digit tells the kind: `2xx` is success, `3xx` a redirect, `4xx` an error in the request (e.g. `404`), and `5xx` an error on the server.\n\nWrite a function `statusClass(status)` that returns the kind of response as a text.\n\nRules:\n- from 200 to 299: `'success'`\n- from 300 to 399: `'redirect'`\n- from 400 to 499: `'client error'`\n- from 500 to 599: `'server error'`\n- for everything else: `'unknown'`\n\nExamples:\n- `statusClass(200)` → `'success'`\n- `statusClass(404)` → `'client error'`\n- `statusClass(503)` → `'server error'`\n- `statusClass(700)` → `'unknown'`"
+  },
+  "starterCode": "function statusClass(status: number): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'uspeh i preusmerenje', en: 'success and redirect' }, () => {\n  expect(statusClass(200)).toBe('success');\n  expect(statusClass(301)).toBe('redirect');\n});\ntest({ sr: 'greške', en: 'errors' }, () => {\n  expect(statusClass(404)).toBe('client error');\n  expect(statusClass(503)).toBe('server error');\n});",
+  "hiddenTests": "test('the limits', () => {\n  expect(statusClass(299)).toBe('success');\n  expect(statusClass(300)).toBe('redirect');\n  expect(statusClass(499)).toBe('client error');\n  expect(statusClass(599)).toBe('server error');\n});\ntest('unknown codes', () => {\n  expect(statusClass(700)).toBe('unknown');\n  expect(statusClass(600)).toBe('unknown');\n  expect(statusClass(199)).toBe('unknown');\n  expect(statusClass(0)).toBe('unknown');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prva cifra",
+        "en": "The first digit"
+      },
+      "code": "function statusClass(status: number): string {\n  switch (Math.floor(status / 100)) {\n    case 2:\n      return 'success';\n    case 3:\n      return 'redirect';\n    case 4:\n      return 'client error';\n    case 5:\n      return 'server error';\n    default:\n      return 'unknown';\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `statusClass`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `status: number` je statusni kod, ceo broj.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 14.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `statusClass`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `status: number` is a status code, a whole number.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 14 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Deljenje sa 100 i zaokruživanje naniže ostavlja prvu cifru: `404` postaje `4`.",
+            "en": "Dividing by 100 and rounding down leaves the first digit: `404` becomes `4`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Svi kodovi od 200 do 299.",
+            "en": "All the codes from 200 to 299."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Od 300 do 399.",
+            "en": "From 300 to 399."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Od 400 do 499.",
+            "en": "From 400 to 499."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Od 500 do 599.",
+            "en": "From 500 to 599."
+          }
+        },
+        {
+          "lines": [
+            11,
+            12
+          ],
+          "text": {
+            "sr": "Svaki drugi broj, i `700` i `99`.",
+            "en": "Every other number, both `700` and `99`."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Zatvara `switch` otvoren u liniji 2.",
+            "en": "Closes the `switch` opened on line 2."
+          }
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Jedan račun zamenjuje osam poređenja sa granicama.",
+        "en": "One calculation replaces eight comparisons with limits."
+      }
+    }
+  ]
+}

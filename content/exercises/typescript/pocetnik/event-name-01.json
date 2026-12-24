@@ -1,0 +1,57 @@
+{
+  "id": "event-name-01",
+  "title": {
+    "sr": "Tekst sastavljen od tipova",
+    "en": "Text composed of types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "template-literals",
+    "unions"
+  ],
+  "description": {
+    "sr": "Tip teksta može da se sastavi kao šablon: ako je `type Size = 'small' | 'big'`, onda je `` `${Size}-box` `` isto što i `'small-box' | 'big-box'`. Svaki član unije daje jedan tekst. Ugrađeni tip `Capitalize<S>` prvo slovo pretvara u veliko: `Capitalize<'click'>` je `'Click'`.\n\nNapiši dva tipa:\n\n- `Pixels`: tekst koji počinje brojem, a završava se sa `px`, npr. `'12px'`\n- `HandlerName<T>`: od imena događaja pravi ime funkcije, tako što dodaje `on` i veliko prvo slovo\n\nPrimer:\n```\nconst width: Pixels = '12px';\nconst bad: Pixels = 'wide';                // greška\ntype A = HandlerName<'click'>;             // 'onClick'\ntype B = HandlerName<'click' | 'focus'>;   // 'onClick' | 'onFocus'\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A text type can be composed like a template: if `type Size = 'small' | 'big'`, then `` `${Size}-box` `` is the same as `'small-box' | 'big-box'`. Every member of the union gives one text. The built-in type `Capitalize<S>` turns the first letter into a capital: `Capitalize<'click'>` is `'Click'`.\n\nWrite two types:\n\n- `Pixels`: a text that starts with a number and ends with `px`, e.g. `'12px'`\n- `HandlerName<T>`: makes a function name from an event name by adding `on` and a capital first letter\n\nExample:\n```\nconst width: Pixels = '12px';\nconst bad: Pixels = 'wide';                // error\ntype A = HandlerName<'click'>;             // 'onClick'\ntype B = HandlerName<'click' | 'focus'>;   // 'onClick' | 'onFocus'\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Pixels = unknown;\ntype HandlerName<T extends string> = unknown;",
+  "tests": "type Case1 = Expect<Equal<HandlerName<'click'>, 'onClick'>>;\ntype Case2 = Expect<Equal<HandlerName<'click' | 'focus'>, 'onClick' | 'onFocus'>>;\ntype Case3 = Expect<'12px' extends Pixels ? true : false>;",
+  "hiddenTests": "type Case4 = Expect<Equal<'wide' extends Pixels ? true : false, false>>;\ntype Case5 = Expect<Equal<HandlerName<'keyDown'>, 'onKeyDown'>>;\ntype Case6 = Expect<Equal<Pixels, `${number}px`>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Šablon u tipu",
+        "en": "A template in a type"
+      },
+      "code": "type Pixels = `${number}px`;\ntype HandlerName<T extends string> = `on${Capitalize<T>}`;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`${number}` u tipu znači „bilo koji broj zapisan kao tekst“. Zato `'12px'` i `'1.5px'` prolaze, a `'wide'` ne.",
+            "en": "`${number}` in a type means “any number written as text”. That is why `'12px'` and `'1.5px'` pass and `'wide'` does not."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`T extends string` ograničava parametar na tekst, jer se samo tekst može ubaciti i dobiti veliko slovo. `Capitalize<T>` menja prvo slovo, a šablon ispred dodaje `on`.",
+            "en": "`T extends string` limits the parameter to text, because only text can be inserted and capitalised. `Capitalize<T>` changes the first letter, and the template adds `on` in front."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ovako biblioteke izvode imena kao što je `onClick` iz imena događaja.",
+        "en": "This is how libraries derive names such as `onClick` from event names."
+      }
+    }
+  ]
+}

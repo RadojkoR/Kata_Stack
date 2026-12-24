@@ -1,0 +1,127 @@
+{
+  "id": "slugify-01",
+  "title": {
+    "sr": "Od naslova do adrese",
+    "en": "From a title to an address"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "strings",
+    "regex"
+  ],
+  "description": {
+    "sr": "Slug je deo adrese napravljen od naslova: `/blog/moj-prvi-post`. Sadrži samo mala slova engleske abecede, cifre i crtice.\n\nNapiši funkciju `slugify(title)` koja od naslova pravi slug.\n\nPravila:\n- slova sa kvačicom gube kvačicu (`š` postaje `s`), a `đ` postaje `dj`\n- svaki niz drugih znakova (razmaci, tačke, zagrade) postaje jedna crtica\n- na početku i kraju nema crtice\n\nPrimeri:\n- `slugify('Moj prvi post')` → `'moj-prvi-post'`\n- `slugify('Šta je novo u 2026?')` → `'sta-je-novo-u-2026'`\n- `slugify('Đak  &  škola')` → `'djak-skola'`\n- `slugify('!!!')` → `''`\n\nPomoć: `text.normalize('NFD')` razdvaja `š` na `s` i poseban znak za kvačicu, a izraz `/[\\u0300-\\u036f]/g` nalazi te znakove.",
+    "en": "A slug is a part of an address made from a title: `/blog/my-first-post`. It contains only small English letters, digits and dashes.\n\nWrite a function `slugify(title)` that makes a slug from a title.\n\nRules:\n- letters with a mark lose it (`š` becomes `s`), and `đ` becomes `dj`\n- every run of other characters (spaces, dots, brackets) becomes one dash\n- there is no dash at the start or end\n\nExamples:\n- `slugify('Moj prvi post')` → `'moj-prvi-post'`\n- `slugify('Šta je novo u 2026?')` → `'sta-je-novo-u-2026'`\n- `slugify('Đak  &  škola')` → `'djak-skola'`\n- `slugify('!!!')` → `''`\n\nHint: `text.normalize('NFD')` separates `š` into `s` and a special character for the mark, and the expression `/[\\u0300-\\u036f]/g` finds those characters."
+  },
+  "starterCode": "function slugify(title: string): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'razmaci postaju crtice', en: 'spaces become dashes' }, () => {\n  expect(slugify('Moj prvi post')).toBe('moj-prvi-post');\n});\ntest({ sr: 'kvačice i znakovi', en: 'marks and symbols' }, () => {\n  expect(slugify('Šta je novo u 2026?')).toBe('sta-je-novo-u-2026');\n});",
+  "hiddenTests": "test('several symbols in a row', () => {\n  expect(slugify('Đak  &  škola')).toBe('djak-skola');\n});\ntest('symbols at the ends', () => {\n  expect(slugify('  (Hello) ')).toBe('hello');\n});\ntest('nothing left', () => {\n  expect(slugify('!!!')).toBe('');\n  expect(slugify('')).toBe('');\n});\ntest('all the marked letters', () => {\n  expect(slugify('ČĆŽŠĐ')).toBe('cczsdj');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zamene redom",
+        "en": "Replacements in order"
+      },
+      "code": "function slugify(title: string): string {\n  return title\n    .toLowerCase()\n    .replace(/đ/g, 'dj')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/^-|-$/g, '');\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `slugify`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `title: string` je naslov, bilo kakav tekst.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 9.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `slugify`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `title: string` is a title, any text.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 9 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Naslov prolazi kroz niz malih koraka.",
+            "en": "The title goes through a series of small steps."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prvo mala slova, da ostali koraci ne moraju da misle na velika.",
+            "en": "Small letters first, so that the other steps need not think about capitals."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`đ` nema odvojivu kvačicu, pa ga menjamo ručno.",
+            "en": "`đ` has no separable mark, so we replace it by hand."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Razdvajamo slova i njihove kvačice.",
+            "en": "We separate the letters from their marks."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Brišemo kvačice, a osnovna slova ostaju.",
+            "en": "We delete the marks and the base letters stay."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "`^` na početku zagrade znači „sve osim“. Plus hvata ceo niz takvih znakova, pa dva razmaka daju jednu crticu.",
+            "en": "`^` at the start of the brackets means “everything except”. The plus catches a whole run of such characters, so two spaces give one dash."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Brišemo crticu na početku ili na kraju. Pošto je prethodni korak ostavio najviše jednu, dovoljno je tražiti jednu.",
+            "en": "We delete a dash at the start or end. Since the previous step left at most one, looking for one is enough."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Redosled je bitan: kvačice moraju da se srede pre nego što se ostali znakovi pretvore u crtice.",
+        "en": "The order matters: the marks must be handled before the other characters turn into dashes."
+      }
+    }
+  ]
+}

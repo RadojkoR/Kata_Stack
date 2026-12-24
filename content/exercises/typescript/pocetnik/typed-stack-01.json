@@ -1,0 +1,188 @@
+{
+  "id": "typed-stack-01",
+  "title": {
+    "sr": "Stek za bilo koji tip",
+    "en": "A stack for any type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "classes",
+    "generics",
+    "data-structures"
+  ],
+  "description": {
+    "sr": "Stek je kao gomila tanjira: novi stavljaš na vrh i skidaš sa vrha. I klasa može da bude generička: u `class Stack<T>` tip `T` se bira pri pravljenju, `new Stack<number>()`, i važi za sve metode.\n\nNapiši klasu `Stack<T>`:\n\n- `push(item)` stavlja element na vrh\n- `pop()` skida element sa vrha i vraća ga\n- `peek()` vraća element sa vrha, ali ga ne skida\n- `size()` vraća broj elemenata\n\nPravila:\n- za prazan stek `pop()` i `peek()` vraćaju `undefined`\n\nPrimer:\n```\nconst s = new Stack<string>();\ns.push('a');\ns.push('b');\ns.peek(); // 'b'\ns.pop(); // 'b'\ns.size(); // 1\n```",
+    "en": "A stack is like a pile of plates: you put a new one on top and take one from the top. A class can be generic too: in `class Stack<T>` the type `T` is chosen at creation, `new Stack<number>()`, and applies to all the methods.\n\nWrite a class `Stack<T>`:\n\n- `push(item)` puts an element on top\n- `pop()` removes the top element and returns it\n- `peek()` returns the top element without removing it\n- `size()` returns the number of elements\n\nRules:\n- for an empty stack `pop()` and `peek()` return `undefined`\n\nExample:\n```\nconst s = new Stack<string>();\ns.push('a');\ns.push('b');\ns.peek(); // 'b'\ns.pop(); // 'b'\ns.size(); // 1\n```"
+  },
+  "starterCode": "class Stack<T> {\n  // private items\n\n  push(item: T): void {}\n\n  pop(): T | undefined {\n    return undefined;\n  }\n\n  peek(): T | undefined {\n    return undefined;\n  }\n\n  size(): number {\n    return -1;\n  }\n}",
+  "tests": "test({ sr: 'poslednji ušao, prvi izašao', en: 'last in, first out' }, () => {\n  const s = new Stack<string>();\n  s.push('a');\n  s.push('b');\n  expect(s.pop()).toBe('b');\n  expect(s.pop()).toBe('a');\n});\ntest({ sr: 'peek ne skida element', en: 'peek does not remove the element' }, () => {\n  const s = new Stack<number>();\n  s.push(7);\n  expect(s.peek()).toBe(7);\n  expect(s.size()).toBe(1);\n});\ntest({ sr: 'prazan stek', en: 'an empty stack' }, () => {\n  const s = new Stack<number>();\n  expect(s.pop()).toBe(undefined);\n  expect(s.peek()).toBe(undefined);\n  expect(s.size()).toBe(0);\n});",
+  "hiddenTests": "test('size after push and pop', () => {\n  const s = new Stack<number>();\n  s.push(1);\n  s.push(2);\n  s.pop();\n  expect(s.size()).toBe(1);\n  expect(s.peek()).toBe(1);\n});\ntest('falsy elements', () => {\n  const s = new Stack<number>();\n  s.push(0);\n  expect(s.peek()).toBe(0);\n  expect(s.pop()).toBe(0);\n});\ntest('stacks are independent', () => {\n  const a = new Stack<number>();\n  const b = new Stack<number>();\n  a.push(1);\n  expect(b.size()).toBe(0);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Privatni niz",
+        "en": "A private array"
+      },
+      "code": "class Stack<T> {\n  private items: T[] = [];\n\n  push(item: T): void {\n    this.items.push(item);\n  }\n\n  pop(): T | undefined {\n    return this.items.pop();\n  }\n\n  peek(): T | undefined {\n    return this.items[this.items.length - 1];\n  }\n\n  size(): number {\n    return this.items.length;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`T` je tip elemenata. Važi u celoj klasi.",
+            "en": "`T` is the type of the elements. It applies in the whole class."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Elementi su u nizu, a kraj niza je vrh steka. Niz je privatan, pa spolja niko ne može da preskoči redosled.",
+            "en": "The elements are in an array, and the end of the array is the top of the stack. The array is private, so nobody outside can skip the order."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Prima samo tip `T`: na `Stack<number>` je `push('a')` greška tipa.",
+            "en": "It accepts only the type `T`: on a `Stack<number>` the call `push('a')` is a type error."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Dodajemo na kraj niza.",
+            "en": "We add to the end of the array."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 4.",
+            "en": "Closes the method body opened on line 4."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Rezultat može da bude `undefined`, jer stek može da bude prazan.",
+            "en": "The result may be `undefined`, because the stack may be empty."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Metoda niza `pop` skida i vraća poslednji element, a za prazan niz vraća `undefined`.",
+            "en": "The array method `pop` removes and returns the last element, and returns `undefined` for an empty array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 8.",
+            "en": "Closes the method body opened on line 8."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Isti tip rezultata kao `pop`.",
+            "en": "The same result type as `pop`."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Samo čitamo poslednji element, niz ostaje isti.",
+            "en": "We only read the last element, the array stays the same."
+          }
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 12.",
+            "en": "Closes the method body opened on line 12."
+          }
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": {
+            "sr": "Broj elemenata je uvek broj.",
+            "en": "The number of elements is always a number."
+          }
+        },
+        {
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "Dužina niza je veličina steka.",
+            "en": "The length of the array is the size of the stack."
+          }
+        },
+        {
+          "lines": [
+            18,
+            18
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 16.",
+            "en": "Closes the method body opened on line 16."
+          }
+        },
+        {
+          "lines": [
+            19,
+            19
+          ],
+          "text": {
+            "sr": "Zatvara klasu otvorenu u liniji 1.",
+            "en": "Closes the class opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Klasa sužava ono što niz ume na četiri dozvoljene operacije.",
+        "en": "The class narrows what an array can do down to four allowed operations."
+      }
+    }
+  ]
+}

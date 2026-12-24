@@ -1,0 +1,97 @@
+{
+  "id": "product-interface-01",
+  "title": {
+    "sr": "Interface za proizvod",
+    "en": "An interface for a product"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "objects",
+    "interfaces"
+  ],
+  "description": {
+    "sr": "`interface` je drugi način da se opiše oblik objekta: `interface Book { title: string }`. Uz svojstvo mogu da stoje dve oznake:\n\n- `note?: string` znači da svojstvo sme da nedostaje (opciono)\n- `readonly isbn: string` znači da se posle pravljenja objekta ne može menjati\n\nNapiši `interface Product` sa ova četiri svojstva:\n\n- `id`, broj koji se ne menja\n- `name`, tekst\n- `price`, broj\n- `discount`, broj koji sme da nedostaje\n\nPrimer:\n```\nconst p: Product = { id: 1, name: 'Lamp', price: 20 }; // u redu, discount nije obavezan\np.price = 18; // u redu\np.id = 2;     // greška: id je readonly\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "`interface` is another way to describe the shape of an object: `interface Book { title: string }`. A property can have two marks:\n\n- `note?: string` means the property may be missing (optional)\n- `readonly isbn: string` means it cannot be changed after the object is created\n\nWrite an `interface Product` with these four properties:\n\n- `id`, a number that does not change\n- `name`, a text\n- `price`, a number\n- `discount`, a number that may be missing\n\nExample:\n```\nconst p: Product = { id: 1, name: 'Lamp', price: 20 }; // fine, discount is not required\np.price = 18; // fine\np.id = 2;     // error: id is readonly\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "interface Product {\n  // your code\n}",
+  "tests": "type Case1 = Expect<Equal<Product['name'], string>>;\ntype Case2 = Expect<Equal<Product['price'], number>>;\ntype Case3 = Expect<Equal<Product, { readonly id: number; name: string; price: number; discount?: number }>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Pick<Product, 'id'>, { readonly id: number }>>;\ntype Case5 = Expect<Equal<Pick<Product, 'discount'>, { discount?: number }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "interface",
+        "en": "interface"
+      },
+      "code": "interface Product {\n  readonly id: number;\n  name: string;\n  price: number;\n  discount?: number;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`interface Product` uvodi ime za oblik objekta. Za razliku od `type`, nema znaka `=`. `{` otvara spisak svojstava.",
+            "en": "`interface Product` introduces a name for the shape of an object. Unlike `type`, there is no `=` sign. `{` opens the list of properties."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`readonly` zabranjuje dodelu `p.id = ...` posle pravljenja objekta. To proverava samo TypeScript; pri izvršavanju svojstvo nije zaključano.",
+            "en": "`readonly` forbids the assignment `p.id = ...` after the object is created. Only TypeScript checks this; at runtime the property is not locked."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Obavezno tekstualno svojstvo.",
+            "en": "A required text property."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Obavezno svojstvo koje je broj. Može da se menja, jer nema `readonly`.",
+            "en": "A required property that is a number. It can be changed, because there is no `readonly`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Upitnik posle imena znači da svojstvo sme da nedostaje. Kad ga čitaš, tip je `number | undefined`, pa TypeScript traži da proveriš da li postoji.",
+            "en": "The question mark after the name means the property may be missing. When you read it, the type is `number | undefined`, so TypeScript asks you to check whether it exists."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zatvara tip otvoren u liniji 1.",
+            "en": "Closes the type opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Za oblik objekta `interface` i `type` su skoro zamenljivi; bitno je da u projektu budeš dosledan.",
+        "en": "For the shape of an object `interface` and `type` are almost interchangeable; what matters is being consistent in a project."
+      }
+    }
+  ]
+}

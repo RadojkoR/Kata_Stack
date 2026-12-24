@@ -1,0 +1,118 @@
+{
+  "id": "average-rounded-01",
+  "title": {
+    "sr": "Zaokružen prosek",
+    "en": "Rounded average"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "math",
+    "arrays",
+    "loops"
+  ],
+  "description": {
+    "sr": "`Math.round` zaokružuje na najbliži ceo broj: `Math.round(2.4)` je `2`, a `Math.round(2.6)` je `3`. Tačna polovina ide nagore, ka većem broju: `Math.round(2.5)` je `3`, a `Math.round(-2.5)` je `-2`.\n\nNapiši funkciju `averageRounded(nums)` koja vraća prosek brojeva, zaokružen na ceo broj. Prosek je zbir svih brojeva podeljen njihovim brojem.\n\n`nums` je niz brojeva. Funkcija vraća ceo broj.\n\nPravila:\n- prazan niz daje `0`\n- zaokružuje se tek na kraju, a ne svaki broj posebno\n\nPrimeri:\n- `averageRounded([1, 2, 3])` → `2`\n- `averageRounded([1, 2])` → `2`, jer je prosek `1.5`, a polovina ide nagore\n- `averageRounded([-2, -3])` → `-2`, jer je prosek `-2.5`, a `-2` je veći od `-3`\n- `averageRounded([1.4, 1.4])` → `1`\n- `averageRounded([7])` → `7`\n- `averageRounded([])` → `0`",
+    "en": "`Math.round` rounds to the nearest whole number: `Math.round(2.4)` is `2` and `Math.round(2.6)` is `3`. An exact half goes up, towards the larger number: `Math.round(2.5)` is `3` and `Math.round(-2.5)` is `-2`.\n\nWrite a function `averageRounded(nums)` that returns the average of the numbers, rounded to a whole number. The average is the sum of all numbers divided by how many there are.\n\n`nums` is an array of numbers. The function returns a whole number.\n\nRules:\n- an empty array gives `0`\n- rounding happens only at the end, not for each number\n\nExamples:\n- `averageRounded([1, 2, 3])` → `2`\n- `averageRounded([1, 2])` → `2`, because the average is `1.5` and a half goes up\n- `averageRounded([-2, -3])` → `-2`, because the average is `-2.5` and `-2` is larger than `-3`\n- `averageRounded([1.4, 1.4])` → `1`\n- `averageRounded([7])` → `7`\n- `averageRounded([])` → `0`"
+  },
+  "starterCode": "function averageRounded(nums) {\n  // your code\n}",
+  "tests": "test({ sr: 'prosek celih brojeva', en: 'the average of whole numbers' }, () => {\n  expect(averageRounded([1, 2, 3])).toBe(2);\n});\ntest({ sr: 'polovina ide nagore', en: 'a half goes up' }, () => {\n  expect(averageRounded([1, 2])).toBe(2);\n});\ntest({ sr: 'prazan niz daje 0', en: 'an empty array gives 0' }, () => {\n  expect(averageRounded([])).toBe(0);\n});",
+  "hiddenTests": "test('a single number', () => {\n  expect(averageRounded([7])).toBe(7);\n});\ntest('a negative half goes towards the larger number', () => {\n  expect(averageRounded([-2, -3])).toBe(-2);\n});\ntest('rounds only at the end', () => {\n  expect(averageRounded([1.4, 1.4])).toBe(1);\n  expect(averageRounded([0.5, 0.5, 0.5, 0.1])).toBe(0);\n});\ntest('does not change the input', () => {\n  const input = [3, 1, 2];\n  averageRounded(input);\n  expect(input).toEqual([3, 1, 2]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja",
+        "en": "Loop"
+      },
+      "code": "function averageRounded(nums) {\n  if (nums.length === 0) return 0;\n  let sum = 0;\n  for (const n of nums) {\n    sum += n;\n  }\n  return Math.round(sum / nums.length);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `averageRounded`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `nums` je niz brojeva čiji prosek tražimo.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 8.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `averageRounded`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `nums` is the array of numbers whose average we want.\n- `{` opens the function body, and `}` on line 8 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Prazan niz rešavamo odmah. Bez ovoga bismo na kraju računali `0 / 0`, a to je `NaN`, ne `0`.",
+            "en": "We handle the empty array right away. Without this we would end up computing `0 / 0`, which is `NaN`, not `0`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zbir počinje od nule. `let` jer se menja u petlji.",
+            "en": "The sum starts at zero. `let` because it changes in the loop."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Prolazimo kroz sve brojeve; u svakom krugu `n` je jedan broj.",
+            "en": "We go through all the numbers; in every round `n` is one number."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Dodajemo broj na zbir. `sum += n` je kraće za `sum = sum + n`.",
+            "en": "We add the number to the sum. `sum += n` is short for `sum = sum + n`."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 4.",
+            "en": "Closes the loop body opened on line 4."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Delimo zbir brojem elemenata i zaokružujemo jednom, na kraju.\n\n```\nnums = [1, 2]\nsum = 3, nums.length = 2\n3 / 2 = 1.5 → Math.round → 2\n```",
+            "en": "We divide the sum by the number of elements and round once, at the end.\n\n```\nnums = [1, 2]\nsum = 3, nums.length = 2\n3 / 2 = 1.5 → Math.round → 2\n```"
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Najčešća greška je zaboravljen prazan niz: deljenje nulom daje `NaN`.",
+        "en": "The most common mistake is forgetting the empty array: dividing by zero gives `NaN`."
+      }
+    }
+  ]
+}

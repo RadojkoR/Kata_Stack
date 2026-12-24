@@ -1,0 +1,120 @@
+{
+  "id": "apply-twice-01",
+  "title": {
+    "sr": "Primeni funkciju dva puta",
+    "en": "Apply a function twice"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "functions",
+    "functional"
+  ],
+  "description": {
+    "sr": "Funkcija je vrednost, kao broj ili tekst: može da se stavi u promenljivu i da se prosledi drugoj funkciji. Prosleđena funkcija se često zove callback.\n\nKratka funkcija se piše strelicom: `(n) => n + 1` znači „za `n` vrati `n + 1`“. Ako napišeš `fn`, misliš na samu funkciju, a `fn(5)` je poziva sa `5`.\n\nNapiši funkciju `applyTwice(fn, x)` koja pozove `fn` sa `x`, pa još jednom sa dobijenim rezultatom, i vrati ono što je dobila drugi put.\n\n`fn` je funkcija sa jednim parametrom, a `x` bilo koja vrednost koju ona prihvata.\n\nPravila:\n- `fn` se poziva tačno dva puta\n- radi sa svakom vrstom vrednosti, ne samo sa brojevima\n\nPrimeri:\n- `applyTwice((n) => n + 1, 5)` → `7`\n- `applyTwice((n) => n * 3, 2)` → `18`, jer `2 * 3` daje `6`, a `6 * 3` daje `18`\n- `applyTwice((s) => s + '!', 'Hi')` → `'Hi!!'`",
+    "en": "A function is a value, like a number or text: it can be put in a variable and passed to another function. A passed function is often called a callback.\n\nA short function is written with an arrow: `(n) => n + 1` means “for `n` return `n + 1`”. Writing `fn` refers to the function itself, while `fn(5)` calls it with `5`.\n\nWrite a function `applyTwice(fn, x)` that calls `fn` with `x`, then once more with the result, and returns what it got the second time.\n\n`fn` is a function with one parameter and `x` is any value it accepts.\n\nRules:\n- `fn` is called exactly twice\n- it works with any kind of value, not only numbers\n\nExamples:\n- `applyTwice((n) => n + 1, 5)` → `7`\n- `applyTwice((n) => n * 3, 2)` → `18`, because `2 * 3` gives `6` and `6 * 3` gives `18`\n- `applyTwice((s) => s + '!', 'Hi')` → `'Hi!!'`"
+  },
+  "starterCode": "function applyTwice(fn, x) {\n  // your code\n}",
+  "tests": "test({ sr: 'dva puta dodaje 1', en: 'adds 1 twice' }, () => {\n  expect(applyTwice((n) => n + 1, 5)).toBe(7);\n});\ntest({ sr: 'dva puta množi', en: 'multiplies twice' }, () => {\n  expect(applyTwice((n) => n * 3, 2)).toBe(18);\n});\ntest({ sr: 'radi sa tekstom', en: 'works with text' }, () => {\n  expect(applyTwice((s) => s + '!', 'Hi')).toBe('Hi!!');\n});",
+  "hiddenTests": "test('fn is called exactly twice', () => {\n  let calls = 0;\n  applyTwice((n) => { calls++; return n; }, 1);\n  expect(calls).toBe(2);\n});\ntest('the second call receives the first result', () => {\n  const seen = [];\n  applyTwice((n) => { seen.push(n); return n * 10; }, 1);\n  expect(seen).toEqual([1, 10]);\n});\ntest('works with arrays', () => {\n  expect(applyTwice((a) => [...a, 'x'], [])).toEqual(['x', 'x']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Korak po korak",
+        "en": "Step by step"
+      },
+      "code": "function applyTwice(fn, x) {\n  const first = fn(x);\n  return fn(first);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `applyTwice`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `fn` je funkcija koju ćemo pozvati.\n- `x` je početna vrednost.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 4.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `applyTwice`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `fn` is the function we will call.\n- `x` is the starting value.\n- `{` opens the function body, and `}` on line 4 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Prvi poziv. `fn` je parametar, ali je njegova vrednost funkcija, pa ga pozivamo zagradama kao svaku drugu. Rezultat čuvamo u `first`.",
+            "en": "The first call. `fn` is a parameter, but its value is a function, so we call it with parentheses like any other. We keep the result in `first`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Drugi poziv dobija rezultat prvog, i njegov rezultat vraćamo.\n\n```\napplyTwice((n) => n * 3, 2)\nfirst = fn(2) = 6\nfn(6) = 18\n```",
+            "en": "The second call receives the result of the first, and we return its result.\n\n```\napplyTwice((n) => n * 3, 2)\nfirst = fn(2) = 6\nfn(6) = 18\n```"
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Međurezultat ima ime, pa je tok lako pratiti.",
+        "en": "The intermediate result has a name, so the flow is easy to follow."
+      }
+    },
+    {
+      "label": {
+        "sr": "U jednoj liniji",
+        "en": "In one line"
+      },
+      "code": "function applyTwice(fn, x) {\n  return fn(fn(x));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `applyTwice`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `fn` je funkcija koju ćemo pozvati.\n- `x` je početna vrednost.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `applyTwice`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `fn` is the function we will call.\n- `x` is the starting value.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Pozivi se izvršavaju iznutra ka spolja: prvo `fn(x)`, pa spoljni `fn` dobija taj rezultat. Isto je što i prvo rešenje, samo bez pomoćne promenljive.",
+            "en": "The calls run from the inside out: first `fn(x)`, then the outer `fn` receives that result. It is the same as the first solution, only without the helper variable."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kraće, i jasno čim se navikneš na čitanje iznutra.",
+        "en": "Shorter, and clear once you are used to reading from the inside."
+      }
+    }
+  ]
+}

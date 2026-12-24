@@ -1,0 +1,191 @@
+{
+  "id": "parse-log-line-01",
+  "title": {
+    "sr": "Rastavi red iz loga",
+    "en": "Take a log line apart"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "logging",
+    "parsing",
+    "regex"
+  ],
+  "description": {
+    "sr": "Zagrade u regularnom izrazu izdvajaju deo teksta i zovu se grupe. Za `const m = '12-34'.match(/(\\d+)-(\\d+)/)` je `m[1]` `'12'`, a `m[2]` `'34'`; na mestu `0` je ceo pronađeni tekst. Ako tekst ne odgovara izrazu, `m` je `null`.\n\nNapiši funkciju `parseLogLine(line)` koja red oblika `datum NIVO poruka` pretvara u objekat sa svojstvima `date`, `level` i `message`.\n\nPravila:\n- datum je oblika `2026-01-05`, a nivo je `INFO`, `WARN` ili `ERROR`\n- delovi su razdvojeni jednim razmakom, a poruka je sve do kraja reda\n- red koji nije tog oblika daje `null`\n\nPrimer:\n```\nparseLogLine('2026-01-05 ERROR Disk is full');\n// { date: '2026-01-05', level: 'ERROR', message: 'Disk is full' }\nparseLogLine('hello'); // null\nparseLogLine('2026-01-05 DEBUG x'); // null\n```",
+    "en": "Parentheses in a regular expression pick out a part of the text and are called groups. For `const m = '12-34'.match(/(\\d+)-(\\d+)/)` the value of `m[1]` is `'12'` and `m[2]` is `'34'`; at place `0` is the whole matched text. If the text does not match the expression, `m` is `null`.\n\nWrite a function `parseLogLine(line)` that turns a line of the form `date LEVEL message` into an object with the properties `date`, `level` and `message`.\n\nRules:\n- the date has the form `2026-01-05`, and the level is `INFO`, `WARN` or `ERROR`\n- the parts are separated by one space, and the message is everything up to the end of the line\n- a line that does not have this form gives `null`\n\nExample:\n```\nparseLogLine('2026-01-05 ERROR Disk is full');\n// { date: '2026-01-05', level: 'ERROR', message: 'Disk is full' }\nparseLogLine('hello'); // null\nparseLogLine('2026-01-05 DEBUG x'); // null\n```"
+  },
+  "starterCode": "type LogEntry = { date: string; level: string; message: string };\n\nfunction parseLogLine(line: string): LogEntry | null {\n  // your code\n  return { date: '', level: '', message: '' };\n}",
+  "tests": "test({ sr: 'ispravan red', en: 'a valid line' }, () => {\n  expect(parseLogLine('2026-01-05 ERROR Disk is full')).toEqual({ date: '2026-01-05', level: 'ERROR', message: 'Disk is full' });\n});\ntest({ sr: 'neispravan red', en: 'an invalid line' }, () => {\n  expect(parseLogLine('hello')).toBe(null);\n});",
+  "hiddenTests": "test('an unknown level', () => {\n  expect(parseLogLine('2026-01-05 DEBUG x')).toBe(null);\n  expect(parseLogLine('2026-01-05 INFORM x')).toBe(null);\n});\ntest('text before the date', () => {\n  expect(parseLogLine('x 2026-01-05 INFO ok')).toBe(null);\n});\ntest('an empty line and a missing message', () => {\n  expect(parseLogLine('')).toBe(null);\n  expect(parseLogLine('2026-01-05 INFO')).toBe(null);\n});\ntest('a level name inside the message', () => {\n  expect(parseLogLine('2026-01-05 WARN ERROR rate is high')).toEqual({ date: '2026-01-05', level: 'WARN', message: 'ERROR rate is high' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan izraz",
+        "en": "One expression"
+      },
+      "code": "type LogEntry = { date: string; level: string; message: string };\n\nfunction parseLogLine(line: string): LogEntry | null {\n  const match = line.match(/^(\\d{4}-\\d{2}-\\d{2}) (INFO|WARN|ERROR) (.+)$/);\n  if (!match) return null;\n  const [, date, level, message] = match;\n  return { date, level, message };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dati tip jednog zapisa.",
+            "en": "The given type of one entry."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `parseLogLine`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `line: string` je jedan red iz loga.\n- `: LogEntry | null` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 8.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `parseLogLine`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `line: string` is one line from a log.\n- `: LogEntry | null` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 8 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Izraz ima tri grupe.\n\n- `^` i `$` traže da odgovara ceo red, a ne samo deo.\n- `\\d{4}-\\d{2}-\\d{2}` su četiri, dve i dve cifre.\n- `INFO|WARN|ERROR` je jedna od tri reči.\n- `.+` je poruka: bar jedan znak, do kraja.",
+            "en": "The expression has three groups.\n\n- `^` and `$` require the whole line to match, not just a part.\n- `\\d{4}-\\d{2}-\\d{2}` is four, two and two digits.\n- `INFO|WARN|ERROR` is one of the three words.\n- `.+` is the message: at least one character, up to the end."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`match` vraća `null` kad red ne odgovara.",
+            "en": "`match` returns `null` when the line does not match."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Na mestu `0` je ceo tekst, pa ga preskačemo zarezom. Dalje idu grupe redom.",
+            "en": "At place `0` is the whole text, so we skip it with a comma. The groups follow in order."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Kratak zapis za `{ date: date, level: level, message: message }`.",
+            "en": "Short for `{ date: date, level: level, message: message }`."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 3.",
+            "en": "Closes the function body opened on line 3."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Jedan izraz i proverava oblik i izdvaja delove.",
+        "en": "One expression both checks the form and picks out the parts."
+      }
+    },
+    {
+      "label": {
+        "sr": "split",
+        "en": "split"
+      },
+      "code": "type LogEntry = { date: string; level: string; message: string };\n\nfunction parseLogLine(line: string): LogEntry | null {\n  const [date, level = '', ...words] = line.split(' ');\n  const message = words.join(' ');\n  const valid = /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && ['INFO', 'WARN', 'ERROR'].includes(level);\n  return valid && message !== '' ? { date, level, message } : null;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Isti tip zapisa.",
+            "en": "The same entry type."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `parseLogLine`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `line: string` je jedan red iz loga.\n- `: LogEntry | null` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 8.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `parseLogLine`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `line: string` is one line from a log.\n- `: LogEntry | null` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 8 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Prva reč je datum, druga nivo, a ostale su poruka.",
+            "en": "The first word is the date, the second the level, and the others are the message."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Reči poruke ponovo spajamo razmakom.",
+            "en": "We join the words of the message with a space again."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Svaki deo proveravamo posebno.",
+            "en": "We check every part separately."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Objekat vraćamo samo ako su svi delovi ispravni.",
+            "en": "We return the object only if all the parts are valid."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 3.",
+            "en": "Closes the function body opened on line 3."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Duže, ali se svaki uslov vidi zasebno.",
+        "en": "Longer, but every condition is visible on its own."
+      }
+    }
+  ]
+}

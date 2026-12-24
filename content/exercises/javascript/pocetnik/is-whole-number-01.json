@@ -1,0 +1,110 @@
+{
+  "id": "is-whole-number-01",
+  "title": {
+    "sr": "Da li je ceo broj",
+    "en": "Is it a whole number"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "types",
+    "math"
+  ],
+  "description": {
+    "sr": "`Number.isInteger(x)` vraća `true` samo ako je `x` broj bez decimalnog dela. Ne pretvara tipove: za tekst uvek vraća `false`.\n\nNapiši funkciju `isWholeNumber(value)` koja proverava da li je vrednost ceo broj.\n\n`value` može biti bilo šta. Funkcija vraća `true` ili `false`.\n\nPravila:\n- negativni celi brojevi i `0` su celi brojevi\n- tekst nije broj, ni kad izgleda kao broj\n- `NaN` i `Infinity` nisu celi brojevi\n\nPrimeri:\n- `isWholeNumber(5)` → `true`\n- `isWholeNumber(5.5)` → `false`\n- `isWholeNumber(-3)` → `true`\n- `isWholeNumber(5.0)` → `true`, jer JavaScript ne razlikuje `5.0` i `5`\n- `isWholeNumber('5')` → `false`, jer je `'5'` tekst\n- `isWholeNumber(NaN)` → `false`\n- `isWholeNumber(Infinity)` → `false`\n- `isWholeNumber(null)` → `false`",
+    "en": "`Number.isInteger(x)` returns `true` only if `x` is a number without a decimal part. It does not convert types: for text it always returns `false`.\n\nWrite a function `isWholeNumber(value)` that checks whether a value is a whole number.\n\n`value` can be anything. The function returns `true` or `false`.\n\nRules:\n- negative whole numbers and `0` are whole numbers\n- text is not a number, even when it looks like one\n- `NaN` and `Infinity` are not whole numbers\n\nExamples:\n- `isWholeNumber(5)` → `true`\n- `isWholeNumber(5.5)` → `false`\n- `isWholeNumber(-3)` → `true`\n- `isWholeNumber(5.0)` → `true`, because JavaScript does not distinguish `5.0` from `5`\n- `isWholeNumber('5')` → `false`, because `'5'` is text\n- `isWholeNumber(NaN)` → `false`\n- `isWholeNumber(Infinity)` → `false`\n- `isWholeNumber(null)` → `false`"
+  },
+  "starterCode": "function isWholeNumber(value) {\n  // your code\n}",
+  "tests": "test({ sr: 'ceo broj', en: 'a whole number' }, () => {\n  expect(isWholeNumber(5)).toBe(true);\n});\ntest({ sr: 'decimalan broj', en: 'a decimal number' }, () => {\n  expect(isWholeNumber(5.5)).toBe(false);\n});\ntest({ sr: 'tekst nije broj', en: 'text is not a number' }, () => {\n  expect(isWholeNumber('5')).toBe(false);\n});",
+  "hiddenTests": "test('negative numbers and zero', () => {\n  expect(isWholeNumber(-3)).toBe(true);\n  expect(isWholeNumber(0)).toBe(true);\n  expect(isWholeNumber(-2.5)).toBe(false);\n});\ntest('5.0 is whole', () => {\n  expect(isWholeNumber(5.0)).toBe(true);\n});\ntest('NaN and Infinity', () => {\n  expect(isWholeNumber(NaN)).toBe(false);\n  expect(isWholeNumber(Infinity)).toBe(false);\n  expect(isWholeNumber(-Infinity)).toBe(false);\n});\ntest('other types', () => {\n  expect(isWholeNumber(null)).toBe(false);\n  expect(isWholeNumber(undefined)).toBe(false);\n  expect(isWholeNumber(true)).toBe(false);\n  expect(isWholeNumber([])).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Number.isInteger",
+        "en": "Number.isInteger"
+      },
+      "code": "function isWholeNumber(value) {\n  return Number.isInteger(value);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `isWholeNumber`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `value` je vrednost bilo kog tipa koju proveravamo.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `isWholeNumber`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `value` is the value of any type that we check.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`Number.isInteger(value)` već vraća `true` ili `false`, pa samo prosledimo rezultat.\n\n- Za sve što nije broj (tekst, `null`, niz) vraća `false`, bez pretvaranja.\n- `NaN` i `Infinity` jesu tipa `number`, ali nisu celi brojevi, pa i za njih vraća `false`.",
+            "en": "`Number.isInteger(value)` already returns `true` or `false`, so we just pass the result on.\n\n- For everything that is not a number (text, `null`, an array) it returns `false`, without converting.\n- `NaN` and `Infinity` are of type `number` but are not whole numbers, so it returns `false` for them too."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ugrađena funkcija pokriva sve posebne slučajeve.",
+        "en": "The built-in function covers all the special cases."
+      }
+    },
+    {
+      "label": {
+        "sr": "Ručna provera",
+        "en": "A manual check"
+      },
+      "code": "function isWholeNumber(value) {\n  return typeof value === 'number' && value % 1 === 0;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `isWholeNumber`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `value` je vrednost bilo kog tipa koju proveravamo.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `isWholeNumber`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `value` is the value of any type that we check.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Dva uslova spojena sa `&&` („i“): oba moraju biti tačna.\n\n- `typeof value === 'number'` odbacuje tekst i sve ostalo što nije broj. Ako je netačan, drugi deo se i ne računa.\n- `value % 1` je ostatak pri deljenju sa 1, tj. decimalni deo: `5.5 % 1` je `0.5`, a `5 % 1` je `0`.\n- `NaN % 1` i `Infinity % 1` su `NaN`, a `NaN === 0` je `false`. Zato su i ti slučajevi pokriveni.\n- Bez prve provere bi `'5' % 1` bilo `0`, jer `%` pretvara tekst u broj, pa bi `'5'` pogrešno prošao.",
+            "en": "Two conditions joined with `&&` (“and”): both must be true.\n\n- `typeof value === 'number'` rejects text and everything else that is not a number. If it is false, the second part is not even computed.\n- `value % 1` is the remainder of dividing by 1, i.e. the decimal part: `5.5 % 1` is `0.5` and `5 % 1` is `0`.\n- `NaN % 1` and `Infinity % 1` are `NaN`, and `NaN === 0` is `false`. So those cases are covered too.\n- Without the first check `'5' % 1` would be `0`, because `%` converts text to a number, and `'5'` would wrongly pass."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Pokazuje šta se dešava iznutra. U praksi se koristi `Number.isInteger`.",
+        "en": "Shows what happens inside. In practice `Number.isInteger` is used."
+      }
+    }
+  ]
+}

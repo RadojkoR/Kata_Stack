@@ -1,0 +1,207 @@
+{
+  "id": "typed-counter-01",
+  "title": {
+    "sr": "Brojač sa privatnim stanjem",
+    "en": "A counter with private state"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "classes",
+    "encapsulation"
+  ],
+  "description": {
+    "sr": "Klasa opisuje objekte koji imaju svoje podatke i metode. `new Counter()` pravi nov objekat, a `this` u metodi je baš taj objekat. Reč `private` ispred svojstva znači da mu se sme pristupiti samo iz metoda klase. `readonly` znači da se vrednost zadaje jednom, pri pravljenju.\n\nNapiši klasu `Counter`:\n\n- `new Counter(step)`: `step` je broj, a ako nedostaje, uzima se `1`\n- `increment()` povećava stanje za `step` i vraća novu vrednost\n- `reset()` vraća stanje na `0`\n- `value()` vraća trenutno stanje\n\nPravila:\n- stanje kreće od `0` i nalazi se u svojstvu `private count`\n- svaki brojač ima svoje stanje\n\nPrimer:\n```\nconst c = new Counter(5);\nc.increment(); // 5\nc.increment(); // 10\nc.reset();\nc.value(); // 0\n```",
+    "en": "A class describes objects that have their own data and methods. `new Counter()` makes a new object, and `this` in a method is exactly that object. The word `private` before a property means it may be accessed only from the methods of the class. `readonly` means the value is set once, at creation.\n\nWrite a class `Counter`:\n\n- `new Counter(step)`: `step` is a number, and `1` is used if it is missing\n- `increment()` increases the state by `step` and returns the new value\n- `reset()` sets the state back to `0`\n- `value()` returns the current state\n\nRules:\n- the state starts at `0` and is kept in the property `private count`\n- every counter has its own state\n\nExample:\n```\nconst c = new Counter(5);\nc.increment(); // 5\nc.increment(); // 10\nc.reset();\nc.value(); // 0\n```"
+  },
+  "starterCode": "class Counter {\n  // private count, constructor\n\n  increment(): number {\n    return -1;\n  }\n\n  reset(): void {}\n\n  value(): number {\n    return -1;\n  }\n}",
+  "tests": "test({ sr: 'broji po jedan', en: 'counts by one' }, () => {\n  const c = new Counter();\n  expect(c.increment()).toBe(1);\n  expect(c.increment()).toBe(2);\n});\ntest({ sr: 'zadat korak', en: 'a given step' }, () => {\n  const c = new Counter(5);\n  expect(c.increment()).toBe(5);\n  expect(c.increment()).toBe(10);\n});\ntest({ sr: 'reset vraća na nulu', en: 'reset goes back to zero' }, () => {\n  const c = new Counter();\n  c.increment();\n  c.reset();\n  expect(c.value()).toBe(0);\n});",
+  "hiddenTests": "test('value does not change the state', () => {\n  const c = new Counter();\n  expect(c.value()).toBe(0);\n  c.increment();\n  expect(c.value()).toBe(1);\n  expect(c.value()).toBe(1);\n});\ntest('the step stays after reset', () => {\n  const c = new Counter(3);\n  c.increment();\n  c.reset();\n  expect(c.increment()).toBe(3);\n});\ntest('counters are independent', () => {\n  const a = new Counter();\n  const b = new Counter();\n  a.increment();\n  expect(b.value()).toBe(0);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "private i readonly",
+        "en": "private and readonly"
+      },
+      "code": "class Counter {\n  private count = 0;\n  private readonly step: number;\n\n  constructor(step = 1) {\n    this.step = step;\n  }\n\n  increment(): number {\n    this.count += this.step;\n    return this.count;\n  }\n\n  reset(): void {\n    this.count = 0;\n  }\n\n  value(): number {\n    return this.count;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Počinje opis klase.",
+            "en": "The description of the class starts here."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Početno stanje. Tip `number` se zaključuje iz nule. Zbog `private` je `counter.count = 99` izvan klase greška tipa.",
+            "en": "The initial state. The type `number` is inferred from the zero. Because of `private`, `counter.count = 99` outside the class is a type error."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Korak se zadaje pri pravljenju i posle se ne menja.",
+            "en": "The step is set at creation and does not change afterwards."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`constructor` se poziva kad napišeš `new Counter(5)`. Podrazumevana vrednost `1` važi za `new Counter()`.",
+            "en": "The `constructor` is called when you write `new Counter(5)`. The default value `1` applies to `new Counter()`."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Vrednost iz parametra čuvamo u objektu, da bi je metode videle i kasnije.",
+            "en": "We store the value from the parameter in the object, so that the methods can see it later."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 5.",
+            "en": "Closes the method body opened on line 5."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Metoda koja vraća broj.",
+            "en": "A method that returns a number."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "`this.count` je stanje baš ovog brojača.",
+            "en": "`this.count` is the state of exactly this counter."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Vraćamo stanje posle povećanja.",
+            "en": "We return the state after the increase."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 9.",
+            "en": "Closes the method body opened on line 9."
+          }
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "`void` znači da metoda ne vraća ništa korisno.",
+            "en": "`void` means the method returns nothing useful."
+          }
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": {
+            "sr": "Stanje se vraća na nulu, a korak ostaje isti.",
+            "en": "The state goes back to zero, and the step stays the same."
+          }
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 14.",
+            "en": "Closes the method body opened on line 14."
+          }
+        },
+        {
+          "lines": [
+            18,
+            18
+          ],
+          "text": {
+            "sr": "Pošto je `count` privatan, spolja se čita kroz ovu metodu.",
+            "en": "Since `count` is private, it is read from outside through this method."
+          }
+        },
+        {
+          "lines": [
+            19,
+            19
+          ],
+          "text": {
+            "sr": "Samo čitamo, ništa ne menjamo.",
+            "en": "We only read, we change nothing."
+          }
+        },
+        {
+          "lines": [
+            20,
+            20
+          ],
+          "text": {
+            "sr": "Zatvara telo metode otvoreno u liniji 18.",
+            "en": "Closes the method body opened on line 18."
+          }
+        },
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": {
+            "sr": "Zatvara klasu otvorenu u liniji 1.",
+            "en": "Closes the class opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`private` proverava samo TypeScript. Za zaštitu i pri izvršavanju postoji JavaScript sintaksa `#count`.",
+        "en": "`private` is checked only by TypeScript. For protection at runtime too there is the JavaScript syntax `#count`."
+      }
+    }
+  ]
+}

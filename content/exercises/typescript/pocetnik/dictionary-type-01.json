@@ -1,0 +1,90 @@
+{
+  "id": "dictionary-type-01",
+  "title": {
+    "sr": "Objekat sa bilo kojim ključevima",
+    "en": "An object with any keys"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "objects",
+    "annotations"
+  ],
+  "description": {
+    "sr": "Nekad ne znaš unapred imena svojstava, ali znaš kog su tipa vrednosti. Tada pišeš indeksni potpis: `{ [name: string]: boolean }` je objekat sa koliko god ključeva, a svaka vrednost je `boolean`.\n\nNapiši dva tipa:\n\n- `Scores`: za bilo koje ime igrača čuva broj poena\n- `Groups`: za bilo koje ime grupe čuva niz tekstova\n\nPrimer:\n```\nconst scores: Scores = { Ana: 10, Bojan: 7 };\nscores['Cana'] = 12;       // u redu, ključ može biti bilo koji tekst\nscores['Dejan'] = 'five';  // greška: vrednost mora biti broj\nconst groups: Groups = { red: ['Ana', 'Bojan'], blue: [] };\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Sometimes you do not know the names of the properties in advance, but you know the type of the values. Then you write an index signature: `{ [name: string]: boolean }` is an object with any number of keys, and every value is `boolean`.\n\nWrite two types:\n\n- `Scores`: stores a number of points for any player name\n- `Groups`: stores an array of texts for any group name\n\nExample:\n```\nconst scores: Scores = { Ana: 10, Bojan: 7 };\nscores['Cana'] = 12;       // fine, the key can be any text\nscores['Dejan'] = 'five';  // error: the value must be a number\nconst groups: Groups = { red: ['Ana', 'Bojan'], blue: [] };\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Scores = unknown;\ntype Groups = unknown;",
+  "tests": "type Case1 = Expect<Equal<Scores, { [key: string]: number }>>;\ntype Case2 = Expect<Equal<Groups, { [key: string]: string[] }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<Scores['anything'], number>>;\ntype Case4 = Expect<Equal<Groups[string], string[]>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Indeksni potpis",
+        "en": "Index signature"
+      },
+      "code": "type Scores = { [player: string]: number };\ntype Groups = { [group: string]: string[] };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`[player: string]` kaže da je ključ bilo koji tekst, a `: number` da je vrednost broj. Ime `player` služi samo čitaocu; može da stoji bilo šta.",
+            "en": "`[player: string]` says that the key is any text, and `: number` that the value is a number. The name `player` is only for the reader; it can be anything."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Vrednost može biti bilo koji tip, pa i niz tekstova.",
+            "en": "The value can be of any type, including an array of texts."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Pazi: `scores['Nepoznat']` ima tip `number`, iako je vrednost u stvari `undefined`. Zato pre upotrebe proveri da li ključ postoji.",
+        "en": "Careful: `scores['Unknown']` has the type `number`, although the value is actually `undefined`. So check that the key exists before using it."
+      }
+    },
+    {
+      "label": {
+        "sr": "Record",
+        "en": "Record"
+      },
+      "code": "type Scores = Record<string, number>;\ntype Groups = Record<string, string[]>;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`Record<K, V>` je ugrađeni tip: objekat sa ključevima tipa `K` i vrednostima tipa `V`. Daje isti tip kao indeksni potpis.",
+            "en": "`Record<K, V>` is a built-in type: an object with keys of type `K` and values of type `V`. It gives the same type as the index signature."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Isto, sa nizom tekstova kao vrednošću.",
+            "en": "The same, with an array of texts as the value."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kraće, i najčešće u praksi.",
+        "en": "Shorter, and the most common in practice."
+      }
+    }
+  ]
+}

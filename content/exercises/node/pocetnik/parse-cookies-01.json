@@ -1,0 +1,138 @@
+{
+  "id": "parse-cookies-01",
+  "title": {
+    "sr": "Pročitaj kolačiće",
+    "en": "Read the cookies"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "parsing",
+    "objects"
+  ],
+  "description": {
+    "sr": "Kolačić je mali podatak koji browser čuva i šalje uz svaki zahtev, npr. oznaka sesije. Svi kolačići stižu u jednom zaglavlju: `theme=dark; sid=abc123`.\n\nNapiši funkciju `parseCookies(header)` koja od tog teksta pravi objekat.\n\nPravila:\n- kolačići su razdvojeni sa `;`, a razmaci oko imena i vrednosti se skidaju\n- deli se po prvom `=`; ostali su deo vrednosti\n- vrednost se dekodira sa `decodeURIComponent`: `Novi%20Sad` postaje `Novi Sad`\n- deo bez znaka `=` se preskače\n\nPrimeri:\n- `parseCookies('theme=dark; sid=abc123')` → `{ theme: 'dark', sid: 'abc123' }`\n- `parseCookies('token=a=b==')` → `{ token: 'a=b==' }`\n- `parseCookies('city=Novi%20Sad;x')` → `{ city: 'Novi Sad' }`\n- `parseCookies('')` → `{}`\n\nVrednosti su ispravno kodirane, pa `decodeURIComponent` neće baciti grešku.",
+    "en": "A cookie is a small piece of data that the browser stores and sends with every request, e.g. a session identifier. All cookies arrive in one header: `theme=dark; sid=abc123`.\n\nWrite a function `parseCookies(header)` that makes an object from that text.\n\nRules:\n- cookies are separated by `;`, and spaces around the name and value are removed\n- the first `=` splits; the others are part of the value\n- the value is decoded with `decodeURIComponent`: `Novi%20Sad` becomes `Novi Sad`\n- a part without the sign `=` is skipped\n\nExamples:\n- `parseCookies('theme=dark; sid=abc123')` → `{ theme: 'dark', sid: 'abc123' }`\n- `parseCookies('token=a=b==')` → `{ token: 'a=b==' }`\n- `parseCookies('city=Novi%20Sad;x')` → `{ city: 'Novi Sad' }`\n- `parseCookies('')` → `{}`\n\nThe values are encoded correctly, so `decodeURIComponent` will not throw an error."
+  },
+  "starterCode": "function parseCookies(header: string): Record<string, string> {\n  // your code\n  return { '?': '?' };\n}",
+  "tests": "test({ sr: 'dva kolačića', en: 'two cookies' }, () => {\n  expect(parseCookies('theme=dark; sid=abc123')).toEqual({ theme: 'dark', sid: 'abc123' });\n});\ntest({ sr: 'prazno zaglavlje', en: 'an empty header' }, () => {\n  expect(parseCookies('')).toEqual({});\n});",
+  "hiddenTests": "test('= in a value', () => {\n  expect(parseCookies('token=a=b==')).toEqual({ token: 'a=b==' });\n});\ntest('decoding', () => {\n  expect(parseCookies('city=Novi%20Sad')).toEqual({ city: 'Novi Sad' });\n});\ntest('no space, extra spaces, a part without =', () => {\n  expect(parseCookies('a=1;b=2;  c = 3 ; x;')).toEqual({ a: '1', b: '2', c: '3' });\n});\ntest('an empty value', () => {\n  expect(parseCookies('a=')).toEqual({ a: '' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja",
+        "en": "A loop"
+      },
+      "code": "function parseCookies(header: string): Record<string, string> {\n  const cookies: Record<string, string> = {};\n  for (const part of header.split(';')) {\n    const eq = part.indexOf('=');\n    if (eq === -1) continue;\n    const name = part.slice(0, eq).trim();\n    cookies[name] = decodeURIComponent(part.slice(eq + 1).trim());\n  }\n  return cookies;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `parseCookies`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `header: string` je vrednost zaglavlja `cookie`.\n- `: Record<string, string>` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 10.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `parseCookies`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `header: string` is the value of the `cookie` header.\n- `: Record<string, string>` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 10 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Ime kolačića je ključ.",
+            "en": "The cookie's name is the key."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Svaki deo je jedan kolačić, obično sa razmakom na početku.",
+            "en": "Every part is one cookie, usually with a space at the start."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Mesto prvog znaka `=`.",
+            "en": "The place of the first `=` sign."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Bez `=` ovo nije kolačić. Prazan header daje jedan prazan deo, pa se i on ovde preskače.",
+            "en": "Without `=` this is not a cookie. An empty header gives one empty part, so it is skipped here too."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Ime je ispred `=`, a `trim` skida razmak posle `;`.",
+            "en": "The name is before `=`, and `trim` removes the space after `;`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Vrednost je sve posle prvog `=`, vraćena u običan tekst.",
+            "en": "The value is everything after the first `=`, turned back into ordinary text."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 3.",
+            "en": "Closes the loop body opened on line 3."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Vraćamo sve kolačiće.",
+            "en": "We return all the cookies."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Vrednosti kao što su tokeni često se završavaju sa `=`, pa je pravilo o prvom `=` važno.",
+        "en": "Values such as tokens often end with `=`, so the rule about the first `=` matters."
+      }
+    }
+  ]
+}

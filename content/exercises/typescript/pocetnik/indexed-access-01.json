@@ -1,0 +1,77 @@
+{
+  "id": "indexed-access-01",
+  "title": {
+    "sr": "Tip jednog dela",
+    "en": "The type of one part"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "objects",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Iz većeg tipa možeš da izvadiš tip jednog svojstva uglastim zagradama: `Book['title']`. Zagrade mogu da se nadovežu: `Book['author']['name']`. Za tip niza `List` izraz `List[number]` daje tip elementa.\n\nDat je tip `Company`. Napiši:\n\n- `Address`: tip svojstva `address`\n- `City`: tip grada unutar adrese\n- `Employee`: tip jednog zaposlenog iz niza `employees`\n\nPreporuka: izvadi tipove iz `Company`, umesto da ih prepisuješ. Testovi proveravaju samo rezultat.\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "You can take the type of one property out of a larger type with square brackets: `Book['title']`. The brackets can be chained: `Book['author']['name']`. For an array type `List`, `List[number]` gives the type of an element.\n\nThe type `Company` is given. Write:\n\n- `Address`: the type of the property `address`\n- `City`: the type of the city inside the address\n- `Employee`: the type of one employee from the array `employees`\n\nRecommendation: take the types out of `Company` instead of copying them. The tests check only the result.\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Company = {\n  name: string;\n  address: { street: string; city: string };\n  employees: { name: string; salary: number }[];\n};\n\ntype Address = unknown;\ntype City = unknown;\ntype Employee = unknown;",
+  "tests": "type Case1 = Expect<Equal<Address, { street: string; city: string }>>;\ntype Case2 = Expect<Equal<City, string>>;\ntype Case3 = Expect<Equal<Employee, { name: string; salary: number }>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Employee['salary'], number>>;\ntype Case5 = Expect<Equal<keyof Address, 'street' | 'city'>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uglaste zagrade",
+        "en": "Square brackets"
+      },
+      "code": "type Company = {\n  name: string;\n  address: { street: string; city: string };\n  employees: { name: string; salary: number }[];\n};\n\ntype Address = Company['address'];\ntype City = Company['address']['city'];\ntype Employee = Company['employees'][number];",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Dati tip: ime, adresa kao objekat i zaposleni kao niz objekata.",
+            "en": "The given type: a name, an address as an object and employees as an array of objects."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Ime svojstva je u navodnicima, jer je i ono tip (literal). Rezultat je `{ street: string; city: string }`. `Company.address` u tipu ne radi.",
+            "en": "The property name is in quotes, because it is a type too (a literal). The result is `{ street: string; city: string }`. `Company.address` does not work in a type."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Dva koraka: prvo adresa, pa grad u njoj. Rezultat je `string`.",
+            "en": "Two steps: first the address, then the city in it. The result is `string`."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "`Company['employees']` je niz. `[number]` znači „ono što stoji na bilo kom indeksu“, a to je jedan zaposleni.",
+            "en": "`Company['employees']` is an array. `[number]` means “what is at any index”, and that is one employee."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Veoma korisno kad veliki tip dolazi iz biblioteke, a treba ti samo jedan njegov deo.",
+        "en": "Very useful when a large type comes from a library and you need only one part of it."
+      }
+    }
+  ]
+}

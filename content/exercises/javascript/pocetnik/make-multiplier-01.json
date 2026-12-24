@@ -1,0 +1,140 @@
+{
+  "id": "make-multiplier-01",
+  "title": {
+    "sr": "Funkcija koja pravi množilac",
+    "en": "A function that makes a multiplier"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "closures",
+    "functions"
+  ],
+  "description": {
+    "sr": "Funkcija može da napravi i vrati drugu funkciju. Vraćena funkcija „pamti“ parametre i promenljive funkcije u kojoj je nastala, i kad se ta funkcija završi. To pamćenje se zove closure.\n\nNapiši funkciju `makeMultiplier(k)` koja vraća novu funkciju. Nova funkcija prima broj i vraća taj broj pomnožen sa `k`.\n\n`k` je broj.\n\nPravila:\n- svaki množilac pamti svoj `k` i ne utiče na druge\n- `k` može biti `0` ili negativan\n\nPrimer:\n```\nconst double = makeMultiplier(2);\ndouble(5);  // 10\ndouble(-3); // -6\n\nconst triple = makeMultiplier(3);\ntriple(5);  // 15\ndouble(5);  // 10, triple nije promenio double\n\nmakeMultiplier(0)(7);  // 0\nmakeMultiplier(-1)(4); // -4\n```",
+    "en": "A function can create and return another function. The returned function “remembers” the parameters and variables of the function it was created in, even after that function has finished. That remembering is called a closure.\n\nWrite a function `makeMultiplier(k)` that returns a new function. The new function takes a number and returns that number multiplied by `k`.\n\n`k` is a number.\n\nRules:\n- every multiplier remembers its own `k` and does not affect the others\n- `k` can be `0` or negative\n\nExample:\n```\nconst double = makeMultiplier(2);\ndouble(5);  // 10\ndouble(-3); // -6\n\nconst triple = makeMultiplier(3);\ntriple(5);  // 15\ndouble(5);  // 10, triple did not change double\n\nmakeMultiplier(0)(7);  // 0\nmakeMultiplier(-1)(4); // -4\n```"
+  },
+  "starterCode": "function makeMultiplier(k) {\n  // your code\n}",
+  "tests": "test({ sr: 'množi zadatim brojem', en: 'multiplies by the given number' }, () => {\n  expect(makeMultiplier(2)(5)).toBe(10);\n});\ntest({ sr: 'isti množilac radi više puta', en: 'the same multiplier works many times' }, () => {\n  const triple = makeMultiplier(3);\n  expect(triple(5)).toBe(15);\n  expect(triple(1)).toBe(3);\n});\ntest({ sr: 'vraća funkciju', en: 'returns a function' }, () => {\n  expect(typeof makeMultiplier(2)).toBe('function');\n});",
+  "hiddenTests": "test('two multipliers are independent', () => {\n  const a = makeMultiplier(2);\n  const b = makeMultiplier(10);\n  expect(a(3)).toBe(6);\n  expect(b(3)).toBe(30);\n  expect(a(3)).toBe(6);\n});\ntest('zero and negative k', () => {\n  expect(makeMultiplier(0)(7)).toBe(0);\n  expect(makeMultiplier(-1)(4)).toBe(-4);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Arrow funkcija",
+        "en": "Arrow function"
+      },
+      "code": "function makeMultiplier(k) {\n  return (n) => n * k;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `makeMultiplier`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `k` je broj kojim će nova funkcija množiti.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `makeMultiplier`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `k` is the number the new function will multiply by.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Vraćamo funkciju, a ne broj.\n\n- `(n) => n * k` je nova funkcija sa parametrom `n`. Bez `{ }` iza strelice, `n * k` se vraća samo, bez reči `return`.\n- Ovde se ništa ne množi. Množenje se dešava tek kad neko pozove vraćenu funkciju.\n- `k` nije parametar strelice, nego spoljne funkcije. Strelica ga pamti (closure).\n\n```\ndouble = makeMultiplier(2)  → funkcija koja pamti k = 2\ndouble(5)                   → n = 5, 5 * 2 = 10\n```",
+            "en": "We return a function, not a number.\n\n- `(n) => n * k` is a new function with the parameter `n`. Without `{ }` after the arrow, `n * k` is returned by itself, without the word `return`.\n- Nothing is multiplied here. The multiplication happens only when someone calls the returned function.\n- `k` is not a parameter of the arrow but of the outer function. The arrow remembers it (closure).\n\n```\ndouble = makeMultiplier(2)  → a function that remembers k = 2\ndouble(5)                   → n = 5, 5 * 2 = 10\n```"
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Svaki poziv `makeMultiplier` ima svoj `k`, pa su množioci nezavisni.",
+        "en": "Every call of `makeMultiplier` has its own `k`, so the multipliers are independent."
+      }
+    },
+    {
+      "label": {
+        "sr": "Obična unutrašnja funkcija",
+        "en": "A regular inner function"
+      },
+      "code": "function makeMultiplier(k) {\n  function multiply(n) {\n    return n * k;\n  }\n  return multiply;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `makeMultiplier`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `k` je broj kojim će nova funkcija množiti.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 6.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `makeMultiplier`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `k` is the number the new function will multiply by.\n- `{` opens the function body, and `}` on line 6 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Funkcija može da se napiše i unutar druge funkcije. `multiply` vidi i svoj parametar `n` i spoljni `k`.",
+            "en": "A function can also be written inside another function. `multiply` sees both its own parameter `n` and the outer `k`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Množi primljeni broj zapamćenim `k`.",
+            "en": "Multiplies the received number by the remembered `k`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zatvara funkciju `multiply` otvorenu u liniji 2.",
+            "en": "Closes the function `multiply` opened on line 2."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Vraćamo samu funkciju, zato nema zagrada. `multiply()` bi je odmah pozvao i vratio broj (`NaN`).",
+            "en": "We return the function itself, so there are no parentheses. `multiply()` would call it right away and return a number (`NaN`)."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Isto ponašanje, sa imenom umesto strelice.",
+        "en": "The same behaviour, with a name instead of an arrow."
+      }
+    }
+  ]
+}

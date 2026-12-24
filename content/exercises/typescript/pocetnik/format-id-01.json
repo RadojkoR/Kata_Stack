@@ -1,0 +1,97 @@
+{
+  "id": "format-id-01",
+  "title": {
+    "sr": "Broj ili tekst",
+    "en": "A number or a text"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "unions",
+    "type-guards"
+  ],
+  "description": {
+    "sr": "Kad je tip unija, na primer `string | number`, TypeScript dozvoljava samo ono što radi za oba tipa. Provera `typeof id === 'string'` sužava tip: unutar tog `if`-a `id` je sigurno `string`, a posle njega sigurno `number`.\n\nNapiši funkciju `formatId(id: string | number): string` koja od oznake pravi tekst u istom obliku.\n\nPravila:\n- tekst se vraća velikim slovima, bez razmaka na početku i kraju\n- broj (ceo, `0` ili veći) se dopunjava nulama sleva do 4 cifre i dobija `#` na početku\n- broj sa više od 4 cifre ostaje ceo\n\nPrimeri:\n- `formatId('ab12')` → `'AB12'`\n- `formatId('  x1 ')` → `'X1'`\n- `formatId(7)` → `'#0007'`\n- `formatId(12345)` → `'#12345'`\n- `formatId('7')` → `'7'`, jer je `'7'` tekst, a ne broj",
+    "en": "When a type is a union, for example `string | number`, TypeScript allows only what works for both types. The check `typeof id === 'string'` narrows the type: inside that `if` the `id` is certainly a `string`, and after it certainly a `number`.\n\nWrite a function `formatId(id: string | number): string` that turns an identifier into a text of a uniform shape.\n\nRules:\n- a text is returned in capital letters, without spaces at the start and end\n- a number (whole, `0` or more) is padded with zeros on the left to 4 digits and gets `#` at the start\n- a number with more than 4 digits stays whole\n\nExamples:\n- `formatId('ab12')` → `'AB12'`\n- `formatId('  x1 ')` → `'X1'`\n- `formatId(7)` → `'#0007'`\n- `formatId(12345)` → `'#12345'`\n- `formatId('7')` → `'7'`, because `'7'` is a text, not a number"
+  },
+  "starterCode": "function formatId(id: string | number): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'tekst velikim slovima', en: 'a text in capitals' }, () => {\n  expect(formatId('ab12')).toBe('AB12');\n});\ntest({ sr: 'broj sa nulama', en: 'a number with zeros' }, () => {\n  expect(formatId(7)).toBe('#0007');\n});",
+  "hiddenTests": "test('spaces are removed', () => {\n  expect(formatId('  x1 ')).toBe('X1');\n});\ntest('a long number stays whole', () => {\n  expect(formatId(12345)).toBe('#12345');\n  expect(formatId(0)).toBe('#0000');\n});\ntest('a digit as text is still text', () => {\n  expect(formatId('7')).toBe('7');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "typeof",
+        "en": "typeof"
+      },
+      "code": "function formatId(id: string | number): string {\n  if (typeof id === 'string') {\n    return id.trim().toUpperCase();\n  }\n  return '#' + String(id).padStart(4, '0');\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `formatId`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `id: string | number` je oznaka, tekst ili broj.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 6.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `formatId`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `id: string | number` is the identifier, a text or a number.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 6 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Pitamo kog je tipa vrednost dok kod radi. Od ovog mesta, unutar bloka, TypeScript `id` smatra tekstom.",
+            "en": "We ask what type the value has while the code runs. From here on, inside the block, TypeScript treats `id` as a text."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`trim()` skida razmake sa krajeva, a `toUpperCase()` pravi velika slova. Bez provere bi ovo bila greška, jer broj nema metodu `trim`.",
+            "en": "`trim()` removes the spaces from the ends and `toUpperCase()` makes capital letters. Without the check this would be an error, because a number has no `trim` method."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zatvara blok `if` otvoren u liniji 2.",
+            "en": "Closes the `if` block opened on line 2."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Tekst je već vraćen, pa je ovde `id` sigurno broj. `String(id)` ga pretvara u tekst, a `padStart(4, '0')` dodaje nule sleva dok ne bude 4 znaka.",
+            "en": "A text has already been returned, so here `id` is certainly a number. `String(id)` turns it into text and `padStart(4, '0')` adds zeros on the left until there are 4 characters."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Suzi tip proverom, pa radi sa njim. Ne treba ti `as`.",
+        "en": "Narrow the type with a check, then work with it. You do not need `as`."
+      }
+    }
+  ]
+}

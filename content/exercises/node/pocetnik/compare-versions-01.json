@@ -1,0 +1,128 @@
+{
+  "id": "compare-versions-01",
+  "title": {
+    "sr": "Koja verzija je novija",
+    "en": "Which version is newer"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "parsing",
+    "conversion",
+    "loops"
+  ],
+  "description": {
+    "sr": "Verzije paketa se pišu kao `glavna.sporedna.ispravka`, npr. `1.10.0`. Porede se broj po broj, s leva na desno. Ako ih porediš kao tekst, `'1.10.0'` ispada manje od `'1.9.0'`, jer je znak `1` pre znaka `9`.\n\nNapiši funkciju `compareVersions(a, b)` koja vraća `1` ako je `a` novija, `-1` ako je starija, a `0` ako su iste.\n\nPravila:\n- ako neki od brojeva nedostaje, računa se kao `0`: `'2'` je isto što i `'2.0.0'`\n- svaka verzija ima najviše tri broja\n\nPrimeri:\n- `compareVersions('1.10.0', '1.9.0')` → `1`\n- `compareVersions('1.2.3', '2.0.0')` → `-1`\n- `compareVersions('1.2.3', '1.2.3')` → `0`\n- `compareVersions('2', '2.0.0')` → `0`",
+    "en": "Package versions are written as `major.minor.patch`, e.g. `1.10.0`. They are compared number by number, from left to right. If you compare them as texts, `'1.10.0'` comes out smaller than `'1.9.0'`, because the character `1` comes before the character `9`.\n\nWrite a function `compareVersions(a, b)` that returns `1` if `a` is newer, `-1` if it is older, and `0` if they are the same.\n\nRules:\n- if one of the numbers is missing, it counts as `0`: `'2'` is the same as `'2.0.0'`\n- every version has at most three numbers\n\nExamples:\n- `compareVersions('1.10.0', '1.9.0')` → `1`\n- `compareVersions('1.2.3', '2.0.0')` → `-1`\n- `compareVersions('1.2.3', '1.2.3')` → `0`\n- `compareVersions('2', '2.0.0')` → `0`"
+  },
+  "starterCode": "function compareVersions(a: string, b: string): number {\n  // your code\n  return NaN;\n}",
+  "tests": "test({ sr: 'brojevi, a ne tekst', en: 'numbers, not text' }, () => {\n  expect(compareVersions('1.10.0', '1.9.0')).toBe(1);\n});\ntest({ sr: 'starija verzija', en: 'an older version' }, () => {\n  expect(compareVersions('1.2.3', '2.0.0')).toBe(-1);\n});\ntest({ sr: 'iste verzije', en: 'the same versions' }, () => {\n  expect(compareVersions('1.2.3', '1.2.3')).toBe(0);\n});",
+  "hiddenTests": "test('missing numbers count as zero', () => {\n  expect(compareVersions('2', '2.0.0')).toBe(0);\n  expect(compareVersions('2', '2.0.1')).toBe(-1);\n  expect(compareVersions('2.1', '2')).toBe(1);\n});\ntest('the first difference decides', () => {\n  expect(compareVersions('2.0.0', '1.9.9')).toBe(1);\n});\ntest('only the last number differs', () => {\n  expect(compareVersions('1.0.2', '1.0.10')).toBe(-1);\n});\ntest('works in sort', () => {\n  expect(['1.10.0', '1.2.0', '1.9.0'].sort(compareVersions)).toEqual(['1.2.0', '1.9.0', '1.10.0']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj po broj",
+        "en": "Number by number"
+      },
+      "code": "function compareVersions(a: string, b: string): number {\n  const left = a.split('.').map(Number);\n  const right = b.split('.').map(Number);\n  for (let i = 0; i < 3; i++) {\n    const diff = (left[i] ?? 0) - (right[i] ?? 0);\n    if (diff !== 0) return Math.sign(diff);\n  }\n  return 0;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `compareVersions`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `a: string` je prva verzija.\n- `b: string` je druga verzija.\n- `: number` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 9.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `compareVersions`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `a: string` is the first version.\n- `b: string` is the second version.\n- `: number` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 9 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Delimo verziju po tački i svaki deo pretvaramo u broj. `'1.10.0'` postaje `[1, 10, 0]`.",
+            "en": "We split the version at the dots and turn every part into a number. `'1.10.0'` becomes `[1, 10, 0]`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Isto za drugu verziju.",
+            "en": "The same for the second version."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Poredimo najviše tri broja, od najvažnijeg.",
+            "en": "We compare at most three numbers, starting with the most important."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Broj koji nedostaje je `undefined`, pa ga `??` menja nulom.",
+            "en": "A missing number is `undefined`, so `??` replaces it with zero."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Prva razlika odlučuje i ostali brojevi više nisu bitni. `Math.sign` svodi razliku na `1` ili `-1`.",
+            "en": "The first difference decides and the other numbers no longer matter. `Math.sign` reduces the difference to `1` or `-1`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 4.",
+            "en": "Closes the loop body opened on line 4."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Nijedna razlika nije nađena: verzije su iste.",
+            "en": "No difference was found: the versions are the same."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Pošto vraća `1`, `-1` ili `0`, funkcija može direktno u `versions.sort(compareVersions)`.",
+        "en": "Since it returns `1`, `-1` or `0`, the function can go directly into `versions.sort(compareVersions)`."
+      }
+    }
+  ]
+}

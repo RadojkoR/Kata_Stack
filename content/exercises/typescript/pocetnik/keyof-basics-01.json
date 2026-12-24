@@ -1,0 +1,67 @@
+{
+  "id": "keyof-basics-01",
+  "title": {
+    "sr": "Imena svojstava kao tip",
+    "en": "Property names as a type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "keyof",
+    "objects"
+  ],
+  "description": {
+    "sr": "`keyof T` je unija imena svih svojstava tipa `T`. Za `type Point = { x: number; y: number }` je `keyof Point` isto što i `'x' | 'y'`.\n\nDat je tip `User`. Napiši:\n\n- `UserKey`: ime bilo kog svojstva tipa `User`\n- `SortBy`: objekat sa svojstvima `key` (tip `UserKey`) i `order` (`'asc'` ili `'desc'`)\n\nPrimer:\n```\nconst key: UserKey = 'email';\nconst sort: SortBy = { key: 'name', order: 'asc' };\nconst bad: UserKey = 'phone'; // greška: User nema phone\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "`keyof T` is the union of the names of all properties of the type `T`. For `type Point = { x: number; y: number }`, `keyof Point` is the same as `'x' | 'y'`.\n\nThe type `User` is given. Write:\n\n- `UserKey`: the name of any property of the type `User`\n- `SortBy`: an object with the properties `key` (of type `UserKey`) and `order` (`'asc'` or `'desc'`)\n\nExample:\n```\nconst key: UserKey = 'email';\nconst sort: SortBy = { key: 'name', order: 'asc' };\nconst bad: UserKey = 'phone'; // error: User has no phone\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type User = { id: number; name: string; email: string };\n\ntype UserKey = unknown;\ntype SortBy = unknown;",
+  "tests": "type Case1 = Expect<Equal<UserKey, 'id' | 'name' | 'email'>>;\ntype Case2 = Expect<Equal<SortBy['key'], 'id' | 'name' | 'email'>>;\ntype Case3 = Expect<Equal<SortBy['order'], 'asc' | 'desc'>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<SortBy, { key: keyof User; order: 'asc' | 'desc' }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "keyof",
+        "en": "keyof"
+      },
+      "code": "type User = { id: number; name: string; email: string };\n\ntype UserKey = keyof User;\ntype SortBy = { key: UserKey; order: 'asc' | 'desc' };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Dati tip sa tri svojstva.",
+            "en": "The given type with three properties."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Rezultat je `'id' | 'name' | 'email'`. Kad se u `User` doda svojstvo, unija se sama proširi.",
+            "en": "The result is `'id' | 'name' | 'email'`. When a property is added to `User`, the union grows by itself."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Sortirati se može samo po svojstvu koje zaista postoji, i samo u jednom od dva smera.",
+            "en": "Sorting is possible only by a property that really exists, and only in one of two directions."
+          }
+        }
+      ],
+      "note": {
+        "sr": "`keyof` čuva od slovnih grešaka u imenima svojstava.",
+        "en": "`keyof` protects against typos in property names."
+      }
+    }
+  ]
+}

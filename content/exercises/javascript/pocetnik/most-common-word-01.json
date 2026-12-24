@@ -1,0 +1,188 @@
+{
+  "id": "most-common-word-01",
+  "title": {
+    "sr": "Najčešća reč",
+    "en": "The most common word"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "strings",
+    "loops",
+    "searching"
+  ],
+  "description": {
+    "sr": "`Map` čuva parove ključ i vrednost, kao objekat, ali je napravljen baš za to: `counts.set('red', 1)` upisuje, a `counts.get('red')` čita vrednost, ili vraća `undefined` ako ključa nema. Kad kroz `Map` prolaziš petljom, parovi idu redom kojim su prvi put upisani.\n\nNapiši funkciju `mostCommonWord(text)` koja vraća reč koja se u tekstu pojavljuje najviše puta.\n\n`text` je tekst u kome su reči razdvojene razmacima, bez znakova interpunkcije.\n\nPravila:\n- velika i mala slova se ne razlikuju, a rezultat je malim slovima\n- ako se više reči pojavljuje jednako često, vraća se ona koja je prva u tekstu\n- više razmaka zaredom ne pravi prazne reči\n- tekst bez reči daje prazan tekst\n\nPrimeri:\n- `mostCommonWord('red blue red')` → `'red'`\n- `mostCommonWord('Blue red blue')` → `'blue'`\n- `mostCommonWord('a b b a')` → `'a'`, jer obe reči imaju po dva, a `a` je prva u tekstu\n- `mostCommonWord('b    a')` → `'b'`\n- `mostCommonWord('')` → `''`",
+    "en": "A `Map` stores pairs of a key and a value, like an object, but is made exactly for that: `counts.set('red', 1)` writes a value and `counts.get('red')` reads it, or returns `undefined` if there is no such key. When you loop over a `Map`, the pairs come in the order in which they were first written.\n\nWrite a function `mostCommonWord(text)` that returns the word that appears the most times in a text.\n\n`text` is a text in which words are separated by spaces, without punctuation.\n\nRules:\n- upper and lower case are not distinguished, and the result is in lower case\n- if several words appear equally often, the one that comes first in the text is returned\n- several spaces in a row do not create empty words\n- a text without words gives an empty text\n\nExamples:\n- `mostCommonWord('red blue red')` → `'red'`\n- `mostCommonWord('Blue red blue')` → `'blue'`\n- `mostCommonWord('a b b a')` → `'a'`, because both words appear twice and `a` comes first in the text\n- `mostCommonWord('b    a')` → `'b'`\n- `mostCommonWord('')` → `''`"
+  },
+  "starterCode": "function mostCommonWord(text) {\n  // your code\n}",
+  "tests": "test({ sr: 'najčešća reč', en: 'the most common word' }, () => {\n  expect(mostCommonWord('red blue red')).toBe('red');\n});\ntest({ sr: 'velika i mala slova su ista reč', en: 'upper and lower case are the same word' }, () => {\n  expect(mostCommonWord('Blue red blue')).toBe('blue');\n});\ntest({ sr: 'prazan tekst', en: 'an empty text' }, () => {\n  expect(mostCommonWord('')).toBe('');\n});",
+  "hiddenTests": "test('equally common words', () => {\n  expect(mostCommonWord('a b b a')).toBe('a');\n  expect(mostCommonWord('x y')).toBe('x');\n});\ntest('spaces are not words', () => {\n  expect(mostCommonWord('b    a')).toBe('b');\n  expect(mostCommonWord('    ')).toBe('');\n});\ntest('the last word wins only by count', () => {\n  expect(mostCommonWord('a b c c')).toBe('c');\n});\ntest('a word that exists on every object', () => {\n  expect(mostCommonWord('a constructor constructor')).toBe('constructor');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Brojanje pa traženje",
+        "en": "Counting, then searching"
+      },
+      "code": "function mostCommonWord(text) {\n  const counts = new Map();\n  for (const word of text.toLowerCase().split(' ')) {\n    if (word !== '') counts.set(word, (counts.get(word) ?? 0) + 1);\n  }\n  let best = '';\n  let bestCount = 0;\n  for (const [word, count] of counts) {\n    if (count > bestCount) {\n      best = word;\n      bestCount = count;\n    }\n  }\n  return best;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `mostCommonWord`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `text` je tekst u kome tražimo reč.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 15.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `mostCommonWord`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `text` is the text in which we look for the word.\n- `{` opens the function body, and `}` on line 15 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Prazan `Map` u koji upisujemo koliko puta smo videli svaku reč.",
+            "en": "An empty `Map` in which we write how many times we have seen each word."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Tekst malim slovima sečemo na svakom razmaku i idemo reč po reč.",
+            "en": "We cut the lower-case text at every space and go word by word."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Dva razmaka zaredom daju prazan deo, pa ga preskačemo. Za pravu reč uzimamo dosadašnji broj, ili `0` ako je vidimo prvi put, i dodajemo 1.",
+            "en": "Two spaces in a row give an empty part, so we skip it. For a real word we take the count so far, or `0` if we see it for the first time, and add 1."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 3.",
+            "en": "Closes the loop body opened on line 3."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Najbolja reč do sada. Ako reči nema, vratiće se baš ovaj prazan tekst.",
+            "en": "The best word so far. If there are no words, exactly this empty text is returned."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Koliko puta se najbolja reč pojavila.",
+            "en": "How many times the best word appeared."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Tek kad je sve prebrojano tražimo najveći broj. Svaki par rastavljamo na reč i broj.",
+            "en": "Only when everything is counted do we look for the largest number. We take every pair apart into a word and a count."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Strogo `>`: kod istog broja ostaje ranija reč. Sa `>=` bi pobedila poslednja.",
+            "en": "Strictly `>`: with an equal count the earlier word stays. With `>=` the last one would win."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Pamtimo novu najbolju reč.",
+            "en": "We remember the new best word."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "I njen broj, sa kojim poredimo sledeće.",
+            "en": "And its count, with which we compare the next ones."
+          }
+        },
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Zatvara blok `if` otvoren u liniji 9.",
+            "en": "Closes the `if` block opened on line 9."
+          }
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 8.",
+            "en": "Closes the loop body opened on line 8."
+          }
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": {
+            "sr": "Vraćamo reč, a ne broj.",
+            "en": "We return the word, not the count."
+          }
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Brojanje i traženje su odvojeni: za `'a b b a'` bi traženje usred brojanja dalo `'b'`, jer `b` prvi stigne do dva.",
+        "en": "Counting and searching are separate: for `'a b b a'` searching in the middle of counting would give `'b'`, because `b` reaches two first."
+      }
+    }
+  ]
+}

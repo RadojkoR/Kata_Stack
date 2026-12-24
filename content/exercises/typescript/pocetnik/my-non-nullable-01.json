@@ -1,0 +1,48 @@
+{
+  "id": "my-non-nullable-01",
+  "title": {
+    "sr": "Tip bez null i undefined",
+    "en": "A type without null and undefined"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "conditional-types",
+    "unions",
+    "utility-types"
+  ],
+  "description": {
+    "sr": "Kad uslovni tip `A extends B ? X : Y` dobije uniju, proverava svaki njen član posebno, pa rezultate ponovo spaja u uniju. Član za koji je rezultat `never` nestaje, jer `never` znači „nijedna vrednost“.\n\nNapiši tip `MyNonNullable<T>` koji iz tipa `T` izbacuje `null` i `undefined`, a sve ostalo ostavlja. To radi ugrađeni `NonNullable`; napiši ga bez njegove upotrebe.\n\nPravila:\n- tip u kome nema ni `null` ni `undefined` ostaje isti\n- ako je `T` samo `null` ili `undefined`, rezultat je `never`\n\nPrimer:\n```\ntype A = MyNonNullable<string | null>;               // string\ntype B = MyNonNullable<number | null | undefined>;   // number\ntype C = MyNonNullable<boolean>;                     // boolean\ntype D = MyNonNullable<null>;                        // never\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "When a conditional type `A extends B ? X : Y` receives a union, it checks every member separately and joins the results into a union again. A member whose result is `never` disappears, because `never` means “no value”.\n\nWrite a type `MyNonNullable<T>` that removes `null` and `undefined` from the type `T` and leaves everything else. That is what the built-in `NonNullable` does; write it without using it.\n\nRules:\n- a type with neither `null` nor `undefined` stays the same\n- if `T` is only `null` or `undefined`, the result is `never`\n\nExample:\n```\ntype A = MyNonNullable<string | null>;               // string\ntype B = MyNonNullable<number | null | undefined>;   // number\ntype C = MyNonNullable<boolean>;                     // boolean\ntype D = MyNonNullable<null>;                        // never\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type MyNonNullable<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<MyNonNullable<string | null>, string>>;\ntype Case2 = Expect<Equal<MyNonNullable<number | null | undefined>, number>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<MyNonNullable<boolean>, boolean>>;\ntype Case4 = Expect<Equal<MyNonNullable<null>, never>>;\ntype Case5 = Expect<Equal<MyNonNullable<0 | '' | undefined>, 0 | ''>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslovni tip",
+        "en": "Conditional type"
+      },
+      "code": "type MyNonNullable<T> = T extends null | undefined ? never : T;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Član koji je `null` ili `undefined` postaje `never` i nestaje, a svaki drugi ostaje `T`. Ovde `T` u poslednjoj grani označava taj jedan član, a ne celu uniju.\n\n```\nT = number | null | undefined\nnumber    → number\nnull      → never\nundefined → never\nrezultat: number\n```",
+            "en": "A member that is `null` or `undefined` becomes `never` and disappears, and every other stays `T`. Here `T` in the last branch means that single member, not the whole union.\n\n```\nT = number | null | undefined\nnumber    → number\nnull      → never\nundefined → never\nresult: number\n```"
+          }
+        }
+      ],
+      "note": {
+        "sr": "Isto kao `Exclude<T, null | undefined>`.",
+        "en": "The same as `Exclude<T, null | undefined>`."
+      }
+    }
+  ]
+}

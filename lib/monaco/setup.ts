@@ -1,5 +1,6 @@
 import type { Monaco } from "@monaco-editor/react";
 import { TEST_API_DTS } from "@/lib/runner/test-lib/dts";
+import { WEB_API_DTS } from "@/lib/runner/test-lib/web-dts";
 import type { TypeChecker } from "@/lib/runner/adapters/worker-ts";
 
 /** Podešavanje Monaco-a: opcije kompajlera i deklaracije `test` / `expect` za autocomplete. Radi se jednom. */
@@ -22,6 +23,7 @@ export function configureMonaco(monaco: Monaco): void {
 
   for (const defaults of [typescriptDefaults, javascriptDefaults]) {
     defaults.addExtraLib(TEST_API_DTS, "ts:test-api.d.ts");
+    defaults.addExtraLib(WEB_API_DTS, "ts:web-api.d.ts");
   }
 }
 

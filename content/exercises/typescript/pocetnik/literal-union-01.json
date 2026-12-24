@@ -1,0 +1,66 @@
+{
+  "id": "literal-union-01",
+  "title": {
+    "sr": "Tačno ove vrednosti",
+    "en": "Exactly these values"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "unions"
+  ],
+  "description": {
+    "sr": "Tip može da bude i jedna određena vrednost: `'left'` kao tip dozvoljava samo tekst `'left'`. Znak `|` („ili“) spaja tipove u uniju, pa `'left' | 'right'` dozvoljava samo ta dva teksta.\n\nNapiši tri tipa:\n\n- `Direction`: jedan od tekstova `'up'`, `'down'`, `'left'`, `'right'`\n- `Dice`: jedan od brojeva od 1 do 6\n- `Move`: objekat sa svojstvima `direction` (tip `Direction`) i `steps` (tip `Dice`)\n\nPrimer:\n```\nconst d: Direction = 'up';\nconst bad: Direction = 'Up';                 // greška: veliko slovo je drugi tekst\nconst m: Move = { direction: 'left', steps: 3 };\nconst tooFar: Dice = 7;                      // greška\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A type can also be one particular value: `'left'` as a type allows only the text `'left'`. The sign `|` (“or”) joins types into a union, so `'left' | 'right'` allows only those two texts.\n\nWrite three types:\n\n- `Direction`: one of the texts `'up'`, `'down'`, `'left'`, `'right'`\n- `Dice`: one of the numbers from 1 to 6\n- `Move`: an object with the properties `direction` (of type `Direction`) and `steps` (of type `Dice`)\n\nExample:\n```\nconst d: Direction = 'up';\nconst bad: Direction = 'Up';                 // error: a capital letter makes it a different text\nconst m: Move = { direction: 'left', steps: 3 };\nconst tooFar: Dice = 7;                      // error\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Direction = unknown;\ntype Dice = unknown;\ntype Move = unknown;",
+  "tests": "type Case1 = Expect<Equal<Direction, 'up' | 'down' | 'left' | 'right'>>;\ntype Case2 = Expect<Equal<Dice, 1 | 2 | 3 | 4 | 5 | 6>>;\ntype Case3 = Expect<Equal<Move, { direction: Direction; steps: Dice }>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Extract<Direction, 'left'>, 'left'>>;\ntype Case5 = Expect<Equal<Exclude<Dice, 6>, 1 | 2 | 3 | 4 | 5>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Unija literala",
+        "en": "A union of literals"
+      },
+      "code": "type Direction = 'up' | 'down' | 'left' | 'right';\ntype Dice = 1 | 2 | 3 | 4 | 5 | 6;\ntype Move = { direction: Direction; steps: Dice };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Četiri dozvoljena teksta. Editor ih nudi dok kucaš, a pogrešno napisan tekst odmah prijavljuje.",
+            "en": "Four allowed texts. The editor suggests them while you type and reports a misspelled text right away."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Isto važi i za brojeve. TypeScript nema tip „od 1 do 6“, pa se vrednosti navode jedna po jedna.",
+            "en": "The same works for numbers. TypeScript has no type “from 1 to 6”, so the values are listed one by one."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Imenovane unije koristimo kao tipove svojstava.",
+            "en": "We use the named unions as types of properties."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Unija literala je bolja od `string` svuda gde je broj dozvoljenih vrednosti mali i poznat.",
+        "en": "A union of literals is better than `string` wherever the number of allowed values is small and known."
+      }
+    }
+  ]
+}

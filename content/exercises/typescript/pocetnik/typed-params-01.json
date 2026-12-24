@@ -1,0 +1,97 @@
+{
+  "id": "typed-params-01",
+  "title": {
+    "sr": "Tipovi parametara i rezultata",
+    "en": "Parameter and result types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "annotations",
+    "functions"
+  ],
+  "description": {
+    "sr": "TypeScript je JavaScript kome dodaješ tipove. Tip se piše posle dvotačke: `name: string` znači „`name` je tekst“. Najvažniji osnovni tipovi su `string`, `number` i `boolean`.\n\nTip rezultata funkcije piše se posle zagrade sa parametrima: `function f(x: number): string`.\n\nDve funkcije su već napisane, ali bez tipova. Dodaj tipove parametrima i rezultatu, a telo ne menjaj.\n\nPravila:\n- `priceLabel` prima tekst `name` i broj `price`, a vraća tekst\n- `isAdult` prima broj `age`, a vraća `true` ili `false`\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "TypeScript is JavaScript to which you add types. A type is written after a colon: `name: string` means “`name` is text”. The most important basic types are `string`, `number` and `boolean`.\n\nThe result type of a function is written after the parentheses with the parameters: `function f(x: number): string`.\n\nTwo functions are already written, but without types. Add types to the parameters and the result, and do not change the bodies.\n\nRules:\n- `priceLabel` takes a text `name` and a number `price`, and returns a text\n- `isAdult` takes a number `age` and returns `true` or `false`\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "function priceLabel(name, price) {\n  return name + ': ' + price;\n}\n\nfunction isAdult(age) {\n  return age >= 18;\n}",
+  "tests": "type Case1 = Expect<Equal<typeof priceLabel, (name: string, price: number) => string>>;\ntype Case2 = Expect<Equal<typeof isAdult, (age: number) => boolean>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<Parameters<typeof priceLabel>, [string, number]>>;\ntype Case4 = Expect<Equal<ReturnType<typeof isAdult>, boolean>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tipovi posle dvotačke",
+        "en": "Types after the colon"
+      },
+      "code": "function priceLabel(name: string, price: number): string {\n  return name + ': ' + price;\n}\n\nfunction isAdult(age: number): boolean {\n  return age >= 18;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `priceLabel`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `name: string` je naziv proizvoda, tekst.\n- `price: number` je cena, broj.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `priceLabel`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `name: string` is the name of the product, a text.\n- `price: number` is the price, a number.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Telo je isto kao pre. TypeScript sada zna da je `name` tekst, pa je i ceo izraz tekst, što se slaže sa `: string`.",
+            "en": "The body is the same as before. TypeScript now knows that `name` is text, so the whole expression is text, which agrees with `: string`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `isAdult`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `age: number` je broj godina.\n- `: boolean` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 7.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `isAdult`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `age: number` is the age in years.\n- `: boolean` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 7 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Poređenje `>=` uvek daje `true` ili `false`, a to je tip `boolean`.",
+            "en": "The comparison `>=` always gives `true` or `false`, and that is the type `boolean`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 5.",
+            "en": "Closes the function body opened on line 5."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Bez tipa parametar dobija tip `any`, za koji TypeScript ništa ne proverava. Zato strogi režim to prijavljuje kao grešku.",
+        "en": "Without a type a parameter gets the type `any`, for which TypeScript checks nothing. That is why strict mode reports it as an error."
+      }
+    }
+  ]
+}

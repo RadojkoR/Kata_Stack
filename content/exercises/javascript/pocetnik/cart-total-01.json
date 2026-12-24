@@ -1,0 +1,151 @@
+{
+  "id": "cart-total-01",
+  "title": {
+    "sr": "Ukupna cena korpe",
+    "en": "Cart total"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "pocetnik",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "objects",
+    "reduce"
+  ],
+  "description": {
+    "sr": "Metoda `reduce` svodi ceo niz na jednu vrednost: ide kroz elemente i nosi rezultat do tog trenutka. Na primer, `[1, 2, 3].reduce((sum, n) => sum + n, 0)` kreće od `0` i daje `6`.\n\nNapiši funkciju `cartTotal(items)` koja vraća ukupnu cenu korpe.\n\n`items` je niz objekata, a svaki ima `price` (cena jednog komada) i `quantity` (broj komada). Obe vrednosti su celi brojevi, `0` ili veći. Funkcija vraća broj.\n\nPravila:\n- cena jedne stavke je `price` puta `quantity`\n- prazna korpa košta `0`\n- stavka sa `quantity` jednakim `0` ne dodaje ništa\n- ulaz se ne menja\n\nPrimeri:\n- `cartTotal([{ price: 100, quantity: 2 }, { price: 50, quantity: 1 }])` → `250`\n- `cartTotal([{ price: 30, quantity: 3 }])` → `90`\n- `cartTotal([{ price: 100, quantity: 0 }])` → `0`\n- `cartTotal([])` → `0`\n\nTestovi proveravaju samo rezultat, pa je dozvoljena i petlja.",
+    "en": "The `reduce` method reduces a whole array to one value: it goes through the elements and carries the result so far. For example, `[1, 2, 3].reduce((sum, n) => sum + n, 0)` starts at `0` and gives `6`.\n\nWrite a function `cartTotal(items)` that returns the total price of a cart.\n\n`items` is an array of objects, each with `price` (the price of one piece) and `quantity` (the number of pieces). Both are whole numbers, `0` or more. The function returns a number.\n\nRules:\n- the price of one item is `price` times `quantity`\n- an empty cart costs `0`\n- an item with `quantity` equal to `0` adds nothing\n- the input is not changed\n\nExamples:\n- `cartTotal([{ price: 100, quantity: 2 }, { price: 50, quantity: 1 }])` → `250`\n- `cartTotal([{ price: 30, quantity: 3 }])` → `90`\n- `cartTotal([{ price: 100, quantity: 0 }])` → `0`\n- `cartTotal([])` → `0`\n\nThe tests check only the result, so a loop is allowed too."
+  },
+  "starterCode": "function cartTotal(items) {\n  // your code\n}",
+  "tests": "test({ sr: 'sabira cenu puta količinu', en: 'adds price times quantity' }, () => {\n  expect(cartTotal([{ price: 100, quantity: 2 }, { price: 50, quantity: 1 }])).toBe(250);\n});\ntest({ sr: 'jedna stavka', en: 'a single item' }, () => {\n  expect(cartTotal([{ price: 30, quantity: 3 }])).toBe(90);\n});\ntest({ sr: 'prazna korpa', en: 'an empty cart' }, () => {\n  expect(cartTotal([])).toBe(0);\n});",
+  "hiddenTests": "test('quantity zero adds nothing', () => {\n  expect(cartTotal([{ price: 100, quantity: 0 }])).toBe(0);\n  expect(cartTotal([{ price: 100, quantity: 0 }, { price: 7, quantity: 2 }])).toBe(14);\n});\ntest('a free item', () => {\n  expect(cartTotal([{ price: 0, quantity: 5 }, { price: 10, quantity: 1 }])).toBe(10);\n});\ntest('does not change the input', () => {\n  const input = [{ price: 5, quantity: 2 }];\n  cartTotal(input);\n  expect(input).toEqual([{ price: 5, quantity: 2 }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "reduce",
+        "en": "reduce"
+      },
+      "code": "function cartTotal(items) {\n  return items.reduce((total, item) => total + item.price * item.quantity, 0);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `cartTotal`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `items` je niz stavki sa svojstvima `price` i `quantity`.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `cartTotal`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `items` is an array of items with the properties `price` and `quantity`.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Ceo račun u jednom prolazu.\n\n- `total` je zbir do ovog trenutka, a `item` tekuća stavka.\n- `item.price * item.quantity` je cena stavke. Množenje se radi pre sabiranja, pa zagrade nisu potrebne.\n- Ono što strelica vrati postaje novi `total` u sledećem krugu.\n- `0` na kraju je početni zbir. Bez njega bi `total` u prvom krugu bio ceo objekat, a prazna korpa bi bacila grešku.\n\n```\nkrug  item            total posle kruga\n1     100 × 2         0 + 200 = 200\n2     50 × 1          200 + 50 = 250\n```",
+            "en": "The whole calculation in one pass.\n\n- `total` is the sum so far and `item` is the current item.\n- `item.price * item.quantity` is the price of the item. Multiplication is done before addition, so no parentheses are needed.\n- What the arrow returns becomes the new `total` in the next round.\n- `0` at the end is the starting sum. Without it `total` would be a whole object in the first round, and an empty cart would throw an error.\n\n```\nround  item            total after the round\n1      100 × 2         0 + 200 = 200\n2      50 × 1          200 + 50 = 250\n```"
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Kad se sabiraju svojstva objekata, početna vrednost `0` je obavezna.",
+        "en": "When adding up properties of objects, the starting value `0` is required."
+      }
+    },
+    {
+      "label": {
+        "sr": "Petlja",
+        "en": "Loop"
+      },
+      "code": "function cartTotal(items) {\n  let total = 0;\n  for (const item of items) {\n    total += item.price * item.quantity;\n  }\n  return total;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `cartTotal`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `items` je niz stavki sa svojstvima `price` i `quantity`.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 7.\n\nSama deklaracija ništa ne računa. Kod iz tela se izvršava tek kad funkciju pozovemo.",
+            "en": "Here we create (declare) the function `cartTotal`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `items` is an array of items with the properties `price` and `quantity`.\n- `{` opens the function body, and `}` on line 7 closes it.\n\nThe declaration itself computes nothing. The code in the body runs only when we call the function."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Zbir počinje od `0`, pa prazna korpa daje `0`.",
+            "en": "The sum starts at `0`, so an empty cart gives `0`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prolazimo kroz stavke; `item` je jedan objekat.",
+            "en": "We go through the items; `item` is one object."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Računamo cenu stavke i dodajemo je na zbir.",
+            "en": "We compute the price of the item and add it to the sum."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 3.",
+            "en": "Closes the loop body opened on line 3."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Vraćamo konačan zbir.",
+            "en": "We return the final sum."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Isti račun, sa vidljivom promenljivom za zbir.",
+        "en": "The same calculation, with a visible variable for the sum."
+      }
+    }
+  ]
+}

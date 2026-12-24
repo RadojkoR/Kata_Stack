@@ -1,0 +1,57 @@
+{
+  "id": "generic-box-01",
+  "title": {
+    "sr": "Tip sa parametrom",
+    "en": "A type with a parameter"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "generics",
+    "objects"
+  ],
+  "description": {
+    "sr": "Tip može da ima parametar, kao funkcija. U `type Pair<T> = [T, T]` slovo `T` stoji umesto tipa koji će neko kasnije zadati: `Pair<number>` je `[number, number]`, a `Pair<string>` je `[string, string]`. Takvi tipovi se zovu generički.\n\nNapiši dva generička tipa:\n\n- `Box<T>`: objekat sa jednim svojstvom `value` tipa `T`\n- `Page<T>`: objekat sa svojstvima `items` (niz elemenata tipa `T`), `total` (broj) i `next` (broj ili `null`)\n\nPrimer:\n```\nconst box: Box<string> = { value: 'gift' };\nconst page: Page<number> = { items: [1, 2, 3], total: 10, next: 2 };\nconst last: Page<number> = { items: [10], total: 10, next: null };\nconst bad: Box<number> = { value: 'gift' }; // greška: value mora biti broj\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A type can have a parameter, like a function. In `type Pair<T> = [T, T]` the letter `T` stands for a type that someone will provide later: `Pair<number>` is `[number, number]` and `Pair<string>` is `[string, string]`. Such types are called generic.\n\nWrite two generic types:\n\n- `Box<T>`: an object with one property `value` of type `T`\n- `Page<T>`: an object with the properties `items` (an array of elements of type `T`), `total` (a number) and `next` (a number or `null`)\n\nExample:\n```\nconst box: Box<string> = { value: 'gift' };\nconst page: Page<number> = { items: [1, 2, 3], total: 10, next: 2 };\nconst last: Page<number> = { items: [10], total: 10, next: null };\nconst bad: Box<number> = { value: 'gift' }; // error: value must be a number\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Box<T> = unknown;\ntype Page<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Box<string>, { value: string }>>;\ntype Case2 = Expect<Equal<Box<number[]>, { value: number[] }>>;\ntype Case3 = Expect<Equal<Page<number>, { items: number[]; total: number; next: number | null }>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Page<Box<boolean>>['items'], { value: boolean }[]>>;\ntype Case5 = Expect<Equal<Page<string>['next'], number | null>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Parametar tipa T",
+        "en": "The type parameter T"
+      },
+      "code": "type Box<T> = { value: T };\ntype Page<T> = { items: T[]; total: number; next: number | null };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`<T>` uvodi parametar, a u telu ga koristimo kao svaki drugi tip. Za `Box<string>` svako `T` postaje `string`.",
+            "en": "`<T>` introduces the parameter, and in the body we use it like any other type. For `Box<string>` every `T` becomes `string`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`T[]` je niz elemenata zadatog tipa. `total` i `next` ne zavise od `T`: uvek su isti. `number | null` znači da sledeće stranice možda nema.",
+            "en": "`T[]` is an array of elements of the given type. `total` and `next` do not depend on `T`: they are always the same. `number | null` means there may be no next page."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Isti oblik odgovora radi za korisnike, proizvode ili brojeve, a ne piše se tri puta.",
+        "en": "The same response shape works for users, products or numbers without being written three times."
+      }
+    }
+  ]
+}

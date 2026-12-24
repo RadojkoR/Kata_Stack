@@ -1,0 +1,77 @@
+{
+  "id": "array-types-01",
+  "title": {
+    "sr": "Tipovi nizova",
+    "en": "Array types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "arrays",
+    "annotations"
+  ],
+  "description": {
+    "sr": "Tip niza se piše tako što iza tipa elementa staviš `[]`: `number[]` je niz brojeva. Znak `|` znači „ili“: `string | number` je tekst ili broj. Takav tip se zove unija, i u nizu mora u zagrade: `(string | number)[]`.\n\nNapiši četiri tipa:\n\n- `Names`: niz tekstova\n- `Matrix`: niz čiji je svaki element niz brojeva\n- `Cells`: niz u kome je svaki element tekst ili broj\n- `FixedNames`: niz tekstova koji ne sme da se menja (`readonly` ispred tipa niza)\n\nPrimer:\n```\nconst m: Matrix = [[1, 2], [3, 4]];\nconst cells: Cells = ['a', 1, 'b'];\nconst days: FixedNames = ['Mon', 'Tue'];\ndays.push('Wed'); // greška: niz je readonly\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "The type of an array is written by putting `[]` after the type of the element: `number[]` is an array of numbers. The sign `|` means “or”: `string | number` is a text or a number. Such a type is called a union, and in an array it needs parentheses: `(string | number)[]`.\n\nWrite four types:\n\n- `Names`: an array of texts\n- `Matrix`: an array whose every element is an array of numbers\n- `Cells`: an array in which every element is a text or a number\n- `FixedNames`: an array of texts that must not be changed (`readonly` before the array type)\n\nExample:\n```\nconst m: Matrix = [[1, 2], [3, 4]];\nconst cells: Cells = ['a', 1, 'b'];\nconst days: FixedNames = ['Mon', 'Tue'];\ndays.push('Wed'); // error: the array is readonly\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Names = unknown;\ntype Matrix = unknown;\ntype Cells = unknown;\ntype FixedNames = unknown;",
+  "tests": "type Case1 = Expect<Equal<Names, string[]>>;\ntype Case2 = Expect<Equal<Matrix, number[][]>>;\ntype Case3 = Expect<Equal<Cells, (string | number)[]>>;\ntype Case4 = Expect<Equal<FixedNames, readonly string[]>>;",
+  "hiddenTests": "type Case5 = Expect<Equal<Cells[number], string | number>>;\ntype Case6 = Expect<Equal<Matrix[number], number[]>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zagrade i readonly",
+        "en": "Brackets and readonly"
+      },
+      "code": "type Names = string[];\ntype Matrix = number[][];\ntype Cells = (string | number)[];\ntype FixedNames = readonly string[];",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Niz tekstova. Isto može da se napiše i kao `Array<string>`.",
+            "en": "An array of texts. It can also be written as `Array<string>`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Čita se sleva nadesno: `number[]` je niz brojeva, a još jedno `[]` pravi niz takvih nizova.",
+            "en": "Read from left to right: `number[]` is an array of numbers, and one more `[]` makes an array of such arrays."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zagrade su bitne. `string | number[]` bi značilo „tekst, ili niz brojeva“, a mi želimo niz u kome se mešaju tekstovi i brojevi.",
+            "en": "The parentheses matter. `string | number[]` would mean “a text, or an array of numbers”, while we want an array in which texts and numbers are mixed."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`readonly string[]` je niz koji sme samo da se čita: `push`, `sort` i dodela `days[0] = ...` su greške.",
+            "en": "`readonly string[]` is an array that may only be read: `push`, `sort` and the assignment `days[0] = ...` are errors."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Najčešća greška je `string | number[]` umesto `(string | number)[]`.",
+        "en": "The most common mistake is `string | number[]` instead of `(string | number)[]`."
+      }
+    }
+  ]
+}

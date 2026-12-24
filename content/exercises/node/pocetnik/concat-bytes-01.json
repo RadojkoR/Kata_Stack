@@ -1,0 +1,138 @@
+{
+  "id": "concat-bytes-01",
+  "title": {
+    "sr": "Spoji delove fajla",
+    "en": "Join the chunks of a file"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "binary",
+    "loops",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Velike fajlove i tela zahteva Node ne šalje odjednom, nego u delovima. Svaki deo je `Uint8Array`: niz bajtova čija se dužina ne menja. Zato spajanje ide u dva koraka: napraviš niz dovoljne dužine, pa u njega prepišeš delove sa `target.set(part, position)`.\n\nNapiši funkciju `concatBytes(chunks)` koja od niza delova pravi jedan `Uint8Array`.\n\nPravila:\n- delovi idu jedan za drugim, istim redom\n- za prazan niz vraća `Uint8Array` dužine `0`\n\nPrimer:\n```\nconst a = new Uint8Array([1, 2]);\nconst b = new Uint8Array([3]);\nconcatBytes([a, b]); // Uint8Array [1, 2, 3]\nconcatBytes([]).length; // 0\n```",
+    "en": "Node does not send large files and request bodies all at once but in chunks. Every chunk is a `Uint8Array`: an array of bytes whose length does not change. So joining has two steps: make an array that is long enough, then copy the chunks into it with `target.set(part, position)`.\n\nWrite a function `concatBytes(chunks)` that makes one `Uint8Array` from an array of chunks.\n\nRules:\n- the chunks follow one another in the same order\n- for an empty array it returns a `Uint8Array` of length `0`\n\nExample:\n```\nconst a = new Uint8Array([1, 2]);\nconst b = new Uint8Array([3]);\nconcatBytes([a, b]); // Uint8Array [1, 2, 3]\nconcatBytes([]).length; // 0\n```"
+  },
+  "starterCode": "function concatBytes(chunks: Uint8Array[]): Uint8Array {\n  // your code\n  return new Uint8Array(1);\n}",
+  "tests": "test({ sr: 'dva dela', en: 'two chunks' }, () => {\n  expect(Array.from(concatBytes([new Uint8Array([1, 2]), new Uint8Array([3])]))).toEqual([1, 2, 3]);\n});\ntest({ sr: 'bez delova', en: 'no chunks' }, () => {\n  expect(concatBytes([]).length).toBe(0);\n});",
+  "hiddenTests": "test('the result is a Uint8Array', () => {\n  expect(concatBytes([new Uint8Array([1])]) instanceof Uint8Array).toBe(true);\n});\ntest('an empty chunk in the middle', () => {\n  expect(Array.from(concatBytes([new Uint8Array([1]), new Uint8Array([]), new Uint8Array([2, 3])]))).toEqual([1, 2, 3]);\n});\ntest('a letter cut between two chunks', () => {\n  const bytes = new TextEncoder().encode('šuma');\n  expect(new TextDecoder().decode(concatBytes([bytes.slice(0, 1), bytes.slice(1)]))).toBe('šuma');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "set",
+        "en": "set"
+      },
+      "code": "function concatBytes(chunks: Uint8Array[]): Uint8Array {\n  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);\n  const result = new Uint8Array(total);\n  let position = 0;\n  for (const chunk of chunks) {\n    result.set(chunk, position);\n    position += chunk.length;\n  }\n  return result;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `concatBytes`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `chunks: Uint8Array[]` je delovi, redom kako su stigli.\n- `: Uint8Array` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 10.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `concatBytes`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `chunks: Uint8Array[]` is the chunks in the order they arrived.\n- `: Uint8Array` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 10 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Ukupan broj bajtova. Moramo da ga znamo pre pravljenja niza.",
+            "en": "The total number of bytes. We must know it before making the array."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Niz te dužine, popunjen nulama.",
+            "en": "An array of that length, filled with zeros."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Mesto na koje ide sledeći deo.",
+            "en": "The place where the next chunk goes."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Prolazimo kroz delove redom.",
+            "en": "We go through the chunks in order."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Prepisujemo ceo deo, počevši od `position`.",
+            "en": "We copy the whole chunk, starting at `position`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Pomeramo se za dužinu dela, da ga sledeći ne prepiše.",
+            "en": "We move by the length of the chunk, so that the next one does not overwrite it."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 5.",
+            "en": "Closes the loop body opened on line 5."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Svi bajtovi u jednom nizu.",
+            "en": "All the bytes in one array."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "U Node-u isto radi `Buffer.concat(chunks)`. Tekst čitaj tek posle spajanja: slovo kao `š` ima dva bajta i može da bude presečeno između delova.",
+        "en": "In Node `Buffer.concat(chunks)` does the same. Read the text only after joining: a letter such as `š` has two bytes and may be cut between chunks."
+      }
+    }
+  ]
+}

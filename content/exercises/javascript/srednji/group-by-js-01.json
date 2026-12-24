@@ -13,19 +13,19 @@
     "objects"
   ],
   "description": {
-    "sr": "Napiši funkciju `groupBy(items, keyFn)` koja grupiše elemente niza po ključu.\n\n`items` je niz, a `keyFn` je funkcija koja za jedan element vraća njegov ključ. Funkcija vraća objekat u kome je svaki ključ povezan sa nizom elemenata koji su dobili taj ključ.\n\nPravila:\n- elementi unutar grupe zadržavaju redosled iz ulaznog niza\n- prazan niz daje prazan objekat `{}`\n- ključevi objekta su uvek tekst, pa ključ koji je broj postaje tekst: `1` i `'1'` završavaju u istoj grupi\n- ključevi koji liče na ugrađena imena objekta (`constructor`, `toString`) rade kao svaki drugi ključ\n- ulazni niz se ne menja\n\nPrimeri:\n```\ngroupBy(['one', 'two', 'three', 'four'], (w) => w.length);\n// { 3: ['one', 'two'], 4: ['four'], 5: ['three'] }\n\ngroupBy([1, 2, 3, 4, 5], (n) => n % 2);\n// { 0: [2, 4], 1: [1, 3, 5] }\n\ngroupBy([], (x) => x);        // {}\ngroupBy([1, '1'], (x) => x);  // { 1: [1, '1'] }\ngroupBy(['constructor'], (x) => x);  // { constructor: ['constructor'] }\n```",
-    "en": "Write a function `groupBy(items, keyFn)` that groups the elements of an array by a key.\n\n`items` is an array and `keyFn` is a function that returns the key of one element. The function returns an object in which every key is linked to an array of the elements that got that key.\n\nRules:\n- elements inside a group keep the order of the input array\n- an empty array gives an empty object `{}`\n- object keys are always text, so a numeric key becomes text: `1` and `'1'` end up in the same group\n- keys that look like built-in object names (`constructor`, `toString`) work like any other key\n- the input array is not changed\n\nExamples:\n```\ngroupBy(['one', 'two', 'three', 'four'], (w) => w.length);\n// { 3: ['one', 'two'], 4: ['four'], 5: ['three'] }\n\ngroupBy([1, 2, 3, 4, 5], (n) => n % 2);\n// { 0: [2, 4], 1: [1, 3, 5] }\n\ngroupBy([], (x) => x);        // {}\ngroupBy([1, '1'], (x) => x);  // { 1: [1, '1'] }\ngroupBy(['constructor'], (x) => x);  // { constructor: ['constructor'] }\n```"
+    "sr": "Napiši funkciju `groupBy(items, keyFn)` koja grupiše elemente niza po ključu.\n\n`items` je niz, a `keyFn` je funkcija koja za jedan element vraća njegov ključ. Funkcija vraća objekat u kome je svaki ključ povezan sa nizom elemenata koji su dobili taj ključ.\n\nPravila:\n- elementi unutar grupe zadržavaju redosled iz ulaznog niza\n- prazan niz daje prazan objekat `{}`\n- ključevi objekta su uvek tekst, pa ključ koji je broj postaje tekst: `1` i `'1'` završavaju u istoj grupi\n- ključevi koji liče na ugrađena imena objekta (`constructor`, `toString`, `__proto__`) rade kao svaki drugi ključ\n- grupe sadrže iste elemente iz niza, ne njihove kopije\n- ulazni niz se ne menja\n\nPrimeri:\n```\ngroupBy(['one', 'two', 'three', 'four'], (w) => w.length);\n// { 3: ['one', 'two'], 4: ['four'], 5: ['three'] }\n\ngroupBy([1, 2, 3, 4, 5], (n) => n % 2);\n// { 0: [2, 4], 1: [1, 3, 5] }\n\ngroupBy([], (x) => x);        // {}\ngroupBy([1, '1'], (x) => x);  // { 1: [1, '1'] }\ngroupBy(['constructor'], (x) => x);  // { constructor: ['constructor'] }\n```",
+    "en": "Write a function `groupBy(items, keyFn)` that groups the elements of an array by a key.\n\n`items` is an array and `keyFn` is a function that returns the key of one element. The function returns an object in which every key is linked to an array of the elements that got that key.\n\nRules:\n- elements inside a group keep the order of the input array\n- an empty array gives an empty object `{}`\n- object keys are always text, so a numeric key becomes text: `1` and `'1'` end up in the same group\n- keys that look like built-in object names (`constructor`, `toString`, `__proto__`) work like any other key\n- the groups contain the same elements as the array, not copies of them\n- the input array is not changed\n\nExamples:\n```\ngroupBy(['one', 'two', 'three', 'four'], (w) => w.length);\n// { 3: ['one', 'two'], 4: ['four'], 5: ['three'] }\n\ngroupBy([1, 2, 3, 4, 5], (n) => n % 2);\n// { 0: [2, 4], 1: [1, 3, 5] }\n\ngroupBy([], (x) => x);        // {}\ngroupBy([1, '1'], (x) => x);  // { 1: [1, '1'] }\ngroupBy(['constructor'], (x) => x);  // { constructor: ['constructor'] }\n```"
   },
   "starterCode": "function groupBy(items, keyFn) {\n  // your code\n}",
   "tests": "test({ sr: 'grupiše reči po dužini', en: 'groups words by length' }, () => {\n  expect(groupBy(['one', 'two', 'three', 'four'], (w) => w.length)).toEqual({ 3: ['one', 'two'], 4: ['four'], 5: ['three'] });\n});\ntest({ sr: 'ključ može biti ostatak pri deljenju', en: 'the key can be a remainder' }, () => {\n  expect(groupBy([1, 2, 3, 4, 5], (n) => n % 2)).toEqual({ 0: [2, 4], 1: [1, 3, 5] });\n});\ntest({ sr: 'prazan niz daje prazan objekat', en: 'an empty array gives an empty object' }, () => {\n  expect(groupBy([], (x) => x)).toEqual({});\n});",
-  "hiddenTests": "test('elements keep their order inside a group', () => {\n  const people = [\n    { name: 'Ana', city: 'NS' },\n    { name: 'Bojan', city: 'BG' },\n    { name: 'Cana', city: 'NS' },\n    { name: 'Dejan', city: 'NS' },\n  ];\n  const g = groupBy(people, (p) => p.city);\n  expect(g.NS.map((p) => p.name)).toEqual(['Ana', 'Cana', 'Dejan']);\n  expect(g.BG.map((p) => p.name)).toEqual(['Bojan']);\n});\ntest('numeric and text keys end up in the same group', () => {\n  expect(groupBy([1, '1', 2], (x) => x)).toEqual({ 1: [1, '1'], 2: [2] });\n});\ntest('the input array is not changed', () => {\n  const items = [3, 1, 2];\n  groupBy(items, (n) => n % 2);\n  expect(items).toEqual([3, 1, 2]);\n});\ntest('the same key for all gives one group', () => {\n  expect(groupBy(['a', 'b', 'c'], () => 'all')).toEqual({ all: ['a', 'b', 'c'] });\n});\ntest('the groups contain the same objects, not copies', () => {\n  const a = { id: 1 };\n  const g = groupBy([a], (x) => x.id);\n  expect(g[1][0]).toBe(a);\n});\ntest('keys named like built-in object properties work', () => {\n  expect(groupBy(['constructor', 'toString', 'a', 'constructor'], (x) => x)).toEqual({ constructor: ['constructor', 'constructor'], toString: ['toString'], a: ['a'] });\n});\ntest('a single element gives a single group', () => {\n  expect(groupBy(['x'], (s) => s.toUpperCase())).toEqual({ X: ['x'] });\n});",
+  "hiddenTests": "test('elements keep their order inside a group', () => {\n  const people = [\n    { name: 'Ana', city: 'NS' },\n    { name: 'Bojan', city: 'BG' },\n    { name: 'Cana', city: 'NS' },\n    { name: 'Dejan', city: 'NS' },\n  ];\n  const g = groupBy(people, (p) => p.city);\n  expect(g.NS.map((p) => p.name)).toEqual(['Ana', 'Cana', 'Dejan']);\n  expect(g.BG.map((p) => p.name)).toEqual(['Bojan']);\n});\ntest('numeric and text keys end up in the same group', () => {\n  expect(groupBy([1, '1', 2], (x) => x)).toEqual({ 1: [1, '1'], 2: [2] });\n});\ntest('the input array is not changed', () => {\n  const items = [3, 1, 2];\n  groupBy(items, (n) => n % 2);\n  expect(items).toEqual([3, 1, 2]);\n});\ntest('the same key for all gives one group', () => {\n  expect(groupBy(['a', 'b', 'c'], () => 'all')).toEqual({ all: ['a', 'b', 'c'] });\n});\ntest('the groups contain the same objects, not copies', () => {\n  const a = { id: 1 };\n  const g = groupBy([a], (x) => x.id);\n  expect(g[1][0]).toBe(a);\n});\ntest('keys named like built-in object properties work', () => {\n  expect(groupBy(['constructor', 'toString', 'a', 'constructor'], (x) => x)).toEqual({ constructor: ['constructor', 'constructor'], toString: ['toString'], a: ['a'] });\n});\ntest('a single element gives a single group', () => {\n  expect(groupBy(['x'], (s) => s.toUpperCase())).toEqual({ X: ['x'] });\n});\ntest('the key __proto__ works like any other key', () => {\n  const g = groupBy(['__proto__', 'a', '__proto__'], (x) => x);\n  expect(Object.keys(g)).toEqual(['__proto__', 'a']);\n  expect(g['__proto__']).toEqual(['__proto__', '__proto__']);\n});",
   "solutions": [
     {
       "label": {
         "sr": "Petlja for...of",
         "en": "for...of loop"
       },
-      "code": "function groupBy(items, keyFn) {\n  const groups = {};\n  for (const item of items) {\n    const key = keyFn(item);\n    if (!Object.hasOwn(groups, key)) groups[key] = [];\n    groups[key].push(item);\n  }\n  return groups;\n}",
+      "code": "function groupBy(items, keyFn) {\n  const groups = Object.create(null);\n  for (const item of items) {\n    const key = keyFn(item);\n    if (!groups[key]) groups[key] = [];\n    groups[key].push(item);\n  }\n  return groups;\n}",
       "walkthrough": [
         {
           "lines": [
@@ -33,8 +33,8 @@
             2
           ],
           "text": {
-            "sr": "Rezultat počinje kao prazan objekat. Ako je ulaz prazan, upravo njega vraćamo (linija sa `return`).",
-            "en": "The result starts as an empty object. If the input is empty, that is exactly what we return (the `return` line)."
+            "sr": "`Object.create(null)` pravi prazan objekat koji ništa ne nasleđuje. Običan `{}` nasleđuje svojstva kao `constructor`, `toString` i `__proto__`, pa bi ti ključevi pravili problem. Ako je ulaz prazan, upravo ovaj prazan objekat vraćamo (linija sa `return`).",
+            "en": "`Object.create(null)` creates an empty object that inherits nothing. A plain `{}` inherits properties such as `constructor`, `toString` and `__proto__`, so those keys would cause problems. If the input is empty, exactly this empty object is returned (the `return` line)."
           }
         },
         {
@@ -53,8 +53,8 @@
             6
           ],
           "text": {
-            "sr": "Ako grupa za ovaj ključ još ne postoji, pravimo prazan niz. Zatim dodajemo element u grupu.\n\n- `Object.hasOwn(groups, key)` pita da li objekat ima **sopstveno** svojstvo sa tim imenom. Ne koristimo `!groups[key]`: prazan objekat nasleđuje svojstva kao `constructor` i `toString`, pa bi za ključ `'constructor'` ta provera našla ugrađenu funkciju umesto praznog mesta i `push` bi pukao.\n- `groups[key]` radi sa uglastim zagradama jer je ključ promenljiva, i pretvara ga u tekst, zato `1` i `'1'` dele grupu.\n\n```\ngroupBy([1, 2, 3], (n) => n % 2):\nitem=1: key=1, groups nema svoje svojstvo 1 → [], dodaje 1   → { 1: [1] }\nitem=2: key=0, groups nema svoje svojstvo 0 → [], dodaje 2   → { 1: [1], 0: [2] }\nitem=3: key=1, groups ima svoje svojstvo 1  → dodaje 3       → { 1: [1, 3], 0: [2] }\n```",
-            "en": "If the group for this key does not exist yet, we create an empty array. Then we add the element to the group.\n\n- `Object.hasOwn(groups, key)` asks whether the object has its **own** property with that name. We do not use `!groups[key]`: an empty object inherits properties such as `constructor` and `toString`, so for the key `'constructor'` that check would find the built-in function instead of an empty place and `push` would fail.\n- `groups[key]` uses square brackets because the key is a variable, and it turns it into text, which is why `1` and `'1'` share a group.\n\n```\ngroupBy([1, 2, 3], (n) => n % 2):\nitem=1: key=1, groups has no own property 1 → [], adds 1   → { 1: [1] }\nitem=2: key=0, groups has no own property 0 → [], adds 2   → { 1: [1], 0: [2] }\nitem=3: key=1, groups has own property 1    → adds 3       → { 1: [1, 3], 0: [2] }\n```"
+            "sr": "Ako grupa za ovaj ključ još ne postoji, pravimo prazan niz. Zatim dodajemo element u grupu.\n\n- `!groups[key]` je bezbedna provera samo zato što objekat ništa ne nasleđuje: ako ključ nije upisan, vrednost je sigurno `undefined`. Sa običnim `{}` bi za ključ `'constructor'` ovde našli ugrađenu funkciju i `push` bi pukao, a upis u `groups['__proto__']` ne bi ni napravio svojstvo, pa bi grupa nestala.\n- `groups[key]` radi sa uglastim zagradama jer je ključ promenljiva, i pretvara ga u tekst, zato `1` i `'1'` dele grupu.\n\n```\ngroupBy([1, 2, 3], (n) => n % 2):\nitem=1: key=1, grupe 1 još nema → [], dodaje 1   → { 1: [1] }\nitem=2: key=0, grupe 0 još nema → [], dodaje 2   → { 1: [1], 0: [2] }\nitem=3: key=1, grupa 1 postoji  → dodaje 3       → { 1: [1, 3], 0: [2] }\n```",
+            "en": "If the group for this key does not exist yet, we create an empty array. Then we add the element to the group.\n\n- `!groups[key]` is a safe check only because the object inherits nothing: if the key has not been written, the value is certainly `undefined`. With a plain `{}` the key `'constructor'` would find a built-in function here and `push` would fail, and writing to `groups['__proto__']` would not even create a property, so the group would disappear.\n- `groups[key]` uses square brackets because the key is a variable, and it turns it into text, which is why `1` and `'1'` share a group.\n\n```\ngroupBy([1, 2, 3], (n) => n % 2):\nitem=1: key=1, no group 1 yet   → [], adds 1   → { 1: [1] }\nitem=2: key=0, no group 0 yet   → [], adds 2   → { 1: [1], 0: [2] }\nitem=3: key=1, group 1 exists   → adds 3       → { 1: [1, 3], 0: [2] }\n```"
           }
         },
         {
@@ -69,8 +69,8 @@
         }
       ],
       "note": {
-        "sr": "Elementi se ubacuju u postojeći niz, pa je rešenje linearno. `Object.hasOwn` štiti od nasleđenih svojstava.",
-        "en": "Elements are pushed into an existing array, so the solution is linear. `Object.hasOwn` protects against inherited properties."
+        "sr": "Elementi se ubacuju u postojeći niz, pa je rešenje linearno. `Object.create(null)` štiti od nasleđenih svojstava.",
+        "en": "Elements are pushed into an existing array, so the solution is linear. `Object.create(null)` protects against inherited properties."
       }
     },
     {
@@ -78,7 +78,7 @@
         "sr": "reduce",
         "en": "reduce"
       },
-      "code": "function groupBy(items, keyFn) {\n  return items.reduce((groups, item) => {\n    const key = keyFn(item);\n    const group = Object.hasOwn(groups, key) ? groups[key] : [];\n    groups[key] = [...group, item];\n    return groups;\n  }, {});\n}",
+      "code": "function groupBy(items, keyFn) {\n  return items.reduce((groups, item) => {\n    const key = keyFn(item);\n    const group = groups[key] ?? [];\n    groups[key] = [...group, item];\n    return groups;\n  }, Object.create(null));\n}",
       "walkthrough": [
         {
           "lines": [
@@ -86,8 +86,8 @@
             2
           ],
           "text": {
-            "sr": "`reduce` prolazi kroz niz i nosi sa sobom akumulator `groups`; početna vrednost je prazan objekat `{}` (poslednji argument, vidi liniju sa `}, {});`). Za prazan niz `reduce` odmah vraća početnu vrednost, pa dobijamo `{}`.",
-            "en": "`reduce` goes through the array and carries an accumulator `groups`; the starting value is an empty object `{}` (the last argument, see the line `}, {});`). For an empty array `reduce` returns the starting value right away, so we get `{}`."
+            "sr": "`reduce` prolazi kroz niz i nosi sa sobom akumulator `groups`. Početna vrednost je `Object.create(null)` (poslednji argument, pretposlednja linija): prazan objekat koji ništa ne nasleđuje, pa ni ključevi `constructor` i `__proto__` nisu poseban slučaj. Za prazan niz `reduce` odmah vraća tu početnu vrednost.",
+            "en": "`reduce` goes through the array and carries an accumulator `groups`. The starting value is `Object.create(null)` (the last argument, on the second-to-last line): an empty object that inherits nothing, so the keys `constructor` and `__proto__` are not a special case either. For an empty array `reduce` returns that starting value right away."
           }
         },
         {
@@ -106,8 +106,8 @@
             4
           ],
           "text": {
-            "sr": "Uzimamo postojeću grupu ili prazan niz ako je još nema.\n\n- `Object.hasOwn(groups, key)` pita da li objekat ima sopstveno svojstvo sa tim ključem (zašto ne `groups[key] ?? []`: ključ `'constructor'` bi našao nasleđenu funkciju umesto praznog mesta).\n- `uslov ? a : b` je ternarni operator: ako je uslov tačan, rezultat je `a`, inače `b`.",
-            "en": "We take the existing group or an empty array if there is none yet.\n\n- `Object.hasOwn(groups, key)` asks whether the object has its own property with that key (why not `groups[key] ?? []`: the key `'constructor'` would find an inherited function instead of an empty place).\n- `condition ? a : b` is the ternary operator: if the condition is true the result is `a`, otherwise `b`."
+            "sr": "Uzimamo postojeću grupu, ili prazan niz ako je još nema: `??` vraća desnu stranu samo kad je leva `undefined` ili `null`. Pošto objekat ništa ne nasleđuje, ključ koji nije upisan sigurno daje `undefined`.",
+            "en": "We take the existing group, or an empty array if there is none yet: `??` returns the right side only when the left one is `undefined` or `null`. Because the object inherits nothing, a key that has not been written certainly gives `undefined`."
           }
         },
         {
@@ -126,8 +126,8 @@
             8
           ],
           "text": {
-            "sr": "Vraćamo akumulator da ga `reduce` prosledi sledećem koraku; poslednji akumulator je rezultat funkcije. Linija `}, {});` zatvara strelicu i daje početnu vrednost, prazan objekat.",
-            "en": "We return the accumulator so `reduce` passes it to the next step; the last accumulator is the result of the function. The line `}, {});` closes the arrow and gives the starting value, an empty object."
+            "sr": "Vraćamo akumulator da ga `reduce` prosledi sledećem koraku; poslednji akumulator je rezultat funkcije. Linija `}, Object.create(null));` zatvara strelicu i daje početnu vrednost, prazan objekat.",
+            "en": "We return the accumulator so `reduce` passes it to the next step; the last accumulator is the result of the function. The line `}, Object.create(null));` closes the arrow and gives the starting value, an empty object."
           }
         }
       ],

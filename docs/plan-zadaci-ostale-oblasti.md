@@ -12,17 +12,17 @@
 
 | Oblast | Nivo | Postoji | Novo | Cilj |
 |---|---|---|---|---|
-| JavaScript | početnik | 30 | 20 | 50 (po posebnom planu, nije deo ovog dokumenta) |
+| JavaScript | početnik | 50 | 0 | 50 (po posebnom planu, nije deo ovog dokumenta) |
 | JavaScript | srednji | 4 | 16 | 20 |
 | JavaScript | expert | 1 | 11 | 12 |
-| TypeScript | početnik | 3 | 9 | 12 |
+| TypeScript | početnik | 50 | 0 | 50 |
 | TypeScript | srednji | 2 | 10 | 12 |
 | TypeScript | expert | 0 | 8 | 8 |
-| Node.js | početnik | 1 | 7 | 8 |
+| Node.js | početnik | 50 | 0 | 50 |
 | Node.js | srednji | 1 | 9 | 10 |
 | Node.js | expert | 0 | 6 | 6 |
 
-Ukupno novih u ovom dokumentu: **76**.
+Početni nivo u sve tri oblasti je završen (2026-12-23), na zahtev korisnika po 50 zadataka. Za srednji i expert ostaju spiskovi iz odeljaka 4–6.
 
 **Van obima:**
 - React/Next.js: čeka okruženje `iframe-react`.
@@ -47,6 +47,7 @@ Pre pisanja pročitati i: `types/exercise.ts`, `lib/catalog.ts`, `lib/runner/tes
 **Okruženja**
 - JavaScript: `runtime: "worker"`.
 - TypeScript i Node sa izvršavanjem: `runtime: "worker-ts"`. Početni kod mora da se kompajlira (privremeni `return`), a da padne na testovima.
+- Greške tipova u `worker-ts` ne obaraju testove korisnika. Kad je poenta zadatka u tipu, koristiti `types`. Naša rešenja moraju da budu bez grešaka tipova (proverava `lib/content.test.ts`).
 - Zadaci samo sa tipovima: `runtime: "types"`. Početni kod je `type Ime<...> = unknown;`, a testovi su `type CaseN = Expect<Equal<..., ...>>;`.
 - Node zadaci koriste samo ono što postoji i u browseru i u Node-u: `URL`, `URLSearchParams`, `Request`, `Response`, `Headers`, `crypto.subtle`, `TextEncoder`, `AbortController`, `structuredClone`. Bez `require`, `import`, `fs`, `http`, `Buffer`, `process`.
 
@@ -254,5 +255,6 @@ Brojač N se čita iz tabele u odeljku 8 (kolona „Pregled“) i tamo se ažuri
 | 2026-11-11 | JS srednji, grupa 1 | `throttle-01`, `once-01`, `compose-pipe-01`, `partial-01`, `group-by-js-01` | 239 prolazi; `tsc` i lint čisti | 5 od 15–20 napisano od poslednjeg pregleda | 27 pogrešnih/alternativnih rešenja kroz `executeTests` dalo očekivan ishod; tvrdnje iz objašnjenja izvršene u Node-u; bez zamena u spisku |
 | 2026-11-11 | JS početnik, grupa 5 | `word-lengths-01`, `long-words-01`, `first-adult-01`, `all-any-01`, `full-name-01` | 262 prolaze; `tsc`, lint i build čisti | 10 od 15–20 napisano od poslednjeg pregleda | 39 pogrešnih/alternativnih rešenja kroz `executeTests` dala očekivan ishod; tvrdnje iz objašnjenja izvršene u Node-u; novi tagovi `map`, `find`, `every-some`; upisani u `content/order/javascript.json`; čeka potvrdu korisnika |
 | 2026-11-11 | JS početnik, grupa 6 | `greet-default-01`, `sum-all-01`, `safe-city-01`, `merge-settings-01`, `format-entries-01` | 277 prolaze; `tsc`, lint i build čisti | **15 od 15–20: PREGLED POTREBAN pre grupe 7** | 38 pogrešnih/alternativnih rešenja kroz `executeTests` dalo očekivan ishod; tvrdnje u Node-u; novi tagovi `default-params`, `rest`, `optional-chaining`, `entries`; ispravljeni `group-by-js-01` (ključ `constructor`) i `throttle-01` (veća vremenska rezerva) |
+| 2026-12-23 | Pregled i svi preostali početnici | JS 10, TypeScript 47, Node.js 49 novih | 511 prolazi; `tsc`, lint i build čisti | pregled za prethodnih 15 urađen; za novih 106 **PREGLED POTREBAN** | Pisano odjednom na zahtev korisnika, bez potvrde po grupama. Potpuni spiskovi su u `content/order/`. Razlike od odeljka 5.1: `generic-last-01` nema funkciju `wrap`, `key-of-01` se zove `getProp`, `as-const-01` koristi niz umesto objekta. |
 
 Zamene i odustajanja od zadataka iz spiska upisivati ovde, sa razlogom.

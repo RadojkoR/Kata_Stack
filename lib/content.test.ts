@@ -21,6 +21,8 @@ describe.each(getExercises().filter((e) => e.type === "classic" && ["worker", "w
       expect(r.error).toBeUndefined();
       expect(r.tests.filter((t) => !t.passed)).toEqual([]);
       expect(allPassed(r)).toBe(true);
+      // Greške tipova ne obaraju zadatak, ali naše rešenje ne sme da ih prikaže u editoru.
+      expect(r.typeErrors ?? []).toEqual([]);
     });
 
     it("početni kod ne prolazi testove", async () => {

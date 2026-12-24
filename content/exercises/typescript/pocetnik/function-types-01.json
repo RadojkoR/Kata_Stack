@@ -1,0 +1,67 @@
+{
+  "id": "function-types-01",
+  "title": {
+    "sr": "Tip za funkciju",
+    "en": "A type for a function"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "types",
+  "tags": [
+    "functions",
+    "annotations"
+  ],
+  "description": {
+    "sr": "I funkcija ima tip. Piše se kao strelica: `(text: string) => number` je funkcija koja prima tekst i vraća broj. Kad funkcija ništa ne vraća, tip rezultata je `void`.\n\nNapiši tri tipa:\n\n- `Compare`: prima dva broja, `a` i `b`, i vraća broj\n- `Logger`: prima tekst `message` i ništa ne vraća\n- `Check`: prima tekst `value` i vraća `boolean`\n\nPrimer:\n```\nconst ascending: Compare = (a, b) => a - b; // a i b su brojevi i bez pisanja tipa\nconst log: Logger = (message) => console.log(message);\nconst isEmpty: Check = (value) => value === '';\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A function has a type too. It is written as an arrow: `(text: string) => number` is a function that takes a text and returns a number. When a function returns nothing, the result type is `void`.\n\nWrite three types:\n\n- `Compare`: takes two numbers, `a` and `b`, and returns a number\n- `Logger`: takes a text `message` and returns nothing\n- `Check`: takes a text `value` and returns `boolean`\n\nExample:\n```\nconst ascending: Compare = (a, b) => a - b; // a and b are numbers even without writing the type\nconst log: Logger = (message) => console.log(message);\nconst isEmpty: Check = (value) => value === '';\n```\n\nNo code is executed: the solution is correct when there are no type errors."
+  },
+  "starterCode": "type Compare = unknown;\ntype Logger = unknown;\ntype Check = unknown;",
+  "tests": "type Case1 = Expect<Equal<Compare, (a: number, b: number) => number>>;\ntype Case2 = Expect<Equal<Logger, (message: string) => void>>;\ntype Case3 = Expect<Equal<Check, (value: string) => boolean>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Parameters<Compare>, [number, number]>>;\ntype Case5 = Expect<Equal<ReturnType<Logger>, void>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Strelice u tipu",
+        "en": "Arrows in a type"
+      },
+      "code": "type Compare = (a: number, b: number) => number;\ntype Logger = (message: string) => void;\ntype Check = (value: string) => boolean;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "U zagradama su parametri sa tipovima, a posle `=>` je tip rezultata. Imena `a` i `b` su samo za čitaoca: funkcija koja se zove drugačije takođe odgovara.",
+            "en": "The parentheses hold the parameters with their types, and after `=>` is the result type. The names `a` and `b` are only for the reader: a function with other parameter names fits as well."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`void` znači „rezultat se ne koristi“. Funkcija sa ovim tipom se poziva zbog onoga što uradi, npr. zbog ispisa.",
+            "en": "`void` means “the result is not used”. A function of this type is called for what it does, e.g. for printing."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Funkcija koja odgovara sa `true` ili `false`. Takav tip prima, na primer, metoda `filter`.",
+            "en": "A function that answers with `true` or `false`. The method `filter`, for example, takes such a type."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Ne mešaj dve strelice: u tipu posle `=>` stoji tip rezultata, a u kodu posle `=>` stoji sam rezultat.",
+        "en": "Do not mix up the two arrows: in a type `=>` is followed by the result type, while in code `=>` is followed by the result itself."
+      }
+    }
+  ]
+}

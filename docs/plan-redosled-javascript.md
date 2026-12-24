@@ -80,7 +80,7 @@ Opisi su pisani dok je redosled bio drugačiji, pa pravilo 3.1 iz [pravila-za-op
 
 Postojeći zadaci su provereni čitanjem rešenja (2026-11-11) i pomereni gde su koristili pojmove koji po redu dolaze kasnije; pomeranja su u odeljku 7. Za nove zadatke važi isto: pre upisa pogledati šta rešenje koristi.
 
-Zadaci označeni sa (novo) su iz grupa 5–8 plana za početnike i još nisu napisani.
+Svih 50 zadataka je napisano (2026-12-23).
 
 **1. Tipovi i konverzije**
 1. `type-of-value-01`
@@ -94,9 +94,9 @@ Zadaci označeni sa (novo) su iz grupa 5–8 plana za početnike i još nisu nap
 7. `leap-year-01`
 
 **3. Brojevi i Math**
-8. `clamp-01` (novo)
-9. `pages-needed-01` (novo)
-10. `is-whole-number-01` (novo)
+8. `clamp-01`
+9. `pages-needed-01`
+10. `is-whole-number-01`
 
 **4. Petlje**
 11. `sum-to-n-01`
@@ -118,7 +118,7 @@ Zadaci označeni sa (novo) su iz grupa 5–8 plana za početnike i još nisu nap
 23. `max-in-array-01`
 24. `count-truthy-01`
 25. `unique-values-01`
-26. `average-rounded-01` (novo)
+26. `average-rounded-01`
 
 **7. Tekst i nizovi zajedno**
 27. `reverse-string-01`
@@ -126,33 +126,33 @@ Zadaci označeni sa (novo) su iz grupa 5–8 plana za početnike i još nisu nap
 29. `split-list-01`
 
 **8. Funkcije**
-30. `greet-default-01` (novo)
-31. `sum-all-01` (novo)
-32. `apply-twice-01` (novo)
+30. `greet-default-01`
+31. `sum-all-01`
+32. `apply-twice-01`
 33. `fizzbuzz-01`
-34. `make-multiplier-01` (novo)
+34. `make-multiplier-01`
 35. `closure-counter-01`
 
 **9. Objekti**
-36. `full-name-01` (novo)
-37. `safe-city-01` (novo)
-38. `merge-settings-01` (novo)
-39. `format-entries-01` (novo)
+36. `full-name-01`
+37. `safe-city-01`
+38. `merge-settings-01`
+39. `format-entries-01`
 40. `count-words-01`
 
 **10. Metode nizova**
-41. `word-lengths-01` (novo)
+41. `word-lengths-01`
 42. `capitalize-words-01`
-43. `long-words-01` (novo)
-44. `first-adult-01` (novo)
-45. `all-any-01` (novo)
+43. `long-words-01`
+44. `first-adult-01`
+45. `all-any-01`
 46. `sum-evens-01`
-47. `sort-numbers-01` (novo)
+47. `sort-numbers-01`
 
 **11. Mini zadaci**
-48. `passed-names-01` (novo)
-49. `cart-total-01` (novo)
-50. `word-frequency-01` (novo, vidi napomenu u odeljku 7)
+48. `passed-names-01`
+49. `cart-total-01`
+50. `most-common-word-01` (zamenio `word-frequency-01`, vidi odeljak 7)
 
 Posledice za pisanje novih zadataka:
 - `apply-twice-01` dolazi pre `word-lengths-01`, pa on uvodi „funkcija kao argument" i arrow funkciju; `word-lengths-01` ih samo pominje.
@@ -258,19 +258,57 @@ Postojeći zadaci su provereni čitanjem rešenja: `my-pick-01` (mapped tip) ide
 
 Ciljni redosled kad se napišu svi zadaci iz [plan-zadaci-ostale-oblasti.md](plan-zadaci-ostale-oblasti.md). Upisuje se u fajl kako se zadaci pišu, ne unapred. Kod tipskih zadataka (`types`) pojam „mapped tip“ uvodi `my-partial-01`, a „uslovni tip“ prvi zadatak koji ga koristi; kasniji samo podsećaju.
 
-**TypeScript, početnik (12)**
-1. `typed-user-01`
-2. `status-union-01`
-3. `type-guards-01`
-4. `as-const-01`
-5. `generic-first-01`
-6. `generic-last-01`
-7. `key-of-01`
-8. `my-partial-01`
-9. `my-readonly-01`
-10. `my-record-01`
-11. `my-pick-01`
-12. `my-exclude-01`
+**TypeScript, početnik (50, svi napisani)**
+1. `typed-params-01`
+2. `optional-params-01`
+3. `array-types-01`
+4. `readonly-sort-01`
+5. `point-type-01`
+6. `product-interface-01`
+7. `typed-user-01`
+8. `nested-types-01`
+9. `interface-extends-01`
+10. `function-types-01`
+11. `tuple-types-01`
+12. `literal-union-01`
+13. `status-union-01`
+14. `format-id-01`
+15. `text-length-01`
+16. `shape-area-01`
+17. `contact-info-01`
+18. `result-type-01`
+19. `intersection-types-01`
+20. `type-guards-01`
+21. `error-message-01`
+22. `log-level-01`
+23. `dictionary-type-01`
+24. `count-by-status-01`
+25. `typeof-type-01`
+26. `keyof-basics-01`
+27. `indexed-access-01`
+28. `as-const-01`
+29. `utility-types-01`
+30. `generic-last-01`
+31. `generic-first-01`
+32. `generic-box-01`
+33. `swap-pair-01`
+34. `typed-map-fn-01`
+35. `compact-01`
+36. `find-by-id-01`
+37. `key-of-01`
+38. `pluck-01`
+39. `update-item-01`
+40. `typed-counter-01`
+41. `typed-stack-01`
+42. `my-partial-01`
+43. `my-readonly-01`
+44. `my-record-01`
+45. `my-pick-01`
+46. `is-string-type-01`
+47. `my-non-nullable-01`
+48. `my-exclude-01`
+49. `element-type-01`
+50. `event-name-01`
 
 **TypeScript, srednji (12)**
 1. `overloads-01`
@@ -296,15 +334,57 @@ Ciljni redosled kad se napišu svi zadaci iz [plan-zadaci-ostale-oblasti.md](pla
 7. `typed-builder-01`
 8. `mini-schema-01`
 
-**Node.js, početnik (8)**
-1. `parse-query-01`
-2. `parse-cookies-01`
-3. `build-url-01`
-4. `match-route-01`
-5. `parse-csv-01`
-6. `env-config-01`
-7. `validate-signup-01`
-8. `json-response-01`
+**Node.js, početnik (50, svi napisani)**
+1. `file-extension-01`
+2. `base-name-01`
+3. `dir-name-01`
+4. `join-path-01`
+5. `normalize-path-01`
+6. `safe-path-01`
+7. `read-lines-01`
+8. `format-bytes-01`
+9. `slugify-01`
+10. `env-bool-01`
+11. `is-valid-port-01`
+12. `parse-duration-01`
+13. `parse-env-file-01`
+14. `env-config-01`
+15. `parse-args-01`
+16. `parse-json-safe-01`
+17. `parse-csv-01`
+18. `to-csv-01`
+19. `log-line-01`
+20. `parse-log-line-01`
+21. `mask-secret-01`
+22. `compare-versions-01`
+23. `status-class-01`
+24. `mime-type-01`
+25. `get-header-01`
+26. `is-json-type-01`
+27. `url-parts-01`
+28. `page-param-01`
+29. `parse-query-01`
+30. `build-url-01`
+31. `parse-cookies-01`
+32. `serialize-cookie-01`
+33. `match-route-01`
+34. `bearer-token-01`
+35. `basic-auth-01`
+36. `base64url-01`
+37. `is-expired-01`
+38. `to-hex-01`
+39. `concat-bytes-01`
+40. `simple-listeners-01`
+41. `load-or-fallback-01`
+42. `load-all-01`
+43. `callback-to-promise-01`
+44. `json-response-01`
+45. `redirect-response-01`
+46. `method-allowed-01`
+47. `public-user-01`
+48. `validate-signup-01`
+49. `read-json-body-01`
+50. `health-handler-01`
 
 **Node.js, srednji (10)**
 1. `retry-01`
@@ -342,6 +422,7 @@ Ciljni redosled kad se napišu svi zadaci iz [plan-zadaci-ostale-oblasti.md](pla
 | 2026-11-11 | Dodati `content/order/typescript.json` (3 + 2 zadatka) i `content/order/node.json` (1 + 1). Ciljni redosled za TypeScript i Node.js je u odeljku 5a. | `react-next` nema zadataka, pa nema ni fajla. |
 | 2026-11-11 | Upisani zadaci grupe 5 za početnike: `full-name-01`, `word-lengths-01`, `long-words-01`, `first-adult-01`, `all-any-01` (mesta po odeljku 3). | Pojam „callback i strelica“ je u `word-lengths-01` samo kratko pomenut, jer ga po redosledu uvodi `apply-twice-01` (grupa 7, još nije napisan); do tada je redosled na stranici nepotpun. |
 | 2026-11-11 | Upisani zadaci grupe 6 za početnike: `greet-default-01`, `sum-all-01`, `safe-city-01`, `merge-settings-01`, `format-entries-01`. | Redosled na stranici još preskače `apply-twice-01` i `make-multiplier-01` (grupa 7). `format-entries-01` rešenja ne koriste `map`, jer `map` po redosledu dolazi tek u bloku 10. |
+| 2026-12-23 | Upisano preostalih 10 JavaScript početnika (sada 50/50) po odeljku 3. TypeScript i Node.js početnici prošireni na po 50; redosled je u odeljku 5a. | Umesto `word-frequency-01` napisan je `most-common-word-01`, jer je prvi isti kao `count-words-01`. Opis `closure-counter-01` nije menjan. |
 
 Pomeranja zadataka u odnosu na prvobitni raspored (2026-11-11), posle čitanja rešenja:
 
@@ -356,7 +437,7 @@ Pomeranja zadataka u odnosu na prvobitni raspored (2026-11-11), posle čitanja r
 
 Otvorena pitanja za korisnika:
 
-- **`count-words-01` i `word-frequency-01` su isti zadatak.** `count-words-01` već vraća objekat reč → broj (velika i mala slova ista, prazni tokeni se preskaču). Plan za početnike ga pogrešno opisuje kao „samo ukupan broj“. `word-frequency-01` treba zameniti drugim mini zadatkom (na primer najčešća reč ili reči koje se ponavljaju); izbor je korisnikov.
+- Rešeno 2026-12-23: `word-frequency-01` je bio isti kao `count-words-01`, pa ga je zamenio `most-common-word-01` (najčešća reč).
 - **Blok 4 (petlje) ima samo `sum-to-n-01`.** Ostale petlje su u bloku 6, jer rade nad nizovima. Ako se želi više čistih petlji, dodati zadatak sa `while` ili ugnježdenim petljama koji ne gradi niz.
 - `day-name-01` ima drugo rešenje sa `??`, koji se prvi put uvodi tek u `safe-city-01`; objašnjenje tog rešenja već pokriva `??`, pa je ostavljeno.
 

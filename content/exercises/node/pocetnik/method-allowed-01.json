@@ -1,0 +1,77 @@
+{
+  "id": "method-allowed-01",
+  "title": {
+    "sr": "Samo dozvoljene metode",
+    "en": "Only the allowed methods"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "arrays"
+  ],
+  "description": {
+    "sr": "HTTP metoda kaže šta klijent želi: `GET` čita, `POST` pravi novo, `DELETE` briše. Ako adresa ne podržava metodu, server vraća status `405`, a u zaglavlju `allow` navodi koje su dozvoljene.\n\nNapiši funkciju `checkMethod(request, allowed)`:\n\nPravila:\n- ako je `request.method` u nizu `allowed`, vraća `null` (nema problema, server nastavlja)\n- inače vraća `Response` sa statusom `405` i zaglavljem `allow` u kome su metode razdvojene sa `, `\n\nPrimer:\n```\nconst request = new Request('https://api.dev/users', { method: 'DELETE' });\ncheckMethod(request, ['GET', 'DELETE']); // null\n\nconst res = checkMethod(request, ['GET', 'POST']);\nres?.status; // 405\nres?.headers.get('allow'); // 'GET, POST'\n```",
+    "en": "An HTTP method says what the client wants: `GET` reads, `POST` creates, `DELETE` deletes. If an address does not support the method, the server returns the status `405` and lists the allowed ones in the header `allow`.\n\nWrite a function `checkMethod(request, allowed)`:\n\nRules:\n- if `request.method` is in the array `allowed`, it returns `null` (no problem, the server carries on)\n- otherwise it returns a `Response` with the status `405` and the header `allow`, in which the methods are separated by `, `\n\nExample:\n```\nconst request = new Request('https://api.dev/users', { method: 'DELETE' });\ncheckMethod(request, ['GET', 'DELETE']); // null\n\nconst res = checkMethod(request, ['GET', 'POST']);\nres?.status; // 405\nres?.headers.get('allow'); // 'GET, POST'\n```"
+  },
+  "starterCode": "function checkMethod(request: Request, allowed: string[]): Response | null {\n  // your code\n  return new Response(null, { status: 500 });\n}",
+  "tests": "const make = (method: string) => new Request('https://api.dev/users', { method });\ntest({ sr: 'dozvoljena metoda', en: 'an allowed method' }, () => {\n  expect(checkMethod(make('GET'), ['GET', 'POST'])).toBe(null);\n});\ntest({ sr: 'nedozvoljena metoda', en: 'a method that is not allowed' }, () => {\n  const res = checkMethod(make('DELETE'), ['GET', 'POST']);\n  expect(res?.status).toBe(405);\n  expect(res?.headers.get('allow')).toBe('GET, POST');\n});",
+  "hiddenTests": "test('the last allowed method', () => {\n  expect(checkMethod(make('POST'), ['GET', 'POST'])).toBe(null);\n});\ntest('one allowed method', () => {\n  expect(checkMethod(make('POST'), ['GET'])?.headers.get('allow')).toBe('GET');\n});\ntest('part of a name is not enough', () => {\n  expect(checkMethod(make('PUT'), ['INPUT'])?.status).toBe(405);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "includes i join",
+        "en": "includes and join"
+      },
+      "code": "function checkMethod(request: Request, allowed: string[]): Response | null {\n  if (allowed.includes(request.method)) return null;\n  return new Response(null, { status: 405, headers: { allow: allowed.join(', ') } });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `checkMethod`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `request: Request` je zahtev koji je stigao.\n- `allowed: string[]` je dozvoljene metode, velikim slovima.\n- `: Response | null` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 4.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `checkMethod`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `request: Request` is the request that arrived.\n- `allowed: string[]` is the allowed methods, in capital letters.\n- `: Response | null` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 4 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`request.method` je već velikim slovima. `null` znači da nema greške i da obrada ide dalje.",
+            "en": "`request.method` is already in capital letters. `null` means there is no error and the processing goes on."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zaglavlje pravimo iz istog niza po kome proveravamo, pa uvek kaže istinu.",
+            "en": "We make the header from the same array we check against, so it always tells the truth."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Obrazac „vrati odgovor ako nešto nije u redu, inače `null`“ lako se niže: prijava, metoda, telo.",
+        "en": "The pattern “return a response if something is wrong, otherwise `null`” is easy to chain: sign-in, method, body."
+      }
+    }
+  ]
+}

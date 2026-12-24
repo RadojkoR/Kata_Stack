@@ -1,0 +1,151 @@
+{
+  "id": "compact-01",
+  "title": {
+    "sr": "Izbaci prazna mesta",
+    "en": "Remove the empty places"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "generics",
+    "type-guards",
+    "filter"
+  ],
+  "description": {
+    "sr": "`filter` obično ne menja tip niza: iz `(string | null)[]` dobiješ opet `(string | null)[]`, iako u njemu više nema `null`. Ako funkcija u `filter`-u ima tip `item is T`, TypeScript sužava i ceo niz.\n\nNapiši funkciju `compact` koja prima niz tipa `(T | null | undefined)[]` i vraća novi niz tipa `T[]`, bez `null` i `undefined`.\n\nPravila:\n- `0`, `''` i `false` su prave vrednosti i ostaju\n- redosled se ne menja, a ulazni niz ostaje isti\n\nPrimeri:\n- `compact([1, null, 2, undefined])` → `[1, 2]`\n- `compact([0, '', false, null])` → `[0, '', false]`\n- `compact([null])` → `[]`",
+    "en": "`filter` usually does not change the type of an array: from `(string | null)[]` you get `(string | null)[]` again, even though there is no `null` left in it. If the function in `filter` has the type `item is T`, TypeScript narrows the whole array too.\n\nWrite a function `compact` that takes an array of type `(T | null | undefined)[]` and returns a new array of type `T[]`, without `null` and `undefined`.\n\nRules:\n- `0`, `''` and `false` are real values and stay\n- the order does not change, and the input array stays the same\n\nExamples:\n- `compact([1, null, 2, undefined])` → `[1, 2]`\n- `compact([0, '', false, null])` → `[0, '', false]`\n- `compact([null])` → `[]`"
+  },
+  "starterCode": "function compact<T>(items: readonly (T | null | undefined)[]): T[] {\n  // your code\n  return [];\n}",
+  "tests": "test({ sr: 'izbacuje null i undefined', en: 'removes null and undefined' }, () => {\n  expect(compact([1, null, 2, undefined])).toEqual([1, 2]);\n});\ntest({ sr: 'čuva nulu, prazan tekst i false', en: 'keeps zero, an empty text and false' }, () => {\n  expect(compact([0, '', false, null])).toEqual([0, '', false]);\n});",
+  "hiddenTests": "test('nothing left', () => {\n  expect(compact([null])).toEqual([]);\n  expect(compact([])).toEqual([]);\n});\ntest('the input array is not changed', () => {\n  const items = ['a', null, 'b'];\n  expect(compact(items)).toEqual(['a', 'b']);\n  expect(items).toEqual(['a', null, 'b']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "filter sa proverom tipa",
+        "en": "filter with a type check"
+      },
+      "code": "function compact<T>(items: readonly (T | null | undefined)[]): T[] {\n  return items.filter((item): item is T => item !== null && item !== undefined);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `compact`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `<T>` su parametri tipa: „promenljive za tip“. TypeScript ih sam zaključuje iz argumenata poziva.\n- `items: readonly (T | null | undefined)[]` je niz u kome neki elementi mogu da nedostaju.\n- `: T[]` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 3.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `compact`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `<T>` are type parameters: “variables for a type”. TypeScript infers them from the arguments of the call.\n- `items: readonly (T | null | undefined)[]` is an array in which some elements may be missing.\n- `: T[]` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 3 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`filter` zadržava elemente za koje funkcija vrati `true`. Dodatak `: item is T` kaže da su to sigurno elementi tipa `T`, pa je rezultat `T[]`. Uslov poredi tačno sa `null` i `undefined`, zato `0`, `''` i `false` ostaju.",
+            "en": "`filter` keeps the elements for which the function returns `true`. The part `: item is T` says that those are certainly elements of type `T`, so the result is `T[]`. The condition compares exactly with `null` and `undefined`, so `0`, `''` and `false` stay."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Često se viđa `filter(Boolean)`, ali on izbacuje i `0` i prazan tekst.",
+        "en": "You often see `filter(Boolean)`, but it removes `0` and an empty text too."
+      }
+    },
+    {
+      "label": {
+        "sr": "Petlja",
+        "en": "A loop"
+      },
+      "code": "function compact<T>(items: readonly (T | null | undefined)[]): T[] {\n  const result: T[] = [];\n  for (const item of items) {\n    if (item !== null && item !== undefined) result.push(item);\n  }\n  return result;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `compact`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `<T>` su parametri tipa: „promenljive za tip“. TypeScript ih sam zaključuje iz argumenata poziva.\n- `items: readonly (T | null | undefined)[]` je niz u kome neki elementi mogu da nedostaju.\n- `: T[]` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 7.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `compact`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `<T>` are type parameters: “variables for a type”. TypeScript infers them from the arguments of the call.\n- `items: readonly (T | null | undefined)[]` is an array in which some elements may be missing.\n- `: T[]` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 7 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Niz za vrednosti koje postoje.",
+            "en": "An array for the values that exist."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Prolazimo redom, pa redosled ostaje isti.",
+            "en": "We go in order, so the order stays the same."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Posle provere TypeScript sam sužava `item`, pa sme u `T[]`.",
+            "en": "After the check TypeScript narrows `item` by itself, so it may go into `T[]`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 3.",
+            "en": "Closes the loop body opened on line 3."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Vraćamo nov niz.",
+            "en": "We return a new array."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Duže, ali bez pisanja `item is T`: ovde tip proverava sam TypeScript.",
+        "en": "Longer, but without writing `item is T`: here TypeScript checks the type itself."
+      }
+    }
+  ]
+}

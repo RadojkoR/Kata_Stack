@@ -1,0 +1,98 @@
+{
+  "id": "parse-duration-01",
+  "title": {
+    "sr": "Trajanje iz teksta",
+    "en": "A duration from text"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "config",
+    "parsing",
+    "regex"
+  ],
+  "description": {
+    "sr": "U podešavanjima se trajanje piše kratko: `15m`, `2h`, `500ms`. JavaScript tajmeri traže broj milisekundi, pa tekst treba preračunati.\n\nNapiši funkciju `parseDuration(text)` koja vraća broj milisekundi. Jedinice su `ms`, `s`, `m` (minut), `h` (sat) i `d` (dan).\n\nPravila:\n- tekst je ceo broj i odmah iza njega jedinica\n- za sve ostalo vraća `null`, pa i za broj bez jedinice\n\nPrimeri:\n- `parseDuration('15m')` → `900000`\n- `parseDuration('2h')` → `7200000`\n- `parseDuration('500ms')` → `500`\n- `parseDuration('15')` → `null`\n- `parseDuration('1.5h')` → `null`",
+    "en": "In settings a duration is written briefly: `15m`, `2h`, `500ms`. JavaScript timers need a number of milliseconds, so the text must be converted.\n\nWrite a function `parseDuration(text)` that returns the number of milliseconds. The units are `ms`, `s`, `m` (minute), `h` (hour) and `d` (day).\n\nRules:\n- the text is a whole number with the unit right after it\n- for everything else it returns `null`, including a number without a unit\n\nExamples:\n- `parseDuration('15m')` → `900000`\n- `parseDuration('2h')` → `7200000`\n- `parseDuration('500ms')` → `500`\n- `parseDuration('15')` → `null`\n- `parseDuration('1.5h')` → `null`"
+  },
+  "starterCode": "function parseDuration(text: string): number | null {\n  // your code\n  return undefined as never;\n}",
+  "tests": "test({ sr: 'minuti i sati', en: 'minutes and hours' }, () => {\n  expect(parseDuration('15m')).toBe(900000);\n  expect(parseDuration('2h')).toBe(7200000);\n});\ntest({ sr: 'milisekunde', en: 'milliseconds' }, () => {\n  expect(parseDuration('500ms')).toBe(500);\n});\ntest({ sr: 'bez jedinice', en: 'without a unit' }, () => {\n  expect(parseDuration('15')).toBe(null);\n});",
+  "hiddenTests": "test('seconds and days', () => {\n  expect(parseDuration('30s')).toBe(30000);\n  expect(parseDuration('1d')).toBe(86400000);\n});\ntest('zero is a valid duration', () => {\n  expect(parseDuration('0s')).toBe(0);\n});\ntest('invalid texts', () => {\n  expect(parseDuration('')).toBe(null);\n  expect(parseDuration('1.5h')).toBe(null);\n  expect(parseDuration('5 m')).toBe(null);\n  expect(parseDuration('5m later')).toBe(null);\n  expect(parseDuration('10x')).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Izraz i objekat",
+        "en": "An expression and an object"
+      },
+      "code": "const UNITS: Record<string, number> = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };\n\nfunction parseDuration(text: string): number | null {\n  const match = text.match(/^(\\d+)(ms|s|m|h|d)$/);\n  if (!match) return null;\n  return Number(match[1]) * UNITS[match[2]];\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Koliko milisekundi ima svaka jedinica. Donja crta u broju samo olakšava čitanje: `60_000` je isto što i `60000`.",
+            "en": "How many milliseconds each unit has. The underscore in a number only makes it easier to read: `60_000` is the same as `60000`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `parseDuration`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `text: string` je trajanje kao tekst.\n- `: number | null` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 7.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `parseDuration`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `text: string` is a duration as text.\n- `: number | null` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 7 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Prva grupa su cifre, druga jedinica. `^` i `$` ne dozvoljavaju ništa ispred ni iza, pa `'15m x'` ne prolazi.",
+            "en": "The first group is the digits, the second the unit. `^` and `$` allow nothing before or after, so `'15m x'` does not pass."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Tekst nije očekivanog oblika.",
+            "en": "The text does not have the expected form."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "`match[1]` je tekst, pa ga pretvaramo u broj i množimo vrednošću jedinice.",
+            "en": "`match[1]` is a text, so we turn it into a number and multiply it by the value of the unit."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 3.",
+            "en": "Closes the function body opened on line 3."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Izraz propušta samo pet poznatih jedinica, pa `UNITS[...]` ovde uvek postoji.",
+        "en": "The expression lets through only the five known units, so `UNITS[...]` always exists here."
+      }
+    }
+  ]
+}

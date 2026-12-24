@@ -1,0 +1,137 @@
+{
+  "id": "format-bytes-01",
+  "title": {
+    "sr": "Čitljiva veličina fajla",
+    "en": "A readable file size"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "pocetnik",
+  "runtime": "worker-ts",
+  "tags": [
+    "math",
+    "loops"
+  ],
+  "description": {
+    "sr": "Node vraća veličinu fajla u bajtovima (`stats.size`), npr. `1536`. Čoveku je jasnije `1.5 KB`. Svaka sledeća jedinica je 1024 puta veća od prethodne.\n\nNapiši funkciju `formatBytes(bytes)` koja vraća broj, razmak i jedinicu: `B`, `KB`, `MB` ili `GB`.\n\nPravila:\n- koristi se najveća jedinica u kojoj je broj bar 1\n- broj se zaokružuje na jednu decimalu, a `.0` se ne piše\n- posle `GB` nema veće jedinice\n\nPrimeri:\n- `formatBytes(500)` → `'500 B'`\n- `formatBytes(1024)` → `'1 KB'`\n- `formatBytes(1536)` → `'1.5 KB'`\n- `formatBytes(5 * 1024 * 1024)` → `'5 MB'`\n- `formatBytes(2048 * 1024 ** 3)` → `'2048 GB'`\n- `formatBytes(0)` → `'0 B'`",
+    "en": "Node returns a file size in bytes (`stats.size`), e.g. `1536`. For a person `1.5 KB` is clearer. Every next unit is 1024 times larger than the previous one.\n\nWrite a function `formatBytes(bytes)` that returns a number, a space and a unit: `B`, `KB`, `MB` or `GB`.\n\nRules:\n- the largest unit in which the number is at least 1 is used\n- the number is rounded to one decimal, and `.0` is not written\n- there is no larger unit after `GB`\n\nExamples:\n- `formatBytes(500)` → `'500 B'`\n- `formatBytes(1024)` → `'1 KB'`\n- `formatBytes(1536)` → `'1.5 KB'`\n- `formatBytes(5 * 1024 * 1024)` → `'5 MB'`\n- `formatBytes(2048 * 1024 ** 3)` → `'2048 GB'`\n- `formatBytes(0)` → `'0 B'`"
+  },
+  "starterCode": "function formatBytes(bytes: number): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: 'bajtovi', en: 'bytes' }, () => {\n  expect(formatBytes(500)).toBe('500 B');\n});\ntest({ sr: 'kilobajti', en: 'kilobytes' }, () => {\n  expect(formatBytes(1024)).toBe('1 KB');\n  expect(formatBytes(1536)).toBe('1.5 KB');\n});\ntest({ sr: 'megabajti', en: 'megabytes' }, () => {\n  expect(formatBytes(5 * 1024 * 1024)).toBe('5 MB');\n});",
+  "hiddenTests": "test('the limits', () => {\n  expect(formatBytes(0)).toBe('0 B');\n  expect(formatBytes(1023)).toBe('1023 B');\n});\ntest('rounding', () => {\n  expect(formatBytes(1300)).toBe('1.3 KB');\n});\ntest('no unit after GB', () => {\n  expect(formatBytes(1024 ** 3)).toBe('1 GB');\n  expect(formatBytes(2048 * 1024 ** 3)).toBe('2048 GB');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Deljenje u petlji",
+        "en": "Dividing in a loop"
+      },
+      "code": "function formatBytes(bytes: number): string {\n  const units = ['B', 'KB', 'MB', 'GB'];\n  let value = bytes;\n  let index = 0;\n  while (value >= 1024 && index < units.length - 1) {\n    value /= 1024;\n    index++;\n  }\n  return `${Math.round(value * 10) / 10} ${units[index]}`;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ovde pravimo (deklarišemo) funkciju `formatBytes`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `bytes: number` je broj bajtova, ceo broj od 0 naviše.\n- `: string` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 10.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "en": "Here we create (declare) the function `formatBytes`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `bytes: number` is the number of bytes, a whole number from 0 up.\n- `: string` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 10 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Jedinice od najmanje do najveće.",
+            "en": "The units from the smallest to the largest."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Vrednost koju ćemo deliti. Parametar ostaje netaknut.",
+            "en": "The value we are going to divide. The parameter stays untouched."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Mesto trenutne jedinice u nizu.",
+            "en": "The place of the current unit in the array."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Delimo dok je broj bar 1024. Drugi uslov nas zaustavlja na `GB`, da ne izađemo iz niza.",
+            "en": "We divide while the number is at least 1024. The second condition stops us at `GB`, so that we do not leave the array."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Prelazak na veću jedinicu: broj je 1024 puta manji.",
+            "en": "Moving to a larger unit: the number is 1024 times smaller."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Pomeramo se na naziv te jedinice.",
+            "en": "We move to the name of that unit."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "Zatvara telo petlje otvoreno u liniji 5.",
+            "en": "Closes the loop body opened on line 5."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "Množenje sa 10, zaokruživanje i deljenje sa 10 ostavlja jednu decimalu. Rezultat je broj, pa se `1` ne piše kao `1.0`, kako bi bilo sa `toFixed(1)`.",
+            "en": "Multiplying by 10, rounding and dividing by 10 leaves one decimal. The result is a number, so `1` is not written as `1.0`, as it would be with `toFixed(1)`."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
+          }
+        }
+      ],
+      "note": {
+        "sr": "Petlja radi isto za sve jedinice, pa nema posebnog `if`-a za svaku.",
+        "en": "The loop works the same way for all units, so there is no separate `if` for each one."
+      }
+    }
+  ]
+}
