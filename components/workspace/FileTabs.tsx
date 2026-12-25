@@ -4,6 +4,8 @@ import type { WorkspaceFile } from "@/lib/files";
 
 type Props = {
   files: WorkspaceFile[];
+  /** Ime za fajl bez imena (kod klasičnog zadatka). */
+  mainName: string;
   active: string;
   /** Imena fajlova koje je korisnik izmenio. */
   changed: ReadonlySet<string>;
@@ -11,8 +13,8 @@ type Props = {
   labels: { files: string; fileChanged: string; fileReadonly: string };
 };
 
-/** Fajlovi projekta iznad editora. Prikazuju se samo kod tiketa. */
-export function FileTabs({ files, active, changed, onSelect, labels }: Props) {
+/** Fajlovi projekta iznad editora. Prikazuju se kod tiketa i kod zadataka sa opisom baze. */
+export function FileTabs({ files, mainName, active, changed, onSelect, labels }: Props) {
   return (
     <div
       role="tablist"
@@ -32,7 +34,7 @@ export function FileTabs({ files, active, changed, onSelect, labels }: Props) {
               : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
           }`}
         >
-          {f.name}
+          {f.name || mainName}
           {changed.has(f.name) && (
             <span role="img" aria-label={labels.fileChanged} title={labels.fileChanged} className="ml-1.5 text-amber-600 dark:text-amber-400">
               ●

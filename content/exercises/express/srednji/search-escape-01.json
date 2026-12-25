@@ -1,0 +1,54 @@
+{
+  "id": "search-escape-01",
+  "title": {
+    "sr": "Pretraga i znak %",
+    "en": "Search and the % sign"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "searching",
+    "security",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Napiši `GET /search?q=...` nad proizvodima. Traži se deo imena, bez razlike velikih i malih slova.\n\n- rezultat je niz `{ id, name }`: prvo proizvodi čije ime **počinje** traženim tekstom, pa ostali; u svakoj grupi redom po imenu\n- razmaci oko teksta se uklanjaju\n- kraće od 2 znaka → prazan niz, bez upita u bazu\n- najviše 5 rezultata\n- znaci `%` i `_` u `LIKE` znače „bilo šta“ i „bilo koji znak“. Korisnik ih traži kao obične znakove, pa ispred njih, i ispred `\\`, mora da stoji `\\`\n\nPrimeri:\n- `?q=ta` → Tablet\n- `?q=ea` → Headphones, Speaker\n- `?q=%25%25` (tekst `%%`) → `[]`, a ne svi proizvodi",
+    "en": "Write `GET /search?q=...` over the products. It looks for a part of the name, without a difference between upper and lower case.\n\n- the result is an array of `{ id, name }`: first the products whose name **starts** with the searched text, then the others; in each group in order by name\n- spaces around the text are removed\n- shorter than 2 characters → an empty array, without a query to the database\n- at most 5 results\n- the characters `%` and `_` in `LIKE` mean \"anything\" and \"any character\". A user searches for them as ordinary characters, so a `\\` must stand in front of them, and in front of `\\`\n\nExamples:\n- `?q=ta` → Tablet\n- `?q=ea` → Headphones, Speaker\n- `?q=%25%25` (the text `%%`) → `[]`, not all products"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/search', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name FROM products WHERE name LIKE $1', [`%${req.query.q}%`]);\n  res.json(rows);\n});",
+  "tests": "const find = async (q) => (await request(app).get('/search?q=' + encodeURIComponent(q))).body.map((p) => p.name);\nconst add = (id, name) => db.query(\"INSERT INTO products VALUES ($1, $2, 'x', 1, 1)\", [id, name]);\ntest({ sr: \"deo imena\", en: \"a part of the name\" }, async () => {\n  expect(await find('ta')).toEqual(['Tablet']);\n  expect(await find('EA')).toEqual(['Headphones', 'Speaker']);\n  expect((await request(app).get('/search?q=ta')).body).toEqual([{ id: 8, name: 'Tablet' }]);\n});\ntest({ sr: \"posebni znaci\", en: \"special characters\" }, async () => {\n  expect(await find('%%')).toEqual([]);\n  expect(await find('o_s')).toEqual([]);\n  await add(9, 'Cotton 100% shirt');\n  expect(await find('0%')).toEqual(['Cotton 100% shirt']);\n});",
+  "hiddenTests": "test(\"the start comes first, short text, at most five, a backslash\", async () => {\n  await add(9, 'Best monitor stand'); await add(10, 'Alpha monitor'); await add(11, 'Monitor arm');\n  expect(await find(' monitor ')).toEqual(['Monitor', 'Monitor arm', 'Alpha monitor', 'Best monitor stand']);\n  db.queries.length = 0;\n  expect([await find('m'), await find('  '), await find(' m ')]).toEqual([[], [], []]);\n  expect((await request(app).get('/search')).body).toEqual([]);\n  expect(db.queries).toEqual([]);\n  for (let i = 20; i < 30; i++) await add(i, 'Zebra ' + i);\n  expect(await find('zebra')).toHaveLength(5);\n  await add(40, 'C:\\\\temp folder'); await add(41, 'C:temp');\n  expect(await find(':\\\\t')).toEqual(['C:\\\\temp folder']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čišćenje obrasca",
+        "en": "Escaping the pattern"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\nconst escapeLike = (text) => text.replace(/[\\\\%_]/g, '\\\\$&');\n\napp.get('/search', async (req, res) => {\n  const text = String(req.query.q ?? '').trim();\n  if (text.length < 2) return res.json([]);\n\n  const pattern = escapeLike(text);\n  const { rows } = await pool.query(\n    `SELECT id, name FROM products\n     WHERE name ILIKE $1\n     ORDER BY (name ILIKE $2) DESC, name\n     LIMIT 5`,\n    [`%${pattern}%`, `${pattern}%`]\n  );\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Parametar štiti od ubacivanja SQL-a, ali ne i od `%` i `_`, jer su oni deo obrasca, a ne upita. `$&` u zameni znači „pronađeni znak“.",
+            "en": "A parameter protects against SQL injection, but not against `%` and `_`, because they are part of the pattern, not of the query. `$&` in the replacement means \"the character found\"."
+          }
+        },
+        {
+          "lines": [
+            12,
+            21
+          ],
+          "text": {
+            "sr": "Poređenje u `ORDER BY` daje `true` ili `false`. `false` je manje, pa `DESC` stavlja one koji počinju tim tekstom na vrh.",
+            "en": "The comparison in `ORDER BY` gives `true` or `false`. `false` is smaller, so `DESC` puts those that start with that text at the top."
+          }
+        }
+      ]
+    }
+  ]
+}

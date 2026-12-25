@@ -1,0 +1,53 @@
+{
+  "id": "my-return-type-01",
+  "title": {
+    "sr": "Tip rezultata i parametara funkcije",
+    "en": "The result and parameter types of a function"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "conditional-types",
+    "functions"
+  ],
+  "description": {
+    "sr": "Ključna reč `infer` u uslovnom tipu znači „pogodi ovaj deo i daj mu ime“. Npr. `T extends (infer I)[] ? I : never` iz niza izvlači tip člana.\n\nNapiši dva tipa:\n- `MyReturnType<F>`: tip koji funkcija `F` vraća\n- `MyParameters<F>`: tuple sa tipovima parametara funkcije `F`\n\nReši bez ugrađenih `ReturnType` i `Parameters`.\n\nPrimeri:\n```ts\nMyReturnType<() => string>; // string\nMyReturnType<(id: number) => Promise<boolean>>; // Promise<boolean>\nMyParameters<(id: number, name: string) => void>; // [id: number, name: string]\nMyParameters<() => void>; // []\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "The keyword `infer` in a conditional type means \"work out this part and give it a name\". For example, `T extends (infer I)[] ? I : never` gets the member type out of an array.\n\nWrite two types:\n- `MyReturnType<F>`: the type the function `F` returns\n- `MyParameters<F>`: a tuple with the types of the parameters of `F`\n\nSolve it without the built-in `ReturnType` and `Parameters`.\n\nExamples:\n```ts\nMyReturnType<() => string>; // string\nMyReturnType<(id: number) => Promise<boolean>>; // Promise<boolean>\nMyParameters<(id: number, name: string) => void>; // [id: number, name: string]\nMyParameters<() => void>; // []\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type MyReturnType<F> = unknown;\ntype MyParameters<F> = unknown;",
+  "tests": "type Case1 = Expect<Equal<MyReturnType<() => string>, string>>;\ntype Case2 = Expect<Equal<MyReturnType<(id: number) => Promise<boolean>>, Promise<boolean>>>;\ntype Case3 = Expect<Equal<MyParameters<(id: number, name: string) => void>, [id: number, name: string]>>;\ntype Case4 = Expect<Equal<MyParameters<() => void>, []>>;",
+  "hiddenTests": "type Case5 = Expect<Equal<MyReturnType<(a: string, b?: number) => { a: 1 }>, { a: 1 }>>;\ntype Case6 = Expect<Equal<MyParameters<(a: string, b?: number) => void>, [a: string, b?: number]>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "infer",
+        "en": "infer"
+      },
+      "code": "type MyReturnType<F> = F extends (...args: any[]) => infer R ? R : never;\ntype MyParameters<F> = F extends (...args: infer P) => any ? P : never;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`F` poredimo sa oblikom „bilo koja funkcija“. `infer R` stoji na mestu rezultata, pa `R` dobija baš taj tip.",
+            "en": "We compare `F` with the shape \"any function\". `infer R` stands in the place of the result, so `R` gets exactly that type."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Isto, samo sada tražimo listu parametara. Ona je uvek tuple.",
+            "en": "The same, only now we want the list of parameters. That is always a tuple."
+          }
+        }
+      ]
+    }
+  ]
+}

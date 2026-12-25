@@ -1,0 +1,53 @@
+{
+  "id": "next-price-01",
+  "title": {
+    "sr": "Koliko do sledećeg skupljeg",
+    "en": "How far to the next more expensive one"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "order-by",
+    "joins"
+  ],
+  "description": {
+    "sr": "Kupcu se uz proizvod nudi sledeći skuplji iz iste kategorije: „za još 100 dobijaš…“.\n\nKolone, ovim redom: `name`, `price`, `next_name`, `extra`.\n\n- `next_name` je sledeći skuplji proizvod iste kategorije, a `extra` razlika u ceni\n- za najskuplji u kategoriji su obe kolone `NULL`\n- u jednoj kategoriji nema dva proizvoda sa istom cenom\n\n`LEAD(kolona) OVER (...)` vraća vrednost iz narednog reda.\n\nRedovi idu po kategoriji, pa po ceni; samu kategoriju ne prikazuj.\n\nRezultat:\n```\nname | price | next_name | extra\nUSB cable | 10 | Mouse | 10\nMouse | 20 | Keyboard | 30\nKeyboard | 50 | NULL | NULL\nHeadphones | 80 | Speaker | 40\nSpeaker | 120 | NULL | NULL\nMonitor | 200 | Tablet | 100\nTablet | 300 | Laptop | 600\nLaptop | 900 | NULL | NULL\n```",
+    "en": "With a product the customer is offered the next more expensive one from the same category: \"for 100 more you get…\".\n\nThe columns, in this order: `name`, `price`, `next_name`, `extra`.\n\n- `next_name` is the next more expensive product of the same category, and `extra` the difference in price\n- for the most expensive one in a category both columns are `NULL`\n- there are no two products with the same price in one category\n\n`LEAD(column) OVER (...)` returns the value from the following row.\n\nThe rows go by category, then by price; do not show the category itself.\n\nThe result:\n```\nname | price | next_name | extra\nUSB cable | 10 | Mouse | 10\nMouse | 20 | Keyboard | 30\nKeyboard | 50 | NULL | NULL\nHeadphones | 80 | Speaker | 40\nSpeaker | 120 | NULL | NULL\nMonitor | 200 | Tablet | 100\nTablet | 300 | Laptop | 600\nLaptop | 900 | NULL | NULL\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"sledeći skuplji\",\"en\":\"the next more expensive one\"},\"columns\":[\"name\",\"price\",\"next_name\",\"extra\"],\"rows\":[[\"USB cable\",10,\"Mouse\",10],[\"Mouse\",20,\"Keyboard\",30],[\"Keyboard\",50,null,null],[\"Headphones\",80,\"Speaker\",40],[\"Speaker\",120,null,null],[\"Monitor\",200,\"Tablet\",100],[\"Tablet\",300,\"Laptop\",600],[\"Laptop\",900,null,null]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"changed prices\",\"setup\":\"UPDATE products SET price = 15 WHERE id = 3; INSERT INTO products VALUES (9, 'Desk', 'furniture', 400, 1);\",\"columns\":[\"name\",\"price\",\"next_name\",\"extra\"],\"rows\":[[\"USB cable\",10,\"Keyboard\",5],[\"Keyboard\",15,\"Mouse\",5],[\"Mouse\",20,null,null],[\"Headphones\",80,\"Speaker\",40],[\"Speaker\",120,null,null],[\"Monitor\",200,\"Tablet\",100],[\"Tablet\",300,\"Laptop\",600],[\"Laptop\",900,null,null],[\"Desk\",400,null,null]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "LEAD sa imenovanim prozorom",
+        "en": "LEAD with a named window"
+      },
+      "code": "SELECT name, price,\n  LEAD(name) OVER w AS next_name,\n  LEAD(price) OVER w - price AS extra\nFROM products\nWINDOW w AS (PARTITION BY category ORDER BY price)\nORDER BY category, price;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Obe kolone gledaju isti sledeći red. Zato prozor ima ime, `w`, i piše se samo jednom.",
+            "en": "Both columns look at the same next row. So the window has a name, `w`, and is written only once."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Prozor: proizvodi iste kategorije, od najjeftinijeg.",
+            "en": "The window: products of the same category, from the cheapest."
+          }
+        }
+      ]
+    }
+  ]
+}

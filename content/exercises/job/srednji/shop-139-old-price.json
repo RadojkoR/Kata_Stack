@@ -1,0 +1,78 @@
+{
+  "id": "shop-139-old-price",
+  "title": {
+    "sr": "Kartica i dalje pokazuje staru cenu",
+    "en": "The card still shows the old price"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "props",
+    "components"
+  ],
+  "type": "ticket",
+  "key": "SHOP-139",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Nina, vlasnica proizvoda**\n\n„Kliknem `Refresh prices`, u zaglavlju piše nova cena, a na kartici ostane stara. Kupac onda plati drugačije nego što je video.“\n\nKartica je u `components/ProductCard.jsx`.\n\nGotovo je kad:\n- posle osvežavanja kartica odmah pokazuje novu cenu, a `Total` je računa\n- količina koju je kupac izabrao ostaje ista i posle osvežavanja\n- dugme `More` povećava količinu za 1\n\nPrimer: mišu od 20 je izabrana količina 3, a nova cena je 25 → `Price: 25 EUR` i `Total: 75 EUR`.",
+    "en": "**Reported by: Nina, product owner**\n\n\"I click `Refresh prices`, the header says the new price, and the card keeps the old one. The customer then pays something different from what they saw.\"\n\nThe card is in `components/ProductCard.jsx`.\n\nDone when:\n- after refreshing, the card shows the new price right away, and `Total` uses it\n- the quantity the customer chose stays the same after refreshing too\n- the button `More` increases the quantity by 1\n\nExample: for a mouse that costs 20 the quantity 3 is chosen, and the new price is 25 → `Price: 25 EUR` and `Total: 75 EUR`."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport ProductCard from './components/ProductCard';\n\nexport default function App({ loadPrice }) {\n  const [product, setProduct] = useState({ id: 4, name: 'Mouse', price: 20 });\n\n  const refresh = async () => {\n    const price = await loadPrice(product.id);\n    setProduct({ ...product, price });\n  };\n\n  return (\n    <main>\n      <h1>\n        {product.name} – {product.price}\n      </h1>\n      <ProductCard product={product} />\n      <button onClick={refresh}>Refresh prices</button>\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/ProductCard.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function ProductCard({ product }) {\n  const [card, setCard] = useState({ price: product.price, quantity: 1 });\n\n  return (\n    <section>\n      <p>Price: {card.price} EUR</p>\n      <p>Quantity: {card.quantity}</p>\n      <p>Total: {card.price * card.quantity} EUR</p>\n      <button onClick={() => setCard({ ...card, quantity: card.quantity + 1 })}>More</button>\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const press = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: 'nova cena, ista količina', en: 'a new price, the same quantity' }, async () => {\n  await render(<App loadPrice={async () => 25} />);\n  await press('More');\n  await press('More');\n  screen.getByText('Total: 60 EUR');\n  await press('Refresh prices');\n  await waitFor(() => screen.getByText('Price: 25 EUR'));\n  screen.getByText('Quantity: 3');\n  screen.getByText('Total: 75 EUR');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Cena pravo iz props",
+        "en": "The price straight from props"
+      },
+      "files": [
+        {
+          "name": "components/ProductCard.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function ProductCard({ product }) {\n  const [quantity, setQuantity] = useState(1);\n\n  return (\n    <section>\n      <p>Price: {product.price} EUR</p>\n      <p>Quantity: {quantity}</p>\n      <p>Total: {product.price * quantity} EUR</p>\n      <button onClick={() => setQuantity(quantity + 1)}>More</button>\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "`useEffect` koji cenu prepisuje u stanje bi takođe radio, ali uz jedan prikaz sa starom cenom i još jedno mesto na kome može da se pogreši.",
+        "en": "A `useEffect` that copies the price into the state would work too, but with one render showing the old price and one more place for a mistake."
+      },
+      "walkthrough": [
+        {
+          "file": "components/ProductCard.jsx",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`useState` uzima početnu vrednost samo pri prvom prikazu. Cena u stanju je bila kopija, pa je ostala stara kad je stigla nova. U stanju ostaje samo ono što ova komponenta sama menja.",
+            "en": "`useState` takes the initial value only at the first render. The price in the state was a copy, so it stayed old when the new one arrived. The state keeps only what this component changes itself."
+          }
+        },
+        {
+          "file": "components/ProductCard.jsx",
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Cena se čita iz `product` pri svakom prikazu, pa je uvek ista kao u zaglavlju.",
+            "en": "The price is read from `product` at every render, so it is always the same as in the header."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App loadPrice={async () => 25} />",
+  "hiddenTests": "test('several refreshes, and More after them', async () => {\n  const prices = [25, 0, 30];\n  await render(<App loadPrice={async () => prices.shift()} />);\n  await press('Refresh prices');\n  await waitFor(() => screen.getByText('Price: 25 EUR'));\n  await press('Refresh prices');\n  await waitFor(() => screen.getByText('Price: 0 EUR'));\n  await press('More');\n  await press('Refresh prices');\n  await waitFor(() => screen.getByText('Total: 60 EUR'));\n  screen.getByText('Quantity: 2');\n});"
+}

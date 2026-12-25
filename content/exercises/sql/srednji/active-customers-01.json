@@ -1,0 +1,54 @@
+{
+  "id": "active-customers-01",
+  "title": {
+    "sr": "Aktivni kupci po mesecu",
+    "en": "Active customers by month"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "distinct",
+    "aggregation"
+  ],
+  "description": {
+    "sr": "Za svaki mesec u kom ima porudžbina prikaži koliko je bilo porudžbina i koliko **različitih** kupaca je kupovalo.\n\nKolone, ovim redom: `month`, `orders`, `customers`.\n\n- `month` je prvi dan meseca kao datum, npr. `2025-01-01`; `DATE_TRUNC('month', datum)::date` vraća datum na početak meseca\n- otkazane porudžbine (`cancelled`) se ne broje; mesec u kom su sve otkazane se ne prikazuje\n\nRedovi idu po mesecu.\n\nRezultat:\n```\nmonth | orders | customers\n2025-01-01 | 2 | 2\n2025-02-01 | 1 | 1\n2025-03-01 | 2 | 2\n```",
+    "en": "For every month that has orders, show how many orders there were and how many **different** customers bought something.\n\nThe columns, in this order: `month`, `orders`, `customers`.\n\n- `month` is the first day of the month as a date, such as `2025-01-01`; `DATE_TRUNC('month', date)::date` sets a date back to the start of the month\n- cancelled orders (`cancelled`) do not count; a month in which all are cancelled is not shown\n\nThe rows go by month.\n\nThe result:\n```\nmonth | orders | customers\n2025-01-01 | 2 | 2\n2025-02-01 | 1 | 1\n2025-03-01 | 2 | 2\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"porudžbine i kupci\",\"en\":\"orders and customers\"},\"columns\":[\"month\",\"orders\",\"customers\"],\"rows\":[[\"2025-01-01\",2,2],[\"2025-02-01\",1,1],[\"2025-03-01\",2,2]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"the same customer several times, another year\",\"setup\":\"INSERT INTO orders VALUES (8, 1, '2025-01-31', 'paid'), (9, 1, '2024-01-02', 'paid'), (10, 2, '2025-03-31', 'paid'), (11, 5, '2025-05-05', 'cancelled');\",\"columns\":[\"month\",\"orders\",\"customers\"],\"rows\":[[\"2024-01-01\",1,1],[\"2025-01-01\",3,2],[\"2025-02-01\",1,1],[\"2025-03-01\",3,3]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "DATE_TRUNC i COUNT DISTINCT",
+        "en": "DATE_TRUNC and COUNT DISTINCT"
+      },
+      "code": "SELECT DATE_TRUNC('month', order_date)::date AS month,\n  COUNT(*) AS orders,\n  COUNT(DISTINCT customer_id) AS customers\nFROM orders\nWHERE status <> 'cancelled'\nGROUP BY month\nORDER BY month;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`DATE_TRUNC` zadržava godinu, pa se isti mesec dve godine ne meša.",
+            "en": "`DATE_TRUNC` keeps the year, so the same month of two years is not mixed up."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "Kupac koji u istom mesecu kupi triput je i dalje jedan kupac.",
+            "en": "A customer who buys three times in the same month is still one customer."
+          }
+        }
+      ]
+    }
+  ]
+}

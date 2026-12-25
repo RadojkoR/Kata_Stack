@@ -1,0 +1,54 @@
+{
+  "id": "union-by-kind-01",
+  "title": {
+    "sr": "Jedan član unije po oznaci",
+    "en": "One member of a union by its tag"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "unions",
+    "utility-types",
+    "conditional-types"
+  ],
+  "description": {
+    "sr": "Akcije u aplikaciji su unija objekata, a svaki ima svoju oznaku `type`. Napiši dva tipa:\n\n- `ActionOf<A, Type>`: član unije `A` čiji je `type` jednak `Type`\n- `Payload<A, Type>`: isti član, ali bez polja `type`\n\nPrimeri:\n```ts\ntype Action = { type: 'add'; id: number; qty: number } | { type: 'remove'; id: number } | { type: 'clear' };\n\nActionOf<Action, 'remove'>; // { type: 'remove'; id: number }\nPayload<Action, 'add'>; // { id: number; qty: number }\nPayload<Action, 'clear'>; // {}\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "The actions in an application are a union of objects, and each has its own tag `type`. Write two types:\n\n- `ActionOf<A, Type>`: the member of the union `A` whose `type` is `Type`\n- `Payload<A, Type>`: the same member, but without the field `type`\n\nExamples:\n```ts\ntype Action = { type: 'add'; id: number; qty: number } | { type: 'remove'; id: number } | { type: 'clear' };\n\nActionOf<Action, 'remove'>; // { type: 'remove'; id: number }\nPayload<Action, 'add'>; // { id: number; qty: number }\nPayload<Action, 'clear'>; // {}\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type ActionOf<A extends { type: string }, Type extends A['type']> = unknown;\ntype Payload<A extends { type: string }, Type extends A['type']> = unknown;",
+  "tests": "type Action = { type: 'add'; id: number; qty: number } | { type: 'remove'; id: number } | { type: 'clear' };\ntype Case1 = Expect<Equal<ActionOf<Action, 'remove'>, { type: 'remove'; id: number }>>;\ntype Case2 = Expect<Equal<Payload<Action, 'add'>, { id: number; qty: number }>>;\ntype Case3 = Expect<Equal<Payload<Action, 'clear'>, {}>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<ActionOf<Action, 'add' | 'clear'>, { type: 'add'; id: number; qty: number } | { type: 'clear' }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Extract i Omit",
+        "en": "Extract and Omit"
+      },
+      "code": "type ActionOf<A extends { type: string }, Type extends A['type']> = Extract<A, { type: Type }>;\ntype Payload<A extends { type: string }, Type extends A['type']> = Omit<ActionOf<A, Type>, 'type'>;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`Extract` zadržava samo članove koji odgovaraju obliku `{ type: Type }`.",
+            "en": "`Extract` keeps only the members that match the shape `{ type: Type }`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Od tog člana izbacujemo oznaku.",
+            "en": "From that member we remove the tag."
+          }
+        }
+      ]
+    }
+  ]
+}

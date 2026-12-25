@@ -1,0 +1,64 @@
+{
+  "id": "partition-guard-01",
+  "title": {
+    "sr": "Podela niza na dva dela",
+    "en": "Splitting an array in two"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "type-guards",
+    "generics",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `partition(items, guard)` koja vraća par nizova: prvi ima članove koje `guard` prihvata, a drugi ostale.\n\n`guard` je oblika `(item: T) => item is A`, pa TypeScript zna da su u prvom nizu članovi tipa `A`, a u drugom svi osim njih.\n\nRedosled članova ostaje isti u oba niza.\n\nPrimeri, sa `isString` koji prihvata samo tekst:\n- `partition(['a', 1, 'b', 2], isString)` → `[['a', 'b'], [1, 2]]`\n- `partition([1], isString)` → `[[], [1]]`\n- `partition([], isString)` → `[[], []]`",
+    "en": "Write a function `partition(items, guard)` that returns a pair of arrays: the first has the members that `guard` accepts, and the second the others.\n\n`guard` has the form `(item: T) => item is A`, so TypeScript knows that the first array has members of type `A`, and the second everything except them.\n\nThe order of the members stays the same in both arrays.\n\nExamples, with `isString` that only accepts text:\n- `partition(['a', 1, 'b', 2], isString)` → `[['a', 'b'], [1, 2]]`\n- `partition([1], isString)` → `[[], [1]]`\n- `partition([], isString)` → `[[], []]`"
+  },
+  "starterCode": "function partition<T, A extends T>(items: T[], guard: (item: T) => item is A): [A[], Exclude<T, A>[]] {\n  // your code\n  return [[], []];\n}",
+  "tests": "const isString = (value: unknown): value is string => typeof value === 'string';\ntest({ sr: \"tekst i brojevi\", en: \"text and numbers\" }, async () => {\n  const [texts, numbers] = partition(['a', 1, 'b', 2], isString);\n  expect(texts).toEqual(['a', 'b']);\n  expect(numbers).toEqual([1, 2]);\n});",
+  "hiddenTests": "test(\"empty parts, guard is called once per member\", async () => {\n  expect(partition([1] as (string | number)[], isString)).toEqual([[], [1]]);\n  expect(partition([], isString)).toEqual([[], []]);\n  let calls = 0;\n  partition(['a', 1, ''] as (string | number)[], (x): x is string => { calls++; return typeof x === 'string'; });\n  expect(calls).toBe(3);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan prolaz",
+        "en": "One pass"
+      },
+      "code": "function partition<T, A extends T>(items: T[], guard: (item: T) => item is A): [A[], Exclude<T, A>[]] {\n  const matching: A[] = [];\n  const others: Exclude<T, A>[] = [];\n  for (const item of items) {\n    if (guard(item)) matching.push(item);\n    else others.push(item as Exclude<T, A>);\n  }\n  return [matching, others];\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`Exclude<T, A>` je sve iz `T` osim onoga što odgovara tipu `A`.",
+            "en": "`Exclude<T, A>` is everything in `T` except what matches the type `A`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "Jedna petlja puni oba niza, pa se `guard` poziva samo jednom po članu. Sa dva `filter`-a bi se pozivao dvaput.",
+            "en": "One loop fills both arrays, so `guard` is called only once per member. With two `filter` calls it would run twice."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "TypeScript u `else` grani ne ume sam da zaključi `Exclude`, pa mu to kažemo.",
+            "en": "In the `else` branch TypeScript cannot work out `Exclude` by itself, so we tell it."
+          }
+        }
+      ]
+    }
+  ]
+}

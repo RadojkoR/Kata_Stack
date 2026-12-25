@@ -1,0 +1,64 @@
+{
+  "id": "fetch-json-01",
+  "title": {
+    "sr": "Poziv drugog servisa",
+    "en": "Calling another service"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "errors",
+    "json"
+  ],
+  "description": {
+    "sr": "`fetch` se ne odbija kad server vrati 404 ili 500: promise uspe, a grešku moraš sam da proveriš.\n\nNapiši funkciju `fetchJson(fetcher, url)`. `fetcher` ima isti oblik kao `fetch`: prima adresu i vraća promise sa `Response`.\n\n- uspešan odgovor (status 200–299): vraća pročitan JSON\n- status 204: vraća `null`, jer nema tela\n- ostali statusi: greška `<url> responded with <status>`\n- uspešan odgovor čije telo nije JSON: greška `<url> returned invalid JSON`\n- ako se sam `fetcher` odbije, npr. nema mreže, ta greška prolazi dalje\n\nPrimeri:\n- odgovor `{\"a\":1}` sa statusom 200 → `{ a: 1 }`\n- odgovor sa statusom 500 → greška `/api responded with 500`\n- odgovor `<html>` sa statusom 200 → greška `/api returned invalid JSON`",
+    "en": "`fetch` is not rejected when a server returns 404 or 500: the promise succeeds, and you must check for the error yourself.\n\nWrite a function `fetchJson(fetcher, url)`. `fetcher` has the same form as `fetch`: it accepts an address and returns a promise with a `Response`.\n\n- a successful response (status 200–299): returns the parsed JSON\n- the status 204: returns `null`, because there is no body\n- other statuses: the error `<url> responded with <status>`\n- a successful response whose body is not JSON: the error `<url> returned invalid JSON`\n- if the `fetcher` itself is rejected, for example there is no network, that error passes through\n\nExamples:\n- the response `{\"a\":1}` with the status 200 → `{ a: 1 }`\n- a response with the status 500 → the error `/api responded with 500`\n- the response `<html>` with the status 200 → the error `/api returned invalid JSON`"
+  },
+  "starterCode": "type Fetcher = (url: string) => Promise<Response>;\n\nasync function fetchJson(fetcher: Fetcher, url: string): Promise<unknown> {\n  // your code\n  return undefined;\n}",
+  "tests": "const reply = (body: string | null, status = 200): Fetcher => async () => new Response(body, { status });\ntest({ sr: \"uspeh\", en: \"success\" }, async () => {\n  expect(await fetchJson(reply('{\"a\":1}'), '/api')).toEqual({ a: 1 });\n  expect(await fetchJson(reply(null, 204), '/api')).toBe(null);\n});\ntest({ sr: \"greške\", en: \"errors\" }, async () => {\n  await expect(fetchJson(reply('x', 500), '/api')).rejects.toThrow('/api responded with 500');\n  await expect(fetchJson(reply('<html>'), '/api')).rejects.toThrow('/api returned invalid JSON');\n});",
+  "hiddenTests": "test(\"network errors, JSON in an error, the address is passed on\", async () => {\n  await expect(fetchJson(async () => { throw new Error('offline'); }, '/api')).rejects.toThrow('offline');\n  await expect(fetchJson(reply('{\"a\":1}', 404), '/users')).rejects.toThrow('/users responded with 404');\n  expect(await fetchJson(reply('0', 201), '/api')).toBe(0);\n  let asked = '';\n  await fetchJson(async (url) => { asked = url; return new Response('1'); }, '/x');\n  expect(asked).toBe('/x');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera ok, pa čitanje",
+        "en": "Checking ok, then reading"
+      },
+      "code": "type Fetcher = (url: string) => Promise<Response>;\n\nasync function fetchJson(fetcher: Fetcher, url: string): Promise<unknown> {\n  const response = await fetcher(url);\n  if (!response.ok) throw new Error(`${url} responded with ${response.status}`);\n  if (response.status === 204) return null;\n  try {\n    return await response.json();\n  } catch (error) {\n    throw new Error(`${url} returned invalid JSON`, { cause: error });\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`fetcher` stiže kao parametar, pa u testu može da se zameni lažnim.",
+            "en": "`fetcher` comes in as a parameter, so it can be replaced with a fake one in a test."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "`ok` je `true` za statuse 200–299.",
+            "en": "`ok` is `true` for the statuses 200–299."
+          }
+        },
+        {
+          "lines": [
+            7,
+            12
+          ],
+          "text": {
+            "sr": "`try` obuhvata samo čitanje JSON-a. Da obuhvata i `fetcher`, greška mreže bi dobila pogrešnu poruku. `cause` čuva prvobitnu grešku za dnevnik.",
+            "en": "The `try` covers only reading the JSON. If it covered the `fetcher` too, a network error would get the wrong message. `cause` keeps the original error for the log."
+          }
+        }
+      ]
+    }
+  ]
+}

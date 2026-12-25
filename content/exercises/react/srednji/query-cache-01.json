@@ -1,0 +1,79 @@
+{
+  "id": "query-cache-01",
+  "title": {
+    "sr": "Isti podatak za više komponenti",
+    "en": "The same data for several components"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "context",
+    "caching",
+    "async"
+  ],
+  "description": {
+    "sr": "Tri komponente na istoj strani traže istog korisnika. Ne treba da odu tri zahteva.\n\nNapiši `QueryProvider` i hook `useQuery(key, load)`:\n- `useQuery` vraća `{ data, error }`; dok se učitava, oba su `null`, a `error` je poruka greške\n- za isti `key` se `load()` poziva samo jednom, bez obzira na broj komponenti i na to kada su se pojavile\n- `useInvalidate()` vraća funkciju; `invalidate(key)` briše podatak i odmah ga učitava ponovo svima koji ga prikazuju\n- dva `QueryProvider`-a ne dele podatke\n\nPrimer: dva `UserName id={1}` i jedan `UserName id={2}` → dva zahteva.",
+    "en": "Three components on the same page ask for the same user. Three requests should not be sent.\n\nWrite `QueryProvider` and a hook `useQuery(key, load)`:\n- `useQuery` returns `{ data, error }`; while loading, both are `null`, and `error` is the error message\n- for the same `key`, `load()` is called only once, no matter how many components there are and when they appeared\n- `useInvalidate()` returns a function; `invalidate(key)` deletes the data and right away loads it again for everyone who shows it\n- two `QueryProvider`s do not share data\n\nExample: two `UserName id={1}` and one `UserName id={2}` → two requests."
+  },
+  "preview": "<QueryProvider><UserName id={1} load={async () => 'Ana'} /><UserName id={1} load={async () => 'Ana'} /><Refresh id={1} /></QueryProvider>",
+  "starterCode": "import { createContext, useContext, useEffect, useRef, useState } from 'react';\n\nfunction QueryProvider({ children }) {\n  // your code\n  return children;\n}\n\nfunction useQuery(key, load) {\n  // your code\n  return { data: null, error: null };\n}\n\nfunction useInvalidate() {\n  // your code\n  return (key) => {};\n}\n\nfunction UserName({ id, load }) {\n  const { data, error } = useQuery(`user-${id}`, () => load(id));\n  if (error) return <p>Error: {error}</p>;\n  return <p>{data ?? 'Loading...'}</p>;\n}\n\nfunction Refresh({ id }) {\n  const invalidate = useInvalidate();\n  return <button onClick={() => invalidate(`user-${id}`)}>Refresh</button>;\n}",
+  "tests": "const server = () => { const calls = []; const state = { version: 1, fail: false }; return { calls, state, load: async (id) => { calls.push(id); await new Promise((r) => setTimeout(r, 20)); if (state.fail) throw new Error('Down'); return `User ${id} v${state.version}`; } }; };\ntest({ sr: \"jedan zahtev po ključu\", en: \"one request per key\" }, async () => {\n  const { calls, load } = server();\n  await render(<QueryProvider><UserName id={1} load={load} /><UserName id={1} load={load} /><UserName id={2} load={load} /></QueryProvider>);\n  expect(screen.getAllByText('Loading...')).toHaveLength(3);\n  await waitFor(() => screen.getByText('User 2 v1'));\n  expect(screen.getAllByText('User 1 v1')).toHaveLength(2);\n  expect(calls).toEqual([1, 2]);\n});\ntest({ sr: \"osvežavanje\", en: \"refreshing\" }, async () => {\n  const { calls, state, load } = server();\n  await render(<QueryProvider><UserName id={1} load={load} /><UserName id={1} load={load} /><UserName id={2} load={load} /><Refresh id={1} /></QueryProvider>);\n  await waitFor(() => screen.getByText('User 2 v1'));\n  state.version = 2;\n  await user.click(screen.getByRole('button'));\n  await waitFor(() => expect(screen.getAllByText('User 1 v2')).toHaveLength(2));\n  screen.getByText('User 2 v1');\n  expect(calls).toEqual([1, 2, 1]);\n});",
+  "hiddenTests": "test(\"a component that appears later, a changed key, errors, two providers\", async () => {\n  const { calls, state, load } = server();\n  const page = (ids) => <QueryProvider>{ids.map((id, i) => <UserName key={i} id={id} load={load} />)}<Refresh id={1} /></QueryProvider>;\n  const { rerender } = await render(page([1]));\n  await waitFor(() => screen.getByText('User 1 v1'));\n  await rerender(page([1, 1]));\n  expect(screen.getAllByText('User 1 v1')).toHaveLength(2);\n  expect(calls).toEqual([1]);\n  await rerender(page([2, 1]));\n  await waitFor(() => screen.getByText('User 2 v1'));\n  expect(calls).toEqual([1, 2]);\n  state.fail = true;\n  await user.click(screen.getByRole('button'));\n  await waitFor(() => screen.getByText('Error: Down'));\n  state.fail = false;\n  await user.click(screen.getByRole('button'));\n  await waitFor(() => screen.getByText('User 1 v1'));\n  const before = calls.length;\n  await render(<QueryProvider><UserName id={1} load={load} /></QueryProvider>);\n  await waitFor(() => expect(screen.getAllByText('User 1 v1')).toHaveLength(2));\n  expect(calls.length).toBe(before + 1);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zapisi u kontekstu",
+        "en": "Entries in the context"
+      },
+      "code": "import { createContext, useContext, useEffect, useRef, useState } from 'react';\n\nconst QueryContext = createContext(null);\nconst EMPTY = { data: null, error: null };\n\nfunction QueryProvider({ children }) {\n  const [entries, setEntries] = useState({});\n  const requested = useRef(new Set());\n\n  function fetchOnce(key, load) {\n    if (requested.current.has(key)) return;\n    requested.current.add(key);\n    const store = (entry) => setEntries((old) => ({ ...old, [key]: entry }));\n    load().then(\n      (data) => store({ data, error: null }),\n      (error) => store({ data: null, error: error.message })\n    );\n  }\n\n  function invalidate(key) {\n    requested.current.delete(key);\n    setEntries(({ [key]: removed, ...rest }) => rest);\n  }\n\n  return <QueryContext value={{ entries, fetchOnce, invalidate }}>{children}</QueryContext>;\n}\n\nfunction useQuery(key, load) {\n  const { entries, fetchOnce } = useContext(QueryContext);\n  const entry = entries[key];\n  useEffect(() => {\n    if (!entry) fetchOnce(key, load);\n  });\n  return entry ?? EMPTY;\n}\n\nfunction useInvalidate() {\n  return useContext(QueryContext).invalidate;\n}\n\nfunction UserName({ id, load }) {\n  const { data, error } = useQuery(`user-${id}`, () => load(id));\n  if (error) return <p>Error: {error}</p>;\n  return <p>{data ?? 'Loading...'}</p>;\n}\n\nfunction Refresh({ id }) {\n  const invalidate = useInvalidate();\n  return <button onClick={() => invalidate(`user-${id}`)}>Refresh</button>;\n}",
+      "note": {
+        "sr": "Biblioteke kao što je TanStack Query rade ovo isto, uz starost podataka, ponovne pokušaje i osvežavanje u pozadini.",
+        "en": "Libraries such as TanStack Query do the same, along with the age of data, retries and refreshing in the background."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Svi podaci su u jednom objektu, po ključu. Ključ postoji čim učitavanje krene, a `data` i `error` kad se završi.",
+            "en": "All data is in one object, by key. A key exists as soon as loading starts, and `data` and `error` when it ends."
+          }
+        },
+        {
+          "lines": [
+            8,
+            18
+          ],
+          "text": {
+            "sr": "Efekti dve komponente se izvrše jedan za drugim, pre novog prikaza, pa stanje još ne zna za prvi zahtev. `ref` se menja odmah, i zato on odlučuje da li je zahtev već poslat.",
+            "en": "The effects of two components run one after another, before a new render, so the state does not know about the first request yet. A `ref` changes right away, and that is why it decides whether the request has already been sent."
+          }
+        },
+        {
+          "lines": [
+            20,
+            39
+          ],
+          "text": {
+            "sr": "Brisanje zapisa menja stanje, pa se komponente prikažu ponovo i njihov efekat opet zatraži podatak.",
+            "en": "Deleting an entry changes the state, so the components render again and their effect asks for the data again."
+          }
+        },
+        {
+          "lines": [
+            41,
+            50
+          ],
+          "text": {
+            "sr": "Komponente iz početnog koda.",
+            "en": "The components from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

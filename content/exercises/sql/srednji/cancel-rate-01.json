@@ -1,0 +1,54 @@
+{
+  "id": "cancel-rate-01",
+  "title": {
+    "sr": "Ko često otkazuje",
+    "en": "Who cancels often"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "math",
+    "having"
+  ],
+  "description": {
+    "sr": "Nađi kupce koji su otkazali **više od** trećine svojih porudžbina.\n\nKolone, ovim redom: `name`, `orders`, `cancelled`, `percent`.\n\n- `orders` je broj svih porudžbina, a `cancelled` broj onih sa statusom `cancelled`\n- `percent` je udeo otkazanih, zaokružen na ceo broj (`ROUND`)\n\nUslov „više od trećine“ se gleda pre zaokruživanja. Redovi idu po `percent` od najvećeg, pa po `name`.\n\nPrimer: Ana ima 3 porudžbine i 1 otkazanu, a to je tačno trećina, pa ne ulazi.\n\nRezultat:\n```\nname | orders | cancelled | percent\nMarko | 2 | 1 | 50\n```",
+    "en": "Find the customers who have cancelled **more than** a third of their orders.\n\nThe columns, in this order: `name`, `orders`, `cancelled`, `percent`.\n\n- `orders` is the number of all orders, and `cancelled` the number of those with the status `cancelled`\n- `percent` is the share of the cancelled ones, rounded to a whole number (`ROUND`)\n\nThe condition \"more than a third\" is checked before rounding. The rows go by `percent` from the greatest, then by `name`.\n\nExample: Ana has 3 orders and 1 cancelled, which is exactly a third, so she is not included.\n\nThe result:\n```\nname | orders | cancelled | percent\nMarko | 2 | 1 | 50\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"više od trećine\",\"en\":\"more than a third\"},\"columns\":[\"name\",\"orders\",\"cancelled\",\"percent\"],\"rows\":[[\"Marko\",2,1,50]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"all cancelled, 3 of 8\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'cancelled'), (9, 4, '2025-04-01', 'cancelled'), (10, 4, '2025-04-01', 'cancelled'), (11, 4, '2025-04-01', 'cancelled'), (12, 4, '2025-04-01', 'new'), (13, 4, '2025-04-01', 'new'), (14, 4, '2025-04-01', 'new'), (15, 4, '2025-04-01', 'new');\",\"columns\":[\"name\",\"orders\",\"cancelled\",\"percent\"],\"rows\":[[\"Sara\",1,1,100],[\"Marko\",2,1,50],[\"Ivan\",8,3,38]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Množenje umesto deljenja",
+        "en": "Multiplying instead of dividing"
+      },
+      "code": "SELECT c.name,\n  COUNT(*) AS orders,\n  COUNT(*) FILTER (WHERE o.status = 'cancelled') AS cancelled,\n  ROUND(100.0 * COUNT(*) FILTER (WHERE o.status = 'cancelled') / COUNT(*)) AS percent\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nGROUP BY c.id, c.name\nHAVING 3 * COUNT(*) FILTER (WHERE o.status = 'cancelled') > COUNT(*)\nORDER BY percent DESC, c.name;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Broj otkazanih se računa uz broj svih, u istoj grupi.",
+            "en": "The number of cancelled ones is calculated along with the number of all, in the same group."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "„Više od trećine“ je isto što i „tri puta otkazane su više od svih“. Tako radimo samo sa celim brojevima i nema greške zaokruživanja.",
+            "en": "\"More than a third\" is the same as \"three times the cancelled ones is more than all\". That way we work only with whole numbers and there is no rounding error."
+          }
+        }
+      ]
+    }
+  ]
+}

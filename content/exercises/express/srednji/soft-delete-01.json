@@ -1,0 +1,64 @@
+{
+  "id": "soft-delete-01",
+  "title": {
+    "sr": "Brisanje koje može da se vrati",
+    "en": "A deletion that can be undone"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "state",
+    "query-params"
+  ],
+  "description": {
+    "sr": "Korisnik slučajno obriše belešku i želi je nazad. Zato se beleška ne briše, nego se samo upiše kad je obrisana.\n\nDopuni rute; u memoriji beleška ima i polje `deletedAt`, koje je `null` ili vreme:\n- `GET /notes` → beleške koje nisu obrisane, kao `{ id, text }`\n- `GET /notes?deleted=true` → samo obrisane, kao `{ id, text, deletedAt }`, od poslednje obrisane\n- `DELETE /notes/:id` → 204; ako je već obrisana ili ne postoji, 404\n- `POST /notes/:id/restore` → 200 i `{ id, text }`; ako ne postoji ili nije obrisana, 404\n\nTelo svake greške 404 je `{ error: 'Note not found' }`. `now()` vraća trenutno vreme kao broj.\n\nPrimer: posle `DELETE /notes/1`, `GET /notes` više nema belešku 1, a `GET /notes?deleted=true` je ima.",
+    "en": "A user deletes a note by accident and wants it back. So the note is not deleted; only the time of deletion is written down.\n\nExtend the routes; in memory a note also has a field `deletedAt`, which is `null` or a time:\n- `GET /notes` → notes that are not deleted, as `{ id, text }`\n- `GET /notes?deleted=true` → only the deleted ones, as `{ id, text, deletedAt }`, from the last deleted\n- `DELETE /notes/:id` → 204; if it is already deleted or does not exist, 404\n- `POST /notes/:id/restore` → 200 and `{ id, text }`; if it does not exist or is not deleted, 404\n\nThe body of every 404 error is `{ error: 'Note not found' }`. `now()` returns the current time as a number.\n\nExample: after `DELETE /notes/1`, `GET /notes` no longer has note 1, and `GET /notes?deleted=true` does."
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp(now) {\n  const app = express();\n  let notes = [\n    { id: 1, text: 'Milk', deletedAt: null },\n    { id: 2, text: 'Bread', deletedAt: null },\n    { id: 3, text: 'Eggs', deletedAt: null },\n  ];\n\n  app.get('/notes', (req, res) => {\n    res.json(notes);\n  });\n  app.delete('/notes/:id', (req, res) => {\n    notes = notes.filter((n) => n.id !== Number(req.params.id));\n    res.status(204).end();\n  });\n  // add POST /notes/:id/restore\n\n  return app;\n}",
+  "tests": "const setup = () => { let time = 100; const app = createApp(() => time++); return { list: async (q = '') => (await request(app).get('/notes' + q)).body, del: async (id) => (await request(app).delete('/notes/' + id)).status, restore: async (id) => { const res = await request(app).post(`/notes/${id}/restore`); return [res.status, res.body]; } }; };\ntest({ sr: \"brisanje i spisak obrisanih\", en: \"deleting and the list of deleted\" }, async () => {\n  const { list, del } = setup();\n  expect(await del(1)).toBe(204);\n  expect(await list()).toEqual([{ id: 2, text: 'Bread' }, { id: 3, text: 'Eggs' }]);\n  expect(await list('?deleted=true')).toEqual([{ id: 1, text: 'Milk', deletedAt: 100 }]);\n});\ntest({ sr: \"vraćanje\", en: \"restoring\" }, async () => {\n  const { list, del, restore } = setup();\n  await del(2);\n  expect(await restore(2)).toEqual([200, { id: 2, text: 'Bread' }]);\n  expect(await list()).toHaveLength(3);\n  expect(await restore(2)).toEqual([404, { error: 'Note not found' }]);\n});",
+  "hiddenTests": "test(\"deleting twice, the order of deleted ones, missing notes\", async () => {\n  const { list, del, restore } = setup();\n  await del(3); await del(1);\n  expect([await del(1), await del(9)]).toEqual([404, 404]);\n  expect((await list('?deleted=true')).map((n) => n.id)).toEqual([1, 3]);\n  expect(await restore(9)).toEqual([404, { error: 'Note not found' }]);\n  expect(await list('?deleted=false')).toEqual([{ id: 2, text: 'Bread' }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Pronalaženje po stanju",
+        "en": "Finding by state"
+      },
+      "code": "const express = require('express');\n\nfunction createApp(now) {\n  const app = express();\n  const notes = [\n    { id: 1, text: 'Milk', deletedAt: null },\n    { id: 2, text: 'Bread', deletedAt: null },\n    { id: 3, text: 'Eggs', deletedAt: null },\n  ];\n  const publicNote = ({ id, text }) => ({ id, text });\n\n  const findNote = (deleted) => (req, res, next) => {\n    req.note = notes.find((n) => n.id === Number(req.params.id) && (n.deletedAt !== null) === deleted);\n    if (!req.note) return res.status(404).json({ error: 'Note not found' });\n    next();\n  };\n\n  app.get('/notes', (req, res) => {\n    if (req.query.deleted === 'true') {\n      return res.json(notes.filter((n) => n.deletedAt !== null).sort((a, b) => b.deletedAt - a.deletedAt));\n    }\n    res.json(notes.filter((n) => n.deletedAt === null).map(publicNote));\n  });\n\n  app.delete('/notes/:id', findNote(false), (req, res) => {\n    req.note.deletedAt = now();\n    res.status(204).end();\n  });\n\n  app.post('/notes/:id/restore', findNote(true), (req, res) => {\n    req.note.deletedAt = null;\n    res.json(publicNote(req.note));\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Niz se više ne filtrira pri brisanju, pa je `const`.",
+            "en": "The array is no longer filtered when deleting, so it is `const`."
+          }
+        },
+        {
+          "lines": [
+            12,
+            18
+          ],
+          "text": {
+            "sr": "Obe rute traže belešku u određenom stanju. Zajednički middleware prima to stanje, pa provera 404 postoji samo ovde.",
+            "en": "Both routes look for a note in a certain state. The shared middleware accepts that state, so the 404 check exists only here."
+          }
+        },
+        {
+          "lines": [
+            19,
+            36
+          ],
+          "text": {
+            "sr": "`filter` vraća nov niz, pa `sort` ne menja redosled u memoriji.",
+            "en": "`filter` returns a new array, so `sort` does not change the order in memory."
+          }
+        }
+      ]
+    }
+  ]
+}

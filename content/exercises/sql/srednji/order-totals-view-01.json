@@ -1,0 +1,54 @@
+{
+  "id": "order-totals-view-01",
+  "title": {
+    "sr": "Sačuvan upit",
+    "en": "A stored query"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "create-table",
+    "select",
+    "joins"
+  ],
+  "description": {
+    "sr": "Vrednost porudžbine se računa na deset mesta u programu, svaki put istim dugim upitom. Napravi pogled (view) `order_totals`, koji se posle čita kao obična tabela.\n\nKolone, ovim redom: `order_id`, `customer` (ime kupca), `total` (zbir `price * quantity`).\n\nPorudžbina bez stavki ima `total` 0.\n\n`CREATE VIEW ime AS SELECT ...` čuva upit, a ne podatke: pri svakom čitanju se računa ponovo.\n\n`SELECT * FROM order_totals ORDER BY order_id` tada daje:\n```\norder_id | customer | total\n1 | Ana | 940\n2 | Marko | 80\n3 | Ana | 200\n4 | Jelena | 100\n5 | Ivan | 300\n6 | Ana | 100\n7 | Marko | 900\n```",
+    "en": "The value of an order is calculated in ten places in the program, each time with the same long query. Create a view `order_totals`, which is then read like an ordinary table.\n\nThe columns, in this order: `order_id`, `customer` (the customer's name), `total` (the sum of `price * quantity`).\n\nAn order without items has the `total` 0.\n\n`CREATE VIEW name AS SELECT ...` stores the query, not the data: it is calculated again on every reading.\n\n`SELECT * FROM order_totals ORDER BY order_id` then gives:\n```\norder_id | customer | total\n1 | Ana | 940\n2 | Marko | 80\n3 | Ana | 200\n4 | Jelena | 100\n5 | Ivan | 300\n6 | Ana | 100\n7 | Marko | 900\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"čitanje pogleda\",\"en\":\"reading the view\"},\"query\":\"SELECT * FROM order_totals ORDER BY order_id\",\"columns\":[\"order_id\",\"customer\",\"total\"],\"rows\":[[1,\"Ana\",940],[2,\"Marko\",80],[3,\"Ana\",200],[4,\"Jelena\",100],[5,\"Ivan\",300],[6,\"Ana\",100],[7,\"Marko\",900]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"data changed after creating the view\",\"query\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'new'); UPDATE order_items SET quantity = 5 WHERE order_id = 6; SELECT * FROM order_totals WHERE order_id >= 6 ORDER BY order_id\",\"columns\":[\"order_id\",\"customer\",\"total\"],\"rows\":[[6,\"Ana\",250],[7,\"Marko\",900],[8,\"Sara\",0]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "CREATE VIEW",
+        "en": "CREATE VIEW"
+      },
+      "code": "CREATE VIEW order_totals AS\nSELECT o.id AS order_id, c.name AS customer, COALESCE(SUM(p.price * i.quantity), 0) AS total\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nLEFT JOIN order_items i ON i.order_id = o.id\nLEFT JOIN products p ON p.id = i.product_id\nGROUP BY o.id, c.name;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Sve posle `AS` je običan upit. Imena kolona pogleda dolaze iz njega.",
+            "en": "Everything after `AS` is an ordinary query. The names of the view's columns come from it."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "`LEFT JOIN` čuva porudžbinu bez stavki, a `COALESCE` njen zbir pretvara u nulu.",
+            "en": "`LEFT JOIN` keeps an order without items, and `COALESCE` turns its sum into zero."
+          }
+        }
+      ]
+    }
+  ]
+}

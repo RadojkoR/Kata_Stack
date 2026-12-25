@@ -1,0 +1,68 @@
+{
+  "id": "deep-clone-01",
+  "title": {
+    "sr": "Duboka kopija",
+    "en": "A deep copy"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "recursion",
+    "objects",
+    "dates"
+  ],
+  "description": {
+    "sr": "Spread (`{ ...obj }`) kopira samo prvi nivo: ugnježdeni objekti ostaju zajednički. Napiši funkciju `deepClone(value)` koja pravi potpuno odvojenu kopiju.\n\nPravila:\n- kopiraju se obični objekti, nizovi i datumi (`Date`), na svim nivoima\n- broj, tekst, `true`, `false`, `null` i `undefined` se vraćaju kakvi jesu\n- kopija datuma je `Date` sa istim vremenom\n- izmena kopije ne menja original\n\nPrimer:\n```\nconst a = { user: { tags: ['x'] }, at: new Date(0) };\nconst b = deepClone(a);\nb.user.tags.push('y');\na.user.tags;           // ['x']\nb.at instanceof Date;  // true\ndeepClone(null);       // null\n```\nPreporuka: reši bez `structuredClone` i `JSON`. Testovi proveravaju samo ponašanje.",
+    "en": "Spread (`{ ...obj }`) copies only the first level: nested objects stay shared. Write a function `deepClone(value)` that makes a completely separate copy.\n\nRules:\n- plain objects, arrays and dates (`Date`) are copied, on all levels\n- a number, text, `true`, `false`, `null` and `undefined` are returned as they are\n- the copy of a date is a `Date` with the same time\n- changing the copy does not change the original\n\nExample:\n```\nconst a = { user: { tags: ['x'] }, at: new Date(0) };\nconst b = deepClone(a);\nb.user.tags.push('y');\na.user.tags;           // ['x']\nb.at instanceof Date;  // true\ndeepClone(null);       // null\n```\nA recommendation: solve it without `structuredClone` and `JSON`. The tests only check the behaviour."
+  },
+  "starterCode": "function deepClone(value) {\n  // your code\n}",
+  "tests": "test({ sr: \"kopija je odvojena\", en: \"the copy is separate\" }, async () => {\n  const a = { user: { tags: ['x'] } };\n  const b = deepClone(a);\n  expect(b).toEqual(a);\n  b.user.tags.push('y');\n  expect(a.user.tags).toEqual(['x']);\n});\ntest({ sr: \"datum ostaje datum\", en: \"a date stays a date\" }, async () => {\n  const at = new Date(1000);\n  const copy = deepClone({ at }).at;\n  expect(copy instanceof Date).toBe(true);\n  expect(copy.getTime()).toBe(1000);\n  expect(copy === at).toBe(false);\n});",
+  "hiddenTests": "test(\"plain values\", async () => {\n  for (const v of [1, 'a', true, null, undefined]) expect(deepClone(v)).toBe(v);\n});\ntest(\"arrays of objects, undefined fields\", async () => {\n  const a = [{ n: [1, { m: 2 }], u: undefined, z: null }];\n  const b = deepClone(a);\n  expect(b).toEqual(a);\n  expect(Array.isArray(b[0].n)).toBe(true);\n  expect(Object.keys(b[0])).toEqual(['n', 'u', 'z']);\n  b[0].n[1].m = 9;\n  expect(a[0].n[1].m).toBe(2);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rekurzija po vrsti vrednosti",
+        "en": "Recursion by kind of value"
+      },
+      "code": "function deepClone(value) {\n  if (value === null || typeof value !== 'object') return value;\n  if (value instanceof Date) return new Date(value);\n  if (Array.isArray(value)) return value.map(deepClone);\n  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, deepClone(inner)]));\n}",
+      "note": {
+        "sr": "U pravom projektu koristi `structuredClone(value)`: ugrađen je, i zna i za `Map`, `Set` i kružne veze.",
+        "en": "In a real project use `structuredClone(value)`: it is built in and also handles `Map`, `Set` and circular references."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Vrednosti koje nisu objekat ne mogu da se menjaju, pa kopija ne treba. `null` se navodi posebno, jer je i `typeof null` jednako `'object'`.",
+            "en": "Values that are not objects cannot be changed, so no copy is needed. `null` is listed separately, because `typeof null` is `'object'` as well."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`Date` nema svoja polja, pa bi obično kopiranje polja dalo prazan objekat.",
+            "en": "A `Date` has no fields of its own, so copying fields the ordinary way would give an empty object."
+          }
+        },
+        {
+          "lines": [
+            4,
+            6
+          ],
+          "text": {
+            "sr": "Za niz i objekat pozivamo istu funkciju nad svakim članom. Tako kopija ide do svake dubine.",
+            "en": "For an array and an object we call the same function on every member. That way the copy reaches any depth."
+          }
+        }
+      ]
+    }
+  ]
+}

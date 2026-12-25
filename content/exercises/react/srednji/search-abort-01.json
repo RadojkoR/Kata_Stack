@@ -1,0 +1,75 @@
+{
+  "id": "search-abort-01",
+  "title": {
+    "sr": "Pretraga koja prekida stare zahteve",
+    "en": "A search that stops old requests"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "async",
+    "timers"
+  ],
+  "description": {
+    "sr": "Dopuni `ProductSearch({ search, delay })`. `search(text, signal)` vraća promise sa nizom imena, a `signal` prekida zahtev.\n\n- pretraga kreće `delay` milisekundi posle poslednjeg slova\n- tekst se šalje bez razmaka sa strane; dok je kraći od 2 znaka, ne šalje se ništa i nema rezultata\n- kad se tekst promeni, zahtev koji je u toku se prekida: njegov `signal` postaje `aborted`\n- prikazuju se samo rezultati za trenutni tekst; za prazan niz piše `Nothing found`\n- greška zbog prekida se ne prikazuje, a za druge piše `Search failed`\n\nPrimer: kucanje `ca`, pa posle pauze `cat` → zahtev za `ca` je prekinut, a na ekranu su rezultati za `cat`.",
+    "en": "Extend `ProductSearch({ search, delay })`. `search(text, signal)` returns a promise with an array of names, and `signal` stops the request.\n\n- the search starts `delay` milliseconds after the last letter\n- the text is sent without spaces at the sides; while it is shorter than 2 characters, nothing is sent and there are no results\n- when the text changes, the request in progress is stopped: its `signal` becomes `aborted`\n- only results for the current text are shown; for an empty array it says `Nothing found`\n- an error caused by stopping is not shown, and for others it says `Search failed`\n\nExample: typing `ca`, then after a pause `cat` → the request for `ca` is stopped, and the results for `cat` are on the screen."
+  },
+  "preview": "<ProductSearch delay={300} search={async (t) => ['Cat food', 'Cable', 'Desk'].filter((n) => n.toLowerCase().includes(t.toLowerCase()))} />",
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction ProductSearch({ search, delay = 300 }) {\n  const [text, setText] = useState('');\n  const [results, setResults] = useState(null);\n\n  useEffect(() => {\n    // your code\n  }, [text]);\n\n  return (\n    <div>\n      <label>\n        Search <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <ul>\n        {results?.map((name) => (\n          <li key={name}>{name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+  "tests": "const server = (ms = 10) => { const calls = []; const search = (text, signal) => new Promise((resolve, reject) => { calls.push({ text, signal }); signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))); setTimeout(() => (text === 'bad' ? reject(new Error('x')) : resolve(text === 'zz' ? [] : [text + ' result'])), ms); }); return { calls, search }; };\nconst input = () => screen.getByLabelText('Search');\ntest({ sr: \"čeka kraj kucanja\", en: \"waits for the end of typing\" }, async () => {\n  const { calls, search } = server();\n  await render(<ProductSearch search={search} delay={80} />);\n  await user.type(input(), 'cat');\n  await waitFor(() => screen.getByText('cat result'));\n  expect(calls.map((c) => c.text)).toEqual(['cat']);\n});\ntest({ sr: \"prekida stari zahtev\", en: \"stops the old request\" }, async () => {\n  const { calls, search } = server(150);\n  await render(<ProductSearch search={search} delay={20} />);\n  await user.type(input(), 'ca');\n  await waitFor(() => expect(calls).toHaveLength(1));\n  await user.type(input(), 't');\n  expect(calls[0].signal.aborted).toBe(true);\n  await waitFor(() => screen.getByText('cat result'));\n  expect(screen.queryByText('ca result')).toBe(null);\n  expect(screen.queryByText('Search failed')).toBe(null);\n  expect(calls.at(-1).signal.aborted).toBe(false);\n});",
+  "hiddenTests": "test(\"short text, nothing found, failure, spaces\", async () => {\n  const { calls, search } = server();\n  await render(<ProductSearch search={search} delay={20} />);\n  await user.type(input(), ' c ');\n  await wait(60);\n  expect(calls).toEqual([]);\n  await user.clear(input()); await user.type(input(), 'zz');\n  await waitFor(() => screen.getByText('Nothing found'));\n  await user.clear(input());\n  expect(screen.queryByText('Nothing found')).toBe(null);\n  await user.type(input(), 'bad');\n  await waitFor(() => screen.getByText('Search failed'));\n  await user.clear(input()); await user.type(input(), ' pen ');\n  await waitFor(() => screen.getByText('pen result'));\n  expect(screen.queryByText('Search failed')).toBe(null);\n  await user.clear(input());\n  expect(screen.queryAllByRole('listitem')).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čišćenje gasi i tajmer i zahtev",
+        "en": "The cleanup stops both the timer and the request"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction ProductSearch({ search, delay = 300 }) {\n  const [text, setText] = useState('');\n  const [answer, setAnswer] = useState(null);\n  const query = text.trim();\n\n  useEffect(() => {\n    if (query.length < 2) return;\n    const controller = new AbortController();\n    const timer = setTimeout(async () => {\n      try {\n        setAnswer({ query, results: await search(query, controller.signal) });\n      } catch {\n        if (!controller.signal.aborted) setAnswer({ query, failed: true });\n      }\n    }, delay);\n    return () => {\n      clearTimeout(timer);\n      controller.abort();\n    };\n  }, [query, delay, search]);\n\n  const current = query.length >= 2 && answer?.query === query ? answer : null;\n\n  return (\n    <div>\n      <label>\n        Search <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      {current?.failed && <p>Search failed</p>}\n      {current?.results?.length === 0 && <p>Nothing found</p>}\n      <ul>\n        {current?.results?.map((name) => (\n          <li key={name}>{name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            14
+          ],
+          "text": {
+            "sr": "Stanje čuva odgovor zajedno sa tekstom na koji se odnosi.",
+            "en": "The state keeps the response together with the text it belongs to."
+          }
+        },
+        {
+          "lines": [
+            15,
+            17
+          ],
+          "text": {
+            "sr": "Posle prekida `signal` je `aborted`, pa tu grešku prepoznajemo i kad joj ne znamo ime.",
+            "en": "After stopping, `signal` is `aborted`, so we recognise that error even without knowing its name."
+          }
+        },
+        {
+          "lines": [
+            18,
+            22
+          ],
+          "text": {
+            "sr": "Ako tajmer još nije istekao, zahtev neće ni krenuti. Ako jeste, prekida se.",
+            "en": "If the timer has not run out yet, the request will not even start. If it has, the request is stopped."
+          }
+        },
+        {
+          "lines": [
+            24,
+            40
+          ],
+          "text": {
+            "sr": "Odgovor za neki drugi tekst se jednostavno ne prikazuje, pa ne moramo da ga brišemo pri svakoj promeni.",
+            "en": "A response for some other text is simply not shown, so we do not have to clear it at every change."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "short-links-01",
+  "title": {
+    "sr": "Kratki linkovi",
+    "en": "Short links"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "http",
+    "dates"
+  ],
+  "description": {
+    "sr": "Napravi servis koji od duge adrese pravi kratku.\n\n- `POST /links` sa `{ url, days }` → 201 i `{ code }`; `code` daje `newCode()`\n  - `url` mora da počinje sa `http://` ili `https://` i da bude ispravna adresa, inače 400 i `{ error: 'Invalid url' }`\n  - `days` nije obavezan; ako postoji, link važi toliko dana\n- `GET /:code` → preusmerenje (302) na dugu adresu i brojanje posete\n  - nepoznat kod → 404, a istekao → 410\n- `GET /links/:code/stats` → `{ url, visits }`, i za istekao link; nepoznat → 404\n\nGreške 404 i 410 imaju telo `{ error: 'Link not found' }` i `{ error: 'Link has expired' }`. `now()` vraća milisekunde; tačno posle isteka roka link više ne važi. Poseta isteklom linku se ne broji.\n\nPrimer: `POST /links` sa `{ \"url\": \"https://example.com/a\" }` → `{ \"code\": \"c1\" }`; `GET /c1` → 302, `Location: https://example.com/a`",
+    "en": "Make a service that turns a long address into a short one.\n\n- `POST /links` with `{ url, days }` → 201 and `{ code }`; `newCode()` gives the `code`\n  - `url` must start with `http://` or `https://` and be a valid address, otherwise 400 and `{ error: 'Invalid url' }`\n  - `days` is not required; if it is there, the link is valid for that many days\n- `GET /:code` → a redirect (302) to the long address and counting the visit\n  - an unknown code → 404, and an expired one → 410\n- `GET /links/:code/stats` → `{ url, visits }`, for an expired link too; unknown → 404\n\nThe 404 and 410 errors have the bodies `{ error: 'Link not found' }` and `{ error: 'Link has expired' }`. `now()` returns milliseconds; exactly when the time is up the link is no longer valid. A visit to an expired link does not count.\n\nExample: `POST /links` with `{ \"url\": \"https://example.com/a\" }` → `{ \"code\": \"c1\" }`; `GET /c1` → 302, `Location: https://example.com/a`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp({ newCode, now }) {\n  const app = express();\n  app.use(express.json());\n  const links = new Map();\n\n  // your code\n\n  return app;\n}",
+  "tests": "const DAY = 86_400_000;\nconst setup = () => { const clock = { time: 0 }; let n = 0; const app = createApp({ newCode: () => 'c' + ++n, now: () => clock.time }); return { clock, add: async (body) => { const res = await request(app).post('/links').send(body); return [res.status, res.body]; }, open: async (code) => { const res = await request(app).get('/' + code); return [res.status, res.headers.location ?? res.body.error]; }, stats: async (code) => { const res = await request(app).get(`/links/${code}/stats`); return [res.status, res.body]; } }; };\ntest({ sr: \"pravljenje i otvaranje\", en: \"creating and opening\" }, async () => {\n  const { add, open, stats } = setup();\n  expect(await add({ url: 'https://example.com/a' })).toEqual([201, { code: 'c1' }]);\n  expect(await open('c1')).toEqual([302, 'https://example.com/a']);\n  await open('c1');\n  expect(await stats('c1')).toEqual([200, { url: 'https://example.com/a', visits: 2 }]);\n});\ntest({ sr: \"rok i nepoznat kod\", en: \"expiry and an unknown code\" }, async () => {\n  const { add, open, clock } = setup();\n  await add({ url: 'https://example.com', days: 2 });\n  clock.time = 2 * DAY - 1;\n  expect((await open('c1'))[0]).toBe(302);\n  clock.time = 2 * DAY;\n  expect(await open('c1')).toEqual([410, 'Link has expired']);\n  expect(await open('zzz')).toEqual([404, 'Link not found']);\n});",
+  "hiddenTests": "test(\"bad addresses, no time limit, stats of an expired link\", async () => {\n  const { add, open, stats, clock } = setup();\n  for (const url of [undefined, '', 'example.com', 'javascript:alert(1)', 'ftp://x.rs', 'https://', 5]) expect(await add({ url })).toEqual([400, { error: 'Invalid url' }]);\n  await add({ url: 'http://a.rs/x?y=1&z=2', days: 1 }); await add({ url: 'http://b.rs/x' });\n  await open('c1');\n  clock.time = 999 * DAY;\n  await open('c1');\n  expect(await stats('c1')).toEqual([200, { url: 'http://a.rs/x?y=1&z=2', visits: 1 }]);\n  expect((await open('c2'))[0]).toBe(302);\n  expect((await stats('nope'))[0]).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map i rok",
+        "en": "A Map and an expiry time"
+      },
+      "code": "const express = require('express');\n\nconst DAY_MS = 24 * 60 * 60 * 1000;\n\nfunction isWebAddress(value) {\n  return typeof value === 'string' && /^https?:\\/\\//.test(value) && URL.canParse(value);\n}\n\nfunction createApp({ newCode, now }) {\n  const app = express();\n  app.use(express.json());\n  const links = new Map();\n\n  app.post('/links', (req, res) => {\n    const { url, days = Infinity } = req.body;\n    if (!isWebAddress(url)) return res.status(400).json({ error: 'Invalid url' });\n    const code = newCode();\n    links.set(code, { url, visits: 0, expiresAt: now() + days * DAY_MS });\n    res.status(201).json({ code });\n  });\n\n  const findLink = (req, res, next) => {\n    req.link = links.get(req.params.code);\n    if (!req.link) return res.status(404).json({ error: 'Link not found' });\n    next();\n  };\n\n  app.get('/links/:code/stats', findLink, (req, res) => {\n    const { url, visits } = req.link;\n    res.json({ url, visits });\n  });\n\n  app.get('/:code', findLink, (req, res) => {\n    if (now() >= req.link.expiresAt) return res.status(410).json({ error: 'Link has expired' });\n    req.link.visits++;\n    res.redirect(302, req.link.url);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Dan u milisekundama.",
+            "en": "A day in milliseconds."
+          }
+        },
+        {
+          "lines": [
+            5,
+            12
+          ],
+          "text": {
+            "sr": "Bez provere početka prošao bi i `javascript:alert(1)`, pa bi naš server slao posetioce na opasan sadržaj. `URL.canParse` proverava ostatak.",
+            "en": "Without checking the start, `javascript:alert(1)` would pass too, and our server would send visitors to dangerous content. `URL.canParse` checks the rest."
+          }
+        },
+        {
+          "lines": [
+            14,
+            31
+          ],
+          "text": {
+            "sr": "Bez `days` rok je `Infinity`, pa uslov za istek nikad nije ispunjen.",
+            "en": "Without `days` the expiry time is `Infinity`, so the condition for expiry is never met."
+          }
+        },
+        {
+          "lines": [
+            33,
+            40
+          ],
+          "text": {
+            "sr": "302, a ne 301: pregledač trajno pamti 301, pa sledeće posete ne bi ni stigle do nas.",
+            "en": "302, not 301: a browser remembers a 301 permanently, so the next visits would not even reach us."
+          }
+        }
+      ]
+    }
+  ]
+}

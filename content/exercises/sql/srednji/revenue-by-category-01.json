@@ -1,0 +1,58 @@
+{
+  "id": "revenue-by-category-01",
+  "title": {
+    "sr": "Zarada po kategoriji, i kad je nula",
+    "en": "Revenue by category, even when it is zero"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "aggregation",
+    "null"
+  ],
+  "description": {
+    "sr": "Izračunaj zaradu svake kategorije.\n\nKolone, ovim redom: `category`, `revenue`.\n\nPravila:\n- zarada je zbir `price * quantity`, samo iz porudžbina sa statusom `paid`\n- kategorija bez plaćenih porudžbina ima zaradu `0`, a ne `NULL`, i mora da bude u rezultatu\n\nRedovi idu po zaradi, od najveće; ako je ista, po kategoriji po abecedi.\n\nRezultat:\n```\ncategory | revenue\ncomputers | 900\naccessories | 140\naudio | 80\n```",
+    "en": "Calculate the revenue of every category.\n\nThe columns, in this order: `category`, `revenue`.\n\nRules:\n- the revenue is the sum of `price * quantity`, only from orders with the status `paid`\n- a category without paid orders has the revenue `0`, not `NULL`, and must be in the result\n\nThe rows go by revenue, from the greatest; if it is the same, by category in alphabetical order.\n\nThe result:\n```\ncategory | revenue\ncomputers | 900\naccessories | 140\naudio | 80\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"zarada po kategoriji\",\"en\":\"revenue by category\"},\"columns\":[\"category\",\"revenue\"],\"rows\":[[\"computers\",900],[\"accessories\",140],[\"audio\",80]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"categories without paid orders\",\"setup\":\"INSERT INTO products VALUES (9, 'Desk', 'furniture', 400, 1), (10, 'Bulb', 'lights', 5, 9); INSERT INTO order_items VALUES (5, 9, 1);\",\"columns\":[\"category\",\"revenue\"],\"rows\":[[\"computers\",900],[\"accessories\",140],[\"audio\",80],[\"furniture\",0],[\"lights\",0]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov uz zbir",
+        "en": "A condition on the sum"
+      },
+      "code": "SELECT p.category,\n  COALESCE(SUM(p.price * i.quantity) FILTER (WHERE o.status = 'paid'), 0) AS revenue\nFROM products p\nLEFT JOIN order_items i ON i.product_id = p.id\nLEFT JOIN orders o ON o.id = i.order_id\nGROUP BY p.category\nORDER BY revenue DESC, p.category;",
+      "note": {
+        "sr": "Da uslov `o.status = 'paid'` stoji u `WHERE`, izbacio bi redove u kojima je `o.status` `NULL`, pa bi `LEFT JOIN` radio kao običan `JOIN`.",
+        "en": "If the condition `o.status = 'paid'` were in `WHERE`, it would remove rows where `o.status` is `NULL`, so `LEFT JOIN` would work like a plain `JOIN`."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`LEFT JOIN` čuva proizvode koji nisu nigde poručeni.",
+            "en": "`LEFT JOIN` keeps products that have not been ordered anywhere."
+          }
+        },
+        {
+          "lines": [
+            2,
+            7
+          ],
+          "text": {
+            "sr": "`FILTER` u zbir pušta samo plaćene stavke. Zbir bez ijednog reda je `NULL`, pa ga `COALESCE` pretvara u nulu.",
+            "en": "`FILTER` lets only paid items into the sum. A sum without any rows is `NULL`, so `COALESCE` turns it into zero."
+          }
+        }
+      ]
+    }
+  ]
+}

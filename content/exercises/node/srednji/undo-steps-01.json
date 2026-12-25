@@ -1,0 +1,68 @@
+{
+  "id": "undo-steps-01",
+  "title": {
+    "sr": "Poništavanje urađenih koraka",
+    "en": "Undoing finished steps"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "async",
+    "errors",
+    "callbacks"
+  ],
+  "description": {
+    "sr": "Porudžbina ima korake: rezerviši robu, naplati, pošalji. Ako naplata ne uspe, rezervaciju treba poništiti.\n\nNapiši funkciju `runSteps(steps)`. Korak je `{ name, run, undo? }`, a `run` i `undo` vraćaju promise.\n\nPravila:\n- koraci se izvršavaju jedan po jedan, redom\n- ako korak ne uspe, poništavaju se svi već **završeni** koraci, obrnutim redom; korak koji nije uspeo se ne poništava\n- posle poništavanja promise se odbija prvobitnom greškom\n- korak bez `undo` se pri poništavanju preskače\n- greška u nekom `undo` ne zaustavlja poništavanje ostalih\n- kad sve uspe, rezultat je niz rezultata svih `run`\n\nPrimer: koraci A, B, C, gde C ne uspe → redosled je `run A`, `run B`, `run C`, `undo B`, `undo A`, i stiže greška iz C.",
+    "en": "An order has steps: reserve the goods, charge, send. If charging fails, the reservation must be undone.\n\nWrite a function `runSteps(steps)`. A step is `{ name, run, undo? }`, and `run` and `undo` return a promise.\n\nRules:\n- steps run one by one, in order\n- if a step fails, all steps already **finished** are undone, in reverse order; the step that failed is not undone\n- after the undoing, the promise is rejected with the original error\n- a step without `undo` is skipped when undoing\n- an error in one `undo` does not stop undoing the others\n- when everything succeeds, the result is an array of the results of all `run`\n\nExample: the steps A, B, C, where C fails → the order is `run A`, `run B`, `run C`, `undo B`, `undo A`, and the error from C arrives."
+  },
+  "starterCode": "type Step = { name: string; run: () => Promise<unknown>; undo?: () => Promise<void> };\n\nasync function runSteps(steps: Step[]): Promise<unknown[]> {\n  // your code\n  return [];\n}",
+  "tests": "const setup = () => {\n  const log: string[] = [];\n  const step = (name: string, options: { fail?: boolean; undoFails?: boolean; noUndo?: boolean } = {}): Step => ({\n    name,\n    run: async () => { log.push('run ' + name); await Promise.resolve(); if (options.fail) throw new Error('failed ' + name); return name; },\n    ...(!options.noUndo && { undo: async () => { await Promise.resolve(); log.push('undo ' + name); if (options.undoFails) throw new Error('undo failed ' + name); } }),\n  });\n  return { log, step };\n};\ntest({ sr: \"uspeh\", en: \"success\" }, async () => {\n  const { log, step } = setup();\n  expect(await runSteps([step('A'), step('B')])).toEqual(['A', 'B']);\n  expect(log).toEqual(['run A', 'run B']);\n});\ntest({ sr: \"poništavanje obrnutim redom\", en: \"undoing in reverse order\" }, async () => {\n  const { log, step } = setup();\n  await expect(runSteps([step('A'), step('B'), step('C', { fail: true }), step('D')])).rejects.toThrow('failed C');\n  expect(log).toEqual(['run A', 'run B', 'run C', 'undo B', 'undo A']);\n});",
+  "hiddenTests": "test(\"no undo, a failing undo, the first step fails\", async () => {\n  const { log, step } = setup();\n  await expect(runSteps([step('A'), step('B', { noUndo: true }), step('C', { undoFails: true }), step('D', { fail: true })])).rejects.toThrow('failed D');\n  expect(log).toEqual(['run A', 'run B', 'run C', 'run D', 'undo C', 'undo A']);\n  const other = setup();\n  await expect(runSteps([other.step('A', { fail: true })])).rejects.toThrow('failed A');\n  expect(other.log).toEqual(['run A']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spisak završenih koraka",
+        "en": "A list of finished steps"
+      },
+      "code": "type Step = { name: string; run: () => Promise<unknown>; undo?: () => Promise<void> };\n\nasync function runSteps(steps: Step[]): Promise<unknown[]> {\n  const finished: Step[] = [];\n  const results: unknown[] = [];\n  try {\n    for (const step of steps) {\n      results.push(await step.run());\n      finished.push(step);\n    }\n    return results;\n  } catch (error) {\n    for (const step of finished.reverse()) {\n      try {\n        await step.undo?.();\n      } catch {\n        // a real program would write this to the log\n      }\n    }\n    throw error;\n  }\n}",
+      "note": {
+        "sr": "Ovaj način rada je poznat kao „saga“ i koristi se kad jedna transakcija u bazi ne može da obuhvati sve, npr. zbog poziva drugog servisa.",
+        "en": "This way of working is known as a \"saga\" and is used when one database transaction cannot cover everything, for example because of calls to another service."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Oblik jednog koraka.",
+            "en": "The shape of one step."
+          }
+        },
+        {
+          "lines": [
+            4,
+            12
+          ],
+          "text": {
+            "sr": "Korak ulazi u `finished` tek kad njegov `run` uspe, pa neuspeli nije u spisku.",
+            "en": "A step gets into `finished` only when its `run` succeeds, so the failed one is not in the list."
+          }
+        },
+        {
+          "lines": [
+            13,
+            22
+          ],
+          "text": {
+            "sr": "Obrnuti redosled je bitan, jer kasniji korak može da se oslanja na raniji. Svaki `undo` ima svoj `try`, da jedan neuspeh ne ostavi ostale nerešene.",
+            "en": "The reverse order matters, because a later step may rely on an earlier one. Every `undo` has its own `try`, so that one failure does not leave the others undone."
+          }
+        }
+      ]
+    }
+  ]
+}

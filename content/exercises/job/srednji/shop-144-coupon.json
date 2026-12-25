@@ -1,0 +1,146 @@
+{
+  "id": "shop-144-coupon",
+  "title": {
+    "sr": "Kupon za popust u korpi",
+    "en": "A discount coupon in the cart"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "async",
+    "conditionals",
+    "math"
+  ],
+  "type": "ticket",
+  "key": "SHOP-144",
+  "kind": "feature",
+  "priority": "high",
+  "description": {
+    "sr": "**Traži: Luka, marketing**\n\n„Od petka delimo kupone. Kupac upiše kod i odmah vidi novi iznos. I neka piše koliko još fali do popusta, to ljude natera da dodaju nešto.“\n\nNapiši `components/Coupon.jsx` i poveži ga u `App.jsx`. `checkCoupon(code)` pita server i vraća promise: `{ type, value, min }`, ili `null` ako kupon ne postoji.\n\nGotovo je kad:\n- polje `Coupon` i dugme `Apply` šalju kod velikim slovima, bez razmaka sa strane; prazan se ne šalje\n- `type: 'percent'` skida procenat, zaokruženo naniže na ceo broj; `type: 'fixed'` skida toliko EUR, ali iznos ne ide ispod 0\n- piše `Discount: 6 EUR` i `Total: 54 EUR`; bez popusta reda `Discount` nema\n- ako je korpa ispod `min`, popusta nema, a piše `Add 20 EUR more to use SPRING`; čim korpa poraste dovoljno, popust se sam uračuna\n- `null` → `Unknown coupon`; ta poruka nestaje pri sledećem slanju\n- dok se kupon proverava, `Apply` je isključeno\n- kad je kupon prihvaćen, umesto forme piše `Coupon: SPRING` i dugme `Remove coupon`\n\nPrimer: korpa od 60 EUR i kupon `{ type: 'percent', value: 10, min: 50 }` → `Total: 54 EUR`.",
+    "en": "**Requested by: Luka, marketing**\n\n\"From Friday we are giving out coupons. A customer enters a code and sees the new total right away. And let it say how much is missing to get the discount, that makes people add something.\"\n\nWrite `components/Coupon.jsx` and connect it in `App.jsx`. `checkCoupon(code)` asks the server and returns a promise: `{ type, value, min }`, or `null` if the coupon does not exist.\n\nDone when:\n- the field `Coupon` and the button `Apply` send the code in capital letters, without spaces at the sides; an empty one is not sent\n- `type: 'percent'` takes off a percentage, rounded down to a whole number; `type: 'fixed'` takes off that many EUR, but the total does not go below 0\n- it says `Discount: 6 EUR` and `Total: 54 EUR`; without a discount there is no `Discount` line\n- if the cart is below `min`, there is no discount, and it says `Add 20 EUR more to use SPRING`; as soon as the cart grows enough, the discount is counted by itself\n- `null` → `Unknown coupon`; that message disappears at the next sending\n- while the coupon is being checked, `Apply` is disabled\n- when a coupon is accepted, instead of the form it says `Coupon: SPRING` and there is a button `Remove coupon`\n\nExample: a cart of 60 EUR and the coupon `{ type: 'percent', value: 10, min: 50 }` → `Total: 54 EUR`."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport Coupon from './components/Coupon';\n\nconst PRICE = 20;\n\nexport default function App({ checkCoupon }) {\n  const [quantity, setQuantity] = useState(1);\n  const sum = PRICE * quantity;\n\n  return (\n    <main>\n      <h1>Your cart</h1>\n      <p>\n        Mouse x{quantity} <button onClick={() => setQuantity(quantity + 1)}>More</button>\n      </p>\n      <Coupon />\n      <p>Total: {sum} EUR</p>\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Coupon.jsx",
+      "code": "export default function Coupon() {\n  return <p>Coupons are coming soon</p>;\n}"
+    },
+    {
+      "name": "lib/discount.js",
+      "code": "// Returns how many EUR the coupon takes off the sum.\nexport function discountFor(sum, coupon) {\n  return 0;\n}"
+    }
+  ],
+  "tests": "const COUPONS = { SPRING: { type: 'percent', value: 10, min: 50 }, GIFT: { type: 'fixed', value: 30, min: 0 }, ODD: { type: 'percent', value: 33, min: 0 } };\nconst open = async () => { const asked = []; await render(<App checkCoupon={async (code) => { asked.push(code); await new Promise((r) => setTimeout(r, 20)); return COUPONS[code] ?? null; }} />); return asked; };\nconst press = (name) => user.click(screen.getByRole('button', { name }));\nconst apply = async (code) => { await user.clear(screen.getByLabelText('Coupon')); await user.type(screen.getByLabelText('Coupon'), code); await press('Apply'); };\ntest({ sr: 'popust u procentima', en: 'a discount in percent' }, async () => {\n  const asked = await open();\n  await press('More');\n  await press('More');\n  await apply(' spring ');\n  expect(screen.getByRole('button', { name: 'Apply' }).disabled).toBe(true);\n  await waitFor(() => screen.getByText('Coupon: SPRING'));\n  expect(asked).toEqual(['SPRING']);\n  screen.getByText('Discount: 6 EUR');\n  screen.getByText('Total: 54 EUR');\n  expect(screen.queryByLabelText('Coupon')).toBe(null);\n});\ntest({ sr: 'korpa ispod granice', en: 'a cart below the limit' }, async () => {\n  await open();\n  await apply('SPRING');\n  await waitFor(() => screen.getByText('Add 30 EUR more to use SPRING'));\n  screen.getByText('Total: 20 EUR');\n  expect(screen.queryByText(/^Discount/)).toBe(null);\n  await press('More');\n  screen.getByText('Add 10 EUR more to use SPRING');\n  await press('More');\n  screen.getByText('Total: 54 EUR');\n  expect(screen.queryByText(/^Add/)).toBe(null);\n});\ntest({ sr: 'nepoznat kupon', en: 'an unknown coupon' }, async () => {\n  await open();\n  await apply('NOPE');\n  await waitFor(() => screen.getByText('Unknown coupon'));\n  screen.getByText('Total: 20 EUR');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Pamti se kupon, a popust računa",
+        "en": "The coupon is remembered, the discount calculated"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\nimport Coupon from './components/Coupon';\nimport { discountFor } from './lib/discount';\n\nconst PRICE = 20;\n\nexport default function App({ checkCoupon }) {\n  const [quantity, setQuantity] = useState(1);\n  const [coupon, setCoupon] = useState(null);\n  const sum = PRICE * quantity;\n  const discount = discountFor(sum, coupon);\n\n  return (\n    <main>\n      <h1>Your cart</h1>\n      <p>\n        Mouse x{quantity} <button onClick={() => setQuantity(quantity + 1)}>More</button>\n      </p>\n      <Coupon coupon={coupon} onChange={setCoupon} checkCoupon={checkCoupon} />\n      {coupon && sum < coupon.min && (\n        <p>\n          Add {coupon.min - sum} EUR more to use {coupon.code}\n        </p>\n      )}\n      {discount > 0 && <p>Discount: {discount} EUR</p>}\n      <p>Total: {sum - discount} EUR</p>\n    </main>\n  );\n}"
+        },
+        {
+          "name": "components/Coupon.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function Coupon({ coupon, onChange, checkCoupon }) {\n  const [text, setText] = useState('');\n  const [status, setStatus] = useState('idle');\n\n  async function submit(event) {\n    event.preventDefault();\n    const code = text.trim().toUpperCase();\n    if (code === '') return;\n    setStatus('checking');\n    const found = await checkCoupon(code);\n    setStatus(found ? 'idle' : 'unknown');\n    if (found) onChange({ ...found, code });\n  }\n\n  if (coupon) {\n    return (\n      <div>\n        <span>Coupon: {coupon.code}</span> <button onClick={() => onChange(null)}>Remove coupon</button>\n      </div>\n    );\n  }\n\n  return (\n    <form onSubmit={submit}>\n      <label>\n        Coupon <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>{' '}\n      <button disabled={status === 'checking'}>Apply</button>\n      {status === 'unknown' && <p>Unknown coupon</p>}\n    </form>\n  );\n}"
+        },
+        {
+          "name": "lib/discount.js",
+          "code": "// Returns how many EUR the coupon takes off the sum.\nexport function discountFor(sum, coupon) {\n  if (!coupon || sum < coupon.min) return 0;\n  if (coupon.type === 'percent') return Math.floor((sum * coupon.value) / 100);\n  return Math.min(coupon.value, sum);\n}"
+        }
+      ],
+      "note": {
+        "sr": "Popust na ekranu je samo prikaz. Server pri naplati mora sam da ga izračuna, jer korisnik može da promeni sve što radi u pregledaču.",
+        "en": "The discount on the screen is only a display. The server has to calculate it itself when charging, because a user can change anything that runs in the browser."
+      },
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Računanje je u posebnom fajlu, bez React-a.",
+            "en": "The calculation is in its own file, without React."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            9,
+            11
+          ],
+          "text": {
+            "sr": "U stanju je kupon, a ne iznos popusta. Zato se popust sam promeni kad se promeni korpa.",
+            "en": "The state has the coupon, not the amount of the discount. So the discount changes by itself when the cart changes."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            19,
+            26
+          ],
+          "text": {
+            "sr": "Poruka „dodaj još“ i red `Discount` zavise od istih podataka, pa ne mogu da se vide u isto vreme.",
+            "en": "The \"add more\" message and the `Discount` line depend on the same data, so they cannot be seen at the same time."
+          }
+        },
+        {
+          "file": "components/Coupon.jsx",
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Tekst u polju i tok slanja su samo stvar ove forme, pa ostaju u njoj. Prihvaćen kupon ide roditelju.",
+            "en": "The text in the field and the state of sending concern only this form, so they stay in it. An accepted coupon goes to the parent."
+          }
+        },
+        {
+          "file": "components/Coupon.jsx",
+          "lines": [
+            7,
+            15
+          ],
+          "text": {
+            "sr": "`finally` nije potreban: posle svakog ishoda se postavlja novi `status`, pa se dugme opet uključi.",
+            "en": "`finally` is not needed: every outcome sets a new `status`, so the button is enabled again."
+          }
+        },
+        {
+          "file": "components/Coupon.jsx",
+          "lines": [
+            17,
+            34
+          ],
+          "text": {
+            "sr": "Dva izgleda: prihvaćen kupon ili forma.",
+            "en": "Two looks: an accepted coupon or the form."
+          }
+        },
+        {
+          "file": "lib/discount.js",
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`Math.min` čuva da fiksni popust ne bude veći od same korpe.",
+            "en": "`Math.min` keeps a fixed discount from being greater than the cart itself."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  checkCoupon={(code) =>\n    new Promise((resolve) => {\n      // Try SPRING and GIFT.\n      const coupons = { SPRING: { type: 'percent', value: 10, min: 50 }, GIFT: { type: 'fixed', value: 30, min: 0 } };\n      setTimeout(() => resolve(coupons[code] ?? null), 500);\n    })\n  }\n/>",
+  "hiddenTests": "test('a fixed coupon never goes below zero', async () => {\n  await open();\n  await apply('gift');\n  await waitFor(() => screen.getByText('Total: 0 EUR'));\n  screen.getByText('Discount: 20 EUR');\n  await press('More');\n  screen.getByText('Discount: 30 EUR');\n  screen.getByText('Total: 10 EUR');\n});\ntest('rounding, removing, and the old message', async () => {\n  await open();\n  await apply('NOPE');\n  await waitFor(() => screen.getByText('Unknown coupon'));\n  await apply('ODD');\n  expect(screen.queryByText('Unknown coupon')).toBe(null);\n  await waitFor(() => screen.getByText('Discount: 6 EUR'));\n  screen.getByText('Total: 14 EUR');\n  await press('Remove coupon');\n  screen.getByText('Total: 20 EUR');\n  screen.getByLabelText('Coupon');\n});\ntest('an empty code is not sent', async () => {\n  const asked = await open();\n  await apply('   ');\n  expect(asked).toEqual([]);\n});"
+}

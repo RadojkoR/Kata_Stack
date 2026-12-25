@@ -1,0 +1,75 @@
+{
+  "id": "use-load-01",
+  "title": {
+    "sr": "Hook za učitavanje podataka",
+    "en": "A hook for loading data"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "effects",
+    "async"
+  ],
+  "description": {
+    "sr": "Svaka strana učitava podatke na isti način, pa to izdvajamo u hook.\n\nNapiši `useLoad(load)`, gde je `load` funkcija koja vraća promise. Hook vraća `{ status, data, error, reload }`:\n- `status` je `'loading'`, `'success'` ili `'error'`\n- `data` je rezultat, a `error` poruka greške (`error.message`); dok ih nema, vrednost je `null`\n- `reload()` učitava ponovo; dok traje, `status` je `'loading'`, a stari `data` ostaje na ekranu\n- kad se `load` promeni, učitava se ponovo\n- odgovor starijeg poziva, koji stigne posle novijeg, se odbacuje\n\nKomponenta `Orders` u početnom kodu ga već koristi.\n\nPrimer: servis vrati grešku `No network` → vidi se `Error: No network` i dugme `Try again`.",
+    "en": "Every page loads data in the same way, so we move that into a hook.\n\nWrite `useLoad(load)`, where `load` is a function that returns a promise. The hook returns `{ status, data, error, reload }`:\n- `status` is `'loading'`, `'success'` or `'error'`\n- `data` is the result, and `error` the error message (`error.message`); while there is none, the value is `null`\n- `reload()` loads again; while it lasts, `status` is `'loading'`, and the old `data` stays on the screen\n- when `load` changes, it loads again\n- the response of an older call that arrives after a newer one is dropped\n\nThe component `Orders` in the starter code already uses it.\n\nExample: the service returns the error `No network` → `Error: No network` and the button `Try again` are shown."
+  },
+  "preview": "<Orders load={() => new Promise((ok) => setTimeout(() => ok(['Laptop', 'Mouse']), 700))} />",
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction useLoad(load) {\n  // your code\n  return { status: 'loading', data: null, error: null, reload() {} };\n}\n\nfunction Orders({ load }) {\n  const { status, data, error, reload } = useLoad(load);\n  return (\n    <div>\n      {status === 'loading' && <p>Loading...</p>}\n      {status === 'error' && <p>Error: {error}</p>}\n      {data && <p>Orders: {data.join(', ')}</p>}\n      <button onClick={reload}>{status === 'error' ? 'Try again' : 'Refresh'}</button>\n    </div>\n  );\n}",
+  "tests": "const later = (ms, value) => new Promise((resolve, reject) => setTimeout(() => (value instanceof Error ? reject(value) : resolve(value)), ms));\nconst GOOD = () => later(20, ['A', 'B']);\nconst SLOW = () => later(90, ['slow']);\nconst FAST = () => later(10, ['fast']);\ntest({ sr: \"uspeh\", en: \"success\" }, async () => {\n  await render(<Orders load={GOOD} />);\n  screen.getByText('Loading...');\n  await waitFor(() => screen.getByText('Orders: A, B'));\n  expect(screen.queryByText('Loading...')).toBe(null);\n});\ntest({ sr: \"greška pa ponovni pokušaj\", en: \"an error, then another try\" }, async () => {\n  let n = 0;\n  const load = () => later(20, n++ === 0 ? new Error('No network') : ['A']);\n  await render(<Orders load={load} />);\n  screen.getByText('Loading...');\n  await waitFor(() => screen.getByText('Error: No network'));\n  await user.click(screen.getByRole('button', { name: 'Try again' }));\n  expect(screen.queryByText('Error: No network')).toBe(null);\n  await waitFor(() => screen.getByText('Orders: A'));\n});",
+  "hiddenTests": "test(\"the old data stays while reloading\", async () => {\n  let n = 0;\n  const load = () => later(30, [++n]);\n  await render(<Orders load={load} />);\n  await waitFor(() => screen.getByText('Orders: 1'));\n  expect(screen.queryByText('Loading...')).toBe(null);\n  await user.click(screen.getByRole('button', { name: 'Refresh' }));\n  screen.getByText('Loading...');\n  screen.getByText('Orders: 1');\n  await waitFor(() => screen.getByText('Orders: 2'));\n});\ntest(\"a late response is dropped\", async () => {\n  const { rerender } = await render(<Orders load={SLOW} />);\n  await rerender(<Orders load={FAST} />);\n  await waitFor(() => screen.getByText('Orders: fast'));\n  await wait(120);\n  screen.getByText('Orders: fast');\n  expect(screen.queryByText(/^Error/)).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj pokušaja u zavisnostima",
+        "en": "The attempt number in the dependencies"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction useLoad(load) {\n  const [state, setState] = useState({ status: 'loading', data: null, error: null });\n  const [attempt, setAttempt] = useState(0);\n\n  useEffect(() => {\n    let active = true;\n    setState((old) => ({ ...old, status: 'loading', error: null }));\n    load().then(\n      (data) => active && setState({ status: 'success', data, error: null }),\n      (error) => active && setState((old) => ({ ...old, status: 'error', error: error.message }))\n    );\n    return () => {\n      active = false;\n    };\n  }, [load, attempt]);\n\n  return { ...state, reload: () => setAttempt((n) => n + 1) };\n}\n\nfunction Orders({ load }) {\n  const { status, data, error, reload } = useLoad(load);\n  return (\n    <div>\n      {status === 'loading' && <p>Loading...</p>}\n      {status === 'error' && <p>Error: {error}</p>}\n      {data && <p>Orders: {data.join(', ')}</p>}\n      <button onClick={reload}>{status === 'error' ? 'Try again' : 'Refresh'}</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Sve tri vrednosti se menjaju zajedno, pa su u jednom stanju.",
+            "en": "All three values change together, so they are in one state."
+          }
+        },
+        {
+          "lines": [
+            7,
+            13
+          ],
+          "text": {
+            "sr": "`reload` samo poveća broj pokušaja. Pošto je on u zavisnostima, efekat se ponovi, a učitavanje ostaje napisano na jednom mestu.",
+            "en": "`reload` only increases the attempt number. Since it is in the dependencies, the effect runs again, and loading stays written in one place."
+          }
+        },
+        {
+          "lines": [
+            14,
+            20
+          ],
+          "text": {
+            "sr": "Čišćenje se izvrši pre sledećeg učitavanja, pa stari odgovor više ne sme da menja stanje.",
+            "en": "The cleanup runs before the next loading, so the old response may no longer change the state."
+          }
+        },
+        {
+          "lines": [
+            22,
+            32
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda: bavi se samo prikazom.",
+            "en": "The component from the starter code: it deals only with the display."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "days-between-01",
+  "title": {
+    "sr": "Broj dana između datuma",
+    "en": "Days between dates"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "dates",
+    "math"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `daysBetween(a, b)` koja vraća broj dana između dva datuma. Datumi su tekst u obliku `'YYYY-MM-DD'`.\n\nPravila:\n- redosled datuma nije bitan, rezultat nikad nije negativan\n- isti datum daje `0`\n- računaju se i prestupne godine\n\nKad `new Date` dobije tekst u ovom obliku, uzima ponoć po UTC vremenu. Tu svaki dan traje tačno 24 sata, pa letnje računanje vremena ne kvari rezultat.\n\nPrimeri:\n- `daysBetween('2025-01-01', '2025-01-31')` → `30`\n- `daysBetween('2025-01-31', '2025-01-01')` → `30`\n- `daysBetween('2024-02-28', '2024-03-01')` → `2`, jer je 2024. prestupna\n- `daysBetween('2025-02-28', '2025-03-01')` → `1`\n- `daysBetween('2025-05-05', '2025-05-05')` → `0`",
+    "en": "Write a function `daysBetween(a, b)` that returns the number of days between two dates. The dates are text in the form `'YYYY-MM-DD'`.\n\nRules:\n- the order of the dates does not matter, the result is never negative\n- the same date gives `0`\n- leap years are taken into account\n\nWhen `new Date` gets a text in this form, it takes midnight in UTC. There every day lasts exactly 24 hours, so daylight saving time does not spoil the result.\n\nExamples:\n- `daysBetween('2025-01-01', '2025-01-31')` → `30`\n- `daysBetween('2025-01-31', '2025-01-01')` → `30`\n- `daysBetween('2024-02-28', '2024-03-01')` → `2`, because 2024 is a leap year\n- `daysBetween('2025-02-28', '2025-03-01')` → `1`\n- `daysBetween('2025-05-05', '2025-05-05')` → `0`"
+  },
+  "starterCode": "function daysBetween(a, b) {\n  // your code\n}",
+  "tests": "test({ sr: \"isti mesec, oba redosleda\", en: \"the same month, both orders\" }, async () => {\n  expect(daysBetween('2025-01-01', '2025-01-31')).toBe(30);\n  expect(daysBetween('2025-01-31', '2025-01-01')).toBe(30);\n});\ntest({ sr: \"prestupna godina\", en: \"a leap year\" }, async () => {\n  expect(daysBetween('2024-02-28', '2024-03-01')).toBe(2);\n  expect(daysBetween('2025-02-28', '2025-03-01')).toBe(1);\n});",
+  "hiddenTests": "test(\"the same day, years, daylight saving time\", async () => {\n  expect(daysBetween('2025-05-05', '2025-05-05')).toBe(0);\n  expect(daysBetween('2024-01-01', '2025-01-01')).toBe(366);\n  expect(daysBetween('2025-03-01', '2025-04-01')).toBe(31);\n  expect(daysBetween('2025-10-01', '2025-11-30')).toBe(60);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Razlika u milisekundama",
+        "en": "The difference in milliseconds"
+      },
+      "code": "const DAY = 24 * 60 * 60 * 1000;\n\nfunction daysBetween(a, b) {\n  return Math.abs(new Date(a) - new Date(b)) / DAY;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Broj milisekundi u jednom danu. Ovako zapisano se odmah vidi odakle je.",
+            "en": "The number of milliseconds in one day. Written like this you can see where it comes from."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Oduzimanje datuma daje razliku u milisekundama. `Math.abs` skida znak, pa redosled nije bitan.",
+            "en": "Subtracting dates gives the difference in milliseconds. `Math.abs` removes the sign, so the order does not matter."
+          }
+        }
+      ]
+    }
+  ]
+}

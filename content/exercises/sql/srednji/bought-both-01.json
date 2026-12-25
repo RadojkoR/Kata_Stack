@@ -1,0 +1,54 @@
+{
+  "id": "bought-both-01",
+  "title": {
+    "sr": "Kupili su oba proizvoda",
+    "en": "They bought both products"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "group-by",
+    "having",
+    "joins"
+  ],
+  "description": {
+    "sr": "Nađi kupce koji su poručili i `Keyboard` i `USB cable`, u istoj ili u različitim porudžbinama. Status porudžbine nije bitan.\n\nKolona: `name`. Redosled redova nije bitan.\n\nKupac koji je dvaput poručio samo `Keyboard` ne ulazi. Svaki kupac je u rezultatu jednom.\n\nRezultat:\n```\nname\nMarko\n```",
+    "en": "Find the customers who have ordered both `Keyboard` and `USB cable`, in the same or in different orders. The status of the order does not matter.\n\nThe column: `name`. The order of the rows does not matter.\n\nA customer who ordered only `Keyboard` twice is not included. Every customer is in the result once.\n\nThe result:\n```\nname\nMarko\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"oba proizvoda\",\"en\":\"both products\"},\"columns\":[\"name\"],\"rows\":[[\"Marko\"]]}]",
+  "hiddenTests": "[{\"name\":\"different orders, the same product twice\",\"setup\":\"INSERT INTO order_items VALUES (3, 7, 1), (5, 3, 1), (4, 3, 1); INSERT INTO orders VALUES (8, 4, '2025-03-20', 'new'); INSERT INTO order_items VALUES (8, 3, 1);\",\"columns\":[\"name\"],\"rows\":[[\"Ana\"],[\"Marko\"],[\"Jelena\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj različitih proizvoda",
+        "en": "The number of different products"
+      },
+      "code": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items i ON i.order_id = o.id\nJOIN products p ON p.id = i.product_id\nWHERE p.name IN ('Keyboard', 'USB cable')\nGROUP BY c.id, c.name\nHAVING COUNT(DISTINCT p.id) = 2;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Ostavljamo samo stavke sa ta dva proizvoda.",
+            "en": "We keep only the items with these two products."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Grupišemo i po `id`, jer dva kupca mogu da imaju isto ime. `DISTINCT` je bitan: bez njega bi se dve tastature brojale kao dva proizvoda.",
+            "en": "We group by `id` too, because two customers can have the same name. `DISTINCT` matters: without it two keyboards would count as two products."
+          }
+        }
+      ]
+    }
+  ]
+}

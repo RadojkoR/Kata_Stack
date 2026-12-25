@@ -1,0 +1,53 @@
+{
+  "id": "run-later-01",
+  "title": {
+    "sr": "Odloženo izvršavanje sa otkazivanjem",
+    "en": "Running later, with cancel"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "timers",
+    "closures"
+  ],
+  "description": {
+    "sr": "`setTimeout(fn, ms)` poziva funkciju posle `ms` milisekundi i vraća oznaku tajmera. Pomoću te oznake `clearTimeout` otkazuje poziv.\n\nNapiši funkciju `runLater(fn, ms, ...args)` koja posle `ms` milisekundi poziva `fn` sa argumentima `args`, a odmah vraća funkciju za otkazivanje.\n\nPravila:\n- `fn` se ne poziva pre isteka vremena\n- ako se otkazivanje pozove na vreme, `fn` se nikad ne poziva\n- otkazivanje posle izvršenja ne radi ništa i ne baca grešku\n\nPrimer:\n```\nconst cancel = runLater((name) => console.log('Hi ' + name), 100, 'Ana');\n// posle 100 ms: Hi Ana\n\nconst stop = runLater(() => console.log('Boom'), 100);\nstop(); // ništa se ne ispisuje\n```",
+    "en": "`setTimeout(fn, ms)` calls a function after `ms` milliseconds and returns a timer id. With that id `clearTimeout` cancels the call.\n\nWrite a function `runLater(fn, ms, ...args)` that calls `fn` with the arguments `args` after `ms` milliseconds, and immediately returns a function for cancelling.\n\nRules:\n- `fn` is not called before the time is up\n- if the cancel function is called in time, `fn` is never called\n- cancelling after the call has run does nothing and does not throw\n\nExample:\n```\nconst cancel = runLater((name) => console.log('Hi ' + name), 100, 'Ana');\n// after 100 ms: Hi Ana\n\nconst stop = runLater(() => console.log('Boom'), 100);\nstop(); // nothing is printed\n```"
+  },
+  "starterCode": "function runLater(fn, ms, ...args) {\n  // your code\n}",
+  "tests": "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\ntest({ sr: \"poziva se kasnije, sa argumentima\", en: \"it is called later, with the arguments\" }, async () => {\n  const seen = [];\n  runLater((a, b) => seen.push(a + b), 20, 1, 2);\n  expect(seen).toEqual([]);\n  await wait(80);\n  expect(seen).toEqual([3]);\n});\ntest({ sr: \"otkazivanje sprečava poziv\", en: \"cancelling prevents the call\" }, async () => {\n  let calls = 0;\n  const cancel = runLater(() => calls++, 20);\n  cancel();\n  await wait(80);\n  expect(calls).toBe(0);\n});",
+  "hiddenTests": "test(\"cancelling late is harmless, and timers are independent\", async () => {\n  let a = 0;\n  let b = 0;\n  const cancelA = runLater(() => a++, 10);\n  const cancelB = runLater(() => b++, 10);\n  cancelB();\n  await wait(60);\n  cancelA();\n  expect([a, b]).toEqual([1, 0]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "setTimeout i clearTimeout",
+        "en": "setTimeout and clearTimeout"
+      },
+      "code": "function runLater(fn, ms, ...args) {\n  const id = setTimeout(fn, ms, ...args);\n  return () => clearTimeout(id);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Sve posle `ms` se skupi u niz `args`. `setTimeout` prima i argumente za funkciju, pa ih samo prosledimo.",
+            "en": "Everything after `ms` is collected in the array `args`. `setTimeout` also accepts arguments for the function, so we just pass them on."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Vraćena funkcija pamti `id` (closure). `clearTimeout` za tajmer koji je već istekao ne radi ništa.",
+            "en": "The returned function remembers `id` (closure). `clearTimeout` does nothing for a timer that has already run."
+          }
+        }
+      ]
+    }
+  ]
+}

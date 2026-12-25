@@ -1,0 +1,52 @@
+{
+  "id": "promise-race-01",
+  "title": {
+    "sr": "Ko prvi stigne",
+    "en": "Whoever comes first"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "promises"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `race(promises)` koja vraća promise sa ishodom onog koji se **prvi** završi.\n\nPravila:\n- ako je prvi završen uspešno, rezultat je njegova vrednost\n- ako je prvi odbijen, rezultat je njegova greška\n- u nizu mogu da budu i obične vrednosti; one su gotove odmah\n- niz nije prazan\n\nPrimeri:\n- `race([sporo, brzo])` → vrednost od `brzo`\n- `race([sporo, 5])` → `5`\n- prvi se završi greškom `x` → `race` odbija sa greškom `x`\n\nPreporuka: reši bez `Promise.race`. Testovi proveravaju samo ponašanje.",
+    "en": "Write a function `race(promises)` that returns a promise with the outcome of the one that finishes **first**.\n\nRules:\n- if the first one finishes successfully, the result is its value\n- if the first one is rejected, the result is its error\n- the array may also contain ordinary values; they are done right away\n- the array is not empty\n\nExamples:\n- `race([slow, fast])` → the value of `fast`\n- `race([slow, 5])` → `5`\n- the first one ends with the error `x` → `race` rejects with the error `x`\n\nA recommendation: solve it without `Promise.race`. The tests only check the behaviour."
+  },
+  "starterCode": "function race(promises) {\n  // your code\n}",
+  "tests": "const later = (value, ms) => new Promise((resolve) => setTimeout(() => resolve(value), ms));\nconst fail = (message, ms) => { const p = new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms)); p.catch(() => {}); return p; };\ntest({ sr: \"najbrži pobeđuje\", en: \"the fastest wins\" }, async () => {\n  expect(await race([later('slow', 120), later('fast', 10)])).toBe('fast');\n});\ntest({ sr: \"obična vrednost\", en: \"an ordinary value\" }, async () => {\n  expect(await race([later('slow', 60), 5])).toBe(5);\n});",
+  "hiddenTests": "test(\"the first one is a failure\", async () => {\n  await expect(race([later('slow', 120), fail('x', 10)])).rejects.toThrow('x');\n});\ntest(\"a later failure does not matter\", async () => {\n  expect(await race([later('ok', 10), fail('x', 60)])).toBe('ok');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvi poziv odlučuje",
+        "en": "The first call decides"
+      },
+      "code": "function race(promises) {\n  return new Promise((resolve, reject) => {\n    for (const promise of promises) Promise.resolve(promise).then(resolve, reject);\n  });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Svakom promise-u dajemo iste dve funkcije. Ishod jednog promise-a može da se odredi samo jednom, pa prvi poziv odlučuje, a kasniji nemaju uticaja.",
+            "en": "We give every promise the same two functions. The outcome of a promise can be decided only once, so the first call decides and later ones have no effect."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`Promise.resolve` običnu vrednost upakuje u promise, pa `then` radi za sve članove niza.",
+            "en": "`Promise.resolve` wraps an ordinary value in a promise, so `then` works for every member of the array."
+          }
+        }
+      ]
+    }
+  ]
+}

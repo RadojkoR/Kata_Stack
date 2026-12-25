@@ -1,0 +1,75 @@
+{
+  "id": "touched-errors-01",
+  "title": {
+    "sr": "Greška u pravom trenutku",
+    "en": "An error at the right moment"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "validation",
+    "hooks"
+  ],
+  "description": {
+    "sr": "Greška `Email is required` pre nego što je korisnik išta uneo je naporna. Prikazuje se tek kad napusti polje ili pokuša da pošalje.\n\nNapiši hook `useForm({ initial, validate, onSubmit })`:\n- `validate(values)` vraća objekat: polje → poruka, samo za neispravna polja\n- hook vraća `{ field, errorOf, submit }`\n- `field(name)` vraća svojstva za `<input>`: `name`, `value`, `onChange` i `onBlur`\n- `errorOf(name)` vraća poruku, ali samo ako je korisnik napustio to polje ili pokušao slanje; inače `undefined`\n- `submit` je za `<form onSubmit>`: ako grešaka nema, poziva `onSubmit(values)`\n\nKomponenta `SignUp` u početnom kodu ga koristi. Provera može da zavisi od više polja, kao za ponovljenu lozinku.\n\nPrimer: korisnik klikne u polje mejl i izađe → vidi se samo greška za mejl, a ne i za lozinku.",
+    "en": "The error `Email is required` before the user has entered anything is annoying. It is shown only when they leave the field or try to send.\n\nWrite a hook `useForm({ initial, validate, onSubmit })`:\n- `validate(values)` returns an object: field → message, only for invalid fields\n- the hook returns `{ field, errorOf, submit }`\n- `field(name)` returns the props for an `<input>`: `name`, `value`, `onChange` and `onBlur`\n- `errorOf(name)` returns the message, but only if the user has left that field or tried to send; otherwise `undefined`\n- `submit` is for `<form onSubmit>`: if there are no errors, it calls `onSubmit(values)`\n\nThe component `SignUp` in the starter code uses it. A check can depend on several fields, as for a repeated password.\n\nExample: the user clicks into the email field and leaves → only the error for the email is shown, not for the password."
+  },
+  "preview": "<SignUp onSubmit={() => {}} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction useForm({ initial, validate, onSubmit }) {\n  // your code\n  return {\n    field: (name) => ({ name, value: initial[name], onChange() {}, onBlur() {} }),\n    errorOf: (name) => undefined,\n    submit: (event) => event.preventDefault(),\n  };\n}\n\nfunction checkSignUp({ email, password, repeat }) {\n  const errors = {};\n  if (!email.includes('@')) errors.email = 'Enter a valid email';\n  if (password.length < 6) errors.password = 'At least 6 characters';\n  if (repeat !== password) errors.repeat = 'Passwords do not match';\n  return errors;\n}\n\nfunction SignUp({ onSubmit }) {\n  const { field, errorOf, submit } = useForm({\n    initial: { email: '', password: '', repeat: '' },\n    validate: checkSignUp,\n    onSubmit,\n  });\n  return (\n    <form onSubmit={submit}>\n      {['email', 'password', 'repeat'].map((name) => (\n        <div key={name}>\n          <input aria-label={name} {...field(name)} />\n          {errorOf(name) && <p>{errorOf(name)}</p>}\n        </div>\n      ))}\n      <button>Sign up</button>\n    </form>\n  );\n}",
+  "tests": "const setup = async () => { const sent = []; await render(<SignUp onSubmit={(values) => sent.push(values)} />); return sent; };\nconst leave = (name) => React.act(async () => { screen.getByLabelText(name).dispatchEvent(new FocusEvent('focusout', { bubbles: true })); });\nconst errors = () => ['Enter a valid email', 'At least 6 characters', 'Passwords do not match'].filter((t) => screen.queryByText(t));\nconst send = () => user.click(screen.getByRole('button'));\ntest({ sr: \"samo napušteno polje\", en: \"only the field that was left\" }, async () => {\n  await setup();\n  expect(errors()).toEqual([]);\n  await leave('email');\n  expect(errors()).toEqual(['Enter a valid email']);\n  await user.type(screen.getByLabelText('email'), 'a@b');\n  expect(errors()).toEqual([]);\n});\ntest({ sr: \"slanje pokazuje sve\", en: \"sending shows all\" }, async () => {\n  const sent = await setup();\n  await send();\n  expect(errors()).toEqual(['Enter a valid email', 'At least 6 characters']);\n  expect(sent).toEqual([]);\n  await user.type(screen.getByLabelText('email'), 'a@b');\n  await user.type(screen.getByLabelText('password'), 'secret');\n  await user.type(screen.getByLabelText('repeat'), 'secret');\n  await send();\n  expect(sent).toEqual([{ email: 'a@b', password: 'secret', repeat: 'secret' }]);\n});",
+  "hiddenTests": "test(\"fields that depend on each other\", async () => {\n  await setup();\n  await user.type(screen.getByLabelText('password'), 'secret');\n  await user.type(screen.getByLabelText('repeat'), 'secret');\n  await leave('repeat');\n  expect(errors()).toEqual([]);\n  await user.type(screen.getByLabelText('password'), '!');\n  expect(errors()).toEqual(['Passwords do not match']);\n  expect(screen.getByLabelText('email').name).toBe('email');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Greške se računaju, napuštena polja pamte",
+        "en": "Errors are calculated, left fields remembered"
+      },
+      "code": "import { useState } from 'react';\n\nfunction useForm({ initial, validate, onSubmit }) {\n  const [values, setValues] = useState(initial);\n  const [touched, setTouched] = useState({});\n  const errors = validate(values);\n\n  const field = (name) => ({\n    name,\n    value: values[name],\n    onChange: (event) => {\n      const { value } = event.target;\n      setValues((old) => ({ ...old, [name]: value }));\n    },\n    onBlur: () => setTouched((old) => ({ ...old, [name]: true })),\n  });\n\n  function submit(event) {\n    event.preventDefault();\n    setTouched(Object.fromEntries(Object.keys(values).map((name) => [name, true])));\n    if (Object.keys(errors).length === 0) onSubmit(values);\n  }\n\n  return { field, errorOf: (name) => (touched[name] ? errors[name] : undefined), submit };\n}\n\nfunction checkSignUp({ email, password, repeat }) {\n  const errors = {};\n  if (!email.includes('@')) errors.email = 'Enter a valid email';\n  if (password.length < 6) errors.password = 'At least 6 characters';\n  if (repeat !== password) errors.repeat = 'Passwords do not match';\n  return errors;\n}\n\nfunction SignUp({ onSubmit }) {\n  const { field, errorOf, submit } = useForm({\n    initial: { email: '', password: '', repeat: '' },\n    validate: checkSignUp,\n    onSubmit,\n  });\n  return (\n    <form onSubmit={submit}>\n      {['email', 'password', 'repeat'].map((name) => (\n        <div key={name}>\n          <input aria-label={name} {...field(name)} />\n          {errorOf(name) && <p>{errorOf(name)}</p>}\n        </div>\n      ))}\n      <button>Sign up</button>\n    </form>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "U stanju su samo vrednosti i spisak napuštenih polja.",
+            "en": "The state has only the values and the list of fields that were left."
+          }
+        },
+        {
+          "lines": [
+            6,
+            16
+          ],
+          "text": {
+            "sr": "Provera se radi pri svakom prikazu, nad svim vrednostima. Zato izmena lozinke odmah menja i grešku ponovljene.",
+            "en": "The check runs at every render, on all values. So changing the password changes the error of the repeated one right away."
+          }
+        },
+        {
+          "lines": [
+            18,
+            25
+          ],
+          "text": {
+            "sr": "Pokušaj slanja se računa kao da su sva polja napuštena.",
+            "en": "An attempt to send counts as if all fields had been left."
+          }
+        },
+        {
+          "lines": [
+            27,
+            52
+          ],
+          "text": {
+            "sr": "Provera i forma iz početnog koda.",
+            "en": "The check and the form from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "etag-response-01",
+  "title": {
+    "sr": "Odgovor „nije se promenilo“",
+    "en": "A \"not modified\" response"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "caching"
+  ],
+  "description": {
+    "sr": "Server uz podatak šalje oznaku verzije u zaglavlju `ETag`. Pregledač je sledeći put pošalje u `If-None-Match`. Ako je ista, server vraća 304 bez tela i štedi saobraćaj.\n\nNapiši funkciju `respondWithEtag(request, body, version)`:\n- `ETag` je `\"v<version>\"`, zajedno sa navodnicima, npr. `\"v3\"`\n- ako `If-None-Match` sadrži tu oznaku: status 304, bez tela\n- inače: status 200 i telo `body`\n- zaglavlje `ETag` ide u oba slučaja\n\n`If-None-Match` može da ima više oznaka odvojenih zarezom, ili samo `*`, što odgovara svakoj verziji.\n\nPrimeri, za `version` 3:\n- bez zaglavlja → 200 i telo\n- `If-None-Match: \"v3\"` → 304\n- `If-None-Match: \"v1\", \"v3\"` → 304\n- `If-None-Match: \"v33\"` → 200",
+    "en": "With the data a server sends a version mark in the header `ETag`. Next time the browser sends it in `If-None-Match`. If it is the same, the server returns 304 without a body and saves traffic.\n\nWrite a function `respondWithEtag(request, body, version)`:\n- the `ETag` is `\"v<version>\"`, together with the quotation marks, for example `\"v3\"`\n- if `If-None-Match` contains that mark: the status 304, without a body\n- otherwise: the status 200 and the body `body`\n- the header `ETag` is there in both cases\n\n`If-None-Match` can have several marks separated by commas, or just `*`, which matches every version.\n\nExamples, for `version` 3:\n- without the header → 200 and the body\n- `If-None-Match: \"v3\"` → 304\n- `If-None-Match: \"v1\", \"v3\"` → 304\n- `If-None-Match: \"v33\"` → 200"
+  },
+  "starterCode": "function respondWithEtag(request: Request, body: string, version: number): Response {\n  // your code\n  return new Response();\n}",
+  "tests": "const ask = async (header?: string, version = 3) => {\n  const res = respondWithEtag(new Request('http://x/', { headers: header ? { 'If-None-Match': header } : {} }), 'data', version);\n  return [res.status, await res.text(), res.headers.get('ETag')];\n};\ntest({ sr: \"prvi zahtev\", en: \"the first request\" }, async () => {\n  expect(await ask()).toEqual([200, 'data', '\"v3\"']);\n});\ntest({ sr: \"ista i druga verzija\", en: \"the same and another version\" }, async () => {\n  expect(await ask('\"v3\"')).toEqual([304, '', '\"v3\"']);\n  expect(await ask('\"v2\"')).toEqual([200, 'data', '\"v3\"']);\n});",
+  "hiddenTests": "test(\"a list, a star, similar marks\", async () => {\n  expect((await ask('\"v1\", \"v3\"'))[0]).toBe(304);\n  expect((await ask('\"v1\",\"v3\"'))[0]).toBe(304);\n  expect((await ask('*'))[0]).toBe(304);\n  expect((await ask('\"v33\"'))[0]).toBe(200);\n  expect((await ask('v3'))[0]).toBe(200);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spisak oznaka",
+        "en": "A list of marks"
+      },
+      "code": "function respondWithEtag(request: Request, body: string, version: number): Response {\n  const etag = `\"v${version}\"`;\n  const headers = { ETag: etag };\n  const known = (request.headers.get('If-None-Match') ?? '').split(',').map((tag) => tag.trim());\n  if (known.includes(etag) || known.includes('*')) return new Response(null, { status: 304, headers });\n  return new Response(body, { headers });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Navodnici su deo same oznake, pa `\"v3\"` i `\"v33\"` ne mogu da se pomešaju.",
+            "en": "The quotation marks are part of the mark itself, so `\"v3\"` and `\"v33\"` cannot be mixed up."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Zaglavlje delimo na pojedinačne oznake. Kad ga nema, spisak je prazan niz sa jednim praznim tekstom, koji ničemu ne odgovara.",
+            "en": "We split the header into single marks. When it is missing, the list is an array with one empty text, which matches nothing."
+          }
+        }
+      ]
+    }
+  ]
+}

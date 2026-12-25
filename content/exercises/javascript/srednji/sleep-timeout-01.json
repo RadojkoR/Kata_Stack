@@ -1,0 +1,67 @@
+{
+  "id": "sleep-timeout-01",
+  "title": {
+    "sr": "Čekanje i vremensko ograničenje",
+    "en": "Sleeping and a time limit"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "promises",
+    "timers"
+  ],
+  "description": {
+    "sr": "Napiši dve funkcije.\n\n`sleep(ms)` vraća promise koji se ispuni posle `ms` milisekundi.\n\n`withTimeout(promise, ms)` čeka `promise`, ali najviše `ms` milisekundi.\n\nPravila za `withTimeout`:\n- ako `promise` stigne na vreme, rezultat je njegova vrednost\n- ako `promise` na vreme bude odbijen, prosleđuje se njegova greška\n- ako vreme istekne, promise se odbija sa `new Error('timeout')`\n\nPrimeri:\n- `await sleep(50)` → nastavlja posle oko 50 ms\n- `await withTimeout(Promise.resolve(1), 50)` → `1`\n- `await withTimeout(sleep(500), 50)` → greška `timeout`",
+    "en": "Write two functions.\n\n`sleep(ms)` returns a promise that is fulfilled after `ms` milliseconds.\n\n`withTimeout(promise, ms)` waits for `promise`, but at most `ms` milliseconds.\n\nRules for `withTimeout`:\n- if `promise` arrives in time, the result is its value\n- if `promise` is rejected in time, its error is passed on\n- if the time runs out, the promise is rejected with `new Error('timeout')`\n\nExamples:\n- `await sleep(50)` → continues after about 50 ms\n- `await withTimeout(Promise.resolve(1), 50)` → `1`\n- `await withTimeout(sleep(500), 50)` → the error `timeout`"
+  },
+  "starterCode": "function sleep(ms) {\n  // your code\n}\n\nfunction withTimeout(promise, ms) {\n  // your code\n}",
+  "tests": "test({ sr: \"sleep čeka\", en: \"sleep waits\" }, async () => {\n  let done = false;\n  const p = sleep(30).then(() => { done = true; });\n  await Promise.resolve();\n  expect(done).toBe(false);\n  await p;\n  expect(done).toBe(true);\n});\ntest({ sr: \"brz promise prolazi\", en: \"a fast promise passes\" }, async () => {\n  expect(await withTimeout(Promise.resolve(1), 100)).toBe(1);\n});\ntest({ sr: \"spor promise ističe\", en: \"a slow promise times out\" }, async () => {\n  await expect(withTimeout(new Promise((r) => setTimeout(r, 400)), 20)).rejects.toThrow('timeout');\n});",
+  "hiddenTests": "test(\"a rejection keeps its own error\", async () => {\n  const failed = Promise.reject(new Error('own'));\n  failed.catch(() => {});\n  await expect(withTimeout(failed, 100)).rejects.toThrow('own');\n});\ntest(\"a value that arrives a bit later\", async () => {\n  expect(await withTimeout(new Promise((r) => setTimeout(() => r('ok'), 20)), 400)).toBe('ok');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Promise.race",
+        "en": "Promise.race"
+      },
+      "code": "function sleep(ms) {\n  return new Promise((resolve) => setTimeout(resolve, ms));\n}\n\nfunction withTimeout(promise, ms) {\n  let id;\n  const timeout = new Promise((_, reject) => {\n    id = setTimeout(() => reject(new Error('timeout')), ms);\n  });\n  return Promise.race([promise, timeout]).finally(() => clearTimeout(id));\n}",
+      "note": {
+        "sr": "Istek vremena ne prekida posao koji je u toku; samo prestajemo da ga čekamo. Za pravo prekidanje služi `AbortController`.",
+        "en": "A timeout does not stop the work in progress; we only stop waiting for it. `AbortController` is used to really cancel."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`setTimeout` radi sa callback-om, a mi hoćemo promise. Zato pravimo nov promise i `resolve` dajemo tajmeru.",
+            "en": "`setTimeout` works with a callback, and we want a promise. So we create a new promise and give `resolve` to the timer."
+          }
+        },
+        {
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "`timeout` je promise koji ume samo da bude odbijen, kad vreme istekne.",
+            "en": "`timeout` is a promise that can only be rejected, when the time runs out."
+          }
+        },
+        {
+          "lines": [
+            10,
+            11
+          ],
+          "text": {
+            "sr": "`race` preuzima ishod onoga ko prvi završi, bilo da je vrednost ili greška. `finally` gasi tajmer, da ne ostane da radi bez potrebe.",
+            "en": "`race` takes the outcome of whoever finishes first, a value or an error. `finally` clears the timer, so it does not keep running for nothing."
+          }
+        }
+      ]
+    }
+  ]
+}

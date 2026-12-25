@@ -1,0 +1,55 @@
+{
+  "id": "memo-report-01",
+  "title": {
+    "sr": "Skup račun samo kad treba",
+    "en": "An expensive calculation only when needed"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "group-by",
+    "caching"
+  ],
+  "description": {
+    "sr": "Izveštaj se računa iz hiljada porudžbina, a sada se računa i pri svakom slovu u polju za napomenu. `useMemo(fn, [zavisnosti])` pamti rezultat dok se zavisnosti ne promene.\n\nDopuni `SalesReport({ orders, onCompute })`. Porudžbina je `{ id, city, amount }`.\n\n- prikazuje po jedan `<li>` za svaki grad, npr. `Nis: 120`, od najvećeg zbira, a iste po imenu\n- dugmad `EUR` i `RSD` menjaju valutu: za RSD se iznosi množe sa 117\n- grupisanje pozove `onCompute()` jednom, i to samo kad se promeni `orders`: ne pri promeni valute i ne pri kucanju u polje `Note`\n\nPrimer: dve porudžbine iz Niša, 100 i 20 → `Nis: 120`; u RSD `Nis: 14040`.",
+    "en": "The report is calculated from thousands of orders, and now it is also calculated at every letter in the note field. `useMemo(fn, [dependencies])` remembers the result until the dependencies change.\n\nExtend `SalesReport({ orders, onCompute })`. An order is `{ id, city, amount }`.\n\n- it shows one `<li>` for every city, such as `Nis: 120`, from the greatest sum, and equal ones by name\n- the buttons `EUR` and `RSD` change the currency: for RSD the amounts are multiplied by 117\n- the grouping calls `onCompute()` once, and only when `orders` changes: not when the currency changes and not when typing in the field `Note`\n\nExample: two orders from Nis, 100 and 20 → `Nis: 120`; in RSD `Nis: 14040`."
+  },
+  "preview": "<SalesReport onCompute={() => {}} orders={[{ id: 1, city: 'Nis', amount: 100 }, { id: 2, city: 'Uzice', amount: 300 }, { id: 3, city: 'Nis', amount: 20 }]} />",
+  "starterCode": "import { useMemo, useState } from 'react';\n\nfunction sumByCity(orders) {\n  // your code\n  return [];\n}\n\nfunction SalesReport({ orders, onCompute }) {\n  const [currency, setCurrency] = useState('EUR');\n  const [note, setNote] = useState('');\n  onCompute();\n  const cities = sumByCity(orders);\n\n  return (\n    <div>\n      <button onClick={() => setCurrency('EUR')}>EUR</button>\n      <button onClick={() => setCurrency('RSD')}>RSD</button>\n      <ul></ul>\n      <label>\n        Note <input value={note} onChange={(e) => setNote(e.target.value)} />\n      </label>\n    </div>\n  );\n}",
+  "tests": "const ORDERS = [{ id: 1, city: 'Nis', amount: 100 }, { id: 2, city: 'Uzice', amount: 300 }, { id: 3, city: 'Nis', amount: 20 }, { id: 4, city: 'Cacak', amount: 120 }];\nconst setup = async (orders = ORDERS) => { let count = 0; const onCompute = () => { count++; }; const view = await render(<SalesReport orders={orders} onCompute={onCompute} />); return { count: () => count, change: (next) => view.rerender(<SalesReport orders={next} onCompute={onCompute} />) }; };\nconst rows = () => screen.queryAllByRole('listitem').map((li) => li.textContent);\ntest({ sr: \"zbir i valuta\", en: \"the sum and the currency\" }, async () => {\n  await setup();\n  expect(rows()).toEqual(['Uzice: 300', 'Cacak: 120', 'Nis: 120']);\n  await user.click(screen.getByRole('button', { name: 'RSD' }));\n  expect(rows()).toEqual(['Uzice: 35100', 'Cacak: 14040', 'Nis: 14040']);\n});\ntest({ sr: \"računa se jednom\", en: \"calculated once\" }, async () => {\n  const { count } = await setup();\n  expect(count()).toBe(1);\n  await user.type(screen.getByLabelText('Note'), 'hello');\n  await user.click(screen.getByRole('button', { name: 'RSD' }));\n  expect(count()).toBe(1);\n  expect(screen.getByLabelText('Note').value).toBe('hello');\n});",
+  "hiddenTests": "test(\"new orders, back to EUR, no orders, the array is not changed\", async () => {\n  const copy = structuredClone(ORDERS);\n  const { count, change } = await setup();\n  await change([...ORDERS, { id: 5, city: 'Nis', amount: 900 }]);\n  expect([rows()[0], count()]).toEqual(['Nis: 1020', 2]);\n  await user.click(screen.getByRole('button', { name: 'RSD' })); await user.click(screen.getByRole('button', { name: 'EUR' }));\n  expect([rows()[0], count()]).toEqual(['Nis: 1020', 2]);\n  await change([]);\n  expect([rows(), count()]).toEqual([[], 3]);\n  expect(ORDERS).toEqual(copy);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "useMemo samo oko skupog dela",
+        "en": "useMemo only around the expensive part"
+      },
+      "code": "import { useMemo, useState } from 'react';\n\nconst RATES = { EUR: 1, RSD: 117 };\n\nfunction sumByCity(orders) {\n  const sums = new Map();\n  for (const { city, amount } of orders) sums.set(city, (sums.get(city) ?? 0) + amount);\n  return [...sums].sort(([cityA, a], [cityB, b]) => b - a || cityA.localeCompare(cityB));\n}\n\nfunction SalesReport({ orders, onCompute }) {\n  const [currency, setCurrency] = useState('EUR');\n  const [note, setNote] = useState('');\n  const cities = useMemo(() => {\n    onCompute();\n    return sumByCity(orders);\n  }, [orders, onCompute]);\n\n  return (\n    <div>\n      <button onClick={() => setCurrency('EUR')}>EUR</button>\n      <button onClick={() => setCurrency('RSD')}>RSD</button>\n      <ul>\n        {cities.map(([city, sum]) => (\n          <li key={city}>\n            {city}: {sum * RATES[currency]}\n          </li>\n        ))}\n      </ul>\n      <label>\n        Note <input value={note} onChange={(e) => setNote(e.target.value)} />\n      </label>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            13
+          ],
+          "text": {
+            "sr": "Skup deo je obična funkcija, bez React-a.",
+            "en": "The expensive part is an ordinary function, without React."
+          }
+        },
+        {
+          "lines": [
+            14,
+            35
+          ],
+          "text": {
+            "sr": "Valuta nije u računu, pa nije ni u zavisnostima. Množenje je jeftino i radi se pri prikazu.",
+            "en": "The currency is not in the calculation, so it is not in the dependencies either. The multiplication is cheap and is done when rendering."
+          }
+        }
+      ]
+    }
+  ]
+}

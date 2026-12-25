@@ -1,0 +1,53 @@
+{
+  "id": "same-city-pairs-01",
+  "title": {
+    "sr": "Kupci iz istog grada",
+    "en": "Customers from the same city"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Prodavnica spaja dostave za kupce iz istog grada. Nađi sve parove kupaca koji žive u istom gradu.\n\nKolone, ovim redom: `city`, `first`, `second` (imena kupaca).\n\nPravila:\n- svaki par je u rezultatu samo jednom, a `first` je kupac sa manjim `id`\n- kupac ne može da bude u paru sam sa sobom\n\nRedosled redova nije bitan.\n\nRezultat:\n```\ncity | first | second\nBelgrade | Ana | Petar\nBelgrade | Ana | Jelena\nNovi Sad | Marko | Sara\nBelgrade | Jelena | Petar\n```",
+    "en": "The shop combines deliveries for customers from the same city. Find all pairs of customers who live in the same city.\n\nThe columns, in this order: `city`, `first`, `second` (the names of the customers).\n\nRules:\n- every pair is in the result only once, and `first` is the customer with the smaller `id`\n- a customer cannot be in a pair with themselves\n\nThe order of the rows does not matter.\n\nThe result:\n```\ncity | first | second\nBelgrade | Ana | Petar\nBelgrade | Ana | Jelena\nNovi Sad | Marko | Sara\nBelgrade | Jelena | Petar\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"svi parovi\",\"en\":\"all pairs\"},\"columns\":[\"city\",\"first\",\"second\"],\"rows\":[[\"Belgrade\",\"Ana\",\"Petar\"],[\"Belgrade\",\"Ana\",\"Jelena\"],[\"Novi Sad\",\"Marko\",\"Sara\"],[\"Belgrade\",\"Jelena\",\"Petar\"]]}]",
+  "hiddenTests": "[{\"name\":\"another customer\",\"setup\":\"INSERT INTO customers VALUES (7, 'Ana', 'Nis', NULL), (8, 'Zoran', 'Subotica', NULL);\",\"columns\":[\"city\",\"first\",\"second\"],\"rows\":[[\"Belgrade\",\"Ana\",\"Petar\"],[\"Belgrade\",\"Ana\",\"Jelena\"],[\"Novi Sad\",\"Marko\",\"Sara\"],[\"Belgrade\",\"Jelena\",\"Petar\"],[\"Nis\",\"Ivan\",\"Ana\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tabela spojena sa sobom",
+        "en": "A table joined with itself"
+      },
+      "code": "SELECT a.city, a.name AS first, b.name AS second\nFROM customers a\nJOIN customers b ON b.city = a.city AND a.id < b.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Ista tabela se pojavljuje dvaput, pod dva imena: `a` i `b`. Baza ih vidi kao dve odvojene tabele.",
+            "en": "The same table appears twice, under two names: `a` and `b`. The database sees them as two separate tables."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Uslov `a.id < b.id` radi dve stvari: izbacuje par kupca sa samim sobom i ostavlja samo jedan od dva ista para (Ana–Petar i Petar–Ana).",
+            "en": "The condition `a.id < b.id` does two things: it removes a customer paired with themselves and leaves only one of two equal pairs (Ana–Petar and Petar–Ana)."
+          }
+        }
+      ]
+    }
+  ]
+}

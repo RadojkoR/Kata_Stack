@@ -4,7 +4,7 @@
 > Redosled prikaza svih JavaScript zadataka je u [plan-redosled-javascript.md](plan-redosled-javascript.md).
 > Namenjeno modelu koji piše zadatke (Sonnet) i meni za praćenje stanja.
 >
-> Stanje na dan 2026-11-11: spisak je dogovoren, nijedan zadatak odavde još nije napisan.
+> Stanje na dan 2026-12-24: srednji nivo je završen i ima 50 zadataka (spisak je u `content/order/javascript.json`). Expert zadaci odavde još nisu napisani.
 
 ---
 

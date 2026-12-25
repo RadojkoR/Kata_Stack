@@ -1,0 +1,130 @@
+{
+  "id": "shop-143-undo-remove",
+  "title": {
+    "sr": "Vraćanje slučajno obrisanog proizvoda",
+    "en": "Bringing back a product removed by accident"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "timers",
+    "lists",
+    "effects"
+  ],
+  "type": "ticket",
+  "key": "SHOP-143",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Kupci na telefonu slučajno obrišu proizvod iz korpe i odustanu od kupovine. Dajmo im nekoliko sekundi da se predomisle.“\n\nKorpa je u `components/Cart.jsx`. `App` dobija `undoTime`, vreme u milisekundama; podrazumevano je 5000.\n\nGotovo je kad:\n- `Remove` odmah uklanja proizvod, a pojavi se poruka `Mouse removed` i dugme `Undo`\n- `Undo` vraća proizvod na isto mesto i sa istom količinom, a poruka nestaje\n- posle `undoTime` poruka nestaje sama, i vraćanje više nije moguće\n- uklanjanje drugog proizvoda menja poruku i računa vreme ispočetka; tada može da se vrati samo poslednji\n- iznos se odmah menja\n\nPrimer: `Laptop`, `Mouse`, `Cable` → ukloni `Mouse`, pa `Undo` → opet je između druga dva.",
+    "en": "**Requested by: Nina, product owner**\n\n\"Customers on a phone remove a product from the cart by accident and give up on the purchase. Let us give them a few seconds to change their mind.\"\n\nThe cart is in `components/Cart.jsx`. `App` gets `undoTime`, a time in milliseconds; the default is 5000.\n\nDone when:\n- `Remove` removes the product right away, and a message `Mouse removed` and a button `Undo` appear\n- `Undo` brings the product back to the same place and with the same quantity, and the message disappears\n- after `undoTime` the message disappears by itself, and bringing back is no longer possible\n- removing another product changes the message and starts counting the time again; only the last one can be brought back then\n- the total changes right away\n\nExample: `Laptop`, `Mouse`, `Cable` → remove `Mouse`, then `Undo` → it is between the other two again."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Cart from './components/Cart';\n\nconst START = [\n  { id: 1, name: 'Laptop', price: 900, quantity: 1 },\n  { id: 4, name: 'Mouse', price: 20, quantity: 3 },\n  { id: 7, name: 'Cable', price: 10, quantity: 2 },\n];\n\nexport default function App({ undoTime = 5000 }) {\n  return (\n    <main>\n      <h1>Your cart</h1>\n      <Cart start={START} undoTime={undoTime} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Cart.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function Cart({ start, undoTime }) {\n  const [items, setItems] = useState(start);\n  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);\n\n  const remove = (id) => setItems(items.filter((item) => item.id !== id));\n\n  return (\n    <section>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>\n            <span>\n              {item.name} x{item.quantity}\n            </span>{' '}\n            <button aria-label={`Remove ${item.name}`} onClick={() => remove(item.id)}>\n              Remove\n            </button>\n          </li>\n        ))}\n      </ul>\n      <p>Total: {total} EUR</p>\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const rows = () => screen.queryAllByRole('listitem').map((li) => li.querySelector('span').textContent);\nconst press = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: 'vraćanje na isto mesto', en: 'back to the same place' }, async () => {\n  await render(<App />);\n  await press('Remove Mouse');\n  expect(rows()).toEqual(['Laptop x1', 'Cable x2']);\n  screen.getByText('Mouse removed');\n  screen.getByText('Total: 920 EUR');\n  await press('Undo');\n  expect(rows()).toEqual(['Laptop x1', 'Mouse x3', 'Cable x2']);\n  expect(screen.queryByText('Mouse removed')).toBe(null);\n  screen.getByText('Total: 980 EUR');\n});\ntest({ sr: 'poruka nestaje sama', en: 'the message disappears by itself' }, async () => {\n  await render(<App undoTime={60} />);\n  await press('Remove Laptop');\n  screen.getByText('Laptop removed');\n  await waitFor(() => { if (screen.queryByText('Laptop removed')) throw new Error('still there'); });\n  expect(screen.queryByRole('button', { name: 'Undo' })).toBe(null);\n  expect(rows()).toEqual(['Mouse x3', 'Cable x2']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uklonjena stavka i njeno mesto",
+        "en": "The removed item and its place"
+      },
+      "files": [
+        {
+          "name": "components/Cart.jsx",
+          "code": "import { useEffect, useState } from 'react';\n\nexport default function Cart({ start, undoTime }) {\n  const [items, setItems] = useState(start);\n  const [removed, setRemoved] = useState(null);\n  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);\n\n  useEffect(() => {\n    if (!removed) return;\n    const timer = setTimeout(() => setRemoved(null), undoTime);\n    return () => clearTimeout(timer);\n  }, [removed, undoTime]);\n\n  function remove(index) {\n    setRemoved({ item: items[index], index });\n    setItems(items.toSpliced(index, 1));\n  }\n  function undo() {\n    setItems(items.toSpliced(removed.index, 0, removed.item));\n    setRemoved(null);\n  }\n\n  return (\n    <section>\n      <ul>\n        {items.map((item, i) => (\n          <li key={item.id}>\n            <span>\n              {item.name} x{item.quantity}\n            </span>{' '}\n            <button aria-label={`Remove ${item.name}`} onClick={() => remove(i)}>\n              Remove\n            </button>\n          </li>\n        ))}\n      </ul>\n      {removed && (\n        <div role=\"status\">\n          <span>{removed.item.name} removed</span> <button onClick={undo}>Undo</button>\n        </div>\n      )}\n      <p>Total: {total} EUR</p>\n    </section>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Tajmer za poruku živi u efektu.",
+            "en": "The timer for the message lives in an effect."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Pamtimo uklonjenu stavku i njeno mesto. `null` znači da nema šta da se vrati.",
+            "en": "We remember the removed item and its place. `null` means there is nothing to bring back."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            8,
+            12
+          ],
+          "text": {
+            "sr": "Efekat zavisi od `removed`. Novo uklanjanje je nov objekat, pa se stari tajmer ugasi, a novi krene ispočetka. Isto važi i posle `Undo`.",
+            "en": "The effect depends on `removed`. A new removal is a new object, so the old timer is stopped and a new one starts from the beginning. The same holds after `Undo`."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            14,
+            21
+          ],
+          "text": {
+            "sr": "`toSpliced` ubacuje stavku na staro mesto i vraća nov niz.",
+            "en": "`toSpliced` puts the item into its old place and returns a new array."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            26,
+            26
+          ],
+          "text": {
+            "sr": "`remove` sada dobija mesto u nizu umesto `id`.",
+            "en": "`remove` now gets the place in the array instead of the `id`."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            31,
+            31
+          ],
+          "text": {
+            "sr": "Dugme šalje baš taj redni broj.",
+            "en": "The button sends exactly that number."
+          }
+        },
+        {
+          "file": "components/Cart.jsx",
+          "lines": [
+            37,
+            41
+          ],
+          "text": {
+            "sr": "`role=\"status\"` čini da čitač ekrana sam pročita poruku kad se pojavi.",
+            "en": "`role=\"status\"` makes a screen reader read the message by itself when it appears."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('only the last one can be brought back', async () => {\n  await render(<App />);\n  await press('Remove Mouse');\n  await press('Remove Laptop');\n  expect(screen.queryByText('Mouse removed')).toBe(null);\n  screen.getByText('Laptop removed');\n  await press('Undo');\n  expect(rows()).toEqual(['Laptop x1', 'Cable x2']);\n  await press('Remove Cable');\n  await press('Undo');\n  expect(rows()).toEqual(['Laptop x1', 'Cable x2']);\n});\ntest('the time starts again', async () => {\n  await render(<App undoTime={400} />);\n  await press('Remove Mouse');\n  await wait(250);\n  await press('Remove Laptop');\n  await wait(250);\n  screen.getByText('Laptop removed');\n  await waitFor(() => { if (screen.queryByText('Laptop removed')) throw new Error('still there'); });\n});"
+}

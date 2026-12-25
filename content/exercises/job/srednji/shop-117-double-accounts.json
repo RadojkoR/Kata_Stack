@@ -1,0 +1,73 @@
+{
+  "id": "shop-117-double-accounts",
+  "title": {
+    "sr": "Dupli nalozi se ne vide u izveštaju",
+    "en": "Double accounts do not show in the report"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "group-by",
+    "having",
+    "strings"
+  ],
+  "type": "ticket",
+  "key": "SHOP-117",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Izveštaj kaže da nemamo duplih naloga, a jedan kupac me upravo zvao jer ima tri. Svaki put je mejl napisao malo drugačije: velikim slovima ili sa razmakom na kraju.“\n\nIzveštaj je u `double-accounts.sql`. Poredi mejlove tačno onako kako su upisani.\n\nGotovo je kad upit vraća kolone `email`, `accounts` i `first_id`, uz ova pravila:\n- mejlovi su isti ako se razlikuju samo po velikim i malim slovima ili po razmacima na početku i kraju\n- na spisku su samo mejlovi sa više od jednog naloga\n- `email` je malim slovima i bez tih razmaka, `accounts` je broj naloga, a `first_id` najmanji `id` među njima\n- kupci bez mejla se ne računaju\n- prvo idu mejlovi sa najviše naloga; ako je isto, po mejlu\n\nPrimer: `ana@example.com` (1), `ANA@example.com` (7) i ` ana@example.com ` (8) → jedan red: `ana@example.com`, 3, 1.",
+    "en": "**Reported by: Tea, support**\n\n\"The report says we have no double accounts, and a customer has just called me because they have three. Each time they wrote the email a little differently: in capital letters or with a space at the end.\"\n\nThe report is in `double-accounts.sql`. It compares emails exactly as they were written.\n\nDone when the query returns the columns `email`, `accounts` and `first_id`, with these rules:\n- emails are the same if they differ only in upper and lower case or in spaces at the start and the end\n- the list has only emails with more than one account\n- `email` is in lower case and without those spaces, `accounts` is the number of accounts, and `first_id` the smallest `id` among them\n- customers without an email do not count\n- emails with the most accounts come first; if equal, by email\n\nExample: `ana@example.com` (1), `ANA@example.com` (7) and ` ana@example.com ` (8) → one row: `ana@example.com`, 3, 1."
+  },
+  "files": [
+    {
+      "name": "double-accounts.sql",
+      "code": "-- Emails with more than one account\nSELECT email, count(*) AS accounts, min(id) AS first_id\nFROM customers\nWHERE email IS NOT NULL\nGROUP BY email\nHAVING count(*) > 1\nORDER BY accounts DESC, email;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"isti mejl napisan na tri načina\",\"en\":\"the same email written in three ways\"},\"setup\":\"INSERT INTO customers VALUES (7, 'Ana P.', 'Nis', 'ANA@example.com'), (8, 'Ana', 'Belgrade', ' ana@example.com ')\",\"ordered\":true,\"columns\":[\"email\",\"accounts\",\"first_id\"],\"rows\":[[\"ana@example.com\",3,1]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Grupisanje po sređenom mejlu",
+        "en": "Grouping by the cleaned email"
+      },
+      "files": [
+        {
+          "name": "double-accounts.sql",
+          "code": "-- Emails with more than one account\nSELECT lower(trim(email)) AS email, count(*) AS accounts, min(id) AS first_id\nFROM customers\nWHERE email IS NOT NULL\nGROUP BY lower(trim(email))\nHAVING count(*) > 1\nORDER BY accounts DESC, email;"
+        }
+      ],
+      "note": {
+        "sr": "Izveštaj samo pokazuje problem. Da se ne ponavlja, sređen mejl treba upisivati već pri registraciji, uz `UNIQUE` indeks nad `lower(email)`.",
+        "en": "The report only shows the problem. To stop it from repeating, the cleaned email should be stored at registration, with a `UNIQUE` index on `lower(email)`."
+      },
+      "walkthrough": [
+        {
+          "file": "double-accounts.sql",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`trim` skida razmake sa krajeva, a `lower` pretvara u mala slova. U rezultatu treba sređen mejl, a ne onaj iz tabele.",
+            "en": "`trim` removes the spaces at the ends, and `lower` turns it into lower case. The result needs the cleaned email, not the one from the table."
+          }
+        },
+        {
+          "file": "double-accounts.sql",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Isti izraz mora i ovde. Kad kolona u tabeli i ime u `SELECT` glase isto, PostgreSQL u `GROUP BY` uzima kolonu, pa bi `GROUP BY email` i dalje razdvajao iste naloge.",
+            "en": "The same expression has to be here too. When a table column and a name in `SELECT` are the same, PostgreSQL uses the column in `GROUP BY`, so `GROUP BY email` would still separate the same accounts."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"no double accounts\",\"ordered\":true,\"columns\":[\"email\",\"accounts\",\"first_id\"],\"rows\":[]},{\"name\":\"several emails\",\"setup\":\"INSERT INTO customers VALUES (12, 'B', 'Nis', 'Boris@example.com'), (11, 'B', 'Nis', 'boris@example.com'), (13, 'I', 'Nis', 'IVAN@EXAMPLE.COM'), (14, 'P', 'Nis', 'Petar@example.com'), (15, 'P', 'Nis', ' petar@example.com')\",\"ordered\":true,\"columns\":[\"email\",\"accounts\",\"first_id\"],\"rows\":[[\"petar@example.com\",3,6],[\"boris@example.com\",2,11],[\"ivan@example.com\",2,4]]}]"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "inline-edit-01",
+  "title": {
+    "sr": "Izmena na licu mesta",
+    "en": "Editing in place"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "events",
+    "forms",
+    "state"
+  ],
+  "description": {
+    "sr": "Napiši `EditableText({ value, onSave, label })`:\n\n- prikazuje `value` i dugme `Edit`\n- klik na `Edit` umesto teksta prikazuje polje (`aria-label` je `label`) sa trenutnom vrednošću i u fokusu\n- `Enter` ili dugme `Save` pozivaju `onSave(tekst)` bez razmaka sa strane i vraćaju prikaz; ako tekst nije promenjen, `onSave` se ne poziva\n- prazan tekst se ne čuva: polje ostaje, a piše `Cannot be empty`\n- `Escape` ili dugme `Cancel` vraćaju prikaz bez čuvanja, a sledeći `Edit` opet kreće od `value`\n- `Enter` tokom unosa japanskog ili kineskog teksta samo potvrđuje slovo; tada je `event.nativeEvent.isComposing` tačno, pa se ne čuva\n\nPrimer: `value=\"Desk\"`, unos `Chair`, `Escape` → prikazuje se `Desk`, a `onSave` nije pozvan.",
+    "en": "Write `EditableText({ value, onSave, label })`:\n\n- it shows `value` and the button `Edit`\n- a click on `Edit` shows a field instead of the text (the `aria-label` is `label`) with the current value and in focus\n- `Enter` or the button `Save` call `onSave(text)` without spaces at the sides and return the display; if the text has not changed, `onSave` is not called\n- an empty text is not saved: the field stays, and it says `Cannot be empty`\n- `Escape` or the button `Cancel` return the display without saving, and the next `Edit` starts from `value` again\n- `Enter` while entering Japanese or Chinese text only confirms a character; `event.nativeEvent.isComposing` is true then, so it does not save\n\nExample: `value=\"Desk\"`, entering `Chair`, `Escape` → `Desk` is shown, and `onSave` was not called."
+  },
+  "preview": "<Demo />",
+  "starterCode": "import { useState } from 'react';\n\nfunction EditableText({ value, onSave, label }) {\n  return (\n    <div>\n      <span>{value}</span>\n      <button>Edit</button>\n    </div>\n  );\n}\n\nfunction Demo() {\n  const [name, setName] = useState('Desk');\n  return <EditableText label=\"Name\" value={name} onSave={setName} />;\n}",
+  "tests": "const setup = async (value = 'Desk') => { const saved = []; function Host() { const [v, setV] = React.useState(value); return <EditableText label=\"Name\" value={v} onSave={(t) => { saved.push(t); setV(t); }} />; } await render(<Host />); await click('Edit'); return saved; };\nconst click = (name) => user.click(screen.getByRole('button', { name }));\nconst field = () => screen.getByLabelText('Name');\nconst enter = async (text) => { await user.clear(field()); await user.type(field(), text); };\ntest({ sr: \"čuvanje\", en: \"saving\" }, async () => {\n  const saved = await setup();\n  expect([field().value, document.activeElement === field()]).toEqual(['Desk', true]);\n  await enter('  Chair ');\n  await user.keyboard(field(), 'Enter');\n  screen.getByText('Chair');\n  expect([saved, screen.queryByLabelText('Name')]).toEqual([['Chair'], null]);\n});\ntest({ sr: \"odustajanje\", en: \"cancelling\" }, async () => {\n  const saved = await setup();\n  await enter('Chair');\n  await user.keyboard(field(), 'Escape');\n  screen.getByText('Desk');\n  await click('Edit');\n  expect([field().value, saved]).toEqual(['Desk', []]);\n});",
+  "hiddenTests": "test(\"empty text, no change, buttons, composing\", async () => {\n  const saved = await setup();\n  await enter('   ');\n  await click('Save');\n  screen.getByText('Cannot be empty');\n  await enter('Desk ');\n  expect(screen.queryByText('Cannot be empty')).toBe(null);\n  await click('Save');\n  expect([saved, screen.queryByLabelText('Name')]).toEqual([[], null]);\n  await click('Edit'); await enter('Lamp');\n  const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true });\n  await React.act(async () => { field().dispatchEvent(event); });\n  expect([saved, field().value]).toEqual([[], 'Lamp']);\n  await click('Cancel');\n  screen.getByText('Desk');\n  await click('Edit'); await enter('Shelf'); await click('Save');\n  expect(saved).toEqual(['Shelf']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Nacrt odvojen od vrednosti",
+        "en": "A draft separate from the value"
+      },
+      "code": "import { useState } from 'react';\n\nfunction EditableText({ value, onSave, label }) {\n  const [draft, setDraft] = useState(null);\n  const [error, setError] = useState('');\n\n  if (draft === null) {\n    return (\n      <div>\n        <span>{value}</span>\n        <button onClick={() => setDraft(value)}>Edit</button>\n      </div>\n    );\n  }\n\n  function close() {\n    setDraft(null);\n    setError('');\n  }\n  function save() {\n    const text = draft.trim();\n    if (text === '') return setError('Cannot be empty');\n    if (text !== value) onSave(text);\n    close();\n  }\n  function onKeyDown(event) {\n    if (event.key === 'Enter' && !event.nativeEvent.isComposing) save();\n    if (event.key === 'Escape') close();\n  }\n\n  return (\n    <div>\n      <input\n        autoFocus\n        aria-label={label}\n        value={draft}\n        onChange={(e) => {\n          setDraft(e.target.value);\n          setError('');\n        }}\n        onKeyDown={onKeyDown}\n      />\n      <button onClick={save}>Save</button>\n      <button onClick={close}>Cancel</button>\n      {error && <p>{error}</p>}\n    </div>\n  );\n}\n\nfunction Demo() {\n  const [name, setName] = useState('Desk');\n  return <EditableText label=\"Name\" value={name} onSave={setName} />;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`draft` je `null` dok se ne menja, a inače tekst u polju. Jedno stanje odgovara i na pitanje „da li je izmena u toku“.",
+            "en": "`draft` is `null` when not editing, and otherwise the text in the field. One state also answers the question \"is an edit in progress\"."
+          }
+        },
+        {
+          "lines": [
+            7,
+            25
+          ],
+          "text": {
+            "sr": "Svaki `Edit` pravi nov nacrt od `value`, pa od odustajanja ne ostaje ništa.",
+            "en": "Every `Edit` makes a new draft from `value`, so nothing is left from a cancelled one."
+          }
+        },
+        {
+          "lines": [
+            26,
+            48
+          ],
+          "text": {
+            "sr": "`isComposing` je tačno dok korisnik sklapa jedno slovo iz više pritisaka.",
+            "en": "`isComposing` is true while the user is putting one character together from several key presses."
+          }
+        },
+        {
+          "lines": [
+            50,
+            53
+          ],
+          "text": {
+            "sr": "Primer iz početnog koda.",
+            "en": "The example from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

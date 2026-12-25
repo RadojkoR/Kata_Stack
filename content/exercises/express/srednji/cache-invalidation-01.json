@@ -1,0 +1,78 @@
+{
+  "id": "cache-invalidation-01",
+  "title": {
+    "sr": "Keš koji zna za izmene",
+    "en": "A cache that knows about changes"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "caching",
+    "state",
+    "promises"
+  ],
+  "description": {
+    "sr": "Spisak kategorija se traži na svakoj strani, a menja se retko. Dopuni aplikaciju tako da ga čuva u memoriji.\n\n- `GET /categories` → niz `{ category, products }`, redom po imenu; prvi put iz baze, a zatim iz memorije\n- posle uspešnog `POST /products` ili `DELETE /products/:id` sledeći `GET /categories` ponovo čita bazu\n- ako više zahteva stigne istovremeno dok je memorija prazna, u bazu ide samo **jedan** upit\n- ako taj upit ne uspe, greška se ne pamti: sledeći zahtev pokušava ponovo\n\n`POST` i `DELETE` su dati i vraćaju iste odgovore kao i do sada.\n\nPrimer: tri puta `GET /categories` → jedan upit. Zatim `POST /products` i `GET /categories` → nov broj proizvoda.",
+    "en": "The list of categories is requested on every page and rarely changes. Extend the application so that it keeps the list in memory.\n\n- `GET /categories` → an array of `{ category, products }`, in order by name; the first time from the database, and then from memory\n- after a successful `POST /products` or `DELETE /products/:id` the next `GET /categories` reads the database again\n- if several requests arrive at the same time while the memory is empty, only **one** query goes to the database\n- if that query fails, the error is not remembered: the next request tries again\n\n`POST` and `DELETE` are given and return the same responses as before.\n\nExample: `GET /categories` three times → one query. Then `POST /products` and `GET /categories` → the new number of products."
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\n\nfunction createApp() {\n  const app = express();\n  const pool = new Pool();\n  app.use(express.json());\n\n  app.get('/categories', async (req, res) => {\n    const { rows } = await pool.query('SELECT category, count(*)::int AS products FROM products GROUP BY category ORDER BY category');\n    res.json(rows);\n  });\n  app.post('/products', async (req, res) => {\n    const { id, name, category, price } = req.body;\n    await pool.query('INSERT INTO products VALUES ($1, $2, $3, $4, 0)', [id, name, category, price]);\n    res.status(201).json({ id });\n  });\n  app.delete('/products/:id', async (req, res) => {\n    const { rowCount } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING id', [req.params.id]);\n    res.status(rowCount ? 204 : 404).end();\n  });\n\n  return app;\n}",
+  "tests": "const get = async (app) => (await request(app).get('/categories')).body;\nconst reads = () => db.queries.filter((q) => /group by/i.test(q)).length;\nconst mug = { id: 9, name: 'Mug', category: 'kitchen', price: 5 };\ntest({ sr: \"jedan upit za više zahteva\", en: \"one query for several requests\" }, async () => {\n  const app = createApp();\n  expect(await get(app)).toEqual([{ category: 'accessories', products: 3 }, { category: 'audio', products: 2 }, { category: 'computers', products: 3 }]);\n  await get(app); await get(app);\n  expect(reads()).toBe(1);\n});\ntest({ sr: \"izmena prazni keš\", en: \"a change empties the cache\" }, async () => {\n  const app = createApp();\n  await get(app);\n  await request(app).post('/products').send(mug);\n  expect((await get(app)).at(-1)).toEqual({ category: 'kitchen', products: 1 });\n  expect((await request(app).delete('/products/9')).status).toBe(204);\n  expect(await get(app)).toHaveLength(3);\n});",
+  "hiddenTests": "test(\"at the same time, an error is not remembered, a failed change\", async () => {\n  const app = createApp();\n  const all = await Promise.all([get(app), get(app), get(app)]);\n  expect(all.every((list) => list.length === 3)).toBe(true);\n  expect(reads()).toBe(1);\n  const other = createApp();\n  await db.query('ALTER TABLE products RENAME TO hidden');\n  expect((await request(other).get('/categories')).status).toBe(500);\n  await db.query('ALTER TABLE hidden RENAME TO products');\n  expect(await get(other)).toHaveLength(3);\n  await request(other).post('/products').send(mug);\n  expect(await get(other)).toHaveLength(4);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čuvanje obećanja",
+        "en": "Keeping a promise"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\n\nfunction createApp() {\n  const app = express();\n  const pool = new Pool();\n  app.use(express.json());\n\n  let cached = null;\n  const clearCache = () => {\n    cached = null;\n  };\n  function loadCategories() {\n    cached ??= pool\n      .query('SELECT category, count(*)::int AS products FROM products GROUP BY category ORDER BY category')\n      .then(({ rows }) => rows)\n      .catch((error) => {\n        clearCache();\n        throw error;\n      });\n    return cached;\n  }\n\n  app.get('/categories', async (req, res) => {\n    res.json(await loadCategories());\n  });\n  app.post('/products', async (req, res) => {\n    const { id, name, category, price } = req.body;\n    await pool.query('INSERT INTO products VALUES ($1, $2, $3, $4, 0)', [id, name, category, price]);\n    clearCache();\n    res.status(201).json({ id });\n  });\n  app.delete('/products/:id', async (req, res) => {\n    const { rowCount } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING id', [req.params.id]);\n    clearCache();\n    res.status(rowCount ? 204 : 404).end();\n  });\n\n  return app;\n}",
+      "note": {
+        "sr": "Ovo radi dok postoji jedan server. Kad ih je više, svaki ima svoju memoriju, pa se keš premešta na zajedničko mesto, npr. Redis.",
+        "en": "This works while there is one server. When there are more, each has its own memory, so the cache moves to a shared place, such as Redis."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            9,
+            16
+          ],
+          "text": {
+            "sr": "U memoriji je promise, a ne gotov spisak. Zahtev koji stigne dok upit još traje dobija isti promise, pa nov upit nije potreban.",
+            "en": "The memory holds a promise, not the finished list. A request that arrives while the query is still running gets the same promise, so no new query is needed."
+          }
+        },
+        {
+          "lines": [
+            17,
+            26
+          ],
+          "text": {
+            "sr": "Neuspeh brišemo i bacamo dalje. Bez toga bi jedna kratka greška baze ostala zapamćena zauvek.",
+            "en": "We clear a failure and throw it on. Without that one short database error would be remembered forever."
+          }
+        },
+        {
+          "lines": [
+            27,
+            40
+          ],
+          "text": {
+            "sr": "Keš se prazni posle upisa. Pre upisa bi drugi zahtev mogao odmah da ga napuni starim podacima.",
+            "en": "The cache is emptied after the write. Before the write another request could fill it with old data right away."
+          }
+        }
+      ]
+    }
+  ]
+}

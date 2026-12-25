@@ -1,0 +1,64 @@
+{
+  "id": "merge-intervals-01",
+  "title": {
+    "sr": "Spajanje termina",
+    "en": "Merging time slots"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "algorithms",
+    "sorting",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Zauzeti termini u kalendaru su parovi `[početak, kraj]`, npr. `[9, 11]`. Napiši funkciju `mergeSlots(slots)` koja spaja termine koji se preklapaju i vraća nov spisak.\n\nPravila:\n- termini u ulazu mogu biti bilo kojim redom, a rezultat je sortiran po početku\n- termini koji se samo dodiruju se takođe spajaju: `[9, 10]` i `[10, 11]` daju `[9, 11]`\n- ulazni niz i parovi u njemu se ne menjaju\n\nPrimeri:\n- `mergeSlots([[9, 11], [10, 12]])` → `[[9, 12]]`\n- `mergeSlots([[13, 14], [9, 10]])` → `[[9, 10], [13, 14]]`\n- `mergeSlots([[9, 10], [10, 11]])` → `[[9, 11]]`\n- `mergeSlots([[9, 17], [10, 11]])` → `[[9, 17]]`, jer je drugi termin unutar prvog\n- `mergeSlots([])` → `[]`",
+    "en": "Busy slots in a calendar are pairs `[start, end]`, such as `[9, 11]`. Write a function `mergeSlots(slots)` that merges overlapping slots and returns a new list.\n\nRules:\n- the slots in the input can be in any order, and the result is sorted by the start\n- slots that only touch are merged too: `[9, 10]` and `[10, 11]` give `[9, 11]`\n- the input array and the pairs in it are not changed\n\nExamples:\n- `mergeSlots([[9, 11], [10, 12]])` → `[[9, 12]]`\n- `mergeSlots([[13, 14], [9, 10]])` → `[[9, 10], [13, 14]]`\n- `mergeSlots([[9, 10], [10, 11]])` → `[[9, 11]]`\n- `mergeSlots([[9, 17], [10, 11]])` → `[[9, 17]]`, because the second slot is inside the first\n- `mergeSlots([])` → `[]`"
+  },
+  "starterCode": "function mergeSlots(slots) {\n  // your code\n}",
+  "tests": "test({ sr: \"preklapanje\", en: \"overlapping\" }, async () => {\n  expect(mergeSlots([[9, 11], [10, 12]])).toEqual([[9, 12]]);\n});\ntest({ sr: \"bez preklapanja, sortirano\", en: \"no overlap, sorted\" }, async () => {\n  expect(mergeSlots([[13, 14], [9, 10]])).toEqual([[9, 10], [13, 14]]);\n});",
+  "hiddenTests": "test(\"touching, inside, empty\", async () => {\n  expect(mergeSlots([[9, 10], [10, 11]])).toEqual([[9, 11]]);\n  expect(mergeSlots([[9, 17], [10, 11]])).toEqual([[9, 17]]);\n  expect(mergeSlots([])).toEqual([]);\n  expect(mergeSlots([[8, 9], [15, 16], [9, 10], [10, 12], [14, 15]])).toEqual([[8, 12], [14, 16]]);\n});\ntest(\"the input stays the same\", async () => {\n  const slots = [[10, 12], [9, 11]];\n  mergeSlots(slots);\n  expect(slots).toEqual([[10, 12], [9, 11]]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Sortiranje pa jedan prolaz",
+        "en": "Sort, then one pass"
+      },
+      "code": "function mergeSlots(slots) {\n  const merged = [];\n  for (const [start, end] of slots.toSorted((a, b) => a[0] - b[0])) {\n    const last = merged.at(-1);\n    if (last && start <= last[1]) last[1] = Math.max(last[1], end);\n    else merged.push([start, end]);\n  }\n  return merged;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Posle sortiranja po početku, termin može da se preklopi samo sa poslednjim u rezultatu, pa je dovoljan jedan prolaz.",
+            "en": "After sorting by the start, a slot can only overlap with the last one in the result, so one pass is enough."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Preklapa se ili dodiruje: produžavamo poslednji. `Math.max` je potreban kad je novi termin ceo unutar njega.",
+            "en": "It overlaps or touches: we extend the last one. `Math.max` is needed when the new slot is entirely inside it."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Inače počinje nov termin. Pravimo nov par, da kasnija izmena ne dirne ulaz.",
+            "en": "Otherwise a new slot starts. We create a new pair, so that a later change does not touch the input."
+          }
+        }
+      ]
+    }
+  ]
+}

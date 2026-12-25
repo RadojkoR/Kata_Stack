@@ -1,0 +1,64 @@
+{
+  "id": "products-by-ids-01",
+  "title": {
+    "sr": "Više proizvoda po spisku",
+    "en": "Several products by a list"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "query-params",
+    "arrays",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Strana „nedavno gledano“ pamti brojeve proizvoda i traži ih odjednom: `GET /products?ids=5,1,99,5`.\n\nVrati `{ items, missing }`:\n- `items` su proizvodi `{ id, name, price }` **istim redom** kao u `ids`, bez ponavljanja\n- `missing` su brojevi kojih nema u bazi, istim redom\n- najviše 20 različitih brojeva; ako ih je više, ili neki nije ceo pozitivan broj, ili `ids` nije poslat: 400 i `{ error: 'Send 1 to 20 ids' }`\n\nKoristi jedan upit.\n\nPrimer: `?ids=5,1,99,5` → `{ \"items\": [{ \"id\": 5, \"name\": \"Headphones\", \"price\": 80 }, { \"id\": 1, \"name\": \"Laptop\", \"price\": 900 }], \"missing\": [99] }`",
+    "en": "The \"recently viewed\" page remembers product numbers and asks for them at once: `GET /products?ids=5,1,99,5`.\n\nReturn `{ items, missing }`:\n- `items` are the products `{ id, name, price }` **in the same order** as in `ids`, without repeating\n- `missing` are the numbers that are not in the database, in the same order\n- at most 20 different numbers; if there are more, or one is not a whole positive number, or `ids` is not sent: 400 and `{ error: 'Send 1 to 20 ids' }`\n\nUse one query.\n\nExample: `?ids=5,1,99,5` → `{ \"items\": [{ \"id\": 5, \"name\": \"Headphones\", \"price\": 80 }, { \"id\": 1, \"name\": \"Laptop\", \"price\": 900 }], \"missing\": [99] }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/products', async (req, res) => {\n  // your code\n  res.json({ items: [], missing: [] });\n});",
+  "tests": "const get = async (query) => { const res = await request(app).get('/products' + query); return [res.status, res.body]; };\ntest({ sr: \"redosled i nepostojeći\", en: \"the order and missing ones\" }, async () => {\n  expect(await get('?ids=5,1,99,5')).toEqual([200, { items: [{ id: 5, name: 'Headphones', price: 80 }, { id: 1, name: 'Laptop', price: 900 }], missing: [99] }]);\n});\ntest({ sr: \"loš spisak\", en: \"a bad list\" }, async () => {\n  expect(await get('?ids=1,abc')).toEqual([400, { error: 'Send 1 to 20 ids' }]);\n  expect((await get(''))[0]).toBe(400);\n});",
+  "hiddenTests": "test(\"one query, limits, odd values\", async () => {\n  db.queries.length = 0;\n  expect((await get('?ids=8,7,6,5,4,3,2,1'))[1].items.map((p) => p.id)).toEqual([8, 7, 6, 5, 4, 3, 2, 1]);\n  expect(db.queries).toHaveLength(1);\n  expect(await get('?ids=50,40')).toEqual([200, { items: [], missing: [50, 40] }]);\n  const twenty = Array.from({ length: 20 }, (_, i) => i + 1);\n  expect((await get('?ids=' + twenty))[1].missing).toHaveLength(12);\n  expect((await get('?ids=' + [...twenty, 21]))[0]).toBe(400);\n  expect((await get('?ids=' + [...twenty, 1]))[0]).toBe(200);\n  for (const bad of ['?ids=', '?ids=1,,2', '?ids=0', '?ids=-1', '?ids=1.5']) expect((await get(bad))[0]).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ANY i mapa",
+        "en": "ANY and a map"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/products', async (req, res) => {\n  const ids = [...new Set(String(req.query.ids ?? '').split(',').map(Number))];\n  if (ids.length > 20 || !ids.every((id) => Number.isInteger(id) && id > 0)) {\n    return res.status(400).json({ error: 'Send 1 to 20 ids' });\n  }\n\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE id = ANY($1::int[])', [ids]);\n  const byId = new Map(rows.map((row) => [row.id, row]));\n  res.json({\n    items: ids.filter((id) => byId.has(id)).map((id) => byId.get(id)),\n    missing: ids.filter((id) => !byId.has(id)),\n  });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Prazan tekst postaje `['']`, a `Number('')` je 0, pa ga hvata uslov `id > 0`.",
+            "en": "Empty text becomes `['']`, and `Number('')` is 0, so the condition `id > 0` catches it."
+          }
+        },
+        {
+          "lines": [
+            12,
+            18
+          ],
+          "text": {
+            "sr": "Baza ne čuva redosled iz spiska. Zato redove stavljamo u mapu, pa ih čitamo našim redom.",
+            "en": "The database does not keep the order of the list. So we put the rows into a map and read them in our order."
+          }
+        }
+      ]
+    }
+  ]
+}

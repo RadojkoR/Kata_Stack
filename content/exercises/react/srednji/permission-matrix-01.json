@@ -1,0 +1,65 @@
+{
+  "id": "permission-matrix-01",
+  "title": {
+    "sr": "Tabela sa dozvolama",
+    "en": "A table of permissions"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "sets",
+    "state"
+  ],
+  "description": {
+    "sr": "Admin određuje ko šta sme. Napiši `PermissionTable({ roles, actions, initial, onSave })`.\n\n`initial` je objekat: uloga → niz dozvoljenih radnji, npr. `{ editor: ['read'] }`. Uloga koje nema u njemu nema nijednu.\n\n- tabela sa redom za svaku ulogu i kolonom za svaku radnju; kućica ima `aria-label` u obliku `editor can read`\n- na početku reda je kućica `All for editor`: uključena kad su sve radnje uključene, a kad su samo neke, svojstvo DOM elementa `indeterminate` je `true`. Klik uključuje sve, ili isključuje sve ako su bile sve uključene\n- uključivanje bilo koje radnje uključuje i `read` za tu ulogu, a isključivanje `read` isključuje sve\n- `Save` poziva `onSave` sa objektom istog oblika kao `initial`: sve uloge, radnje redom kao u `actions`\n\n`indeterminate` ne postoji kao svojstvo u JSX-u, pa se postavlja preko `ref`.\n\nPrimer: `viewer` bez dozvola, klik na `viewer can edit` → uključeni su `read` i `edit`.",
+    "en": "An admin decides who may do what. Write `PermissionTable({ roles, actions, initial, onSave })`.\n\n`initial` is an object: role → an array of allowed actions, such as `{ editor: ['read'] }`. A role that is not in it has none.\n\n- a table with a row for every role and a column for every action; a checkbox has an `aria-label` in the form `editor can read`\n- at the start of a row is the checkbox `All for editor`: checked when all actions are on, and when only some are, the DOM element's property `indeterminate` is `true`. A click turns all on, or all off if all were on\n- turning on any action also turns on `read` for that role, and turning off `read` turns off all\n- `Save` calls `onSave` with an object of the same form as `initial`: all roles, the actions in the order of `actions`\n\n`indeterminate` does not exist as a prop in JSX, so it is set through a `ref`.\n\nExample: `viewer` without permissions, a click on `viewer can edit` → `read` and `edit` are on."
+  },
+  "preview": "<PermissionTable roles={['viewer', 'editor']} actions={['read', 'edit', 'delete']} initial={{ editor: ['read', 'edit'] }} onSave={() => {}} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction PermissionTable({ roles, actions, initial, onSave }) {\n  return (\n    <div>\n      <table>\n        <tbody>\n          {roles.map((role) => (\n            <tr key={role}>\n              <th>{role}</th>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n      <button>Save</button>\n    </div>\n  );\n}",
+  "tests": "const setup = async (initial = { editor: ['read', 'edit'] }) => { const saved = []; await render(<PermissionTable roles={['viewer', 'editor']} actions={['read', 'edit', 'delete']} initial={initial} onSave={(p) => saved.push(p)} />); return saved; };\nconst box = (name) => screen.getByLabelText(name);\nconst row = (role) => ['read', 'edit', 'delete'].filter((a) => box(`${role} can ${a}`).checked);\nconst all = (role) => (box('All for ' + role).indeterminate ? 'some' : box('All for ' + role).checked ? 'all' : 'none');\ntest({ sr: \"povezane dozvole\", en: \"connected permissions\" }, async () => {\n  await setup();\n  expect([row('viewer'), row('editor')]).toEqual([[], ['read', 'edit']]);\n  await user.click(box('viewer can edit'));\n  expect(row('viewer')).toEqual(['read', 'edit']);\n  await user.click(box('editor can read'));\n  expect([row('editor'), row('viewer')]).toEqual([[], ['read', 'edit']]);\n});\ntest({ sr: \"sve odjednom\", en: \"all at once\" }, async () => {\n  await setup();\n  expect([all('viewer'), all('editor')]).toEqual(['none', 'some']);\n  await user.click(box('All for editor'));\n  expect([row('editor'), all('editor')]).toEqual([['read', 'edit', 'delete'], 'all']);\n  await user.click(box('All for editor'));\n  expect([row('editor'), all('editor')]).toEqual([[], 'none']);\n});",
+  "hiddenTests": "test(\"saving in order, the data is not changed, one by one to all\", async () => {\n  const initial = { editor: ['edit', 'read'] };\n  const saved = await setup(initial);\n  await user.click(box('viewer can delete')); await user.click(box('viewer can edit'));\n  expect(all('viewer')).toBe('all');\n  await user.click(box('editor can edit'));\n  await user.click(screen.getByRole('button', { name: 'Save' }));\n  expect(saved).toEqual([{ viewer: ['read', 'edit', 'delete'], editor: ['read'] }]);\n  expect(initial).toEqual({ editor: ['edit', 'read'] });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Skup radnji po ulozi",
+        "en": "A set of actions per role"
+      },
+      "code": "import { useState } from 'react';\n\nfunction toggleAction(allowed, action) {\n  if (!allowed.includes(action)) return [...new Set([...allowed, 'read', action])];\n  return action === 'read' ? [] : allowed.filter((a) => a !== action);\n}\n\nfunction PermissionTable({ roles, actions, initial, onSave }) {\n  const inOrder = (allowed) => actions.filter((action) => allowed.includes(action));\n  const [permissions, setPermissions] = useState(() =>\n    Object.fromEntries(roles.map((role) => [role, inOrder(initial[role] ?? [])]))\n  );\n  const change = (role, allowed) => setPermissions({ ...permissions, [role]: inOrder(allowed) });\n\n  return (\n    <div>\n      <table>\n        <tbody>\n          {roles.map((role) => {\n            const allowed = permissions[role];\n            const hasAll = allowed.length === actions.length;\n            return (\n              <tr key={role}>\n                <th>{role}</th>\n                <td>\n                  <input\n                    type=\"checkbox\"\n                    aria-label={`All for ${role}`}\n                    checked={hasAll}\n                    ref={(element) => {\n                      if (element) element.indeterminate = allowed.length > 0 && !hasAll;\n                    }}\n                    onChange={() => change(role, hasAll ? [] : actions)}\n                  />\n                </td>\n                {actions.map((action) => (\n                  <td key={action}>\n                    <input\n                      type=\"checkbox\"\n                      aria-label={`${role} can ${action}`}\n                      checked={allowed.includes(action)}\n                      onChange={() => change(role, toggleAction(allowed, action))}\n                    />\n                  </td>\n                ))}\n              </tr>\n            );\n          })}\n        </tbody>\n      </table>\n      <button onClick={() => onSave(permissions)}>Save</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Pravila su u jednoj funkciji, bez React-a: šta ostaje kad se jedna radnja promeni.",
+            "en": "The rules are in one function, without React: what remains when one action changes."
+          }
+        },
+        {
+          "lines": [
+            9,
+            25
+          ],
+          "text": {
+            "sr": "Pri čuvanju u stanje odmah upisujemo i uloge kojih nema u `initial`. Redosled radnji sređuje `actions.filter`.",
+            "en": "When filling the state we right away write the roles missing from `initial` too. `actions.filter` takes care of the order of the actions."
+          }
+        },
+        {
+          "lines": [
+            26,
+            54
+          ],
+          "text": {
+            "sr": "Funkcija kao `ref` dobija element i poziva se pri svakom prikazu, pa je `indeterminate` uvek u skladu sa stanjem.",
+            "en": "A function as a `ref` gets the element and is called at every render, so `indeterminate` always matches the state."
+          }
+        }
+      ]
+    }
+  ]
+}

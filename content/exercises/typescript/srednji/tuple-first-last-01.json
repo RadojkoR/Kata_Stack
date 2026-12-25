@@ -1,0 +1,57 @@
+{
+  "id": "tuple-first-last-01",
+  "title": {
+    "sr": "Prvi i poslednji član tuple-a",
+    "en": "The first and last member of a tuple"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "tuples",
+    "conditional-types"
+  ],
+  "description": {
+    "sr": "Tuple može da se rastavi kao i niz: `[infer A, ...infer Rest]` izdvaja prvi član od ostatka.\n\nNapiši dva tipa:\n- `First<T>`: tip prvog člana\n- `Last<T>`: tip poslednjeg člana\n\nZa prazan tuple rezultat je `never`.\n\nPrimeri:\n```ts\nFirst<[string, number, boolean]>; // string\nLast<[string, number, boolean]>; // boolean\nFirst<[]>; // never\nLast<[]>; // never\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A tuple can be taken apart like an array: `[infer A, ...infer Rest]` separates the first member from the rest.\n\nWrite two types:\n- `First<T>`: the type of the first member\n- `Last<T>`: the type of the last member\n\nFor an empty tuple the result is `never`.\n\nExamples:\n```ts\nFirst<[string, number, boolean]>; // string\nLast<[string, number, boolean]>; // boolean\nFirst<[]>; // never\nLast<[]>; // never\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type First<T extends unknown[]> = unknown;\ntype Last<T extends unknown[]> = unknown;",
+  "tests": "type Case1 = Expect<Equal<First<[string, number, boolean]>, string>>;\ntype Case2 = Expect<Equal<Last<[string, number, boolean]>, boolean>>;\ntype Case3 = Expect<Equal<First<[]>, never>>;\ntype Case4 = Expect<Equal<Last<[]>, never>>;",
+  "hiddenTests": "type Case5 = Expect<Equal<First<['a']>, 'a'>>;\ntype Case6 = Expect<Equal<Last<['a']>, 'a'>>;\ntype Case7 = Expect<Equal<Last<[1, 2]>, 2>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rastavljanje tuple-a",
+        "en": "Taking a tuple apart"
+      },
+      "code": "type First<T extends unknown[]> = T extends [infer A, ...unknown[]] ? A : never;\ntype Last<T extends unknown[]> = T extends [...unknown[], infer Z] ? Z : never;",
+      "note": {
+        "sr": "`T[0]` nije isto: za prazan tuple bi bio `undefined`.",
+        "en": "`T[0]` is not the same: for an empty tuple it would be `undefined`."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Tražimo oblik „jedan član i iza njega bilo šta“. Prazan tuple nema taj oblik, pa ide u `never`.",
+            "en": "We look for the shape \"one member followed by anything\". An empty tuple does not have that shape, so it goes to `never`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`...` sme da stoji i na početku, pa poslednji član izdvajamo na isti način.",
+            "en": "`...` may also stand at the start, so we get the last member the same way."
+          }
+        }
+      ]
+    }
+  ]
+}

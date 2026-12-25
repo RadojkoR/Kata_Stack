@@ -1,0 +1,65 @@
+{
+  "id": "suspense-use-01",
+  "title": {
+    "sr": "Učitavanje sa Suspense",
+    "en": "Loading with Suspense"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "async",
+    "components",
+    "caching"
+  ],
+  "description": {
+    "sr": "U React-u 19 komponenta može da pročita promise sa `use(promise)`. Dok ga čeka, React umesto nje prikazuje `fallback` iz najbližeg `<Suspense fallback={...}>`.\n\nPromise mora da bude **isti** pri svakom prikazu. Napravljen u samoj komponenti, bio bi svaki put nov, i čekanje se ne bi završilo.\n\nNapiši:\n- `fetchOnce(id, load)`: vraća promise iz `load(id)`; za isti `id` i istu funkciju `load` uvek isti\n- `Product({ id, load })`: čita proizvod sa `use` i prikazuje `<h2>` sa imenom i `<p>` sa cenom, npr. `20 EUR`\n- `ProductPage({ ids, load })`: prikazuje `Product` za svaki broj; svaki ima svoj `Suspense`, sa tekstom `Loading 1...` (broj proizvoda), pa se brži vidi pre sporijeg\n\nPrimer: proizvod 1 stiže posle 20 ms, a 2 posle 200 ms → vidi se ime prvog i `Loading 2...`.",
+    "en": "In React 19 a component can read a promise with `use(promise)`. While it waits, React shows the `fallback` from the nearest `<Suspense fallback={...}>` instead of it.\n\nThe promise must be **the same** at every render. Made in the component itself, it would be new every time, and the waiting would never end.\n\nWrite:\n- `fetchOnce(id, load)`: returns the promise from `load(id)`; for the same `id` and the same function `load` always the same one\n- `Product({ id, load })`: reads the product with `use` and shows an `<h2>` with the name and a `<p>` with the price, such as `20 EUR`\n- `ProductPage({ ids, load })`: shows a `Product` for every number; each has its own `Suspense`, with the text `Loading 1...` (the product number), so a faster one is seen before a slower one\n\nExample: product 1 arrives after 20 ms, and 2 after 200 ms → the name of the first and `Loading 2...` are shown."
+  },
+  "preview": "<ProductPage ids={[1, 2]} load={(id) => new Promise((ok) => setTimeout(() => ok({ name: 'Product ' + id, price: id * 10 }), id * 700))} />",
+  "starterCode": "import { Suspense, use } from 'react';\n\nfunction fetchOnce(id, load) {\n  // your code\n  return load(id);\n}\n\nfunction Product({ id, load }) {\n  // your code\n  return <h2>Product</h2>;\n}\n\nfunction ProductPage({ ids, load }) {\n  return (\n    <div>\n      {ids.map((id) => (\n        <Product key={id} id={id} load={load} />\n      ))}\n    </div>\n  );\n}",
+  "tests": "const server = (delays) => { const calls = []; return { calls, load: (id) => { calls.push(id); return new Promise((ok) => setTimeout(() => ok({ name: 'Item ' + id, price: id * 10 }), delays[id] ?? 10)); } }; };\ntest({ sr: \"brži pre sporijeg\", en: \"the faster before the slower\" }, async () => {\n  const { load } = server({ 1: 20, 2: 300 });\n  await render(<ProductPage ids={[1, 2]} load={load} />);\n  screen.getByText('Loading 1...');\n  await waitFor(() => screen.getByRole('heading', { name: 'Item 1' }));\n  screen.getByText('10 EUR');\n  screen.getByText('Loading 2...');\n  await waitFor(() => screen.getByRole('heading', { name: 'Item 2' }));\n});\ntest({ sr: \"isti promise\", en: \"the same promise\" }, async () => {\n  const { load, calls } = server({});\n  expect(fetchOnce(7, load) === fetchOnce(7, load)).toBe(true);\n  expect(calls).toEqual([7]);\n});",
+  "hiddenTests": "test(\"one request each, a new product later, another load\", async () => {\n  const { load, calls } = server({});\n  const { rerender } = await render(<ProductPage ids={[1]} load={load} />);\n  await waitFor(() => screen.getByText('10 EUR'));\n  await rerender(<ProductPage ids={[1, 3]} load={load} />);\n  screen.getByText('10 EUR');\n  await waitFor(() => screen.getByText('30 EUR'));\n  expect(calls).toEqual([1, 3]);\n  const other = server({});\n  expect(fetchOnce(1, other.load) === fetchOnce(1, load)).toBe(false);\n  expect(other.calls).toEqual([1]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Promise u mapi",
+        "en": "A promise in a map"
+      },
+      "code": "import { Suspense, use } from 'react';\n\nconst cache = new WeakMap();\n\nfunction fetchOnce(id, load) {\n  if (!cache.has(load)) cache.set(load, new Map());\n  const promises = cache.get(load);\n  if (!promises.has(id)) promises.set(id, load(id));\n  return promises.get(id);\n}\n\nfunction Product({ id, load }) {\n  const product = use(fetchOnce(id, load));\n  return (\n    <div>\n      <h2>{product.name}</h2>\n      <p>{product.price} EUR</p>\n    </div>\n  );\n}\n\nfunction ProductPage({ ids, load }) {\n  return (\n    <div>\n      {ids.map((id) => (\n        <Suspense key={id} fallback={<p>Loading {id}...</p>}>\n          <Product id={id} load={load} />\n        </Suspense>\n      ))}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "`WeakMap` po funkciji `load` drži posebnu mapu za svaki izvor podataka. Nestaje zajedno sa funkcijom, pa memorija ne raste.",
+            "en": "A `WeakMap` by the function `load` keeps a separate map for each data source. It disappears together with the function, so the memory does not grow."
+          }
+        },
+        {
+          "lines": [
+            12,
+            20
+          ],
+          "text": {
+            "sr": "Ispod reda sa `use` podatak uvek postoji: nema `if` za učitavanje.",
+            "en": "Below the line with `use` the data always exists: there is no `if` for loading."
+          }
+        },
+        {
+          "lines": [
+            22,
+            32
+          ],
+          "text": {
+            "sr": "Svaki proizvod ima svoju granicu. Jedan `Suspense` oko svih bi čekao najsporiji.",
+            "en": "Every product has its own boundary. One `Suspense` around all of them would wait for the slowest."
+          }
+        }
+      ]
+    }
+  ]
+}

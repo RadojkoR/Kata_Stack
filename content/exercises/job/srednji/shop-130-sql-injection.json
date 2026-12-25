@@ -1,0 +1,93 @@
+{
+  "id": "shop-130-sql-injection",
+  "title": {
+    "sr": "Pretraga proizvoda pokazuje mejlove kupaca",
+    "en": "The product search shows customer emails"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "security",
+    "select",
+    "query-params",
+    "validation"
+  ],
+  "type": "ticket",
+  "key": "SHOP-130",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Firma koja nam testira bezbednost je preko pretrage proizvoda izvukla mejlove kupaca. Poslali su samo malo čudniji tekst u adresi.“\n\nRuta `GET /products` je u `routes/products.js`. Tekst iz adrese se ubacuje pravo u SQL, pa korisnik može da dopiše svoj upit.\n\nGotovo je kad:\n- `category` vraća proizvode baš te kategorije, bez obzira na znakove u tekstu; ako takvih nema, prazan niz\n- `maxPrice` vraća proizvode sa cenom do te, uključujući nju; ako nije broj → 400 i `{ \"error\": \"Invalid maxPrice\" }`\n- `sort` može da bude `name` ili `price`, a podrazumevano je `id`; ostalo → 400 i `{ \"error\": \"Invalid sort\" }`\n- filteri mogu zajedno, a oblik odgovora ostaje isti\n- proizvodi sa istom cenom idu po `id`\n\nPrimeri:\n- `?category=x' OR '1'='1` → `[]`, a ne svi proizvodi\n- `?sort=price&maxPrice=50` → USB kabl, miš, tastatura",
+    "en": "**Reported by: Dejan, operations**\n\n\"The company that tests our security pulled customer emails out through the product search. They only sent a slightly odd text in the address.\"\n\nThe route `GET /products` is in `routes/products.js`. The text from the address is put straight into the SQL, so a user can add their own query.\n\nDone when:\n- `category` returns the products of exactly that category, whatever characters are in the text; if there are none, an empty array\n- `maxPrice` returns products with a price up to that one, including it; if it is not a number → 400 and `{ \"error\": \"Invalid maxPrice\" }`\n- `sort` can be `name` or `price`, and the default is `id`; anything else → 400 and `{ \"error\": \"Invalid sort\" }`\n- the filters can be used together, and the form of the response stays the same\n- products with the same price go by `id`\n\nExamples:\n- `?category=x' OR '1'='1` → `[]`, not all products\n- `?sort=price&maxPrice=50` → USB cable, mouse, keyboard"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { category, maxPrice, sort = 'id' } = req.query;\n  let sql = 'SELECT id, name, price FROM products WHERE true';\n  if (category) sql += ` AND category = '${category}'`;\n  if (maxPrice) sql += ` AND price <= ${maxPrice}`;\n  sql += ` ORDER BY ${sort}, id`;\n\n  const { rows } = await pool.query(sql);\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst search = (params) => request(createApp()).get('/products?' + new URLSearchParams(params));\nconst ids = (res) => res.body.map((p) => p.id);\ntest({ sr: 'filteri rade kao pre', en: 'the filters work as before' }, async () => {\n  expect(ids(await search({ category: 'computers' }))).toEqual([1, 2, 8]);\n  expect(ids(await search({ sort: 'price', maxPrice: '50' }))).toEqual([7, 4, 3]);\n  expect(ids(await search({}))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);\n});\ntest({ sr: 'kategorija ne može da promeni upit', en: 'the category cannot change the query' }, async () => {\n  const res = await search({ category: \"x' OR '1'='1\" });\n  expect([res.status, res.body]).toEqual([200, []]);\n});\ntest({ sr: 'nepoznato sortiranje i cena', en: 'an unknown sort and price' }, async () => {\n  const sort = await search({ sort: 'stock' });\n  expect([sort.status, sort.body]).toEqual([400, { error: 'Invalid sort' }]);\n  const price = await search({ maxPrice: '50 OR true' });\n  expect([price.status, price.body]).toEqual([400, { error: 'Invalid maxPrice' }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Parametri i dozvoljen spisak",
+        "en": "Parameters and an allowed list"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\nconst SORTS = ['id', 'name', 'price'];\n\nrouter.get('/', async (req, res) => {\n  const { category, maxPrice, sort = 'id' } = req.query;\n  if (!SORTS.includes(sort)) return res.status(400).json({ error: 'Invalid sort' });\n  if (maxPrice && Number.isNaN(Number(maxPrice))) return res.status(400).json({ error: 'Invalid maxPrice' });\n\n  const values = [];\n  let sql = 'SELECT id, name, price FROM products WHERE true';\n  if (category) sql += ` AND category = $${values.push(category)}`;\n  if (maxPrice) sql += ` AND price <= $${values.push(Number(maxPrice))}::numeric`;\n  sql += ` ORDER BY ${sort}, id`;\n\n  const { rows } = await pool.query(sql, values);\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "`push` vraća novu dužinu niza, pa je to baš broj upravo dodatog parametra.",
+        "en": "`push` returns the new length of the array, which is exactly the number of the parameter just added."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Ime kolone ne može da bude parametar upita. Zato se poredi sa spiskom, a sve van njega se odbija.",
+            "en": "A column name cannot be a query parameter. So it is compared with a list, and everything outside it is refused."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Neispravni zahtevi se odbijaju pre upita. `Number('50 OR true')` je `NaN`.",
+            "en": "Invalid requests are refused before the query. `Number('50 OR true')` is `NaN`."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            12,
+            18
+          ],
+          "text": {
+            "sr": "Vrednosti idu odvojeno od teksta upita, kao `$1` i `$2`. Baza ih nikad ne čita kao SQL, pa apostrof u njima ništa ne znači.",
+            "en": "The values go separately from the text of the query, as `$1` and `$2`. The database never reads them as SQL, so an apostrophe in them means nothing."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('no way to other tables', async () => {\n  const res = await search({ category: \"x' UNION SELECT id, email, 1 FROM customers --\" });\n  expect(res.body).toEqual([]);\n  expect((await search({ sort: '(SELECT 1)' })).status).toBe(400);\n  expect((await search({ sort: 'constructor' })).status).toBe(400);\n});\ntest('an apostrophe in a category, all filters together', async () => {\n  await db.query(\"INSERT INTO products VALUES (9, 'Rattle', 'kid''s', 15, 3), (10, 'Bear', 'kid''s', 40, 3), (11, 'Ball', 'kid''s', 15, 3)\");\n  expect(ids(await search({ category: \"kid's\", sort: 'price', maxPrice: '40' }))).toEqual([9, 11, 10]);\n  expect(ids(await search({ category: \"kid's\", sort: 'name', maxPrice: '39.5' }))).toEqual([11, 9]);\n});"
+}

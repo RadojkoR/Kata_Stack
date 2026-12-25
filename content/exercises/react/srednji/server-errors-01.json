@@ -1,0 +1,65 @@
+{
+  "id": "server-errors-01",
+  "title": {
+    "sr": "Greške koje javi server",
+    "en": "Errors the server reports"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "async",
+    "errors"
+  ],
+  "description": {
+    "sr": "Da li je korisničko ime zauzeto zna samo server. Napiši `RegisterForm({ register, onDone })`. `register({ username, password })` vraća promise sa jednim od:\n- `{ ok: true }` → poziva se `onDone(username)`\n- `{ ok: false, errors: { username: 'Already taken' } }` → poruka stoji uz to polje; može ih biti više\n- `{ ok: false, message: 'Try later' }` → poruka stoji iznad dugmeta\n\nPravila:\n- polja su `Username` i `Password`, a dugme `Register`, koje je isključeno dok zahtev traje\n- poruka uz polje je povezana sa njim: polje ima `aria-invalid=\"true\"`, a `aria-describedby` je `id` poruke\n- posle greške fokus ide na prvo neispravno polje\n- izmena polja briše samo njegovu poruku, a novo slanje briše sve\n- odbijen promise → `Something went wrong`\n\nPrimer: `errors: { password: 'Too short' }` → fokus je u polju `Password`, a ispod piše `Too short`.",
+    "en": "Only the server knows whether a username is taken. Write `RegisterForm({ register, onDone })`. `register({ username, password })` returns a promise with one of:\n- `{ ok: true }` → `onDone(username)` is called\n- `{ ok: false, errors: { username: 'Already taken' } }` → the message stands next to that field; there can be several\n- `{ ok: false, message: 'Try later' }` → the message stands above the button\n\nThe rules:\n- the fields are `Username` and `Password`, and the button `Register`, which is disabled while the request lasts\n- the message next to a field is connected with it: the field has `aria-invalid=\"true\"`, and `aria-describedby` is the `id` of the message\n- after an error the focus goes to the first invalid field\n- changing a field deletes only its message, and sending again deletes all\n- a rejected promise → `Something went wrong`\n\nExample: `errors: { password: 'Too short' }` → the focus is in the field `Password`, and below it says `Too short`."
+  },
+  "preview": "<RegisterForm onDone={() => {}} register={async ({ username }) => username === 'ana' ? { ok: false, errors: { username: 'Already taken' } } : { ok: true }} />",
+  "starterCode": "import { useId, useRef, useState } from 'react';\n\nfunction RegisterForm({ register, onDone }) {\n  return (\n    <form onSubmit={(e) => e.preventDefault()}>\n      <label>\n        Username <input name=\"username\" />\n      </label>\n      <label>\n        Password <input name=\"password\" />\n      </label>\n      <button>Register</button>\n    </form>\n  );\n}",
+  "tests": "const setup = async (...answers) => { const calls = [], done = []; await render(<RegisterForm onDone={(n) => done.push(n)} register={async (values) => { calls.push(values); await new Promise((r) => setTimeout(r, 25)); const answer = answers.shift(); if (answer === 'crash') throw new Error('x'); return answer; }} />); return { calls, done }; };\nconst field = (name) => screen.getByLabelText(name);\nconst send = async () => { await user.click(screen.getByRole('button')); expect(screen.getByRole('button').disabled).toBe(true); await waitFor(() => { if (screen.getByRole('button').disabled) throw new Error('sending'); }); };\ntest({ sr: \"uspeh\", en: \"success\" }, async () => {\n  const { calls, done } = await setup({ ok: true });\n  await user.type(field('Username'), 'ana'); await user.type(field('Password'), 'secret');\n  await send();\n  expect([calls, done]).toEqual([[{ username: 'ana', password: 'secret' }], ['ana']]);\n});\ntest({ sr: \"greška uz polje\", en: \"an error next to a field\" }, async () => {\n  await setup({ ok: false, errors: { password: 'Too short' } });\n  await send();\n  const message = screen.getByText('Too short');\n  expect(field('Password').getAttribute('aria-describedby')).toBe(message.id);\n  expect([field('Password').getAttribute('aria-invalid'), field('Username').getAttribute('aria-invalid') === 'true']).toEqual(['true', false]);\n  expect(document.activeElement).toBe(field('Password'));\n});",
+  "hiddenTests": "test(\"two errors, a change deletes only its own, a general message, a crash\", async () => {\n  const { done } = await setup({ ok: false, errors: { password: 'Bad', username: 'Taken' } }, { ok: false, message: 'Try later' }, 'crash', { ok: true });\n  await send();\n  expect(document.activeElement).toBe(field('Username'));\n  await user.type(field('Username'), 'x');\n  expect([screen.queryByText('Taken'), Boolean(screen.queryByText('Bad'))]).toEqual([null, true]);\n  expect(field('Username').getAttribute('aria-invalid') === 'true').toBe(false);\n  await send();\n  screen.getByText('Try later');\n  expect(screen.queryByText('Bad')).toBe(null);\n  await send();\n  screen.getByText('Something went wrong');\n  expect([screen.queryByText('Try later'), done]).toEqual([null, []]);\n  await send();\n  expect([screen.queryByText('Something went wrong'), done]).toEqual([null, ['x']]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Mapa grešaka i fokus",
+        "en": "A map of errors and the focus"
+      },
+      "code": "import { useId, useRef, useState } from 'react';\n\nconst FIELDS = [\n  ['username', 'Username'],\n  ['password', 'Password'],\n];\n\nfunction RegisterForm({ register, onDone }) {\n  const [values, setValues] = useState({ username: '', password: '' });\n  const [errors, setErrors] = useState({});\n  const [message, setMessage] = useState('');\n  const [isSending, setIsSending] = useState(false);\n  const formRef = useRef(null);\n  const id = useId();\n\n  function change(name, value) {\n    setValues({ ...values, [name]: value });\n    setErrors({ ...errors, [name]: undefined });\n  }\n\n  async function submit(event) {\n    event.preventDefault();\n    setIsSending(true);\n    setErrors({});\n    setMessage('');\n    try {\n      const result = await register(values);\n      if (result.ok) onDone(values.username);\n      setErrors(result.errors ?? {});\n      setMessage(result.message ?? '');\n      const firstInvalid = FIELDS.find(([name]) => result.errors?.[name]);\n      if (firstInvalid) formRef.current.elements[firstInvalid[0]].focus();\n    } catch {\n      setMessage('Something went wrong');\n    } finally {\n      setIsSending(false);\n    }\n  }\n\n  return (\n    <form onSubmit={submit} ref={formRef}>\n      {FIELDS.map(([name, label]) => (\n        <div key={name}>\n          <label>\n            {label}{' '}\n            <input\n              name={name}\n              type={name === 'password' ? 'password' : 'text'}\n              value={values[name]}\n              onChange={(e) => change(name, e.target.value)}\n              aria-invalid={Boolean(errors[name])}\n              aria-describedby={errors[name] ? `${id}-${name}` : undefined}\n            />\n          </label>\n          {errors[name] && <p id={`${id}-${name}`}>{errors[name]}</p>}\n        </div>\n      ))}\n      {message && <p>{message}</p>}\n      <button disabled={isSending}>Register</button>\n    </form>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            13
+          ],
+          "text": {
+            "sr": "Redosled polja u nizu je i redosled na ekranu, pa po njemu tražimo prvo neispravno.",
+            "en": "The order of the fields in the array is also the order on the screen, so we use it to find the first invalid one."
+          }
+        },
+        {
+          "lines": [
+            14,
+            38
+          ],
+          "text": {
+            "sr": "`useId` daje `id` koji se ne ponavlja ni kad su dve iste forme na strani.",
+            "en": "`useId` gives an `id` that does not repeat even when two equal forms are on the page."
+          }
+        },
+        {
+          "lines": [
+            40,
+            62
+          ],
+          "text": {
+            "sr": "`aria-describedby` čini da čitač ekrana uz polje pročita i poruku.",
+            "en": "`aria-describedby` makes a screen reader read the message along with the field."
+          }
+        }
+      ]
+    }
+  ]
+}

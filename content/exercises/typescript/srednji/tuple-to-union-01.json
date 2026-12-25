@@ -1,0 +1,53 @@
+{
+  "id": "tuple-to-union-01",
+  "title": {
+    "sr": "Tuple u uniju",
+    "en": "A tuple into a union"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "tuples",
+    "unions"
+  ],
+  "description": {
+    "sr": "Spisak dozvoljenih vrednosti se često piše kao niz sa `as const`, a tip treba da bude unija tih vrednosti.\n\nNapiši dva tipa:\n- `TupleToUnion<T>`: unija svih članova\n- `Length<T>`: tačan broj članova\n\nOba treba da rade i za `readonly` tuple. Unija praznog tuple-a je `never`.\n\nPrimeri:\n```ts\nTupleToUnion<['new', 'paid']>; // 'new' | 'paid'\nTupleToUnion<readonly [1, 'a']>; // 1 | 'a'\nLength<['a', 'b', 'c']>; // 3\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A list of allowed values is often written as an array with `as const`, and the type should be a union of those values.\n\nWrite two types:\n- `TupleToUnion<T>`: the union of all members\n- `Length<T>`: the exact number of members\n\nBoth should work for a `readonly` tuple too. The union of an empty tuple is `never`.\n\nExamples:\n```ts\nTupleToUnion<['new', 'paid']>; // 'new' | 'paid'\nTupleToUnion<readonly [1, 'a']>; // 1 | 'a'\nLength<['a', 'b', 'c']>; // 3\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type TupleToUnion<T extends readonly unknown[]> = unknown;\ntype Length<T extends readonly unknown[]> = unknown;",
+  "tests": "type Case1 = Expect<Equal<TupleToUnion<['new', 'paid']>, 'new' | 'paid'>>;\ntype Case2 = Expect<Equal<TupleToUnion<readonly [1, 'a']>, 1 | 'a'>>;\ntype Case3 = Expect<Equal<Length<['a', 'b', 'c']>, 3>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<TupleToUnion<[]>, never>>;\ntype Case5 = Expect<Equal<Length<[]>, 0>>;\ntype Case6 = Expect<Equal<Length<readonly [1]>, 1>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čitanje po indeksu",
+        "en": "Reading by index"
+      },
+      "code": "type TupleToUnion<T extends readonly unknown[]> = T[number];\ntype Length<T extends readonly unknown[]> = T['length'];",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`T[number]` znači „tip člana na bilo kom mestu“, a to je unija svih članova.",
+            "en": "`T[number]` means \"the type of the member at any position\", and that is the union of all members."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Kod tuple-a je `length` tačan broj, a kod običnog niza samo `number`.",
+            "en": "In a tuple `length` is an exact number, and in an ordinary array just `number`."
+          }
+        }
+      ]
+    }
+  ]
+}

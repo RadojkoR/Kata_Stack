@@ -1,0 +1,53 @@
+{
+  "id": "reduce-stock-01",
+  "title": {
+    "sr": "Skidanje sa stanja",
+    "en": "Taking from stock"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "joins"
+  ],
+  "description": {
+    "sr": "Porudžbina 2 je poslata. Smanji `stock` svakog proizvoda iz nje za poručenu količinu, jednom naredbom.\n\nOstali proizvodi se ne menjaju. Stanje je sigurno dovoljno.\n\nU `UPDATE` može da se doda i druga tabela: `UPDATE a SET ... FROM b WHERE b.a_id = a.id`.\n\nProizvodi posle naredbe:\n```\nid | name | stock\n1 | Laptop | 5\n2 | Monitor | 12\n3 | Keyboard | 29\n4 | Mouse | 0\n5 | Headphones | 15\n6 | Speaker | 0\n7 | USB cable | 97\n8 | Tablet | 7\n```",
+    "en": "Order 2 has been sent. Lower the `stock` of every product in it by the ordered quantity, in one statement.\n\nThe other products do not change. There is surely enough stock.\n\nAnother table can be added to an `UPDATE`: `UPDATE a SET ... FROM b WHERE b.a_id = a.id`.\n\nThe products after the statement:\n```\nid | name | stock\n1 | Laptop | 5\n2 | Monitor | 12\n3 | Keyboard | 29\n4 | Mouse | 0\n5 | Headphones | 15\n6 | Speaker | 0\n7 | USB cable | 97\n8 | Tablet | 7\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"novo stanje\",\"en\":\"the new stock\"},\"query\":\"SELECT id, name, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"name\",\"stock\"],\"rows\":[[1,\"Laptop\",5],[2,\"Monitor\",12],[3,\"Keyboard\",29],[4,\"Mouse\",0],[5,\"Headphones\",15],[6,\"Speaker\",0],[7,\"USB cable\",97],[8,\"Tablet\",7]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other items\",\"setup\":\"INSERT INTO order_items VALUES (2, 1, 5); UPDATE order_items SET quantity = 9 WHERE order_id = 2 AND product_id = 3;\",\"query\":\"SELECT id, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"stock\"],\"rows\":[[1,0],[2,12],[3,21],[4,0],[5,15],[6,0],[7,97],[8,7]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "UPDATE ... FROM",
+        "en": "UPDATE ... FROM"
+      },
+      "code": "UPDATE products p\nSET stock = p.stock - i.quantity\nFROM order_items i\nWHERE i.product_id = p.id AND i.order_id = 2;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Leva strana u `SET` je uvek kolona tabele koja se menja, bez prefiksa.",
+            "en": "The left side in `SET` is always a column of the table being changed, without a prefix."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Prvi uslov spaja stavku sa njenim proizvodom. Bez njega bi se promenili svi proizvodi.",
+            "en": "The first condition joins an item with its product. Without it all products would change."
+          }
+        }
+      ]
+    }
+  ]
+}

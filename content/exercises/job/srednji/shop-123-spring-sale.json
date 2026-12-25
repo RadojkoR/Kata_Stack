@@ -1,0 +1,73 @@
+{
+  "id": "shop-123-spring-sale",
+  "title": {
+    "sr": "Prolećno sniženje",
+    "en": "The spring sale"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "conditionals",
+    "math"
+  ],
+  "type": "ticket",
+  "key": "SHOP-123",
+  "kind": "feature",
+  "priority": "high",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Sutra kreće sniženje. Računari 10 % jeftiniji, dodatna oprema 20 %, ostalo ostaje. I pazite, prošle godine je jeftina sitnica posle sniženja *poskupela*.“\n\nNapiši naredbu u `spring-sale.sql`. Prošlogodišnja je tamo, i ne valja: menja sve.\n\nGotovo je kad:\n- `computers` je jeftiniji 10 %, a `accessories` 20 %; ostale kategorije se ne menjaju\n- cena se zaokružuje na ceo broj, a polovina naviše\n- snižena cena nije manja od 10\n- proizvod koji već košta 10 ili manje se ne menja\n- rasprodati proizvodi (`stock` je 0) se ne menjaju\n\nPrimeri:\n- laptop 900 → 810, a tastatura 50 → 40\n- USB kabl od 10 ostaje 10; dodatak od 12 → 10, jer bi 9,6 bilo ispod granice\n- miš je rasprodat, pa ostaje 20",
+    "en": "**Requested by: Nina, product owner**\n\n\"The sale starts tomorrow. Computers 10% cheaper, accessories 20%, the rest stays. And be careful, last year a cheap little thing got *more expensive* after the sale.\"\n\nWrite the statement in `spring-sale.sql`. Last year's is there, and it is no good: it changes everything.\n\nDone when:\n- `computers` are 10% cheaper, and `accessories` 20%; other categories do not change\n- the price is rounded to a whole number, a half upwards\n- a reduced price is not below 10\n- a product that already costs 10 or less does not change\n- sold out products (`stock` is 0) do not change\n\nExamples:\n- a laptop 900 → 810, and a keyboard 50 → 40\n- a USB cable for 10 stays 10; an accessory for 12 → 10, because 9.6 would be below the limit\n- the mouse is sold out, so it stays 20"
+  },
+  "files": [
+    {
+      "name": "spring-sale.sql",
+      "code": "-- Sale prices\nUPDATE products\nSET price = greatest(10, price * 0.8);"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"cene posle sniženja\",\"en\":\"prices after the sale\"},\"query\":\"SELECT name, price FROM products ORDER BY id\",\"ordered\":true,\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",810],[\"Monitor\",180],[\"Keyboard\",40],[\"Mouse\",20],[\"Headphones\",80],[\"Speaker\",120],[\"USB cable\",10],[\"Tablet\",270]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "CASE u jednoj naredbi",
+        "en": "CASE in one statement"
+      },
+      "files": [
+        {
+          "name": "spring-sale.sql",
+          "code": "-- Sale prices\nUPDATE products\nSET price = greatest(10, round(price * CASE category WHEN 'computers' THEN 0.9 ELSE 0.8 END))\nWHERE category IN ('computers', 'accessories') AND stock > 0 AND price > 10;"
+        }
+      ],
+      "note": {
+        "sr": "Ako se naredba pokrene dva puta, cene se dvaput snize. Zato se ovakve izmene na poslu puštaju jednom, u transakciji, i stare cene se prethodno sačuvaju.",
+        "en": "If the statement runs twice, the prices go down twice. That is why at work such changes are run once, in a transaction, and the old prices are saved first."
+      },
+      "walkthrough": [
+        {
+          "file": "spring-sale.sql",
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "`CASE` bira procenat po kategoriji, a `round` radi na `numeric`, pa polovinu zaokružuje naviše. `greatest` čuva donju granicu.",
+            "en": "`CASE` picks the percentage by category, and `round` works on `numeric`, so it rounds a half upwards. `greatest` keeps the lower limit."
+          }
+        },
+        {
+          "file": "spring-sale.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Uslov `price > 10` je baš ono što je prošle godine falilo: bez njega bi `greatest` proizvod od 5 podigao na 10.",
+            "en": "The condition `price > 10` is just what was missing last year: without it `greatest` would raise a product for 5 to 10."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"rounding and cheap products\",\"setup\":\"INSERT INTO products VALUES (9, 'Case', 'accessories', 33, 1), (10, 'Dock', 'computers', 45, 3), (11, 'Clip', 'accessories', 5, 10), (12, 'Pad', 'accessories', 12, 10), (13, 'Mug', 'gifts', 30, 2)\",\"query\":\"SELECT name, price FROM products WHERE id > 8 ORDER BY id\",\"ordered\":true,\"columns\":[\"name\",\"price\"],\"rows\":[[\"Case\",26],[\"Dock\",41],[\"Clip\",5],[\"Pad\",10],[\"Mug\",30]]}]"
+}

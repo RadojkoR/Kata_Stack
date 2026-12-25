@@ -1,0 +1,54 @@
+{
+  "id": "top-tags-01",
+  "title": {
+    "sr": "Najčešće oznake",
+    "en": "The most common tags"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "sorting",
+    "entries"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `topTags(posts, count)` koja vraća `count` najčešćih oznaka iz objava.\n\nSvaka objava ima niz `tags`, npr. `{ title: 'Prva', tags: ['js', 'css'] }`.\n\nPravila:\n- oznake idu od najčešće ka najređoj\n- oznake koje se javljaju isti broj puta idu po abecedi\n- ako oznaka ima manje od `count`, vraćaju se sve\n\nPrimeri, za objave sa oznakama `['js', 'css']`, `['js']` i `['html', 'css', 'js']`:\n- `topTags(posts, 1)` → `['js']`\n- `topTags(posts, 2)` → `['js', 'css']`\n- `topTags(posts, 10)` → `['js', 'css', 'html']`\n- `topTags([], 3)` → `[]`",
+    "en": "Write a function `topTags(posts, count)` that returns the `count` most common tags in the posts.\n\nEvery post has an array `tags`, for example `{ title: 'First', tags: ['js', 'css'] }`.\n\nRules:\n- the tags go from the most common to the least common\n- tags that appear the same number of times go alphabetically\n- if there are fewer tags than `count`, all of them are returned\n\nExamples, for posts with the tags `['js', 'css']`, `['js']` and `['html', 'css', 'js']`:\n- `topTags(posts, 1)` → `['js']`\n- `topTags(posts, 2)` → `['js', 'css']`\n- `topTags(posts, 10)` → `['js', 'css', 'html']`\n- `topTags([], 3)` → `[]`"
+  },
+  "starterCode": "function topTags(posts, count) {\n  // your code\n}",
+  "tests": "const POSTS = [{ tags: ['js', 'css'] }, { tags: ['js'] }, { tags: ['html', 'css', 'js'] }];\ntest({ sr: \"najčešće oznake\", en: \"the most common tags\" }, async () => {\n  expect(topTags(POSTS, 1)).toEqual(['js']);\n  expect(topTags(POSTS, 2)).toEqual(['js', 'css']);\n});",
+  "hiddenTests": "test(\"all of them, none, ties\", async () => {\n  expect(topTags(POSTS, 10)).toEqual(['js', 'css', 'html']);\n  expect(topTags([], 3)).toEqual([]);\n  expect(topTags([{ tags: ['b', 'c'] }, { tags: ['a'] }], 2)).toEqual(['a', 'b']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map i sortiranje",
+        "en": "A Map and sorting"
+      },
+      "code": "function topTags(posts, count) {\n  const counts = new Map();\n  for (const tag of posts.flatMap((post) => post.tags)) {\n    counts.set(tag, (counts.get(tag) ?? 0) + 1);\n  }\n  return [...counts]\n    .toSorted(([tagA, a], [tagB, b]) => b - a || tagA.localeCompare(tagB))\n    .slice(0, count)\n    .map(([tag]) => tag);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`flatMap` sve oznake spaja u jedan niz. U `Map` za svaku čuvamo broj pojavljivanja; prvi put `get` vraća `undefined`, pa krećemo od 0.",
+            "en": "`flatMap` joins all the tags into one array. In the `Map` we keep the count for each; the first time `get` returns `undefined`, so we start from 0."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Prvo poredimo brojeve, od većeg ka manjem. Ako su isti, razlika je 0, pa `||` prelazi na poređenje po abecedi.",
+            "en": "First we compare the counts, from larger to smaller. If they are equal the difference is 0, so `||` moves on to the alphabetical comparison."
+          }
+        }
+      ]
+    }
+  ]
+}

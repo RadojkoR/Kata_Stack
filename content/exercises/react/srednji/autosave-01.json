@@ -1,0 +1,65 @@
+{
+  "id": "autosave-01",
+  "title": {
+    "sr": "Automatsko čuvanje",
+    "en": "Automatic saving"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "timers",
+    "async"
+  ],
+  "description": {
+    "sr": "Napiši `NoteEditor({ initial, save, delay })`: polje `Note` koje se samo čuva. `save(text)` vraća promise.\n\n- čuvanje kreće `delay` milisekundi posle poslednje izmene\n- ispod polja piše: `Saved` kad je sačuvano ono što je u polju, `Unsaved changes` dok se čeka, `Saving...` dok zahtev traje, a `Could not save` ako ne uspe\n- pri otvaranju piše `Saved` i ništa se ne šalje\n- ako korisnik kuca dok zahtev traje, posle njega se čuva i novi tekst; stari odgovor ne sme da prikaže `Saved`\n- ako se tekst vrati na poslednji sačuvan pre isteka vremena, ništa se ne šalje i piše `Saved`\n\nPrimer: kucanje `abc` → jedan zahtev, sa `abc`.",
+    "en": "Write `NoteEditor({ initial, save, delay })`: a field `Note` that saves itself. `save(text)` returns a promise.\n\n- saving starts `delay` milliseconds after the last change\n- below the field it says: `Saved` when what is in the field is saved, `Unsaved changes` while waiting, `Saving...` while the request lasts, and `Could not save` if it fails\n- on opening it says `Saved` and nothing is sent\n- if the user types while a request lasts, the new text is saved after it too; the old response must not show `Saved`\n- if the text returns to the last saved one before the time runs out, nothing is sent and it says `Saved`\n\nExample: typing `abc` → one request, with `abc`."
+  },
+  "preview": "<NoteEditor initial=\"Hello\" delay={800} save={() => new Promise((ok) => setTimeout(ok, 500))} />",
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction NoteEditor({ initial, save, delay = 1000 }) {\n  const [text, setText] = useState(initial);\n\n  return (\n    <div>\n      <label>\n        Note <textarea value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <p>Saved</p>\n    </div>\n  );\n}",
+  "tests": "const setup = async ({ ms = 20, delay = 60, fails = [] } = {}) => { const calls = []; await render(<NoteEditor initial=\"\" delay={delay} save={async (text) => { calls.push(text); await new Promise((r) => setTimeout(r, ms)); if (fails.includes(text)) throw new Error('x'); }} />); return calls; };\nconst field = () => screen.getByLabelText('Note');\ntest({ sr: \"jedan zahtev\", en: \"one request\" }, async () => {\n  const calls = await setup();\n  screen.getByText('Saved');\n  await user.type(field(), 'abc');\n  screen.getByText('Unsaved changes');\n  await waitFor(() => screen.getByText('Saving...'));\n  await waitFor(() => screen.getByText('Saved'));\n  expect(calls).toEqual(['abc']);\n});\ntest({ sr: \"neuspeh pa ispravka\", en: \"a failure, then a correction\" }, async () => {\n  const calls = await setup({ fails: ['a'] });\n  await user.type(field(), 'a');\n  await waitFor(() => screen.getByText('Could not save'));\n  await user.type(field(), 'b');\n  screen.getByText('Unsaved changes');\n  await waitFor(() => screen.getByText('Saved'));\n  expect(calls).toEqual(['a', 'ab']);\n});",
+  "hiddenTests": "test(\"typing during a request, back to the saved text, nothing on opening\", async () => {\n  const calls = await setup({ ms: 150, delay: 40 });\n  await wait(80);\n  expect(calls).toEqual([]);\n  await user.type(field(), 'a');\n  await user.clear(field());\n  screen.getByText('Saved');\n  await wait(80);\n  expect(calls).toEqual([]);\n  await user.type(field(), 'a');\n  await waitFor(() => screen.getByText('Saving...'));\n  await user.type(field(), 'b');\n  screen.getByText('Unsaved changes');\n  const seen = [];\n  await waitFor(() => { seen.push(['Saved', calls.length, Boolean(screen.queryByText('Saved'))]); if (!(calls.length === 2 && screen.queryByText('Saved'))) throw new Error('not yet'); });\n  expect(calls).toEqual(['a', 'ab']);\n  expect(seen.some(([, n, saved]) => n === 1 && saved)).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedno po jedno čuvanje",
+        "en": "One save at a time"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction NoteEditor({ initial, save, delay = 1000 }) {\n  const [text, setText] = useState(initial);\n  const [saved, setSaved] = useState(initial);\n  const [sending, setSending] = useState(null);\n  const [failed, setFailed] = useState(null);\n\n  useEffect(() => {\n    if (text === saved || text === failed || sending !== null) return;\n    const timer = setTimeout(async () => {\n      setSending(text);\n      setFailed(null);\n      try {\n        await save(text);\n        setSaved(text);\n      } catch {\n        setFailed(text);\n      } finally {\n        setSending(null);\n      }\n    }, delay);\n    return () => clearTimeout(timer);\n  }, [text, saved, failed, sending, save, delay]);\n\n  function status() {\n    if (sending === text) return 'Saving...';\n    if (sending === null && text === saved) return 'Saved';\n    return text === failed ? 'Could not save' : 'Unsaved changes';\n  }\n\n  return (\n    <div>\n      <label>\n        Note <textarea value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <p>{status()}</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "`saved` je tekst koji server sigurno ima, `sending` onaj koji je na putu, a `failed` onaj koji nije prošao. Poruka se računa iz njih.",
+            "en": "`saved` is the text the server surely has, `sending` the one on its way, and `failed` the one that did not get through. The message is calculated from them."
+          }
+        },
+        {
+          "lines": [
+            9,
+            15
+          ],
+          "text": {
+            "sr": "Svaka izmena teksta gasi prethodni tajmer, pa zahtev ide tek kad kucanje prestane. Dok jedan zahtev traje, novi se ne zakazuje; kad se `sending` vrati na `null`, efekat se pokrene ponovo.",
+            "en": "Every change of the text stops the previous timer, so the request goes only when the typing stops. While one request lasts, a new one is not scheduled; when `sending` returns to `null`, the effect runs again."
+          }
+        },
+        {
+          "lines": [
+            16,
+            40
+          ],
+          "text": {
+            "sr": "Upisujemo tekst koji je poslat, a ne onaj koji je sada u polju. Ako je korisnik kucao dalje, ta dva se razlikuju i čuvanje se nastavlja.",
+            "en": "We store the text that was sent, not the one in the field now. If the user typed on, the two differ and saving continues."
+          }
+        }
+      ]
+    }
+  ]
+}

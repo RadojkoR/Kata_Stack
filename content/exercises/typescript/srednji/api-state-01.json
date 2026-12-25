@@ -1,0 +1,57 @@
+{
+  "id": "api-state-01",
+  "title": {
+    "sr": "Stanje učitavanja",
+    "en": "The state of loading"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "unions",
+    "generics"
+  ],
+  "description": {
+    "sr": "Učitavanje podataka ima tri stanja. Ako su `data` i `error` neobavezna polja istog objekta, moguće su i besmislene kombinacije, npr. oba odjednom. Bolja je unija sa oznakom `status`.\n\nNapiši tip `ApiState<T>`:\n- `{ status: 'loading' }`\n- `{ status: 'success', data: T }`\n- `{ status: 'error', message: string }`\n\ni funkciju `describeState(state, show)` koja vraća tekst:\n- za `loading`: `'Loading...'`\n- za `error`: `'Error: '` i poruku\n- za `success`: ono što vrati `show(data)`\n\nPrimeri:\n- `describeState({ status: 'loading' }, String)` → `'Loading...'`\n- `describeState({ status: 'success', data: [1, 2] }, (d) => d.length + ' items')` → `'2 items'`\n- `describeState({ status: 'error', message: 'No network' }, String)` → `'Error: No network'`",
+    "en": "Loading data has three states. If `data` and `error` are optional fields of one object, senseless combinations are possible, such as both at once. A union with the tag `status` is better.\n\nWrite a type `ApiState<T>`:\n- `{ status: 'loading' }`\n- `{ status: 'success', data: T }`\n- `{ status: 'error', message: string }`\n\nand a function `describeState(state, show)` that returns a text:\n- for `loading`: `'Loading...'`\n- for `error`: `'Error: '` and the message\n- for `success`: what `show(data)` returns\n\nExamples:\n- `describeState({ status: 'loading' }, String)` → `'Loading...'`\n- `describeState({ status: 'success', data: [1, 2] }, (d) => d.length + ' items')` → `'2 items'`\n- `describeState({ status: 'error', message: 'No network' }, String)` → `'Error: No network'`"
+  },
+  "starterCode": "type ApiState<T> = { status: 'loading' }; // add the other two states\n\nfunction describeState<T>(state: ApiState<T>, show: (data: T) => string): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: \"učitavanje i greška\", en: \"loading and an error\" }, async () => {\n  expect(describeState({ status: 'loading' }, String)).toBe('Loading...');\n  expect(describeState({ status: 'error', message: 'No network' }, String)).toBe('Error: No network');\n});\ntest({ sr: \"uspeh\", en: \"success\" }, async () => {\n  expect(describeState({ status: 'success', data: [1, 2] }, (d) => d.length + ' items')).toBe('2 items');\n});",
+  "hiddenTests": "test(\"falsy data\", async () => {\n  expect(describeState({ status: 'success', data: 0 }, (d) => `n=${d}`)).toBe('n=0');\n  expect(describeState({ status: 'success', data: null }, () => 'none')).toBe('none');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Unija i switch",
+        "en": "A union and switch"
+      },
+      "code": "type ApiState<T> =\n  | { status: 'loading' }\n  | { status: 'success'; data: T }\n  | { status: 'error'; message: string };\n\nfunction describeState<T>(state: ApiState<T>, show: (data: T) => string): string {\n  switch (state.status) {\n    case 'loading':\n      return 'Loading...';\n    case 'success':\n      return show(state.data);\n    case 'error':\n      return `Error: ${state.message}`;\n  }\n}",
+      "note": {
+        "sr": "Posle `switch`-a nema `return`: TypeScript vidi da su sve mogućnosti pokrivene. Ako dodaš četvrto stanje, prijaviće grešku baš ovde.",
+        "en": "There is no `return` after the `switch`: TypeScript sees that all possibilities are covered. If you add a fourth state, it will report an error right here."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`data` postoji samo u jednom članu unije. Zato TypeScript neće dozvoliti da ga čitaš dok ne proveriš `status`.",
+            "en": "`data` exists in only one member of the union. So TypeScript will not let you read it until you check `status`."
+          }
+        },
+        {
+          "lines": [
+            6,
+            15
+          ],
+          "text": {
+            "sr": "U svakoj grani `switch`-a TypeScript zna o kom članu je reč, pa zna i koja polja postoje.",
+            "en": "In every branch of the `switch` TypeScript knows which member it is, so it knows which fields exist."
+          }
+        }
+      ]
+    }
+  ]
+}

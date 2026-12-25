@@ -1,0 +1,64 @@
+{
+  "id": "split-lines-01",
+  "title": {
+    "sr": "Redovi iz delova fajla",
+    "en": "Lines from pieces of a file"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "iterators",
+    "async",
+    "strings"
+  ],
+  "description": {
+    "sr": "Veliki fajl se ne učitava ceo, nego stiže u delovima, a deo može da se završi usred reda.\n\nNapiši asinhroni generator `splitLines(chunks)` koji od delova teksta daje cele redove. Deo se čita sa `for await (const chunk of chunks)`.\n\nPravila:\n- red se završava znakom `\\n`, koji ne ulazi u rezultat\n- ako se ispred `\\n` nalazi `\\r` (Windows), i on se skida, čak i kad je stigao na kraju prethodnog dela\n- poslednji red se daje i ako nema `\\n` na kraju; ako se tekst završava znakom `\\n`, posle njega nema dodatnog praznog reda\n- prazni redovi u sredini ostaju\n\nRed se daje čim je ceo, bez čekanja ostatka.\n\nPrimer: delovi `'ab'`, `'c\\nde'`, `'f\\n'` daju redove `'abc'` i `'def'`.",
+    "en": "A large file is not loaded whole but arrives in pieces, and a piece can end in the middle of a line.\n\nWrite an async generator `splitLines(chunks)` that makes whole lines from pieces of text. A piece is read with `for await (const chunk of chunks)`.\n\nRules:\n- a line ends with the character `\\n`, which is not part of the result\n- if there is a `\\r` before the `\\n` (Windows), it is removed too, even when it came at the end of the previous piece\n- the last line is given even if there is no `\\n` at the end; if the text ends with `\\n`, there is no extra empty line after it\n- empty lines in the middle stay\n\nA line is given as soon as it is complete, without waiting for the rest.\n\nExample: the pieces `'ab'`, `'c\\nde'`, `'f\\n'` give the lines `'abc'` and `'def'`."
+  },
+  "starterCode": "async function* splitLines(chunks: AsyncIterable<string>): AsyncGenerator<string> {\n  // your code\n}",
+  "tests": "async function* from(...parts: string[]) { for (const part of parts) yield part; }\nconst collect = async (...parts: string[]) => { const lines: string[] = []; for await (const line of splitLines(from(...parts))) lines.push(line); return lines; };\ntest({ sr: \"red kroz više delova\", en: \"a line across pieces\" }, async () => {\n  expect(await collect('ab', 'c\\nde', 'f\\n')).toEqual(['abc', 'def']);\n});\ntest({ sr: \"bez poslednjeg preloma\", en: \"without a final line break\" }, async () => {\n  expect(await collect('a\\nb')).toEqual(['a', 'b']);\n  expect(await collect('a\\n\\nb\\n')).toEqual(['a', '', 'b']);\n});",
+  "hiddenTests": "test(\"Windows, many lines in a piece, empty, as soon as possible\", async () => {\n  expect(await collect('a\\r', '\\nb\\r\\n', 'c')).toEqual(['a', 'b', 'c']);\n  expect(await collect('1\\n2\\n3\\n4')).toEqual(['1', '2', '3', '4']);\n  expect(await collect()).toEqual([]);\n  expect(await collect('', '')).toEqual([]);\n  let asked = 0;\n  async function* slow() { asked++; yield 'x\\ny'; asked++; yield 'z'; }\n  const lines = splitLines(slow());\n  expect([(await lines.next()).value, asked]).toEqual(['x', 1]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ostatak se prenosi",
+        "en": "The remainder is carried over"
+      },
+      "code": "async function* splitLines(chunks: AsyncIterable<string>): AsyncGenerator<string> {\n  let rest = '';\n  for await (const chunk of chunks) {\n    const lines = (rest + chunk).split('\\n');\n    rest = lines.pop() ?? '';\n    for (const line of lines) yield line.endsWith('\\r') ? line.slice(0, -1) : line;\n  }\n  if (rest !== '') yield rest;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`rest` čuva početak reda koji još nije ceo.",
+            "en": "`rest` keeps the start of a line that is not complete yet."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "Poslednji član posle `split` nikad nema `\\n` iza sebe, pa ga `pop` vraća u `rest`. Kad se deo završi tačno prelomom, to je prazan tekst.",
+            "en": "The last item after `split` never has a `\\n` after it, so `pop` puts it back in `rest`. When a piece ends exactly with a line break, that is an empty text."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "`\\r` skidamo tek sa celog reda. Zato nije bitno da li je stigao u istom delu kao `\\n`.",
+            "en": "We remove `\\r` only from a complete line. So it does not matter whether it arrived in the same piece as `\\n`."
+          }
+        }
+      ]
+    }
+  ]
+}

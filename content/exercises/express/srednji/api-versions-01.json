@@ -1,0 +1,74 @@
+{
+  "id": "api-versions-01",
+  "title": {
+    "sr": "Dve verzije istog API-ja",
+    "en": "Two versions of the same API"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "routing",
+    "functions",
+    "objects"
+  ],
+  "description": {
+    "sr": "Mobilna aplikacija koristi stari oblik podataka, a sajt nov. Obe adrese moraju da rade u isto vreme:\n\n- `GET /v1/products` → niz: `[{ id, title, price: 20 }]`, gde je cena broj u evrima\n- `GET /v2/products` → `{ items: [{ id, name, price: { amount: 2000, currency: 'EUR' } }] }`, gde je iznos u centima\n- `GET /v1/products/:id` i `GET /v2/products/:id` → jedan proizvod u obliku te verzije, bez omotača `items`\n- nepoznat `id`: 404; u v1 telo je `{ error: 'Not found' }`, a u v2 `{ error: { code: 'NOT_FOUND' } }`\n- odgovori v1 imaju zaglavlje `Deprecation: true`, i kad je greška\n\nPodaci u `products` su: `{ id, name, cents }`. Logika traženja ne treba da se piše dvaput.\n\nPrimer: `GET /v1/products/1` → `{ \"id\": 1, \"title\": \"Mouse\", \"price\": 20.5 }`",
+    "en": "A mobile app uses the old form of the data, and the site the new one. Both addresses must work at the same time:\n\n- `GET /v1/products` → an array: `[{ id, title, price: 20 }]`, where the price is a number in euros\n- `GET /v2/products` → `{ items: [{ id, name, price: { amount: 2000, currency: 'EUR' } }] }`, where the amount is in cents\n- `GET /v1/products/:id` and `GET /v2/products/:id` → one product in the form of that version, without the wrapper `items`\n- an unknown `id`: 404; in v1 the body is `{ error: 'Not found' }`, and in v2 `{ error: { code: 'NOT_FOUND' } }`\n- v1 responses have the header `Deprecation: true`, for errors too\n\nThe data in `products` is: `{ id, name, cents }`. The searching logic should not be written twice.\n\nExample: `GET /v1/products/1` → `{ \"id\": 1, \"title\": \"Mouse\", \"price\": 20.5 }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Mouse', cents: 2050 },\n  { id: 2, name: 'Laptop', cents: 90000 },\n];\n\n// your code",
+  "tests": "const get = async (path) => { const res = await request(app).get(path); return [res.status, res.body, res.headers.deprecation]; };\ntest({ sr: \"spiskovi\", en: \"lists\" }, async () => {\n  expect(await get('/v1/products')).toEqual([200, [{ id: 1, title: 'Mouse', price: 20.5 }, { id: 2, title: 'Laptop', price: 900 }], 'true']);\n  expect((await get('/v2/products'))[1]).toEqual({ items: [{ id: 1, name: 'Mouse', price: { amount: 2050, currency: 'EUR' } }, { id: 2, name: 'Laptop', price: { amount: 90000, currency: 'EUR' } }] });\n});\ntest({ sr: \"jedan proizvod\", en: \"one product\" }, async () => {\n  expect((await get('/v1/products/1'))[1]).toEqual({ id: 1, title: 'Mouse', price: 20.5 });\n  expect(await get('/v2/products/2')).toEqual([200, { id: 2, name: 'Laptop', price: { amount: 90000, currency: 'EUR' } }, undefined]);\n});",
+  "hiddenTests": "test(\"errors in both forms\", async () => {\n  expect(await get('/v1/products/9')).toEqual([404, { error: 'Not found' }, 'true']);\n  expect(await get('/v2/products/9')).toEqual([404, { error: { code: 'NOT_FOUND' } }, undefined]);\n  expect((await get('/products'))[0]).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ruter po obliku",
+        "en": "A router per form"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Mouse', cents: 2050 },\n  { id: 2, name: 'Laptop', cents: 90000 },\n];\n\nconst v1 = {\n  item: ({ id, name, cents }) => ({ id, title: name, price: cents / 100 }),\n  list: (items) => items,\n  notFound: () => ({ error: 'Not found' }),\n};\nconst v2 = {\n  item: ({ id, name, cents }) => ({ id, name, price: { amount: cents, currency: 'EUR' } }),\n  list: (items) => ({ items }),\n  notFound: () => ({ error: { code: 'NOT_FOUND' } }),\n};\n\nfunction productRoutes(format) {\n  const router = express.Router();\n  router.get('/', (req, res) => {\n    res.json(format.list(products.map(format.item)));\n  });\n  router.get('/:id', (req, res) => {\n    const product = products.find((p) => p.id === Number(req.params.id));\n    if (!product) return res.status(404).json(format.notFound());\n    res.json(format.item(product));\n  });\n  return router;\n}\n\napp.use('/v1', (req, res, next) => {\n  res.set('Deprecation', 'true');\n  next();\n});\napp.use('/v1/products', productRoutes(v1));\napp.use('/v2/products', productRoutes(v2));",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Podaci su jedni, a razlikuje se samo prikaz.",
+            "en": "The data is one, and only the presentation differs."
+          }
+        },
+        {
+          "lines": [
+            9,
+            18
+          ],
+          "text": {
+            "sr": "Verzija je objekat sa tri funkcije: oblik proizvoda, spiska i greške.",
+            "en": "A version is an object with three functions: the form of a product, of a list and of an error."
+          }
+        },
+        {
+          "lines": [
+            20,
+            31
+          ],
+          "text": {
+            "sr": "Rute su napisane jednom i ne znaju za koju verziju rade.",
+            "en": "The routes are written once and do not know which version they work for."
+          }
+        },
+        {
+          "lines": [
+            33,
+            38
+          ],
+          "text": {
+            "sr": "Zaglavlje se postavlja pre rutera, pa ga imaju i greške.",
+            "en": "The header is set before the router, so errors have it too."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "transpose-01",
+  "title": {
+    "sr": "Okretanje tabele",
+    "en": "Turning a table"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "loops",
+    "map"
+  ],
+  "description": {
+    "sr": "Tabela je niz redova, a svaki red je niz vrednosti. Napiši funkciju `transpose(rows)` koja redove pretvara u kolone: prvi red postaje prva kolona, drugi red druga kolona.\n\nPravila:\n- svi redovi su iste dužine\n- za tabelu bez redova rezultat je prazan niz\n- originalna tabela se ne menja\n\nPrimeri:\n- `transpose([[1, 2], [3, 4]])` → `[[1, 3], [2, 4]]`\n- `transpose([[1, 2, 3], [4, 5, 6]])` → `[[1, 4], [2, 5], [3, 6]]`\n- `transpose([[1, 2, 3]])` → `[[1], [2], [3]]`\n- `transpose([])` → `[]`",
+    "en": "A table is an array of rows, and each row is an array of values. Write a function `transpose(rows)` that turns rows into columns: the first row becomes the first column, the second row the second column.\n\nRules:\n- all rows have the same length\n- for a table with no rows the result is an empty array\n- the original table is not changed\n\nExamples:\n- `transpose([[1, 2], [3, 4]])` → `[[1, 3], [2, 4]]`\n- `transpose([[1, 2, 3], [4, 5, 6]])` → `[[1, 4], [2, 5], [3, 6]]`\n- `transpose([[1, 2, 3]])` → `[[1], [2], [3]]`\n- `transpose([])` → `[]`"
+  },
+  "starterCode": "function transpose(rows) {\n  // your code\n}",
+  "tests": "test({ sr: \"kvadratna tabela\", en: \"a square table\" }, async () => {\n  expect(transpose([[1, 2], [3, 4]])).toEqual([[1, 3], [2, 4]]);\n});\ntest({ sr: \"više kolona nego redova\", en: \"more columns than rows\" }, async () => {\n  expect(transpose([[1, 2, 3], [4, 5, 6]])).toEqual([[1, 4], [2, 5], [3, 6]]);\n});",
+  "hiddenTests": "test(\"one row, one column, none\", async () => {\n  expect(transpose([[1, 2, 3]])).toEqual([[1], [2], [3]]);\n  expect(transpose([[1], [2]])).toEqual([[1, 2]]);\n  expect(transpose([])).toEqual([]);\n  const rows = [[1, 2], [3, 4]];\n  transpose(rows);\n  expect(rows).toEqual([[1, 2], [3, 4]]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva map-a",
+        "en": "Two maps"
+      },
+      "code": "function transpose(rows) {\n  const firstRow = rows[0] ?? [];\n  return firstRow.map((_, col) => rows.map((row) => row[col]));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Prvi red služi samo da saznamo koliko ima kolona. Kad redova nema, `rows[0]` je `undefined`, pa ga menja prazan niz.",
+            "en": "The first row is only used to find out how many columns there are. With no rows `rows[0]` is `undefined`, so an empty array replaces it."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Za svaku kolonu `col` prolazimo kroz sve redove i iz svakog uzimamo vrednost na tom mestu.",
+            "en": "For each column `col` we go through all the rows and take the value at that position from each."
+          }
+        }
+      ]
+    }
+  ]
+}

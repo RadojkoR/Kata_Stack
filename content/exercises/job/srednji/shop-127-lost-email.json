@@ -1,0 +1,99 @@
+{
+  "id": "shop-127-lost-email",
+  "title": {
+    "sr": "Promena grada briše mejl",
+    "en": "Changing the city deletes the email"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "validation",
+    "objects"
+  ],
+  "type": "ticket",
+  "key": "SHOP-127",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Ana je na telefonu samo promenila grad, a od tada ne dobija mejlove. Pogledala sam: polje za mejl je prazno! Ispravila sam ga, a ona je opet promenila grad…“\n\nAplikacija na telefonu šalje samo ono što je korisnik promenio, npr. `PATCH /customers/1` sa `{ \"city\": \"Nis\" }`. Ruta je u `routes/customers.js`.\n\nGotovo je kad:\n- menjaju se samo polja koja su poslata; mogu da se menjaju `name`, `city` i `email`\n- odgovor je ceo kupac: `id`, `name`, `city`, `email`\n- `\"email\": null` namerno briše mejl\n- `name` i `city`, ako su poslati, moraju da budu tekst koji nije prazan → inače 400 i `{ \"error\": \"Invalid name\" }`, odnosno `\"Invalid city\"`\n- polja koja ne postoje i `id` se ne uzimaju u obzir\n- ako nema nijednog polja za izmenu → 400 i `{ \"error\": \"Nothing to change\" }`\n- kupac koji ne postoji → 404 i `{ \"error\": \"Customer not found\" }`\n\nPrimer: `{ \"city\": \"Nis\" }` za kupca 1 → `{ \"id\": 1, \"name\": \"Ana\", \"city\": \"Nis\", \"email\": \"ana@example.com\" }`.",
+    "en": "**Reported by: Tea, support**\n\n\"Ana only changed the city on the phone, and since then the emails have not been arriving. I looked: the email field is empty! I corrected it, and then the city was changed again...\"\n\nThe phone application sends only what the user has changed, such as `PATCH /customers/1` with `{ \"city\": \"Nis\" }`. The route is in `routes/customers.js`.\n\nDone when:\n- only the fields that were sent change; `name`, `city` and `email` can be changed\n- the response is the whole customer: `id`, `name`, `city`, `email`\n- `\"email\": null` deletes the email on purpose\n- `name` and `city`, if sent, must be text that is not empty → otherwise 400 and `{ \"error\": \"Invalid name\" }`, or `\"Invalid city\"`\n- fields that do not exist and `id` are ignored\n- if there is no field to change → 400 and `{ \"error\": \"Nothing to change\" }`\n- a customer that does not exist → 404 and `{ \"error\": \"Customer not found\" }`\n\nExample: `{ \"city\": \"Nis\" }` for customer 1 → `{ \"id\": 1, \"name\": \"Ana\", \"city\": \"Nis\", \"email\": \"ana@example.com\" }`."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.patch('/:id', async (req, res) => {\n  const { name, city, email } = req.body;\n  const { rows } = await pool.query(\n    `UPDATE customers\n     SET name = coalesce($2, name), city = coalesce($3, city), email = $4\n     WHERE id = $1\n     RETURNING id, name, city, email`,\n    [req.params.id, name, city, email]\n  );\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst patch = (id, body) => request(createApp()).patch('/customers/' + id).send(body);\ntest({ sr: 'menja se samo grad', en: 'only the city changes' }, async () => {\n  const res = await patch(1, { city: 'Nis' });\n  expect(res.status).toBe(200);\n  expect(res.body).toEqual({ id: 1, name: 'Ana', city: 'Nis', email: 'ana@example.com' });\n});\ntest({ sr: 'null briše mejl', en: 'null deletes the email' }, async () => {\n  expect((await patch(1, { email: null })).body).toEqual({ id: 1, name: 'Ana', city: 'Belgrade', email: null });\n});\ntest({ sr: 'neispravan i prazan zahtev', en: 'an invalid and an empty request' }, async () => {\n  const bad = await patch(1, { name: '  ' });\n  expect([bad.status, bad.body]).toEqual([400, { error: 'Invalid name' }]);\n  const empty = await patch(1, { points: 5 });\n  expect([empty.status, empty.body]).toEqual([400, { error: 'Nothing to change' }]);\n  expect((await patch(99, { city: 'Nis' })).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Upit samo od poslatih polja",
+        "en": "A query of only the sent fields"
+      },
+      "files": [
+        {
+          "name": "routes/customers.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nconst FIELDS = ['name', 'city', 'email'];\nconst isFilled = (value) => typeof value === 'string' && value.trim() !== '';\n\nrouter.patch('/:id', async (req, res) => {\n  const changed = FIELDS.filter((field) => Object.hasOwn(req.body, field));\n  if (changed.length === 0) return res.status(400).json({ error: 'Nothing to change' });\n  for (const field of ['name', 'city']) {\n    if (changed.includes(field) && !isFilled(req.body[field])) {\n      return res.status(400).json({ error: `Invalid ${field}` });\n    }\n  }\n\n  const assignments = changed.map((field, i) => `${field} = $${i + 2}`).join(', ');\n  const { rows } = await pool.query(\n    `UPDATE customers SET ${assignments} WHERE id = $1 RETURNING id, name, city, email`,\n    [req.params.id, ...changed.map((field) => req.body[field])]\n  );\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Spisak dozvoljenih polja je u kodu, pa ništa što pošalje korisnik ne može da postane deo SQL-a.",
+            "en": "The list of allowed fields is in the code, so nothing the user sends can become part of the SQL."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            10,
+            11
+          ],
+          "text": {
+            "sr": "`Object.hasOwn` razlikuje „nije poslato“ od „poslato je `null`“. Stari kod je oba slučaja video isto, i zato je brisao mejl.",
+            "en": "`Object.hasOwn` tells \"not sent\" from \"`null` was sent\". The old code saw both cases the same, and that is why it deleted the email."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            12,
+            16
+          ],
+          "text": {
+            "sr": "Prazan mejl je dozvoljen, a ime i grad nisu.",
+            "en": "An empty email is allowed, a name and a city are not."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            18,
+            22
+          ],
+          "text": {
+            "sr": "Za `city` ovo daje `SET city = $2`. Imena kolona su iz našeg spiska, a vrednosti idu kao parametri.",
+            "en": "For `city` this gives `SET city = $2`. The names of the columns come from our list, and the values go as parameters."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('several fields at once, and only one customer', async () => {\n  expect((await patch(3, { email: 'j@example.com', name: 'Jelena M.' })).body).toEqual({ id: 3, name: 'Jelena M.', city: 'Belgrade', email: 'j@example.com' });\n  const { rows } = await db.query(\"SELECT count(*)::int AS n FROM customers WHERE name = 'Jelena M.'\");\n  expect(rows[0].n).toBe(1);\n});\ntest('the id and unknown fields are ignored', async () => {\n  expect((await patch(1, { id: 50, city: 'Uzice', 'name = name; --': 'x' })).body).toEqual({ id: 1, name: 'Ana', city: 'Uzice', email: 'ana@example.com' });\n});\ntest('null and numbers are not a name or a city', async () => {\n  expect((await patch(1, { name: null })).body).toEqual({ error: 'Invalid name' });\n  expect((await patch(1, { city: 5 })).body).toEqual({ error: 'Invalid city' });\n  expect((await patch(1, {})).status).toBe(400);\n});"
+}

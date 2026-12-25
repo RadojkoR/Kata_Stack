@@ -1,0 +1,117 @@
+{
+  "id": "order-details-sql-01",
+  "title": {
+    "sr": "Redovi u ugnežđen objekat",
+    "en": "Rows into a nested object"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "joins",
+    "json",
+    "conversion"
+  ],
+  "description": {
+    "sr": "Napiši `GET /orders/:id`, koji spaja podatke iz četiri tabele u jedan objekat:\n\n`{ id, status, customer: { id, name }, items: [{ name, quantity, price }], total }`\n\n- `items` su redom po imenu proizvoda, a `price` je cena jednog komada\n- `total` je zbir `quantity * price` svih stavki\n- porudžbina bez stavki ima `items: []` i `total: 0`\n- nepoznat broj → 404 i `{ error: 'Order not found' }`\n- `id` koji nije broj → isto 404, a ne greška servera\n\nPrimer: `GET /orders/2` → `{ \"id\": 2, \"status\": \"paid\", \"customer\": { \"id\": 2, \"name\": \"Marko\" }, \"items\": [{ \"name\": \"Keyboard\", \"quantity\": 1, \"price\": 50 }, { \"name\": \"USB cable\", \"quantity\": 3, \"price\": 10 }], \"total\": 80 }`",
+    "en": "Write `GET /orders/:id`, which joins data from four tables into one object:\n\n`{ id, status, customer: { id, name }, items: [{ name, quantity, price }], total }`\n\n- `items` are in order by product name, and `price` is the price of one piece\n- `total` is the sum of `quantity * price` of all items\n- an order without items has `items: []` and `total: 0`\n- an unknown number → 404 and `{ error: 'Order not found' }`\n- an `id` that is not a number → 404 too, not a server error\n\nExample: `GET /orders/2` → `{ \"id\": 2, \"status\": \"paid\", \"customer\": { \"id\": 2, \"name\": \"Marko\" }, \"items\": [{ \"name\": \"Keyboard\", \"quantity\": 1, \"price\": 50 }, { \"name\": \"USB cable\", \"quantity\": 3, \"price\": 10 }], \"total\": 80 }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/orders/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT * FROM orders WHERE id = $1', [req.params.id]);\n  res.json(rows[0]);\n});",
+  "tests": "test({ sr: \"cela porudžbina\", en: \"a whole order\" }, async () => {\n  expect((await request(app).get('/orders/2')).body).toEqual({ id: 2, status: 'paid', customer: { id: 2, name: 'Marko' }, items: [{ name: 'Keyboard', quantity: 1, price: 50 }, { name: 'USB cable', quantity: 3, price: 10 }], total: 80 });\n});\ntest({ sr: \"nepoznata\", en: \"unknown\" }, async () => {\n  const res = await request(app).get('/orders/99');\n  expect([res.status, res.body]).toEqual([404, { error: 'Order not found' }]);\n});",
+  "hiddenTests": "test(\"another order, no items, a bad id\", async () => {\n  expect((await request(app).get('/orders/1')).body.total).toBe(940);\n  await db.query(\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'new')\");\n  expect((await request(app).get('/orders/8')).body).toEqual({ id: 8, status: 'new', customer: { id: 5, name: 'Sara' }, items: [], total: 0 });\n  const res = await request(app).get('/orders/abc');\n  expect([res.status, res.body]).toEqual([404, { error: 'Order not found' }]);\n  expect((await request(app).get('/orders/1.5')).status).toBe(404);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva upita",
+        "en": "Two queries"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\nconst isId = (value) => /^\\d{1,9}$/.test(value);\n\napp.get('/orders/:id', async (req, res) => {\n  const notFound = () => res.status(404).json({ error: 'Order not found' });\n  if (!isId(req.params.id)) return notFound();\n\n  const { rows: [order] } = await pool.query(\n    `SELECT o.id, o.status, c.id AS customer_id, c.name AS customer_name\n     FROM orders o JOIN customers c ON c.id = o.customer_id\n     WHERE o.id = $1`,\n    [req.params.id]\n  );\n  if (!order) return notFound();\n\n  const { rows: items } = await pool.query(\n    `SELECT p.name, oi.quantity, p.price\n     FROM order_items oi JOIN products p ON p.id = oi.product_id\n     WHERE oi.order_id = $1\n     ORDER BY p.name`,\n    [order.id]\n  );\n\n  res.json({\n    id: order.id,\n    status: order.status,\n    customer: { id: order.customer_id, name: order.customer_name },\n    items,\n    total: items.reduce((sum, { quantity, price }) => sum + quantity * price, 0),\n  });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "`isId` propušta samo cifre, i to najviše devet. Tekst `abc` i prevelik broj ne stižu do baze, koja bi za njih prijavila grešku.",
+            "en": "`isId` lets through only digits, and at most nine. The text `abc` and a number that is too large do not reach the database, which would report an error for them."
+          }
+        },
+        {
+          "lines": [
+            12,
+            18
+          ],
+          "text": {
+            "sr": "Prvo porudžbina i kupac: to je uvek najviše jedan red.",
+            "en": "First the order and the customer: that is always one row at most."
+          }
+        },
+        {
+          "lines": [
+            20,
+            26
+          ],
+          "text": {
+            "sr": "Zatim stavke, kojih može biti i nula.",
+            "en": "Then the items, of which there may be none."
+          }
+        },
+        {
+          "lines": [
+            28,
+            35
+          ],
+          "text": {
+            "sr": "Oblik odgovora pišemo ručno, pa kasnija nova kolona u bazi ne može sama da procuri napolje.",
+            "en": "We write the form of the response by hand, so a new column added to the database later cannot leak out by itself."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "JSON pravi baza",
+        "en": "The database builds the JSON"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\nconst ORDER = `\n  SELECT o.id, o.status,\n         json_build_object('id', c.id, 'name', c.name) AS customer,\n         coalesce(json_agg(json_build_object('name', p.name, 'quantity', oi.quantity, 'price', p.price) ORDER BY p.name)\n                  FILTER (WHERE p.id IS NOT NULL), '[]') AS items,\n         coalesce(sum(oi.quantity * p.price), 0)::int AS total\n  FROM orders o\n  JOIN customers c ON c.id = o.customer_id\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  LEFT JOIN products p ON p.id = oi.product_id\n  WHERE o.id::text = $1\n  GROUP BY o.id, c.id`;\n\napp.get('/orders/:id', async (req, res) => {\n  const { rows } = await pool.query(ORDER, [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});",
+      "note": {
+        "sr": "`id::text = $1` ne može da koristi indeks nad `id`. Za veliku tabelu bi i ovde prvo proverio da je `id` broj.",
+        "en": "`id::text = $1` cannot use the index on `id`. For a large table you would check first that `id` is a number here too."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            6,
+            17
+          ],
+          "text": {
+            "sr": "`LEFT JOIN` čuva porudžbinu bez stavki. `FILTER` tada izbacuje njen prazan red, a `coalesce` umesto `NULL` daje prazan niz i nulu.",
+            "en": "`LEFT JOIN` keeps an order without items. `FILTER` then drops its empty row, and `coalesce` gives an empty array and zero instead of `NULL`."
+          }
+        },
+        {
+          "lines": [
+            19,
+            23
+          ],
+          "text": {
+            "sr": "Poređenje sa `id::text` prima bilo kakav tekst, pa posebna provera nije potrebna.",
+            "en": "Comparing with `id::text` accepts any text, so no separate check is needed."
+          }
+        }
+      ]
+    }
+  ]
+}

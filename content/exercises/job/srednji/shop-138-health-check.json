@@ -1,0 +1,89 @@
+{
+  "id": "shop-138-health-check",
+  "title": {
+    "sr": "Da li je sajt živ",
+    "en": "Is the site alive"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "http",
+    "async",
+    "promises",
+    "timers"
+  ],
+  "type": "ticket",
+  "key": "SHOP-138",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Dejan, održavanje**\n\n„Alat za nadzor na svakih 30 sekundi otvara `GET /health`. Prošle nedelje je baza bila ugašena, a ta adresa je i dalje pisala da je sve u redu. Budili su nas kupci.“\n\nRuta je u `routes/health.js`. `createApp({ pool })` dobija bazu spolja, a ruta je zove sa `pool.query(...)`.\n\nGotovo je kad:\n- baza odgovara → 200 i `{ \"status\": \"ok\", \"db\": \"ok\" }`\n- upit ne uspe → 503 i `{ \"status\": \"error\", \"db\": \"down\" }`\n- upit traje duže od 200 ms → 503 i `{ \"status\": \"error\", \"db\": \"timeout\" }`, bez čekanja da se završi\n- odgovor uvek ima zaglavlje `Cache-Control: no-store`, da niko ne pročita stari\n- razlog kvara (tekst greške) se ne šalje u odgovoru\n- svaki zahtev zaista pita bazu\n\nPrimer: baza ugašena → 503, odmah.",
+    "en": "**Requested by: Dejan, operations**\n\n\"The monitoring tool opens `GET /health` every 30 seconds. Last week the database was off, and that address still said that everything was fine. It was the customers who woke us up.\"\n\nThe route is in `routes/health.js`. `createApp({ pool })` gets the database from outside, and the route calls it with `pool.query(...)`.\n\nDone when:\n- the database answers → 200 and `{ \"status\": \"ok\", \"db\": \"ok\" }`\n- the query fails → 503 and `{ \"status\": \"error\", \"db\": \"down\" }`\n- the query lasts longer than 200 ms → 503 and `{ \"status\": \"error\", \"db\": \"timeout\" }`, without waiting for it to end\n- the response always has the header `Cache-Control: no-store`, so that nobody reads an old one\n- the reason for the failure (the text of the error) is not sent in the response\n- every request really asks the database\n\nExample: the database is off → 503, right away."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst db = require('./db');\nconst health = require('./routes/health');\n\nfunction createApp({ pool = db.pool } = {}) {\n  const app = express();\n  app.use('/health', health(pool));\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/health.js",
+      "code": "const { Router } = require('express');\n\nmodule.exports = (pool) => {\n  const router = Router();\n\n  router.get('/', (req, res) => {\n    res.json({ status: 'ok', db: 'ok' });\n  });\n\n  return router;\n};"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst check = (pool) => request(createApp({ pool })).get('/health');\nconst after = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms));\ntest({ sr: 'baza radi', en: 'the database works' }, async () => {\n  const res = await check();\n  expect([res.status, res.body]).toEqual([200, { status: 'ok', db: 'ok' }]);\n  expect(res.headers['cache-control']).toBe('no-store');\n  expect(db.queries.length > 0).toBe(true);\n});\ntest({ sr: 'baza je ugašena', en: 'the database is off' }, async () => {\n  const res = await check({ query: async () => { throw new Error('connect ECONNREFUSED 10.0.0.5'); } });\n  expect([res.status, res.body]).toEqual([503, { status: 'error', db: 'down' }]);\n  expect(res.headers['cache-control']).toBe('no-store');\n});\ntest({ sr: 'baza ne odgovara', en: 'the database does not answer' }, async () => {\n  const res = await check({ query: () => new Promise(() => {}) });\n  expect([res.status, res.body]).toEqual([503, { status: 'error', db: 'timeout' }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Trka upita i tajmera",
+        "en": "A race between the query and a timer"
+      },
+      "files": [
+        {
+          "name": "routes/health.js",
+          "code": "const { Router } = require('express');\n\nconst LIMIT_MS = 200;\n\nconst askDatabase = async (pool) => {\n  try {\n    await pool.query('SELECT 1');\n    return 'ok';\n  } catch {\n    return 'down';\n  }\n};\n\nmodule.exports = (pool) => {\n  const router = Router();\n\n  router.get('/', async (req, res) => {\n    let timer;\n    const timeout = new Promise((resolve) => {\n      timer = setTimeout(resolve, LIMIT_MS, 'timeout');\n    });\n    const db = await Promise.race([askDatabase(pool), timeout]);\n    clearTimeout(timer);\n    res.set('Cache-Control', 'no-store');\n    res.status(db === 'ok' ? 200 : 503).json({ status: db === 'ok' ? 'ok' : 'error', db });\n  });\n\n  return router;\n};"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "routes/health.js",
+          "lines": [
+            3,
+            12
+          ],
+          "text": {
+            "sr": "Najjeftiniji upit koji dokazuje da baza zaista odgovara. Ishod je uvek tekst, pa se greška i uspeh dalje obrađuju isto.",
+            "en": "The cheapest query that proves the database really answers. The outcome is always a text, so an error and a success are handled the same way further on."
+          }
+        },
+        {
+          "file": "routes/health.js",
+          "lines": [
+            17,
+            23
+          ],
+          "text": {
+            "sr": "`Promise.race` uzima ono što se prvo završi. Baza koja visi ne javlja grešku, nego samo ćuti, pa bez tajmera ni ova adresa ne bi odgovorila.",
+            "en": "`Promise.race` takes whatever finishes first. A database that hangs reports no error, it is just silent, so without the timer this address would not answer either."
+          }
+        },
+        {
+          "file": "routes/health.js",
+          "lines": [
+            24,
+            26
+          ],
+          "text": {
+            "sr": "Alat za nadzor gleda status odgovora, a ne tekst u njemu. 503 znači „servis trenutno nije dostupan“.",
+            "en": "The monitoring tool looks at the status of the response, not at the text in it. 503 means \"the service is currently unavailable\"."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('a slow but working database, and one that recovers', async () => {\n  expect((await check({ query: () => after(40, { rows: [] }) })).status).toBe(200);\n  let works = false;\n  const app = createApp({ pool: { query: async () => { if (!works) throw new Error('off'); return { rows: [] }; } } });\n  expect((await request(app).get('/health')).status).toBe(503);\n  works = true;\n  expect((await request(app).get('/health')).status).toBe(200);\n});\ntest('it does not wait for a slow query', async () => {\n  const start = performance.now();\n  const res = await check({ query: () => after(1500, { rows: [] }) });\n  expect(res.body.db).toBe('timeout');\n  expect(performance.now() - start < 1000).toBe(true);\n});"
+}

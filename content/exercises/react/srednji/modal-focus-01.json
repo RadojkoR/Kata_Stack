@@ -1,0 +1,79 @@
+{
+  "id": "modal-focus-01",
+  "title": {
+    "sr": "Prozor i fokus",
+    "en": "A dialog and the focus"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "refs",
+    "effects",
+    "events"
+  ],
+  "description": {
+    "sr": "Kad se otvori prozor, korisnik tastature mora da bude u njemu, a posle zatvaranja tamo gde je bio.\n\nNapiši `Modal({ title, onClose, children })`. Prikazan je samo dok je otvoren, tj. roditelj ga dodaje i uklanja:\n- element sa `role=\"dialog\"`, `aria-modal=\"true\"` i `aria-label` jednakim `title`; unutra su `title` u `<h2>`, `children` i dugme `Close`\n- pri otvaranju fokus prelazi na prvi element u prozoru koji može da ga primi: `button`, `input`, `select`, `textarea` ili `a[href]`\n- pri zatvaranju se vraća na element koji ga je imao pre otvaranja\n- `Escape` i dugme `Close` pozivaju `onClose`\n- `Tab` na poslednjem elementu vodi na prvi, a `Shift+Tab` na prvom na poslednji\n\nPrimer: fokus je na `Edit`; prozor se otvori i zatvori → fokus je opet na `Edit`.",
+    "en": "When a dialog opens, a keyboard user must be inside it, and after closing, back where they were.\n\nWrite `Modal({ title, onClose, children })`. It is shown only while open, that is, the parent adds and removes it:\n- an element with `role=\"dialog\"`, `aria-modal=\"true\"` and an `aria-label` equal to `title`; inside are the `title` in an `<h2>`, the `children` and a `Close` button\n- when opening, the focus moves to the first element in the dialog that can receive it: `button`, `input`, `select`, `textarea` or `a[href]`\n- when closing, it returns to the element that had it before opening\n- `Escape` and the `Close` button call `onClose`\n- `Tab` on the last element leads to the first, and `Shift+Tab` on the first to the last\n\nExample: the focus is on `Edit`; the dialog opens and closes → the focus is on `Edit` again."
+  },
+  "preview": "<Page />",
+  "starterCode": "import { useEffect, useRef, useState } from 'react';\n\nfunction Modal({ title, onClose, children }) {\n  return (\n    <div>\n      <h2>{title}</h2>\n      {children}\n      <button onClick={onClose}>Close</button>\n    </div>\n  );\n}\n\nfunction Page() {\n  const [open, setOpen] = useState(false);\n  return (\n    <div>\n      <button onClick={() => setOpen(true)}>Edit</button>\n      {open && (\n        <Modal title=\"Edit name\" onClose={() => setOpen(false)}>\n          <label>\n            Name <input />\n          </label>\n        </Modal>\n      )}\n    </div>\n  );\n}",
+  "tests": "const open = async () => { await render(<Page />); await user.click(screen.getByRole('button', { name: 'Edit' })); };\nconst press = async (key, shiftKey = false) => { const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }); await React.act(async () => { document.activeElement.dispatchEvent(event); }); return event.defaultPrevented; };\ntest({ sr: \"fokus ide unutra i vraća se\", en: \"the focus goes in and comes back\" }, async () => {\n  await open();\n  expect(screen.getByRole('dialog', { name: 'Edit name' }).getAttribute('aria-modal')).toBe('true');\n  expect(document.activeElement).toBe(screen.getByLabelText('Name'));\n  await user.click(screen.getByRole('button', { name: 'Close' }));\n  expect(screen.queryByRole('dialog')).toBe(null);\n  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit' }));\n});\ntest({ sr: \"Escape\", en: \"Escape\" }, async () => {\n  await open();\n  await press('Escape');\n  expect(screen.queryByRole('dialog')).toBe(null);\n  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit' }));\n});",
+  "hiddenTests": "test(\"Tab goes in a circle, a middle element is left alone, a new onClose keeps the focus\", async () => {\n  await open();\n  expect(await press('Tab', true)).toBe(true);\n  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));\n  expect(await press('Tab')).toBe(true);\n  expect(document.activeElement).toBe(screen.getByLabelText('Name'));\n  expect(await press('Tab')).toBe(false);\n  let closed = 0;\n  const view = (n) => <Modal title=\"T\" onClose={() => { closed = n; }}><a href=\"#x\">Link</a><input aria-label=\"Field\" /></Modal>;\n  const { rerender } = await render(view(1));\n  expect(document.activeElement.textContent).toBe('Link');\n  await React.act(async () => screen.getByLabelText('Field').focus());\n  await rerender(view(2));\n  expect(document.activeElement).toBe(screen.getByLabelText('Field'));\n  await press('Escape');\n  expect(closed).toBe(2);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Fokus u efektu",
+        "en": "The focus in an effect"
+      },
+      "code": "import { useEffect, useRef, useState } from 'react';\n\nconst FOCUSABLE = 'button, input, select, textarea, a[href]';\n\nfunction Modal({ title, onClose, children }) {\n  const dialogRef = useRef(null);\n  const focusable = () => [...dialogRef.current.querySelectorAll(FOCUSABLE)];\n\n  useEffect(() => {\n    const previous = document.activeElement;\n    focusable()[0]?.focus();\n    return () => previous?.focus();\n  }, []);\n\n  function onKeyDown(event) {\n    if (event.key === 'Escape') onClose();\n    if (event.key !== 'Tab') return;\n    const items = focusable();\n    const [from, to] = event.shiftKey ? [items[0], items.at(-1)] : [items.at(-1), items[0]];\n    if (document.activeElement === from) {\n      event.preventDefault();\n      to.focus();\n    }\n  }\n\n  return (\n    <div role=\"dialog\" aria-modal=\"true\" aria-label={title} ref={dialogRef} onKeyDown={onKeyDown}>\n      <h2>{title}</h2>\n      {children}\n      <button onClick={onClose}>Close</button>\n    </div>\n  );\n}\n\nfunction Page() {\n  const [open, setOpen] = useState(false);\n  return (\n    <div>\n      <button onClick={() => setOpen(true)}>Edit</button>\n      {open && (\n        <Modal title=\"Edit name\" onClose={() => setOpen(false)}>\n          <label>\n            Name <input />\n          </label>\n        </Modal>\n      )}\n    </div>\n  );\n}",
+      "note": {
+        "sr": "HTML ima i element `<dialog>`: njegova metoda `showModal()` sama drži fokus unutra i vraća ga pri zatvaranju.",
+        "en": "HTML also has the element `<dialog>`: its method `showModal()` keeps the focus inside and returns it on closing by itself."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Spisak elemenata koji mogu da prime fokus, za ovaj zadatak.",
+            "en": "The list of elements that can receive the focus, for this exercise."
+          }
+        },
+        {
+          "lines": [
+            9,
+            17
+          ],
+          "text": {
+            "sr": "Prazan niz zavisnosti: pamćenje i vraćanje fokusa se dešavaju jednom, pri otvaranju i pri zatvaranju. Novo `onClose` iz roditelja ne sme da pomeri fokus dok korisnik kuca.",
+            "en": "An empty dependency array: remembering and returning the focus happen once, on opening and on closing. A new `onClose` from the parent must not move the focus while the user is typing."
+          }
+        },
+        {
+          "lines": [
+            18,
+            33
+          ],
+          "text": {
+            "sr": "Samo na krajevima preuzimamo `Tab`. Između njih pregledač sam ide redom.",
+            "en": "We take over `Tab` only at the ends. Between them the browser goes in order by itself."
+          }
+        },
+        {
+          "lines": [
+            35,
+            49
+          ],
+          "text": {
+            "sr": "Strana iz početnog koda.",
+            "en": "The page from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

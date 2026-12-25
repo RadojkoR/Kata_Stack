@@ -1,0 +1,69 @@
+{
+  "id": "shop-124-best-sellers",
+  "title": {
+    "sr": "Najprodavaniji proizvod nije najprodavaniji",
+    "en": "The best seller is not the best seller"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "group-by",
+    "subqueries"
+  ],
+  "type": "ticket",
+  "key": "SHOP-124",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, magacin**\n\n„Na polici ’najprodavanije’ stoji tastatura, a kablova prodamo skoro duplo više! A tablet se prodaje isto kao laptop, pa ga nigde nema.“\n\nUpit je u `best-sellers.sql`: za svaku kategoriju vraća jedan proizvod.\n\nGotovo je kad upit vraća kolone `category`, `name` i `sold`, uz ova pravila:\n- `sold` je broj prodatih **komada**, a ne broj porudžbina\n- otkazane porudžbine (`cancelled`) se ne računaju\n- za svaku kategoriju se vraća proizvod sa najviše komada; ako ih je više sa istim brojem, vraćaju se svi\n- kategorija bez prodaje nije na spisku\n- red ide po kategoriji, pa po imenu\n\nPrimeri:\n- dodatna oprema: 5 kablova i 3 tastature → `USB cable`, 5\n- računari: laptop i tablet, po 1 → dva reda",
+    "en": "**Reported by: Goran, warehouse**\n\n\"On the 'best sellers' shelf there is a keyboard, and we sell almost twice as many cables! And the tablet sells the same as the laptop, but it is nowhere to be seen.\"\n\nThe query is in `best-sellers.sql`: it returns one product for every category.\n\nDone when the query returns the columns `category`, `name` and `sold`, with these rules:\n- `sold` is the number of **pieces** sold, not the number of orders\n- cancelled orders (`cancelled`) do not count\n- for every category the product with the most pieces is returned; if several have the same number, all are returned\n- a category without sales is not on the list\n- the order is by category, then by name\n\nExamples:\n- accessories: 5 cables and 3 keyboards → `USB cable`, 5\n- computers: a laptop and a tablet, 1 each → two rows"
+  },
+  "files": [
+    {
+      "name": "best-sellers.sql",
+      "code": "-- Best seller of every category\nSELECT DISTINCT ON (p.category) p.category, p.name, count(*) AS sold\nFROM products p\nJOIN order_items oi ON oi.product_id = p.id\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status <> 'cancelled'\nGROUP BY p.id\nORDER BY p.category, sold DESC, p.name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"najviše komada po kategoriji\",\"en\":\"the most pieces by category\"},\"ordered\":true,\"columns\":[\"category\",\"name\",\"sold\"],\"rows\":[[\"accessories\",\"USB cable\",5],[\"audio\",\"Headphones\",1],[\"computers\",\"Laptop\",1],[\"computers\",\"Tablet\",1]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rang unutar kategorije",
+        "en": "The rank within a category"
+      },
+      "files": [
+        {
+          "name": "best-sellers.sql",
+          "code": "-- Best seller of every category\nSELECT category, name, sold\nFROM (\n  SELECT p.category, p.name, sum(oi.quantity) AS sold,\n    rank() OVER (PARTITION BY p.category ORDER BY sum(oi.quantity) DESC) AS place\n  FROM products p\n  JOIN order_items oi ON oi.product_id = p.id\n  JOIN orders o ON o.id = oi.order_id\n  WHERE o.status <> 'cancelled'\n  GROUP BY p.id\n) AS ranked\nWHERE place = 1\nORDER BY category, name;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "best-sellers.sql",
+          "lines": [
+            2,
+            11
+          ],
+          "text": {
+            "sr": "`sum(oi.quantity)` broji komade, dok je `count(*)` brojao porudžbine. `rank` svakoj kategoriji posebno deli mesta, a jednaki dobijaju isto mesto. `DISTINCT ON` je uvek zadržavao samo jedan red.",
+            "en": "`sum(oi.quantity)` counts pieces, while `count(*)` counted orders. `rank` gives out places separately in every category, and equal ones get the same place. `DISTINCT ON` always kept only one row."
+          }
+        },
+        {
+          "file": "best-sellers.sql",
+          "lines": [
+            12,
+            13
+          ],
+          "text": {
+            "sr": "Rang može da se proveri tek u spoljašnjem upitu, jer se računa posle `WHERE` i `GROUP BY`.",
+            "en": "The rank can only be checked in the outer query, because it is calculated after `WHERE` and `GROUP BY`."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"a new leader and a tie\",\"setup\":\"INSERT INTO order_items VALUES (6, 2, 3), (5, 6, 1), (7, 8, 90)\",\"ordered\":true,\"columns\":[\"category\",\"name\",\"sold\"],\"rows\":[[\"accessories\",\"USB cable\",5],[\"audio\",\"Headphones\",1],[\"audio\",\"Speaker\",1],[\"computers\",\"Monitor\",3]]}]"
+}

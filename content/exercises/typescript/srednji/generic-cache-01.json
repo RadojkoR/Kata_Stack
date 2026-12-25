@@ -1,0 +1,64 @@
+{
+  "id": "generic-cache-01",
+  "title": {
+    "sr": "Keš sa tipom ključa i vrednosti",
+    "en": "A cache with key and value types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "generics",
+    "classes",
+    "caching"
+  ],
+  "description": {
+    "sr": "Napiši klasu `Cache<K, V>`:\n- `getOrCreate(key, create)` vraća sačuvanu vrednost; ako je nema, poziva `create(key)`, čuva rezultat i vraća ga\n- `clear(key)` briše vrednost za taj ključ\n- `size` je broj sačuvanih vrednosti; čita se bez zagrada\n\nPravilo: i `undefined` i `0` su vrednosti koje se pamte, pa se `create` za isti ključ ne poziva ponovo dok se ključ ne obriše.\n\nPrimer:\n```ts\nconst cache = new Cache<number, string>();\ncache.getOrCreate(1, (id) => 'user ' + id); // 'user 1'\ncache.getOrCreate(1, () => 'other');        // 'user 1', create se ne poziva\ncache.size;                                 // 1\ncache.clear(1);\ncache.getOrCreate(1, () => 'other');        // 'other'\n```",
+    "en": "Write a class `Cache<K, V>`:\n- `getOrCreate(key, create)` returns the stored value; if there is none, it calls `create(key)`, stores the result and returns it\n- `clear(key)` deletes the value for that key\n- `size` is the number of stored values; it is read without parentheses\n\nA rule: both `undefined` and `0` are values that are remembered, so `create` is not called again for the same key until the key is cleared.\n\nExample:\n```ts\nconst cache = new Cache<number, string>();\ncache.getOrCreate(1, (id) => 'user ' + id); // 'user 1'\ncache.getOrCreate(1, () => 'other');        // 'user 1', create is not called\ncache.size;                                 // 1\ncache.clear(1);\ncache.getOrCreate(1, () => 'other');        // 'other'\n```"
+  },
+  "starterCode": "class Cache<K, V> {\n  get size(): number {\n    // your code\n    return -1;\n  }\n\n  getOrCreate(key: K, create: (key: K) => V): V {\n    // your code\n    return undefined as V;\n  }\n\n  clear(key: K): void {\n    // your code\n  }\n}",
+  "tests": "test({ sr: \"pamti vrednost\", en: \"remembers a value\" }, async () => {\n  const cache = new Cache<number, string>();\n  expect(cache.getOrCreate(1, (id) => 'user ' + id)).toBe('user 1');\n  expect(cache.getOrCreate(1, () => 'other')).toBe('user 1');\n  expect(cache.size).toBe(1);\n});\ntest({ sr: \"brisanje\", en: \"clearing\" }, async () => {\n  const cache = new Cache<string, number>();\n  cache.getOrCreate('a', () => 1);\n  cache.clear('a');\n  expect(cache.size).toBe(0);\n  expect(cache.getOrCreate('a', () => 2)).toBe(2);\n});",
+  "hiddenTests": "test(\"undefined and zero are remembered\", async () => {\n  let calls = 0;\n  const cache = new Cache<string, number | undefined>();\n  for (let i = 0; i < 3; i++) cache.getOrCreate('u', () => { calls++; return undefined; });\n  for (let i = 0; i < 3; i++) cache.getOrCreate('z', () => { calls++; return 0; });\n  expect(calls).toBe(2);\n  expect(cache.size).toBe(2);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map i has",
+        "en": "A Map and has"
+      },
+      "code": "class Cache<K, V> {\n  #values = new Map<K, V>();\n\n  get size(): number {\n    return this.#values.size;\n  }\n\n  getOrCreate(key: K, create: (key: K) => V): V {\n    if (!this.#values.has(key)) this.#values.set(key, create(key));\n    return this.#values.get(key) as V;\n  }\n\n  clear(key: K): void {\n    this.#values.delete(key);\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`K` i `V` se biraju kad se klasa pravi, pa ista klasa radi za svaki par tipova.",
+            "en": "`K` and `V` are chosen when the class is created, so the same class works for any pair of types."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "`has` pita da li ključ postoji. Provera same vrednosti ne bi razlikovala sačuvano `undefined` od nesačuvanog.",
+            "en": "`has` asks whether the key exists. Checking the value itself would not tell a stored `undefined` from nothing stored."
+          }
+        },
+        {
+          "lines": [
+            10,
+            16
+          ],
+          "text": {
+            "sr": "`get` po tipu može da vrati `undefined`, a mi znamo da ključ sada postoji. Zato je ovde `as V` opravdano.",
+            "en": "By its type `get` can return `undefined`, but we know the key exists now. So `as V` is justified here."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "nullable-fields-01",
+  "title": {
+    "sr": "Polja koja mogu da budu null",
+    "en": "Fields that can be null"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "generics",
+    "null"
+  ],
+  "description": {
+    "sr": "Prazna polja u formi se u bazi čuvaju kao `null`. Napiši dva tipa:\n\n- `Nullable<T>`: svako polje može da bude i `null`\n- `NonNullableFields<T>`: ni jedno polje ne može da bude `null` ni `undefined`\n\nOznaka `?` se u oba tipa ne menja.\n\nPrimeri:\n```ts\nNullable<{ id: number; name: string }>; // { id: number | null; name: string | null }\nNonNullableFields<{ id: number | null; name: string | undefined }>; // { id: number; name: string }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Empty fields of a form are kept in the database as `null`. Write two types:\n\n- `Nullable<T>`: every field can also be `null`\n- `NonNullableFields<T>`: no field can be `null` or `undefined`\n\nThe mark `?` does not change in either type.\n\nExamples:\n```ts\nNullable<{ id: number; name: string }>; // { id: number | null; name: string | null }\nNonNullableFields<{ id: number | null; name: string | undefined }>; // { id: number; name: string }\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type Nullable<T> = unknown;\ntype NonNullableFields<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Nullable<{ id: number; name: string }>, { id: number | null; name: string | null }>>;\ntype Case2 = Expect<Equal<NonNullableFields<{ id: number | null; name: string | undefined }>, { id: number; name: string }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<Nullable<{ a: 'x' | 'y' }>, { a: 'x' | 'y' | null }>>;\ntype Case4 = Expect<Equal<NonNullableFields<{ a: 0 | null | ''; b: boolean }>, { a: 0 | ''; b: boolean }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Mapirani tipovi",
+        "en": "Mapped types"
+      },
+      "code": "type Nullable<T> = { [K in keyof T]: T[K] | null };\ntype NonNullableFields<T> = { [K in keyof T]: NonNullable<T[K]> };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Prolazimo kroz sva polja i svakom tipu dodajemo `null`.",
+            "en": "We go through all the fields and add `null` to every type."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`NonNullable` izbacuje `null` i `undefined` iz unije, a ostale članove ne dira, ni `0` ni prazan tekst.",
+            "en": "`NonNullable` removes `null` and `undefined` from a union and leaves the other members alone, even `0` and the empty text."
+          }
+        }
+      ]
+    }
+  ]
+}

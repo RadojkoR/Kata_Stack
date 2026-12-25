@@ -1,0 +1,65 @@
+{
+  "id": "tabs-compound-01",
+  "title": {
+    "sr": "Tabovi iz delova",
+    "en": "Tabs from parts"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "context",
+    "components",
+    "events"
+  ],
+  "description": {
+    "sr": "Napravi komponente koje se slažu kao delovi:\n\n```jsx\n<Tabs defaultValue=\"info\">\n  <TabList>\n    <Tab value=\"info\">Info</Tab>\n    <Tab value=\"reviews\">Reviews</Tab>\n  </TabList>\n  <TabPanel value=\"info\">About the product</TabPanel>\n  <TabPanel value=\"reviews\">Five stars</TabPanel>\n</Tabs>\n```\n\n- vidi se samo panel izabranog taba\n- `TabList` ima `role=\"tablist\"`, `Tab` je dugme sa `role=\"tab\"` i `aria-selected`, a panel ima `role=\"tabpanel\"`\n- strelice `ArrowRight` i `ArrowLeft` na tabu biraju sledeći i prethodni, u krug, i prebacuju fokus na njega\n- delovi mogu da budu i dublje, unutar drugih elemenata\n\nDva `Tabs`-a na istoj strani rade nezavisno.\n\nPrimer: na poslednjem tabu `ArrowRight` bira prvi.",
+    "en": "Make components that are put together like parts:\n\n```jsx\n<Tabs defaultValue=\"info\">\n  <TabList>\n    <Tab value=\"info\">Info</Tab>\n    <Tab value=\"reviews\">Reviews</Tab>\n  </TabList>\n  <TabPanel value=\"info\">About the product</TabPanel>\n  <TabPanel value=\"reviews\">Five stars</TabPanel>\n</Tabs>\n```\n\n- only the panel of the selected tab is shown\n- `TabList` has `role=\"tablist\"`, `Tab` is a button with `role=\"tab\"` and `aria-selected`, and a panel has `role=\"tabpanel\"`\n- the arrows `ArrowRight` and `ArrowLeft` on a tab select the next and the previous one, in a circle, and move the focus to it\n- the parts can also be deeper, inside other elements\n\nTwo `Tabs` on the same page work independently.\n\nExample: on the last tab `ArrowRight` selects the first."
+  },
+  "preview": "<Tabs defaultValue=\"info\"><TabList><Tab value=\"info\">Info</Tab><Tab value=\"reviews\">Reviews</Tab></TabList><TabPanel value=\"info\">About the product</TabPanel><TabPanel value=\"reviews\">Five stars</TabPanel></Tabs>",
+  "starterCode": "import { createContext, useContext, useState } from 'react';\n\nfunction Tabs({ defaultValue, children }) {\n  return <div>{children}</div>;\n}\n\nfunction TabList({ children }) {\n  return <div role=\"tablist\">{children}</div>;\n}\n\nfunction Tab({ value, children }) {\n  return <button role=\"tab\">{children}</button>;\n}\n\nfunction TabPanel({ value, children }) {\n  return <div role=\"tabpanel\">{children}</div>;\n}",
+  "tests": "const Demo = ({ first = 'a' }) => <Tabs defaultValue={first}><section><TabList><Tab value=\"a\">One</Tab><span><Tab value=\"b\">Two</Tab></span><Tab value=\"c\">Three</Tab></TabList></section><TabPanel value=\"a\">Panel A</TabPanel><div><TabPanel value=\"b\">Panel B</TabPanel></div><TabPanel value=\"c\">Panel C</TabPanel></Tabs>;\nconst tab = (name) => screen.getByRole('tab', { name });\nconst panel = () => screen.getByRole('tabpanel').textContent;\ntest({ sr: \"klik\", en: \"a click\" }, async () => {\n  await render(<Demo />);\n  expect(panel()).toBe('Panel A');\n  await user.click(tab('Two'));\n  expect(panel()).toBe('Panel B');\n  expect([tab('One'), tab('Two')].map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true']);\n});\ntest({ sr: \"strelice\", en: \"the arrows\" }, async () => {\n  await render(<Demo />);\n  await user.click(tab('One'));\n  await user.keyboard(tab('One'), 'ArrowRight');\n  expect(panel()).toBe('Panel B');\n  expect(document.activeElement).toBe(tab('Two'));\n  await user.keyboard(tab('Two'), 'ArrowLeft');\n  expect(panel()).toBe('Panel A');\n});",
+  "hiddenTests": "test(\"around the ends, other keys, two on the page\", async () => {\n  await render(<Demo first=\"c\" />);\n  await user.keyboard(tab('Three'), 'ArrowRight');\n  expect(panel()).toBe('Panel A');\n  await user.keyboard(tab('One'), 'ArrowLeft');\n  expect(panel()).toBe('Panel C');\n  await user.keyboard(tab('Three'), 'a');\n  expect(panel()).toBe('Panel C');\n  await render(<Demo first=\"b\" />);\n  await user.click(screen.getAllByRole('tab', { name: 'One' })[1]);\n  expect(screen.getAllByRole('tabpanel').map((p) => p.textContent)).toEqual(['Panel C', 'Panel A']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Kontekst i dugmad iz spiska",
+        "en": "A context and the buttons from the list"
+      },
+      "code": "import { createContext, useContext, useState } from 'react';\n\nconst TabsContext = createContext(null);\n\nfunction Tabs({ defaultValue, children }) {\n  const [selected, setSelected] = useState(defaultValue);\n  return (\n    <TabsContext value={{ selected, setSelected }}>\n      <div>{children}</div>\n    </TabsContext>\n  );\n}\n\nfunction TabList({ children }) {\n  function onKeyDown(event) {\n    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];\n    if (!step) return;\n    const tabs = [...event.currentTarget.querySelectorAll('[role=\"tab\"]')];\n    const next = tabs.at((tabs.indexOf(event.target) + step) % tabs.length);\n    next.focus();\n    next.click();\n  }\n  return (\n    <div role=\"tablist\" onKeyDown={onKeyDown}>\n      {children}\n    </div>\n  );\n}\n\nfunction Tab({ value, children }) {\n  const { selected, setSelected } = useContext(TabsContext);\n  return (\n    <button role=\"tab\" aria-selected={selected === value} onClick={() => setSelected(value)}>\n      {children}\n    </button>\n  );\n}\n\nfunction TabPanel({ value, children }) {\n  const { selected } = useContext(TabsContext);\n  if (selected !== value) return null;\n  return <div role=\"tabpanel\">{children}</div>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            12
+          ],
+          "text": {
+            "sr": "Kontekst spaja delove bez prosleđivanja svojstava, pa mogu da stoje na bilo kojoj dubini. Svaki `Tabs` daje svoju vrednost.",
+            "en": "The context connects the parts without passing props, so they can stand at any depth. Every `Tabs` gives its own value."
+          }
+        },
+        {
+          "lines": [
+            14,
+            17
+          ],
+          "text": {
+            "sr": "Pritisak na taster „ispliva“ od dugmeta do spiska, pa je dovoljan jedan slušalac.",
+            "en": "A key press bubbles from the button up to the list, so one listener is enough."
+          }
+        },
+        {
+          "lines": [
+            18,
+            43
+          ],
+          "text": {
+            "sr": "Redosled čitamo iz same strane, pa tabovi ne moraju da se prijavljuju. `at` sa -1 daje poslednji, a ostatak pri deljenju vraća na prvi.",
+            "en": "We read the order from the page itself, so the tabs do not have to register. `at` with -1 gives the last one, and the remainder brings us back to the first."
+          }
+        }
+      ]
+    }
+  ]
+}

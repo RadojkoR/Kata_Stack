@@ -1,0 +1,65 @@
+{
+  "id": "ref-handle-01",
+  "title": {
+    "sr": "Polje kojim roditelj upravlja",
+    "en": "A field the parent can command"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "refs",
+    "components",
+    "forms"
+  ],
+  "description": {
+    "sr": "Roditelj nekad mora da kaže detetu „uradi“, npr. da obriše polje i stavi fokus u njega. Za to služi `ref`, koji je u React-u 19 obično svojstvo, i hook `useImperativeHandle(ref, () => ({ ... }))`, koji određuje šta roditelj dobija u `ref.current`.\n\nNapiši `CodeInput({ label, length, ref })`:\n- polje sa `label`; prima samo cifre, najviše `length`, a ostalo se odbacuje pri kucanju\n- `ref.current` ima tačno tri metode: `focus()`, `clear()` (prazni polje i stavlja fokus) i `getValue()`\n- sam DOM element nije dostupan roditelju\n\nZatim dopuni `Login({ verify })`: dugme `Confirm` poziva `verify(code)`, koji vraća `true` ili `false`. Za `true` piše `Welcome`, a za `false` `Wrong code`, polje se prazni i dobija fokus.\n\nPrimer: kucanje `12a34` sa `length={4}` → u polju je `1234`.",
+    "en": "A parent sometimes has to tell a child \"do it\", for example to clear a field and put the focus in it. That is what `ref` is for, which is an ordinary prop in React 19, and the hook `useImperativeHandle(ref, () => ({ ... }))`, which decides what the parent gets in `ref.current`.\n\nWrite `CodeInput({ label, length, ref })`:\n- a field with a `label`; it accepts only digits, at most `length`, and the rest is dropped while typing\n- `ref.current` has exactly three methods: `focus()`, `clear()` (empties the field and gives it the focus) and `getValue()`\n- the DOM element itself is not available to the parent\n\nThen extend `Login({ verify })`: the button `Confirm` calls `verify(code)`, which returns `true` or `false`. For `true` it says `Welcome`, and for `false` `Wrong code`, and the field is emptied and gets the focus.\n\nExample: typing `12a34` with `length={4}` → the field has `1234`."
+  },
+  "preview": "<Login verify={(code) => code === '1234'} />",
+  "starterCode": "import { useImperativeHandle, useRef, useState } from 'react';\n\nfunction CodeInput({ label, length, ref }) {\n  return (\n    <label>\n      {label} <input />\n    </label>\n  );\n}\n\nfunction Login({ verify }) {\n  const codeRef = useRef(null);\n  const [message, setMessage] = useState('');\n\n  return (\n    <div>\n      <CodeInput label=\"Code\" length={4} ref={codeRef} />\n      <button>Confirm</button>\n      <p>{message}</p>\n    </div>\n  );\n}",
+  "tests": "const input = (name = 'Code') => screen.getByLabelText(name);\nconst confirm = () => user.click(screen.getByRole('button', { name: 'Confirm' }));\ntest({ sr: \"pogrešan pa tačan kod\", en: \"a wrong code, then the right one\" }, async () => {\n  await render(<Login verify={(code) => code === '1234'} />);\n  await user.type(input(), '9999');\n  await confirm();\n  screen.getByText('Wrong code');\n  expect([input().value, document.activeElement === input()]).toEqual(['', true]);\n  await user.type(input(), '12a34');\n  await confirm();\n  screen.getByText('Welcome');\n});\ntest({ sr: \"samo cifre\", en: \"only digits\" }, async () => {\n  await render(<Login verify={() => true} />);\n  await user.type(input(), 'a1-2 3456');\n  expect(input().value).toBe('1234');\n});",
+  "hiddenTests": "test(\"exactly three methods, another length, two fields\", async () => {\n  const a = { current: null }, b = { current: null };\n  await render(<div><CodeInput label=\"A\" length={2} ref={a} /><CodeInput label=\"B\" length={6} ref={b} /></div>);\n  expect(Object.keys(a.current).sort()).toEqual(['clear', 'focus', 'getValue']);\n  await user.type(input('A'), '123'); await user.type(input('B'), '123');\n  expect([a.current.getValue(), b.current.getValue()]).toEqual(['12', '123']);\n  await React.act(async () => a.current.focus());\n  expect(document.activeElement).toBe(input('A'));\n  await React.act(async () => b.current.clear());\n  expect([input('A').value, input('B').value, document.activeElement === input('B')]).toEqual(['12', '', true]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "useImperativeHandle",
+        "en": "useImperativeHandle"
+      },
+      "code": "import { useImperativeHandle, useRef, useState } from 'react';\n\nfunction CodeInput({ label, length, ref }) {\n  const [value, setValue] = useState('');\n  const inputRef = useRef(null);\n\n  useImperativeHandle(ref, () => ({\n    focus: () => inputRef.current.focus(),\n    clear() {\n      setValue('');\n      inputRef.current.focus();\n    },\n    getValue: () => value,\n  }));\n\n  return (\n    <label>\n      {label}{' '}\n      <input\n        ref={inputRef}\n        inputMode=\"numeric\"\n        value={value}\n        onChange={(e) => setValue(e.target.value.replace(/\\D/g, '').slice(0, length))}\n      />\n    </label>\n  );\n}\n\nfunction Login({ verify }) {\n  const codeRef = useRef(null);\n  const [message, setMessage] = useState('');\n\n  function confirm() {\n    const isRight = verify(codeRef.current.getValue());\n    setMessage(isRight ? 'Welcome' : 'Wrong code');\n    if (!isRight) codeRef.current.clear();\n  }\n\n  return (\n    <div>\n      <CodeInput label=\"Code\" length={4} ref={codeRef} />\n      <button onClick={confirm}>Confirm</button>\n      <p>{message}</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            14
+          ],
+          "text": {
+            "sr": "`inputRef` je naš, za pravi element, a `ref` je od roditelja i dobija samo ono što mi dozvolimo.",
+            "en": "`inputRef` is ours, for the real element, and `ref` is from the parent and gets only what we allow."
+          }
+        },
+        {
+          "lines": [
+            16,
+            27
+          ],
+          "text": {
+            "sr": "Čistimo vrednost pre upisa u stanje, pa se nedozvoljeni znak ne pojavi ni na trenutak. Radi i kad se kod nalepi.",
+            "en": "We clean the value before writing it to the state, so a character that is not allowed does not appear even for a moment. It works when a code is pasted too."
+          }
+        },
+        {
+          "lines": [
+            29,
+            46
+          ],
+          "text": {
+            "sr": "Fokus i brisanje su radnje, a ne podaci, pa im odgovara `ref`. Ono što se prikazuje i dalje ide kroz stanje.",
+            "en": "Focusing and clearing are actions, not data, so a `ref` suits them. What is displayed still goes through the state."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "monthly-sales-api-01",
+  "title": {
+    "sr": "Prodaja po mesecima za grafikon",
+    "en": "Sales by month for a chart"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "dates",
+    "aggregation",
+    "group-by"
+  ],
+  "description": {
+    "sr": "Grafikon traži po jednu tačku za svaki mesec, i kad prodaje nije bilo.\n\nNapiši `GET /reports/sales?from=2024-12&to=2025-03` → niz `{ month, orders, revenue }`:\n- po jedan član za svaki mesec od `from` do `to`, uključujući oba, redom\n- `month` je tekst `YYYY-MM`\n- računaju se samo plaćene (`paid`) porudžbine: `orders` je njihov broj, a `revenue` zbir `quantity * price`\n- mesec bez prodaje ima dve nule\n\nGreška je 400 i `{ error: 'Invalid period' }` ako:\n- `from` ili `to` nije u obliku `YYYY-MM`, sa mesecom od 01 do 12\n- `from` je posle `to`\n- period je duži od 24 meseca\n\nPrimer: `?from=2025-02&to=2025-03` → `[{ \"month\": \"2025-02\", \"orders\": 1, \"revenue\": 100 }, { \"month\": \"2025-03\", \"orders\": 0, \"revenue\": 0 }]`",
+    "en": "The chart needs one point for every month, even when there were no sales.\n\nWrite `GET /reports/sales?from=2024-12&to=2025-03` → an array of `{ month, orders, revenue }`:\n- one member for every month from `from` to `to`, including both, in order\n- `month` is a text `YYYY-MM`\n- only paid (`paid`) orders count: `orders` is their number, and `revenue` the sum of `quantity * price`\n- a month without sales has two zeros\n\nThe error is 400 and `{ error: 'Invalid period' }` if:\n- `from` or `to` is not in the form `YYYY-MM`, with a month from 01 to 12\n- `from` is after `to`\n- the period is longer than 24 months\n\nExample: `?from=2025-02&to=2025-03` → `[{ \"month\": \"2025-02\", \"orders\": 1, \"revenue\": 100 }, { \"month\": \"2025-03\", \"orders\": 0, \"revenue\": 0 }]`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/reports/sales', async (req, res) => {\n  // your code\n  res.json([]);\n});",
+  "tests": "const get = async (from, to) => { const res = await request(app).get(`/reports/sales?from=${from}&to=${to}`); return res.status === 200 ? res.body : [res.status, res.body.error]; };\ntest({ sr: \"meseci sa prodajom i bez\", en: \"months with and without sales\" }, async () => {\n  expect(await get('2025-02', '2025-03')).toEqual([{ month: '2025-02', orders: 1, revenue: 100 }, { month: '2025-03', orders: 0, revenue: 0 }]);\n  expect((await get('2024-12', '2025-01')).map((m) => [m.month, m.orders, m.revenue])).toEqual([['2024-12', 0, 0], ['2025-01', 2, 1020]]);\n});\ntest({ sr: \"loš period\", en: \"a bad period\" }, async () => {\n  expect(await get('2025-13', '2025-14')).toEqual([400, 'Invalid period']);\n  expect(await get('2025-03', '2025-02')).toEqual([400, 'Invalid period']);\n});",
+  "hiddenTests": "test(\"the edges of a month, limits, bad texts, one month\", async () => {\n  await db.query(\"INSERT INTO orders VALUES (8, 1, '2025-01-31', 'paid'), (9, 1, '2025-02-01', 'paid'), (10, 1, '2025-01-01', 'paid')\");\n  expect((await get('2025-01', '2025-02')).map((m) => m.orders)).toEqual([4, 2]);\n  expect(await get('2025-01', '2025-01')).toHaveLength(1);\n  expect(await get('2023-01', '2024-12')).toHaveLength(24);\n  expect(await get('2023-01', '2025-01')).toEqual([400, 'Invalid period']);\n  for (const bad of ['', '2025', '2025-1', 'abc', '2025-01-01', '2025-00']) expect((await get(bad, '2025-03'))[0]).toBe(400);\n  expect((await request(app).get('/reports/sales')).status).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "generate_series",
+        "en": "generate_series"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\nconst MONTH = /^\\d{4}-(0[1-9]|1[0-2])$/;\nconst monthIndex = (text) => Number(text.slice(0, 4)) * 12 + Number(text.slice(5));\n\nconst SALES = `\n  SELECT to_char(m.start, 'YYYY-MM') AS month,\n         count(DISTINCT o.id)::int AS orders,\n         coalesce(sum(oi.quantity * p.price), 0)::int AS revenue\n  FROM generate_series($1::date, $2::date, interval '1 month') AS m (start)\n  LEFT JOIN orders o ON o.status = 'paid'\n    AND o.order_date >= m.start AND o.order_date < m.start + interval '1 month'\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  LEFT JOIN products p ON p.id = oi.product_id\n  GROUP BY m.start\n  ORDER BY m.start`;\n\napp.get('/reports/sales', async (req, res) => {\n  const { from, to } = req.query;\n  const isValid = MONTH.test(from) && MONTH.test(to) && from <= to && monthIndex(to) - monthIndex(from) < 24;\n  if (!isValid) return res.status(400).json({ error: 'Invalid period' });\n  const { rows } = await pool.query(SALES, [`${from}-01`, `${to}-01`]);\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Meseci se porede kao tekst, jer `YYYY-MM` ima uvek istu dužinu. Broj meseci od nule olakšava račun dužine.",
+            "en": "Months are compared as text, because `YYYY-MM` always has the same length. Counting months from zero makes the length easy to calculate."
+          }
+        },
+        {
+          "lines": [
+            9,
+            27
+          ],
+          "text": {
+            "sr": "`generate_series` pravi redove za sve mesece. Prodaja se zatim dodaje sa `LEFT JOIN`, pa mesec bez nje ostaje. Uslov za `paid` je u `ON`. U `WHERE` bi izbacio baš prazne mesece.",
+            "en": "`generate_series` makes rows for all months. The sales are then added with a `LEFT JOIN`, so a month without them stays. The condition for `paid` is in `ON`. In `WHERE` it would drop exactly the empty months."
+          }
+        }
+      ]
+    }
+  ]
+}

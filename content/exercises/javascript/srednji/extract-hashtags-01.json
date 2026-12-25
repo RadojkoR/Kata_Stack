@@ -1,0 +1,62 @@
+{
+  "id": "extract-hashtags-01",
+  "title": {
+    "sr": "Oznake iz teksta",
+    "en": "Hashtags from a text"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "regex",
+    "strings"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `extractHashtags(text)` koja vraća niz svih oznaka iz teksta, bez znaka `#`.\n\nOznaka je znak `#` i iza njega bar jedno slovo engleske abecede, cifra ili donja crta. Prvi drugačiji znak je završava.\n\nPravila:\n- redosled je kao u tekstu\n- oznaka koja se ponavlja ostaje u rezultatu svaki put\n- sam znak `#` nije oznaka\n- za tekst bez oznaka rezultat je prazan niz\n\nPrimeri:\n- `extractHashtags('I love #js and #css!')` → `['js', 'css']`\n- `extractHashtags('#one #one')` → `['one', 'one']`\n- `extractHashtags('Number # 5')` → `[]`\n- `extractHashtags('#web_dev2, ok')` → `['web_dev2']`\n- `extractHashtags('hello')` → `[]`",
+    "en": "Write a function `extractHashtags(text)` that returns an array of all hashtags in the text, without the character `#`.\n\nA hashtag is the character `#` followed by at least one letter of the English alphabet, digit or underscore. The first other character ends it.\n\nRules:\n- the order is as in the text\n- a repeated hashtag is in the result every time\n- the character `#` alone is not a hashtag\n- for a text without hashtags the result is an empty array\n\nExamples:\n- `extractHashtags('I love #js and #css!')` → `['js', 'css']`\n- `extractHashtags('#one #one')` → `['one', 'one']`\n- `extractHashtags('Number # 5')` → `[]`\n- `extractHashtags('#web_dev2, ok')` → `['web_dev2']`\n- `extractHashtags('hello')` → `[]`"
+  },
+  "starterCode": "function extractHashtags(text) {\n  // your code\n}",
+  "tests": "test({ sr: \"dve oznake\", en: \"two hashtags\" }, async () => {\n  expect(extractHashtags('I love #js and #css!')).toEqual(['js', 'css']);\n});\ntest({ sr: \"bez oznaka\", en: \"no hashtags\" }, async () => {\n  expect(extractHashtags('hello')).toEqual([]);\n});",
+  "hiddenTests": "test(\"repeats, a lone character, punctuation\", async () => {\n  expect(extractHashtags('#one #one')).toEqual(['one', 'one']);\n  expect(extractHashtags('Number # 5')).toEqual([]);\n  expect(extractHashtags('#web_dev2, ok')).toEqual(['web_dev2']);\n  expect(extractHashtags('(#a)#b')).toEqual(['a', 'b']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "matchAll",
+        "en": "matchAll"
+      },
+      "code": "function extractHashtags(text) {\n  return Array.from(text.matchAll(/#(\\w+)/g), (match) => match[1]);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`matchAll` vraća sve pogotke redom. Kod svakog je na mestu 0 ceo pogodak, a na mestu 1 deo iz zagrade, dakle ime bez `#`.",
+            "en": "`matchAll` returns all matches in order. In each, position 0 has the whole match and position 1 the part in parentheses, that is the name without `#`."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "match i slice",
+        "en": "match and slice"
+      },
+      "code": "function extractHashtags(text) {\n  return (text.match(/#\\w+/g) ?? []).map((tag) => tag.slice(1));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`match` sa zastavicom `g` vraća cele pogotke, a kad ih nema vraća `null`. Zato je potreban prazan niz.",
+            "en": "`match` with the flag `g` returns whole matches, and `null` when there are none. That is why the empty array is needed."
+          }
+        }
+      ]
+    }
+  ]
+}

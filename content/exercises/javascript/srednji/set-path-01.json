@@ -1,0 +1,68 @@
+{
+  "id": "set-path-01",
+  "title": {
+    "sr": "Upis po putanji bez menjanja originala",
+    "en": "Writing by a path without changing the original"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "objects",
+    "immutability",
+    "recursion"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `setPath(obj, path, value)` koja vraća **nov** objekat, u kome je na putanji `path` upisano `value`. Putanja je tekst, npr. `'user.address.city'`.\n\nPravila:\n- originalni objekat se ne menja, ni na jednom nivou\n- delovi koji nisu na putanji ostaju **isti** objekti, ne kopije\n- ako neki deo putanje ne postoji, pravi se prazan objekat\n- nizovi se ne koriste\n\nPrimeri:\n- `setPath({ a: { b: 1 } }, 'a.b', 2)` → `{ a: { b: 2 } }`\n- `setPath({ a: 1 }, 'b', 2)` → `{ a: 1, b: 2 }`\n- `setPath({}, 'x.y.z', 1)` → `{ x: { y: { z: 1 } } }`\n\nPrimer za drugo pravilo:\n```\nconst state = { user: { name: 'Ana' }, cart: { total: 5 } };\nconst next = setPath(state, 'user.name', 'Mila');\nnext.cart === state.cart; // true\nnext.user === state.user; // false\n```",
+    "en": "Write a function `setPath(obj, path, value)` that returns a **new** object in which `value` is written at the path `path`. The path is a text, such as `'user.address.city'`.\n\nRules:\n- the original object is not changed, on any level\n- parts that are not on the path stay the **same** objects, not copies\n- if some part of the path does not exist, an empty object is created\n- arrays are not used\n\nExamples:\n- `setPath({ a: { b: 1 } }, 'a.b', 2)` → `{ a: { b: 2 } }`\n- `setPath({ a: 1 }, 'b', 2)` → `{ a: 1, b: 2 }`\n- `setPath({}, 'x.y.z', 1)` → `{ x: { y: { z: 1 } } }`\n\nAn example for the second rule:\n```\nconst state = { user: { name: 'Ana' }, cart: { total: 5 } };\nconst next = setPath(state, 'user.name', 'Mila');\nnext.cart === state.cart; // true\nnext.user === state.user; // false\n```"
+  },
+  "starterCode": "function setPath(obj, path, value) {\n  // your code\n}",
+  "tests": "test({ sr: \"menja vrednost na putanji\", en: \"changes the value at the path\" }, async () => {\n  expect(setPath({ a: { b: 1 } }, 'a.b', 2)).toEqual({ a: { b: 2 } });\n  expect(setPath({ a: 1 }, 'b', 2)).toEqual({ a: 1, b: 2 });\n});\ntest({ sr: \"pravi delove kojih nema\", en: \"creates missing parts\" }, async () => {\n  expect(setPath({}, 'x.y.z', 1)).toEqual({ x: { y: { z: 1 } } });\n});",
+  "hiddenTests": "test(\"the original stays, and other parts are shared\", async () => {\n  const state = { user: { name: 'Ana', home: { city: 'Nis' } }, cart: { total: 5 } };\n  const next = setPath(state, 'user.name', 'Mila');\n  expect(next).toEqual({ user: { name: 'Mila', home: { city: 'Nis' } }, cart: { total: 5 } });\n  expect(state.user.name).toBe('Ana');\n  expect(next.cart).toBe(state.cart);\n  expect(next.user.home).toBe(state.user.home);\n  expect(next.user === state.user).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rekurzija",
+        "en": "Recursion"
+      },
+      "code": "function setPath(obj, path, value) {\n  const [key, ...rest] = path.split('.');\n  if (rest.length === 0) return { ...obj, [key]: value };\n  return { ...obj, [key]: setPath(obj[key] ?? {}, rest.join('.'), value) };\n}",
+      "note": {
+        "sr": "Ovako rade i izmene stanja u React-u: kopiraju se samo delovi koji se menjaju, pa je lako videti šta je novo.",
+        "en": "State updates in React work this way too: only the parts that change are copied, so it is easy to see what is new."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Prvi deo putanje odvajamo od ostatka.",
+            "en": "We separate the first part of the path from the rest."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Na kraju putanje samo pravimo kopiju sa novom vrednošću.",
+            "en": "At the end of the path we just make a copy with the new value."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "Inače kopiramo ovaj nivo, a za `key` pozivamo istu funkciju nad manjim objektom. `...obj` prenosi ostala polja kao iste objekte. Prazan objekat stoji umesto dela koji ne postoji.",
+            "en": "Otherwise we copy this level, and for `key` we call the same function on a smaller object. `...obj` carries the other fields over as the same objects. An empty object stands in for a part that does not exist."
+          }
+        }
+      ]
+    }
+  ]
+}

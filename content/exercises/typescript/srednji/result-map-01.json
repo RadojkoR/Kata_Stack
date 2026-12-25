@@ -1,0 +1,64 @@
+{
+  "id": "result-map-01",
+  "title": {
+    "sr": "Rezultat umesto izuzetka",
+    "en": "A result instead of an exception"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "unions",
+    "generics",
+    "functional"
+  ],
+  "description": {
+    "sr": "Umesto da baci grešku, funkcija može da vrati `Result<T>`: ili `{ ok: true, value }` ili `{ ok: false, error }`. Tada tip podseća da treba obraditi oba slučaja.\n\nNapiši dve funkcije:\n- `mapResult(result, fn)`: uspeh pretvara u uspeh sa vrednošću `fn(value)`; neuspeh vraća nepromenjen\n- `unwrapOr(result, fallback)`: vraća vrednost, ili `fallback` kod neuspeha\n\nPrimeri:\n- `mapResult({ ok: true, value: 2 }, (n) => n * 10)` → `{ ok: true, value: 20 }`\n- `mapResult({ ok: false, error: 'x' }, (n) => n)` → `{ ok: false, error: 'x' }`, a `fn` se ne poziva\n- `unwrapOr({ ok: true, value: 0 }, 5)` → `0`\n- `unwrapOr({ ok: false, error: 'x' }, 5)` → `5`",
+    "en": "Instead of throwing an error, a function can return a `Result<T>`: either `{ ok: true, value }` or `{ ok: false, error }`. The type then reminds you to handle both cases.\n\nWrite two functions:\n- `mapResult(result, fn)`: turns a success into a success with the value `fn(value)`; a failure is returned unchanged\n- `unwrapOr(result, fallback)`: returns the value, or `fallback` for a failure\n\nExamples:\n- `mapResult({ ok: true, value: 2 }, (n) => n * 10)` → `{ ok: true, value: 20 }`\n- `mapResult({ ok: false, error: 'x' }, (n) => n)` → `{ ok: false, error: 'x' }`, and `fn` is not called\n- `unwrapOr({ ok: true, value: 0 }, 5)` → `0`\n- `unwrapOr({ ok: false, error: 'x' }, 5)` → `5`"
+  },
+  "starterCode": "type Result<T> = { ok: true; value: T } | { ok: false; error: string };\n\nfunction mapResult<T, U>(result: Result<T>, fn: (value: T) => U): Result<U> {\n  // your code\n  return { ok: false, error: '' };\n}\n\nfunction unwrapOr<T>(result: Result<T>, fallback: T): T {\n  // your code\n  return undefined as T;\n}",
+  "tests": "test({ sr: \"mapResult\", en: \"mapResult\" }, async () => {\n  expect(mapResult({ ok: true, value: 2 }, (n) => n * 10)).toEqual({ ok: true, value: 20 });\n  expect(mapResult({ ok: false, error: 'x' } as Result<number>, (n) => n + 1)).toEqual({ ok: false, error: 'x' });\n});\ntest({ sr: \"unwrapOr\", en: \"unwrapOr\" }, async () => {\n  expect(unwrapOr({ ok: true, value: 7 }, 5)).toBe(7);\n  expect(unwrapOr({ ok: false, error: 'x' }, 5)).toBe(5);\n});",
+  "hiddenTests": "test(\"falsy values, fn is not called on a failure\", async () => {\n  expect(unwrapOr({ ok: true, value: 0 }, 5)).toBe(0);\n  let calls = 0;\n  mapResult({ ok: false, error: 'x' } as Result<number>, () => calls++);\n  expect(calls).toBe(0);\n  expect(mapResult({ ok: true, value: '' }, (s) => s.length)).toEqual({ ok: true, value: 0 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Grana po ok",
+        "en": "Branching on ok"
+      },
+      "code": "type Result<T> = { ok: true; value: T } | { ok: false; error: string };\n\nfunction mapResult<T, U>(result: Result<T>, fn: (value: T) => U): Result<U> {\n  return result.ok ? { ok: true, value: fn(result.value) } : result;\n}\n\nfunction unwrapOr<T>(result: Result<T>, fallback: T): T {\n  return result.ok ? result.value : fallback;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`Result` je unija sa oznakom `ok`.",
+            "en": "`Result` is a union with the tag `ok`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`T` je tip pre, a `U` posle pretvaranja. Neuspeh u sebi nema `T`, pa isti objekat važi i kao `Result<U>`.",
+            "en": "`T` is the type before, and `U` after the conversion. A failure has no `T` in it, so the same object is also valid as `Result<U>`."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Gledamo `ok`, a ne samu vrednost, jer su i `0` i prazan tekst uspeh.",
+            "en": "We look at `ok`, not at the value itself, because `0` and an empty text are successes too."
+          }
+        }
+      ]
+    }
+  ]
+}

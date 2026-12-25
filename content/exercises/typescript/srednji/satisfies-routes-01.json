@@ -1,0 +1,63 @@
+{
+  "id": "satisfies-routes-01",
+  "title": {
+    "sr": "Spisak stranica sa tipom",
+    "en": "A list of pages with a type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "keyof",
+    "template-literals"
+  ],
+  "description": {
+    "sr": "`satisfies` proverava da li objekat odgovara tipu, ali mu ne menja tip. Zato TypeScript i dalje zna tačna imena polja.\n\nNapiši objekat `ROUTES` sa tri stranice i funkciju `linkTo(name, id)`:\n\n- `home` → putanja `/`\n- `products` → putanja `/products`\n- `product` → putanja `/products/:id`\n\n`linkTo` vraća putanju stranice `name`. Ako putanja sadrži `:id`, taj deo se zamenjuje brojem `id`. Ako je `id` potreban, a nije dat, baca se greška `Missing id`.\n\nPrimeri:\n- `linkTo('home')` → `'/'`\n- `linkTo('product', 5)` → `'/products/5'`\n- `linkTo('product', 0)` → `'/products/0'`\n- `linkTo('product')` → greška `Missing id`",
+    "en": "`satisfies` checks whether an object matches a type but does not change its type. So TypeScript still knows the exact field names.\n\nWrite an object `ROUTES` with three pages and a function `linkTo(name, id)`:\n\n- `home` → the path `/`\n- `products` → the path `/products`\n- `product` → the path `/products/:id`\n\n`linkTo` returns the path of the page `name`. If the path contains `:id`, that part is replaced with the number `id`. If the `id` is needed but not given, the error `Missing id` is thrown.\n\nExamples:\n- `linkTo('home')` → `'/'`\n- `linkTo('product', 5)` → `'/products/5'`\n- `linkTo('product', 0)` → `'/products/0'`\n- `linkTo('product')` → the error `Missing id`"
+  },
+  "starterCode": "const ROUTES = {\n  home: '/',\n  // add products and product\n} satisfies Record<string, `/${string}`>;\n\nfunction linkTo(name: keyof typeof ROUTES, id?: number): string {\n  // your code\n  return '';\n}",
+  "tests": "const link = linkTo as (name: string, id?: number) => string;\ntest({ sr: \"putanje\", en: \"paths\" }, async () => {\n  expect(link('home')).toBe('/');\n  expect(link('products')).toBe('/products');\n  expect(link('product', 5)).toBe('/products/5');\n});\ntest({ sr: \"bez id-ja\", en: \"without an id\" }, async () => {\n  expect(() => link('product')).toThrow('Missing id');\n});",
+  "hiddenTests": "test(\"zero is an id, an extra id is ignored\", async () => {\n  expect(link('product', 0)).toBe('/products/0');\n  expect(link('products', 7)).toBe('/products');\n  expect(ROUTES).toEqual({ home: '/', products: '/products', product: '/products/:id' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "satisfies i keyof typeof",
+        "en": "satisfies and keyof typeof"
+      },
+      "code": "const ROUTES = {\n  home: '/',\n  products: '/products',\n  product: '/products/:id',\n} satisfies Record<string, `/${string}`>;\n\nfunction linkTo(name: keyof typeof ROUTES, id?: number): string {\n  const path: string = ROUTES[name];\n  if (!path.includes(':id')) return path;\n  if (id === undefined) throw new Error('Missing id');\n  return path.replace(':id', String(id));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Tip `/${string}` traži da svaka putanja počinje kosom crtom. Sa `: Record<...>` umesto `satisfies`, imena stranica bi postala običan `string`, pa pogrešno ime ne bi bilo greška.",
+            "en": "The type `/${string}` requires every path to start with a slash. With `: Record<...>` instead of `satisfies`, the page names would become plain `string`, so a wrong name would not be an error."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "`keyof typeof ROUTES` je unija `'home' | 'products' | 'product'` i sama raste kad dodaš stranicu.",
+            "en": "`keyof typeof ROUTES` is the union `'home' | 'products' | 'product'`, and it grows by itself when you add a page."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Poredimo sa `undefined`, jer je i 0 ispravan broj.",
+            "en": "We compare with `undefined`, because 0 is a valid number too."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "use-interval-01",
+  "title": {
+    "sr": "Tajmer koji vidi novo stanje",
+    "en": "A timer that sees the new state"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "timers",
+    "refs"
+  ],
+  "description": {
+    "sr": "`setInterval` u efektu pamti funkciju iz prvog prikaza, pa često radi sa starim vrednostima.\n\nNapiši hook `useInterval(callback, delay)`:\n- na svakih `delay` milisekundi poziva **poslednju** prosleđenu funkciju `callback`\n- nova funkcija `callback` ne pokreće interval iz početka\n- `delay` koji je `null` zaustavlja interval\n- kad se `delay` promeni ili komponenta nestane, stari interval se gasi\n\nKomponenta `Ticker` u početnom kodu ga koristi: na svaki otkucaj dodaje `step`.\n\nPrimer: `Ticker` sa `delay={1000}`, posle promene koraka na 10, dodaje po 10, bez čekanja iz početka.",
+    "en": "`setInterval` in an effect remembers the function from the first render, so it often works with old values.\n\nWrite a hook `useInterval(callback, delay)`:\n- every `delay` milliseconds it calls the **last** function `callback` passed\n- a new `callback` function does not start the interval over\n- a `delay` that is `null` stops the interval\n- when `delay` changes or the component is removed, the old interval is shut down\n\nThe component `Ticker` in the starter code uses it: on every tick it adds `step`.\n\nExample: a `Ticker` with `delay={1000}`, after changing the step to 10, adds 10 each time, without waiting from the start."
+  },
+  "preview": "<Ticker delay={1000} />",
+  "starterCode": "import { useEffect, useRef, useState } from 'react';\n\nfunction useInterval(callback, delay) {\n  useEffect(() => {\n    const id = setInterval(callback, delay);\n    return () => clearInterval(id);\n  }, []);\n}\n\nfunction Ticker({ delay }) {\n  const [total, setTotal] = useState(0);\n  const [step, setStep] = useState(1);\n  const [running, setRunning] = useState(true);\n  useInterval(() => setTotal(total + step), running ? delay : null);\n  return (\n    <div>\n      <p>Total: {total}</p>\n      <button onClick={() => setStep(10)}>Step 10</button>\n      <button onClick={() => setRunning(!running)}>{running ? 'Pause' : 'Resume'}</button>\n    </div>\n  );\n}",
+  "tests": "const total = () => Number(screen.getByText(/^Total: /).textContent.slice(7));\ntest({ sr: \"radi sa novim vrednostima\", en: \"works with new values\" }, async () => {\n  await render(<Ticker delay={30} />);\n  await waitFor(() => { if (total() < 3) throw new Error('not yet'); });\n});\ntest({ sr: \"pauza\", en: \"a pause\" }, async () => {\n  await render(<Ticker delay={20} />);\n  await waitFor(() => { if (total() < 1) throw new Error('not yet'); });\n  await user.click(screen.getByRole('button', { name: 'Pause' }));\n  const stopped = total();\n  await wait(120);\n  expect(total()).toBe(stopped);\n  await user.click(screen.getByRole('button', { name: 'Resume' }));\n  await waitFor(() => { if (total() === stopped) throw new Error('not yet'); });\n});",
+  "hiddenTests": "test(\"a new callback does not start over, the last one is called, cleanup\", async () => {\n  const calls = [];\n  function Probe({ name, delay = 150 }) { useInterval(() => calls.push(name), delay); return <p>{name}</p>; }\n  const { rerender, unmount } = await render(<Probe name=\"a\" />);\n  for (const name of ['b', 'c', 'd', 'e', 'f']) { await wait(40); await rerender(<Probe name={name} />); }\n  expect(calls.length > 0).toBe(true);\n  expect(calls.includes('a')).toBe(false);\n  await rerender(<Probe name=\"z\" delay={20} />);\n  await wait(100);\n  expect(calls.at(-1)).toBe('z');\n  await unmount();\n  const count = calls.length;\n  await wait(80);\n  expect(calls.length).toBe(count);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poslednja funkcija u ref-u",
+        "en": "The last function in a ref"
+      },
+      "code": "import { useEffect, useRef, useState } from 'react';\n\nfunction useInterval(callback, delay) {\n  const latest = useRef(callback);\n  useEffect(() => {\n    latest.current = callback;\n  });\n\n  useEffect(() => {\n    if (delay === null) return;\n    const id = setInterval(() => latest.current(), delay);\n    return () => clearInterval(id);\n  }, [delay]);\n}\n\nfunction Ticker({ delay }) {\n  const [total, setTotal] = useState(0);\n  const [step, setStep] = useState(1);\n  const [running, setRunning] = useState(true);\n  useInterval(() => setTotal(total + step), running ? delay : null);\n  return (\n    <div>\n      <p>Total: {total}</p>\n      <button onClick={() => setStep(10)}>Step 10</button>\n      <button onClick={() => setRunning(!running)}>{running ? 'Pause' : 'Resume'}</button>\n    </div>\n  );\n}",
+      "note": {
+        "sr": "Novija verzija React-a ima za ovo `useEffectEvent`: funkciju koja u efektu uvek vidi poslednje vrednosti.",
+        "en": "Newer versions of React have `useEffectEvent` for this: a function that always sees the last values inside an effect."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "`ref` čuva vrednost između prikaza, a njegova promena ne izaziva nov prikaz.",
+            "en": "A `ref` keeps a value between renders, and changing it does not cause a new render."
+          }
+        },
+        {
+          "lines": [
+            9,
+            14
+          ],
+          "text": {
+            "sr": "Interval zavisi samo od `delay`. Kad bi `callback` bio u zavisnostima, svaki prikaz bi ga pokrenuo iz početka, pa sa čestim prikazima ne bi nikad otkucao.",
+            "en": "The interval depends only on `delay`. If `callback` were in the dependencies, every render would start it over, and with frequent renders it would never tick."
+          }
+        },
+        {
+          "lines": [
+            16,
+            28
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

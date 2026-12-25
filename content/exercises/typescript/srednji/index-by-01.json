@@ -1,0 +1,54 @@
+{
+  "id": "index-by-01",
+  "title": {
+    "sr": "Rečnik po izabranom polju",
+    "en": "A dictionary by a chosen field"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "generics",
+    "keyof",
+    "map"
+  ],
+  "description": {
+    "sr": "Za brzo traženje po `id`-ju niz se pretvara u `Map`. Napiši funkciju `indexBy(items, key)` koja vraća `Map` u kome je ključ vrednost polja `key`, a vrednost ceo element.\n\nTip treba da bude tačan: za `key` jednako `'id'`, ključevi u `Map` su istog tipa kao polje `id`.\n\nPravilo: ako dva elementa imaju isti ključ, baca se greška `Duplicate key: <ključ>`.\n\nPrimeri, za `users = [{ id: 1, name: 'Ana' }, { id: 2, name: 'Marko' }]`:\n- `indexBy(users, 'id').get(2)` → `{ id: 2, name: 'Marko' }`\n- `indexBy(users, 'name').get('Ana')` → `{ id: 1, name: 'Ana' }`\n- dva korisnika sa `id` 1 → greška `Duplicate key: 1`",
+    "en": "For quick lookup by `id` an array is turned into a `Map`. Write a function `indexBy(items, key)` that returns a `Map` in which the key is the value of the field `key`, and the value is the whole element.\n\nThe type should be exact: for `key` equal to `'id'`, the keys in the `Map` have the same type as the field `id`.\n\nA rule: if two elements have the same key, the error `Duplicate key: <key>` is thrown.\n\nExamples, for `users = [{ id: 1, name: 'Ana' }, { id: 2, name: 'Marko' }]`:\n- `indexBy(users, 'id').get(2)` → `{ id: 2, name: 'Marko' }`\n- `indexBy(users, 'name').get('Ana')` → `{ id: 1, name: 'Ana' }`\n- two users with the `id` 1 → the error `Duplicate key: 1`"
+  },
+  "starterCode": "function indexBy<T, K extends keyof T>(items: T[], key: K): Map<T[K], T> {\n  // your code\n  return new Map();\n}",
+  "tests": "const USERS = [{ id: 1, name: 'Ana' }, { id: 2, name: 'Marko' }];\ntest({ sr: \"traženje po polju\", en: \"lookup by a field\" }, async () => {\n  expect(indexBy(USERS, 'id').get(2)).toEqual({ id: 2, name: 'Marko' });\n  expect(indexBy(USERS, 'name').get('Ana')).toBe(USERS[0]);\n});\ntest({ sr: \"dupli ključ\", en: \"a duplicate key\" }, async () => {\n  expect(() => indexBy([{ id: 1 }, { id: 1 }], 'id')).toThrow('Duplicate key: 1');\n});",
+  "hiddenTests": "test(\"empty, and keys of different types\", async () => {\n  expect(indexBy([] as { id: number }[], 'id').size).toBe(0);\n  expect(indexBy([{ id: 1 as number | string }, { id: '1' }], 'id').size).toBe(2);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map<T[K], T>",
+        "en": "Map<T[K], T>"
+      },
+      "code": "function indexBy<T, K extends keyof T>(items: T[], key: K): Map<T[K], T> {\n  const map = new Map<T[K], T>();\n  for (const item of items) {\n    if (map.has(item[key])) throw new Error(`Duplicate key: ${String(item[key])}`);\n    map.set(item[key], item);\n  }\n  return map;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`T[K]` je tip baš izabranog polja, pa `get` prima samo takve vrednosti.",
+            "en": "`T[K]` is the type of exactly the chosen field, so `get` only accepts such values."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Bez ove provere bi drugi element tiho zamenio prvi, a takva greška se teško nalazi.",
+            "en": "Without this check the second element would silently replace the first, and such a mistake is hard to find."
+          }
+        }
+      ]
+    }
+  ]
+}

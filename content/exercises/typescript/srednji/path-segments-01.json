@@ -1,0 +1,54 @@
+{
+  "id": "path-segments-01",
+  "title": {
+    "sr": "Delovi putanje kao tipovi",
+    "en": "Parts of a path as types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "template-literals",
+    "recursion",
+    "tuples"
+  ],
+  "description": {
+    "sr": "Napiši tip `Split<S, D>` koji tekst `S` deli znakom `D` i daje tuple delova, isto kao `'a/b'.split('/')`, samo na nivou tipova.\n\nTekst u kome nema znaka `D` daje tuple sa jednim članom.\n\nPrimeri:\n```ts\nSplit<'a/b/c', '/'>; // ['a', 'b', 'c']\nSplit<'user.name', '.'>; // ['user', 'name']\nSplit<'home', '/'>; // ['home']\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write a type `Split<S, D>` that splits the text `S` at the character `D` and gives a tuple of the parts, the same as `'a/b'.split('/')`, only on the level of types.\n\nA text without the character `D` gives a tuple with one member.\n\nExamples:\n```ts\nSplit<'a/b/c', '/'>; // ['a', 'b', 'c']\nSplit<'user.name', '.'>; // ['user', 'name']\nSplit<'home', '/'>; // ['home']\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type Split<S extends string, D extends string> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Split<'a/b/c', '/'>, ['a', 'b', 'c']>>;\ntype Case2 = Expect<Equal<Split<'user.name', '.'>, ['user', 'name']>>;\ntype Case3 = Expect<Equal<Split<'home', '/'>, ['home']>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Split<'/users', '/'>, ['', 'users']>>;\ntype Case5 = Expect<Equal<Split<'a/b', '.'>, ['a/b']>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "infer i rekurzija",
+        "en": "infer and recursion"
+      },
+      "code": "type Split<S extends string, D extends string> = S extends `${infer Head}${D}${infer Tail}`\n  ? [Head, ...Split<Tail, D>]\n  : [S];",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`Head` je sve do prvog znaka `D`, a `Tail` ostatak. Glavu stavljamo u tuple, a za ostatak opet pozivamo isti tip i njegov rezultat dodajemo pomoću `...`.",
+            "en": "`Head` is everything up to the first character `D`, and `Tail` is the rest. We put the head in a tuple, call the same type for the rest and add its result with `...`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Kad znaka više nema, ostao je poslednji deo.",
+            "en": "When there is no such character any more, the last part is left."
+          }
+        }
+      ]
+    }
+  ]
+}

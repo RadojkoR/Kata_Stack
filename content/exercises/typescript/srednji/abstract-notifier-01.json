@@ -1,0 +1,53 @@
+{
+  "id": "abstract-notifier-01",
+  "title": {
+    "sr": "Apstraktna klasa",
+    "en": "An abstract class"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "classes",
+    "strings"
+  ],
+  "description": {
+    "sr": "Apstraktna klasa sadrži zajednički kod, a delove koji se razlikuju ostavlja klasama koje je nasleđuju. Od nje same ne može da se napravi objekat.\n\nNapiši apstraktnu klasu `Notifier` i dve klase koje je nasleđuju.\n\n`Notifier`:\n- `send(text)` skida razmake sa krajeva teksta i vraća ono što daje `format(text)`; za prazan tekst baca grešku `Empty message`\n- `format(text)` je apstraktna metoda\n\nKlase:\n- `EmailNotifier(address)`: format je `To <address>: <text>`\n- `SmsNotifier()`: format je `SMS: <text>`, a tekst duži od 20 znakova se seče na 20\n\nPrimeri:\n- `new EmailNotifier('ana@x.rs').send(' Hi ')` → `'To ana@x.rs: Hi'`\n- `new SmsNotifier().send('Hi')` → `'SMS: Hi'`\n- `new SmsNotifier().send('  ')` → greška `Empty message`",
+    "en": "An abstract class contains the shared code and leaves the parts that differ to the classes that extend it. No object can be made from it directly.\n\nWrite an abstract class `Notifier` and two classes that extend it.\n\n`Notifier`:\n- `send(text)` removes spaces from the ends of the text and returns what `format(text)` gives; for an empty text it throws the error `Empty message`\n- `format(text)` is an abstract method\n\nClasses:\n- `EmailNotifier(address)`: the format is `To <address>: <text>`\n- `SmsNotifier()`: the format is `SMS: <text>`, and a text longer than 20 characters is cut to 20\n\nExamples:\n- `new EmailNotifier('ana@x.rs').send(' Hi ')` → `'To ana@x.rs: Hi'`\n- `new SmsNotifier().send('Hi')` → `'SMS: Hi'`\n- `new SmsNotifier().send('  ')` → the error `Empty message`"
+  },
+  "starterCode": "abstract class Notifier {\n  protected abstract format(text: string): string;\n\n  send(text: string): string {\n    // your code\n    return '';\n  }\n}\n\nclass EmailNotifier extends Notifier {\n  constructor(address: string) {\n    super();\n    // your code\n  }\n\n  protected format(text: string): string {\n    // your code\n    return '';\n  }\n}\n\nclass SmsNotifier extends Notifier {\n  protected format(text: string): string {\n    // your code\n    return '';\n  }\n}",
+  "tests": "test({ sr: \"dva formata\", en: \"two formats\" }, async () => {\n  expect(new EmailNotifier('ana@x.rs').send(' Hi ')).toBe('To ana@x.rs: Hi');\n  expect(new SmsNotifier().send('Hi')).toBe('SMS: Hi');\n});\ntest({ sr: \"prazna poruka\", en: \"an empty message\" }, async () => {\n  expect(() => new SmsNotifier().send('  ')).toThrow('Empty message');\n});",
+  "hiddenTests": "test(\"long texts, separate addresses, a new subclass\", async () => {\n  expect(new SmsNotifier().send('123456789012345678901234')).toBe('SMS: 12345678901234567890');\n  expect(new SmsNotifier().send('   12345678901234567890')).toBe('SMS: 12345678901234567890');\n  const a = new EmailNotifier('a');\n  new EmailNotifier('b');\n  expect(a.send('123456789012345678901234')).toBe('To a: 123456789012345678901234');\n  class Shout extends Notifier { protected format(t: string) { return t.toUpperCase(); } }\n  expect(new Shout().send(' hey')).toBe('HEY');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zajednički send",
+        "en": "A shared send"
+      },
+      "code": "abstract class Notifier {\n  protected abstract format(text: string): string;\n\n  send(text: string): string {\n    const trimmed = text.trim();\n    if (trimmed === '') throw new Error('Empty message');\n    return this.format(trimmed);\n  }\n}\n\nclass EmailNotifier extends Notifier {\n  #address: string;\n\n  constructor(address: string) {\n    super();\n    this.#address = address;\n  }\n\n  protected format(text: string): string {\n    return `To ${this.#address}: ${text}`;\n  }\n}\n\nclass SmsNotifier extends Notifier {\n  protected format(text: string): string {\n    return `SMS: ${text.slice(0, 20)}`;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "`send` je zajednički za sve. Poziva `format` i ne zna koja klasa će odgovoriti.",
+            "en": "`send` is shared by all. It calls `format` and does not know which class will answer."
+          }
+        },
+        {
+          "lines": [
+            11,
+            28
+          ],
+          "text": {
+            "sr": "`super()` mora da se pozove pre upotrebe `this`. `protected` znači da se `format` ne vidi spolja, nego samo u klasama koje nasleđuju.",
+            "en": "`super()` must be called before `this` is used. `protected` means that `format` is not visible from outside, only in the classes that extend."
+          }
+        }
+      ]
+    }
+  ]
+}

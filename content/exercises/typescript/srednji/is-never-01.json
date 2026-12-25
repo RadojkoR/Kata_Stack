@@ -1,0 +1,43 @@
+{
+  "id": "is-never-01",
+  "title": {
+    "sr": "Da li je tip never",
+    "en": "Is the type never"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "conditional-types",
+    "unions"
+  ],
+  "description": {
+    "sr": "`never` je unija bez ijednog člana. Pošto se uslov proverava za svaki član, `T extends never ? true : false` za `never` ne proveri ništa i vrati opet `never`.\n\nAko se obe strane uslova stave u uglaste zagrade, npr. `[T] extends [string]`, poredi se ceo tip odjednom.\n\nNapiši tip `IsNever<T>` koji daje `true` samo za `never`.\n\nPrimeri:\n```ts\nIsNever<never>; // true\nIsNever<string>; // false\nIsNever<undefined>; // false\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "`never` is a union without any members. Since the condition is checked for each member, `T extends never ? true : false` checks nothing for `never` and returns `never` again.\n\nIf both sides of the condition are put in square brackets, for example `[T] extends [string]`, the whole type is compared at once.\n\nWrite a type `IsNever<T>` that gives `true` only for `never`.\n\nExamples:\n```ts\nIsNever<never>; // true\nIsNever<string>; // false\nIsNever<undefined>; // false\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type IsNever<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<IsNever<never>, true>>;\ntype Case2 = Expect<Equal<IsNever<string>, false>>;\ntype Case3 = Expect<Equal<IsNever<undefined>, false>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<IsNever<string & number>, true>>;\ntype Case5 = Expect<Equal<IsNever<'a' | 'b'>, false>>;\ntype Case6 = Expect<Equal<IsNever<unknown>, false>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poređenje u zagradama",
+        "en": "Comparing in brackets"
+      },
+      "code": "type IsNever<T> = [T] extends [never] ? true : false;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`[T]` je tuple sa jednim članom, a ne unija, pa se uslov proverava samo jednom. Jedino `[never]` odgovara tipu `[never]`.",
+            "en": "`[T]` is a tuple with one member, not a union, so the condition is checked only once. Only `[never]` matches the type `[never]`."
+          }
+        }
+      ]
+    }
+  ]
+}

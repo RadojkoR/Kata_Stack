@@ -1,0 +1,68 @@
+{
+  "id": "batch-loader-01",
+  "title": {
+    "sr": "Mnogo malih upita u jedan",
+    "en": "Many small queries into one"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "async",
+    "caching",
+    "promises"
+  ],
+  "description": {
+    "sr": "Stranica prikazuje 20 komentara, a svaki traži svog autora: 20 upita ka bazi. Bolje je skupiti sve tražene brojeve i poslati jedan upit.\n\nNapiši funkciju `createLoader(loadMany)` koja vraća funkciju `load(id)`. `loadMany(ids)` prima niz brojeva i vraća promise sa nizom rezultata, istim redom.\n\nPravila:\n- svi `load` pozivi u istom delu koda (pre nego što program stigne do sledećeg mikrozadatka) idu u **jedan** poziv `loadMany`\n- isti `id` se u `loadMany` šalje samo jednom, a svi koji su ga tražili dobijaju isti rezultat\n- pozivi koji stignu kasnije prave nov poziv `loadMany`; rezultati se ne pamte\n- ako `loadMany` padne, svi iz te grupe dobijaju tu grešku\n\nPrimer: `await Promise.all([load(1), load(2), load(1)])` poziva `loadMany` jednom, sa `[1, 2]`.\n\n`queueMicrotask(fn)` pokreće `fn` čim se trenutni kod završi.",
+    "en": "A page shows 20 comments, and each asks for its author: 20 database queries. It is better to collect all the numbers and send one query.\n\nWrite a function `createLoader(loadMany)` that returns a function `load(id)`. `loadMany(ids)` accepts an array of numbers and returns a promise with an array of results, in the same order.\n\nRules:\n- all `load` calls in the same piece of code (before the program gets to the next microtask) go into **one** call of `loadMany`\n- the same `id` is sent to `loadMany` only once, and everyone who asked for it gets the same result\n- calls that come later make a new call of `loadMany`; results are not remembered\n- if `loadMany` fails, everyone from that group gets that error\n\nExample: `await Promise.all([load(1), load(2), load(1)])` calls `loadMany` once, with `[1, 2]`.\n\n`queueMicrotask(fn)` runs `fn` as soon as the current code has finished."
+  },
+  "starterCode": "function createLoader<T>(loadMany: (ids: number[]) => Promise<T[]>): (id: number) => Promise<T> {\n  // your code\n  return async () => undefined as T;\n}",
+  "tests": "const setup = () => { const calls: number[][] = []; const load = createLoader(async (ids) => { calls.push([...ids]); if (ids.includes(13)) throw new Error('bad luck'); return ids.map((id) => 'user' + id); }); return { calls, load }; };\ntest({ sr: \"jedan poziv\", en: \"one call\" }, async () => {\n  const { calls, load } = setup();\n  expect(await Promise.all([load(1), load(2), load(1)])).toEqual(['user1', 'user2', 'user1']);\n  expect(calls).toEqual([[1, 2]]);\n});\ntest({ sr: \"kasniji pozivi\", en: \"later calls\" }, async () => {\n  const { calls, load } = setup();\n  await load(1);\n  await load(1);\n  expect(calls).toEqual([[1], [1]]);\n});",
+  "hiddenTests": "test(\"an error for the whole group, then working again, a call during loading\", async () => {\n  const { calls, load } = setup();\n  const results = await Promise.allSettled([load(1), load(13)]);\n  expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected']);\n  expect(await load(2)).toBe('user2');\n  const first = load(5);\n  await new Promise((resolve) => setTimeout(resolve, 5));\n  expect(await Promise.all([first, load(6)])).toEqual(['user5', 'user6']);\n  expect(calls).toEqual([[1, 13], [2], [5], [6]]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zajednički promise za grupu",
+        "en": "A shared promise for the group"
+      },
+      "code": "function createLoader<T>(loadMany: (ids: number[]) => Promise<T[]>): (id: number) => Promise<T> {\n  let batch: { ids: Set<number>; results: Promise<Map<number, T>> } | null = null;\n\n  return async (id) => {\n    if (!batch) {\n      const ids = new Set<number>();\n      const results = Promise.resolve().then(async () => {\n        batch = null;\n        const list = [...ids];\n        const values = await loadMany(list);\n        return new Map(list.map((key, i) => [key, values[i]]));\n      });\n      batch = { ids, results };\n    }\n    batch.ids.add(id);\n    return (await batch.results).get(id) as T;\n  };\n}",
+      "note": {
+        "sr": "Problem „jedan upit za listu, pa po jedan za svaki član“ zove se N+1. Poznata biblioteka za ovo je DataLoader.",
+        "en": "The problem \"one query for the list, then one for every member\" is called N+1. A well-known library for this is DataLoader."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`batch` je grupa koja se trenutno skuplja. Svi iz nje dele isti promise sa svim rezultatima.",
+            "en": "`batch` is the group being collected now. Everyone in it shares the same promise with all the results."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Promise čeka jedan mikrozadatak. Za to vreme ostali `load` pozivi stignu da upišu svoje brojeve.",
+            "en": "The promise waits for one microtask. In that time the other `load` calls manage to add their numbers."
+          }
+        },
+        {
+          "lines": [
+            8,
+            18
+          ],
+          "text": {
+            "sr": "Grupu zatvaramo pre slanja, pa kasniji pozivi prave novu.",
+            "en": "We close the group before sending, so later calls make a new one."
+          }
+        }
+      ]
+    }
+  ]
+}

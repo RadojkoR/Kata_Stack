@@ -1,0 +1,74 @@
+{
+  "id": "webhook-verify-01",
+  "title": {
+    "sr": "Provera poziva od servisa za plaćanje",
+    "en": "Checking a call from a payment service"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "security",
+    "http",
+    "dates"
+  ],
+  "description": {
+    "sr": "Servis za plaćanje javlja da je uplata stigla tako što pozove tvoj server. Pošto to može da pošalje bilo ko, poziv je potpisan i nosi vreme slanja.\n\nZaglavlje je oblika `t=<sekunde>,v1=<potpis>`. Potpis je `hmac` nad tekstom `<sekunde>.<telo>`. Funkcija `hmac(text, secret)` je data i vraća heksadecimalni tekst.\n\nNapiši `verifyWebhook({ header, body, secret, nowSeconds })` koja vraća:\n- `'ok'` ako je sve ispravno\n- `'malformed'` ako zaglavlje nema oba dela ili vreme nije ceo broj\n- `'bad signature'` ako potpis nije ispravan\n- `'too old'` ako je potpis ispravan, ali se vreme od `nowSeconds` razlikuje za više od 300 sekundi, u bilo kom smeru\n\nProvere idu tim redom. Delovi zaglavlja mogu da dođu i obrnuto.\n\nPrimer: `t=1000,v1=<ispravan potpis>` u trenutku 1300 daje `'ok'`, a u trenutku 1301 `'too old'`.",
+    "en": "A payment service reports that a payment has arrived by calling your server. Since anyone can send that, the call is signed and carries the time of sending.\n\nThe header has the form `t=<seconds>,v1=<signature>`. The signature is `hmac` over the text `<seconds>.<body>`. The function `hmac(text, secret)` is given and returns hexadecimal text.\n\nWrite `verifyWebhook({ header, body, secret, nowSeconds })` that returns:\n- `'ok'` if everything is right\n- `'malformed'` if the header does not have both parts or the time is not a whole number\n- `'bad signature'` if the signature is not valid\n- `'too old'` if the signature is valid, but the time differs from `nowSeconds` by more than 300 seconds, in either direction\n\nThe checks go in that order. The parts of the header can also come the other way round.\n\nExample: `t=1000,v1=<a valid signature>` at the moment 1300 gives `'ok'`, and at the moment 1301 `'too old'`."
+  },
+  "starterCode": "async function hmac(text: string, secret: string): Promise<string> {\n  const encoder = new TextEncoder();\n  const algorithm = { name: 'HMAC', hash: 'SHA-256' };\n  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, ['sign']);\n  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(text));\n  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, '0')).join('');\n}\n\ntype Webhook = { header: string; body: string; secret: string; nowSeconds: number };\ntype Verdict = 'ok' | 'malformed' | 'bad signature' | 'too old';\n\nasync function verifyWebhook({ header, body, secret, nowSeconds }: Webhook): Promise<Verdict> {\n  // your code\n  return undefined as never;\n}",
+  "tests": "const check = async (over: Partial<Webhook> = {}) => {\n  const body = '{\"paid\":true}';\n  return verifyWebhook({ header: `t=1000,v1=${await hmac('1000.' + body, 'key')}`, body, secret: 'key', nowSeconds: 1000, ...over });\n};\ntest({ sr: \"ispravan i star\", en: \"valid and old\" }, async () => {\n  expect(await check()).toBe('ok');\n  expect(await check({ nowSeconds: 1300 })).toBe('ok');\n  expect(await check({ nowSeconds: 1301 })).toBe('too old');\n});\ntest({ sr: \"izmenjeno telo i loše zaglavlje\", en: \"a changed body and a bad header\" }, async () => {\n  expect(await check({ body: '{\"paid\":false}' })).toBe('bad signature');\n  expect(await check({ header: 'hello' })).toBe('malformed');\n});",
+  "hiddenTests": "test(\"a changed time, the order of checks, reversed parts, from the future\", async () => {\n  const good = await hmac('1000.{\"paid\":true}', 'key');\n  expect(await check({ header: `t=9000,v1=${good}`, nowSeconds: 9000 })).toBe('bad signature');\n  expect(await check({ secret: 'other', nowSeconds: 99999 })).toBe('bad signature');\n  expect(await check({ header: `v1=${good},t=1000` })).toBe('ok');\n  expect(await check({ nowSeconds: 699 })).toBe('too old');\n  for (const header of ['', 't=1000', `v1=${good}`, `t=abc,v1=${good}`, `t=,v1=${good}`]) expect(await check({ header })).toBe('malformed');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Delovi zaglavlja, potpis, vreme",
+        "en": "Header parts, signature, time"
+      },
+      "code": "async function hmac(text: string, secret: string): Promise<string> {\n  const encoder = new TextEncoder();\n  const algorithm = { name: 'HMAC', hash: 'SHA-256' };\n  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, ['sign']);\n  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(text));\n  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, '0')).join('');\n}\n\ntype Webhook = { header: string; body: string; secret: string; nowSeconds: number };\ntype Verdict = 'ok' | 'malformed' | 'bad signature' | 'too old';\n\nasync function verifyWebhook({ header, body, secret, nowSeconds }: Webhook): Promise<Verdict> {\n  const parts = new Map(header.split(',').map((part) => part.split('=') as [string, string]));\n  const time = parts.get('t') ?? '';\n  const signature = parts.get('v1');\n  if (!/^\\d+$/.test(time) || !signature) return 'malformed';\n  if (signature !== (await hmac(`${time}.${body}`, secret))) return 'bad signature';\n  if (Math.abs(nowSeconds - Number(time)) > 300) return 'too old';\n  return 'ok';\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Zadata funkcija za potpis.",
+            "en": "The given function for the signature."
+          }
+        },
+        {
+          "lines": [
+            12,
+            16
+          ],
+          "text": {
+            "sr": "Od zaglavlja pravimo `Map`, pa redosled delova nije bitan.",
+            "en": "We make a `Map` from the header, so the order of the parts does not matter."
+          }
+        },
+        {
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "Vreme je deo potpisanog teksta. Zato napadač ne može da uzme star, ispravan poziv i samo promeni vreme.",
+            "en": "The time is part of the signed text. So an attacker cannot take an old, valid call and just change the time."
+          }
+        },
+        {
+          "lines": [
+            18,
+            20
+          ],
+          "text": {
+            "sr": "Bez provere vremena bi isti poziv mogao da se šalje ponovo beskonačno puta.",
+            "en": "Without the time check the same call could be sent again endlessly."
+          }
+        }
+      ]
+    }
+  ]
+}

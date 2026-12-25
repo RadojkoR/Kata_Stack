@@ -1,0 +1,64 @@
+{
+  "id": "request-log-01",
+  "title": {
+    "sr": "Oznaka i trajanje svakog zahteva",
+    "en": "An id and a duration for every request"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "middleware",
+    "logging",
+    "http"
+  ],
+  "description": {
+    "sr": "Kad nešto pukne na serveru, zahtev treba naći u dnevniku. Zato svaki dobija svoju oznaku.\n\nNapiši funkciju `withRequestLog(handler, { newId, now, write })` koja vraća nov handler:\n- oznaka je zaglavlje `X-Request-Id` iz zahteva, a ako ga nema, `newId()`\n- odgovor dobija isto zaglavlje `X-Request-Id`, a status, telo i ostala zaglavlja ostaju\n- za svaki zahtev se tačno jednom poziva `write` sa `{ id, method, path, status, ms }`; `path` je bez dela iza `?`, a `ms` razlika dva poziva `now()`\n- ako `handler` baci grešku, odgovor je status 500 bez tela, sa oznakom, a u zapisu je i `error` sa porukom\n\nPrimer zapisa: `{ id: 'r1', method: 'GET', path: '/users', status: 200, ms: 12 }`",
+    "en": "When something breaks on a server, the request must be found in the log. That is why every request gets its own id.\n\nWrite a function `withRequestLog(handler, { newId, now, write })` that returns a new handler:\n- the id is the header `X-Request-Id` from the request, and if it is missing, `newId()`\n- the response gets the same header `X-Request-Id`, and the status, the body and the other headers stay\n- for every request `write` is called exactly once with `{ id, method, path, status, ms }`; `path` is without the part after `?`, and `ms` is the difference between two calls of `now()`\n- if `handler` throws an error, the response is the status 500 without a body, with the id, and the entry also has `error` with the message\n\nAn example of an entry: `{ id: 'r1', method: 'GET', path: '/users', status: 200, ms: 12 }`"
+  },
+  "starterCode": "type Handler = (request: Request) => Promise<Response>;\ntype Entry = { id: string; method: string; path: string; status: number; ms: number; error?: string };\ntype Tools = { newId: () => string; now: () => number; write: (entry: Entry) => void };\n\nfunction withRequestLog(handler: Handler, { newId, now, write }: Tools): Handler {\n  // your code\n  return handler;\n}",
+  "tests": "const setup = (handler: (clock: { time: number }) => Promise<Response>) => {\n  const clock = { time: 1000 };\n  const entries: Entry[] = [];\n  let n = 0;\n  const run = withRequestLog(() => handler(clock), { newId: () => 'r' + ++n, now: () => clock.time, write: (e) => entries.push(e) });\n  return { entries, run };\n};\ntest({ sr: \"zapis i zaglavlje\", en: \"the entry and the header\" }, async () => {\n  const { entries, run } = setup(async (clock) => { clock.time += 12; return new Response('hi', { status: 201, headers: { 'X-A': '1' } }); });\n  const res = await run(new Request('http://x/users?page=2'));\n  expect(entries).toEqual([{ id: 'r1', method: 'GET', path: '/users', status: 201, ms: 12 }]);\n  expect([res.status, await res.text(), res.headers.get('X-Request-Id'), res.headers.get('X-A')]).toEqual([201, 'hi', 'r1', '1']);\n});\ntest({ sr: \"greška u handler-u\", en: \"an error in the handler\" }, async () => {\n  const { entries, run } = setup(async () => { throw new Error('boom'); });\n  const res = await run(new Request('http://x/pay', { method: 'POST' }));\n  expect([res.status, await res.text(), res.headers.get('X-Request-Id')]).toEqual([500, '', 'r1']);\n  expect(entries).toEqual([{ id: 'r1', method: 'POST', path: '/pay', status: 500, ms: 0, error: 'boom' }]);\n});",
+  "hiddenTests": "test(\"an id from the request, two requests\", async () => {\n  const { entries, run } = setup(async () => new Response(null, { status: 204 }));\n  const res = await run(new Request('http://x/', { headers: { 'x-request-id': 'abc' } }));\n  await run(new Request('http://x/'));\n  expect([res.status, res.headers.get('X-Request-Id')]).toEqual([204, 'abc']);\n  expect(entries.map((e) => e.id)).toEqual(['abc', 'r1']);\n  expect('error' in entries[0]).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Omotač sa try/catch",
+        "en": "A wrapper with try/catch"
+      },
+      "code": "type Handler = (request: Request) => Promise<Response>;\ntype Entry = { id: string; method: string; path: string; status: number; ms: number; error?: string };\ntype Tools = { newId: () => string; now: () => number; write: (entry: Entry) => void };\n\nfunction withRequestLog(handler: Handler, { newId, now, write }: Tools): Handler {\n  return async (request) => {\n    const start = now();\n    const id = request.headers.get('X-Request-Id') ?? newId();\n    let response: Response;\n    let error: string | undefined;\n    try {\n      response = await handler(request);\n    } catch (thrown) {\n      error = (thrown as Error).message;\n      response = new Response(null, { status: 500 });\n    }\n\n    const entry: Entry = {\n      id,\n      method: request.method,\n      path: new URL(request.url).pathname,\n      status: response.status,\n      ms: now() - start,\n    };\n    write(error === undefined ? entry : { ...entry, error });\n    const headers = new Headers(response.headers);\n    headers.set('X-Request-Id', id);\n    return new Response(response.body, { status: response.status, headers });\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Sat i oznake stižu spolja, pa se u testu tačno zna šta će pisati.",
+            "en": "The clock and the ids come from outside, so in a test it is known exactly what will be written."
+          }
+        },
+        {
+          "lines": [
+            9,
+            25
+          ],
+          "text": {
+            "sr": "`catch` od greške pravi običan odgovor. Tako ostatak koda ima jedan put, i zapis se piše na samo jednom mestu.",
+            "en": "The `catch` turns an error into an ordinary response. So the rest of the code has one path, and the entry is written in just one place."
+          }
+        },
+        {
+          "lines": [
+            26,
+            30
+          ],
+          "text": {
+            "sr": "Zaglavlja kopiramo u nov odgovor, jer kod nekih odgovora ne mogu da se menjaju.",
+            "en": "We copy the headers into a new response, because on some responses they cannot be changed."
+          }
+        }
+      ]
+    }
+  ]
+}

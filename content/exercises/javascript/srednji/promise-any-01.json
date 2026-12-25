@@ -1,0 +1,63 @@
+{
+  "id": "promise-any-01",
+  "title": {
+    "sr": "Prvi koji uspe",
+    "en": "The first one to succeed"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "promises",
+    "errors"
+  ],
+  "description": {
+    "sr": "Isti fajl postoji na tri servera. Dovoljno je da ga jedan pošalje. Napiši funkciju `any(promises)` koja vraća promise sa vrednošću prvog koji **uspe**.\n\nPravila:\n- greške se zanemaruju dok bar jedan još može da uspe\n- ako svi padnu, promise se odbija sa `AggregateError`, čije polje `errors` ima sve greške, redom iz ulaza\n- za prazan niz se odbija odmah, sa praznim `errors`\n- u nizu mogu da budu i obične vrednosti\n\n`AggregateError` je ugrađena klasa: `new AggregateError(errors, message)`.\n\nPrimeri:\n- prvi padne, drugi uspe sa `2` → `2`\n- `any([1])` → `1`\n- padnu `a` i `b` → `AggregateError`, a `errors` je `[a, b]`\n\nPreporuka: reši bez `Promise.any`. Testovi proveravaju samo ponašanje.",
+    "en": "The same file exists on three servers. It is enough for one of them to send it. Write a function `any(promises)` that returns a promise with the value of the first one that **succeeds**.\n\nRules:\n- errors are ignored as long as at least one can still succeed\n- if all fail, the promise is rejected with an `AggregateError` whose field `errors` has all the errors, in the order of the input\n- for an empty array it is rejected right away, with empty `errors`\n- the array may also contain ordinary values\n\n`AggregateError` is a built-in class: `new AggregateError(errors, message)`.\n\nExamples:\n- the first fails, the second succeeds with `2` → `2`\n- `any([1])` → `1`\n- `a` and `b` fail → `AggregateError`, and `errors` is `[a, b]`\n\nA recommendation: solve it without `Promise.any`. The tests only check the behaviour."
+  },
+  "starterCode": "function any(promises) {\n  // your code\n}",
+  "tests": "const ok = (value, ms) => new Promise((resolve) => setTimeout(() => resolve(value), ms));\nconst fail = (reason, ms) => { const p = new Promise((_, reject) => setTimeout(() => reject(reason), ms)); p.catch(() => {}); return p; };\nconst caught = async (promise) => { try { await promise; } catch (e) { return e; } };\ntest({ sr: \"prvi uspešan\", en: \"the first success\" }, async () => {\n  expect(await any([fail('x', 5), ok(2, 30), ok(3, 150)])).toBe(2);\n  expect(await any([1])).toBe(1);\n});\ntest({ sr: \"svi padnu\", en: \"all fail\" }, async () => {\n  const e = await caught(any([fail('a', 40), fail('b', 5)]));\n  expect(e instanceof AggregateError).toBe(true);\n  expect(e.errors).toEqual(['a', 'b']);\n});",
+  "hiddenTests": "test(\"an empty array\", async () => {\n  const e = await caught(any([]));\n  expect(e instanceof AggregateError).toBe(true);\n  expect(e.errors).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Brojanje neuspeha",
+        "en": "Counting the failures"
+      },
+      "code": "function any(promises) {\n  return new Promise((resolve, reject) => {\n    const errors = [];\n    let left = promises.length;\n    if (left === 0) reject(new AggregateError(errors, 'All promises were rejected'));\n\n    promises.forEach((promise, i) => {\n      Promise.resolve(promise).then(resolve, (error) => {\n        errors[i] = error;\n        left--;\n        if (left === 0) reject(new AggregateError(errors, 'All promises were rejected'));\n      });\n    });\n  });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Prazan niz nikad ne bi pozvao nijednu od funkcija ispod, pa bi promise ostao da čeka zauvek.",
+            "en": "An empty array would never call any of the functions below, so the promise would wait forever."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Prvi uspeh poziva `resolve`, a kasniji pozivi nemaju uticaja.",
+            "en": "The first success calls `resolve`, and later calls have no effect."
+          }
+        },
+        {
+          "lines": [
+            9,
+            15
+          ],
+          "text": {
+            "sr": "Grešku upisujemo na mesto `i`, a ne pomoću `push`, jer greške ne stižu redom iz ulaza. Kad padne i poslednji, nema više nade.",
+            "en": "We write the error at position `i`, not with `push`, because errors do not arrive in the order of the input. When the last one fails too, there is no hope left."
+          }
+        }
+      ]
+    }
+  ]
+}

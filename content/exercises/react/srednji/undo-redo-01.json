@@ -1,0 +1,75 @@
+{
+  "id": "undo-redo-01",
+  "title": {
+    "sr": "Vrati i ponovi",
+    "en": "Undo and redo"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "reducer",
+    "hooks",
+    "immutability"
+  ],
+  "description": {
+    "sr": "Napiši hook `useHistory(initial)` koji pamti sve vrednosti. Vraća `{ value, set, undo, redo, canUndo, canRedo }`:\n- `set(next)` upisuje novu vrednost; ako je ista kao trenutna, ne radi ništa\n- `undo()` vraća prethodnu, a `redo()` ponovo ide napred\n- nova vrednost posle `undo` briše ono što je bilo ispred\n- `undo` i `redo` ne rade ništa kad nema kuda\n\nKomponenta `Editor` u početnom kodu ga koristi.\n\nPrimer: boje `red` → `green` → `blue`, dva puta `Undo` → `red`, pa `Redo` → `green`. Ako se sada izabere `blue`, `Redo` više nije moguće.",
+    "en": "Write a hook `useHistory(initial)` that remembers all values. It returns `{ value, set, undo, redo, canUndo, canRedo }`:\n- `set(next)` writes a new value; if it is the same as the current one, it does nothing\n- `undo()` returns the previous one, and `redo()` goes forward again\n- a new value after `undo` deletes what was ahead\n- `undo` and `redo` do nothing when there is nowhere to go\n\nThe component `Editor` in the starter code uses it.\n\nExample: the colors `red` → `green` → `blue`, `Undo` twice → `red`, then `Redo` → `green`. If `blue` is chosen now, `Redo` is no longer possible."
+  },
+  "preview": "<Editor />",
+  "starterCode": "import { useReducer, useState } from 'react';\n\nfunction useHistory(initial) {\n  const [value, set] = useState(initial);\n  // your code\n  return { value, set, undo() {}, redo() {}, canUndo: false, canRedo: false };\n}\n\nfunction Editor() {\n  const { value, set, undo, redo, canUndo, canRedo } = useHistory('red');\n  return (\n    <div>\n      <p>Color: {value}</p>\n      {['red', 'green', 'blue'].map((color) => (\n        <button key={color} onClick={() => set(color)}>\n          {color}\n        </button>\n      ))}\n      <button onClick={undo} disabled={!canUndo}>\n        Undo\n      </button>\n      <button onClick={redo} disabled={!canRedo}>\n        Redo\n      </button>\n    </div>\n  );\n}",
+  "tests": "const press = async (...names) => { for (const name of names) await user.click(screen.getByRole('button', { name })); };\nconst shows = (color) => screen.getByText('Color: ' + color);\nconst off = (name) => screen.getByRole('button', { name }).disabled;\ntest({ sr: \"nazad i napred\", en: \"back and forward\" }, async () => {\n  await render(<Editor />);\n  expect([off('Undo'), off('Redo')]).toEqual([true, true]);\n  await press('green', 'blue', 'Undo'); shows('green');\n  await press('Undo'); shows('red');\n  await press('Redo'); shows('green');\n});\ntest({ sr: \"nova vrednost briše napred\", en: \"a new value deletes the way forward\" }, async () => {\n  await render(<Editor />);\n  await press('green', 'Undo', 'blue');\n  expect(off('Redo')).toBe(true);\n  await press('Undo'); shows('red');\n});",
+  "hiddenTests": "test(\"the same value, several calls at once, nowhere to go\", async () => {\n  await render(<Editor />);\n  await press('red', 'red');\n  expect(off('Undo')).toBe(true);\n  let api;\n  function Probe() { api = useHistory(0); return <p>{api.value}|{String(api.canUndo)}|{String(api.canRedo)}</p>; }\n  await render(<Probe />);\n  await React.act(async () => { api.set(1); api.set(2); api.set(3); });\n  screen.getByText('3|true|false');\n  await React.act(async () => { api.undo(); api.undo(); });\n  screen.getByText('1|true|true');\n  await React.act(async () => { for (let i = 0; i < 9; i++) api.undo(); });\n  screen.getByText('0|false|true');\n  await React.act(async () => { for (let i = 0; i < 9; i++) api.redo(); });\n  screen.getByText('3|true|false');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prošlost, sadašnjost, budućnost",
+        "en": "Past, present, future"
+      },
+      "code": "import { useReducer, useState } from 'react';\n\nfunction historyReducer(state, action) {\n  const { past, present, future } = state;\n  switch (action.type) {\n    case 'set':\n      if (Object.is(action.value, present)) return state;\n      return { past: [...past, present], present: action.value, future: [] };\n    case 'undo':\n      if (past.length === 0) return state;\n      return { past: past.slice(0, -1), present: past.at(-1), future: [present, ...future] };\n    case 'redo':\n      if (future.length === 0) return state;\n      return { past: [...past, present], present: future[0], future: future.slice(1) };\n  }\n}\n\nfunction useHistory(initial) {\n  const [state, dispatch] = useReducer(historyReducer, { past: [], present: initial, future: [] });\n  return {\n    value: state.present,\n    set: (value) => dispatch({ type: 'set', value }),\n    undo: () => dispatch({ type: 'undo' }),\n    redo: () => dispatch({ type: 'redo' }),\n    canUndo: state.past.length > 0,\n    canRedo: state.future.length > 0,\n  };\n}\n\nfunction Editor() {\n  const { value, set, undo, redo, canUndo, canRedo } = useHistory('red');\n  return (\n    <div>\n      <p>Color: {value}</p>\n      {['red', 'green', 'blue'].map((color) => (\n        <button key={color} onClick={() => set(color)}>\n          {color}\n        </button>\n      ))}\n      <button onClick={undo} disabled={!canUndo}>\n        Undo\n      </button>\n      <button onClick={redo} disabled={!canRedo}>\n        Redo\n      </button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Jedno stanje sa tri dela. Reducer uvek polazi od poslednjeg stanja, pa rade i dva poziva u istom kliku.",
+            "en": "One state with three parts. A reducer always starts from the last state, so two calls in the same click work too."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "`Object.is` je isto poređenje koje i `useState` koristi da preskoči prikaz.",
+            "en": "`Object.is` is the same comparison `useState` uses to skip a render."
+          }
+        },
+        {
+          "lines": [
+            9,
+            28
+          ],
+          "text": {
+            "sr": "Vrednost se samo seli: trenutna u budućnost, a poslednja iz prošlosti na njeno mesto.",
+            "en": "A value just moves: the current one into the future, and the last one from the past into its place."
+          }
+        },
+        {
+          "lines": [
+            30,
+            48
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

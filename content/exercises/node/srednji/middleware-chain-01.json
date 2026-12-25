@@ -1,0 +1,64 @@
+{
+  "id": "middleware-chain-01",
+  "title": {
+    "sr": "Lanac middleware funkcija",
+    "en": "A chain of middleware functions"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "middleware",
+    "async",
+    "errors"
+  ],
+  "description": {
+    "sr": "Middleware je funkcija kroz koju prolazi svaki zahtev: `(ctx, next) => Promise<void>`. Poziv `next()` pušta zahtev do sledeće funkcije, a kod iza `await next()` se izvršava u povratku.\n\nNapiši funkciju `compose(middlewares)` koja od niza pravi jednu funkciju `(ctx) => Promise<void>`.\n\nPravila:\n- ako middleware ne pozove `next()`, ostali se ne izvršavaju\n- greška iz bilo kog middleware-a odbija ceo promise\n- ako isti middleware pozove `next()` dva puta, drugi poziv se odbija greškom `next() called twice`\n\nPrimer:\n```ts\nconst run = compose<{ log: string[] }>([\n  async (ctx, next) => { ctx.log.push('a'); await next(); ctx.log.push('d'); },\n  async (ctx, next) => { ctx.log.push('b'); await next(); ctx.log.push('c'); },\n]);\nconst ctx = { log: [] };\nawait run(ctx); // ctx.log je ['a', 'b', 'c', 'd']\n```",
+    "en": "A middleware is a function every request passes through: `(ctx, next) => Promise<void>`. Calling `next()` lets the request go to the next function, and the code after `await next()` runs on the way back.\n\nWrite a function `compose(middlewares)` that turns an array into one function `(ctx) => Promise<void>`.\n\nRules:\n- if a middleware does not call `next()`, the others do not run\n- an error from any middleware rejects the whole promise\n- if the same middleware calls `next()` twice, the second call is rejected with the error `next() called twice`\n\nExample:\n```ts\nconst run = compose<{ log: string[] }>([\n  async (ctx, next) => { ctx.log.push('a'); await next(); ctx.log.push('d'); },\n  async (ctx, next) => { ctx.log.push('b'); await next(); ctx.log.push('c'); },\n]);\nconst ctx = { log: [] };\nawait run(ctx); // ctx.log is ['a', 'b', 'c', 'd']\n```"
+  },
+  "starterCode": "type Next = () => Promise<void>;\ntype Middleware<C> = (ctx: C, next: Next) => Promise<void>;\n\nfunction compose<C>(middlewares: Middleware<C>[]): (ctx: C) => Promise<void> {\n  // your code\n  return async () => {};\n}",
+  "tests": "type Ctx = { log: string[] };\nconst step = (a: string, b: string): Middleware<Ctx> => async (ctx, next) => { ctx.log.push(a); await next(); ctx.log.push(b); };\ntest({ sr: \"redosled pre i posle\", en: \"the order before and after\" }, async () => {\n  const ctx: Ctx = { log: [] };\n  await compose([step('a', 'd'), step('b', 'c')])(ctx);\n  expect(ctx.log).toEqual(['a', 'b', 'c', 'd']);\n});\ntest({ sr: \"bez next se staje\", en: \"stops without next\" }, async () => {\n  const ctx: Ctx = { log: [] };\n  await compose<Ctx>([step('a', 'c'), async (c) => { c.log.push('b'); }, step('x', 'y')])(ctx);\n  expect(ctx.log).toEqual(['a', 'b', 'c']);\n});",
+  "hiddenTests": "test(\"an error, next twice, an empty list, two runs\", async () => {\n  const ctx: Ctx = { log: [] };\n  await expect(compose<Ctx>([step('a', 'b'), async () => { throw new Error('boom'); }])(ctx)).rejects.toThrow('boom');\n  expect(ctx.log).toEqual(['a']);\n  await expect(compose<Ctx>([async (_c, next) => { await next(); await next(); }])(ctx)).rejects.toThrow('next() called twice');\n  await compose<Ctx>([])(ctx);\n  const run = compose([step('1', '2')]);\n  const again: Ctx = { log: [] };\n  await run(again); await run(again);\n  expect(again.log).toEqual(['1', '2', '1', '2']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "dispatch po indeksu",
+        "en": "dispatch by index"
+      },
+      "code": "type Next = () => Promise<void>;\ntype Middleware<C> = (ctx: C, next: Next) => Promise<void>;\n\nfunction compose<C>(middlewares: Middleware<C>[]): (ctx: C) => Promise<void> {\n  return (ctx) => {\n    const dispatch = async (i: number): Promise<void> => {\n      const middleware = middlewares[i];\n      if (!middleware) return;\n      let called = false;\n      await middleware(ctx, async () => {\n        if (called) throw new Error('next() called twice');\n        called = true;\n        await dispatch(i + 1);\n      });\n    };\n    return dispatch(0);\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "`dispatch(i)` pokreće middleware na mestu `i`. Njegov `next` pokreće sledeći. Kad ih više nema, nema ni posla.",
+            "en": "`dispatch(i)` runs the middleware at position `i`. Its `next` runs the following one. When there are no more, there is nothing to do."
+          }
+        },
+        {
+          "lines": [
+            9,
+            18
+          ],
+          "text": {
+            "sr": "Svaki middleware ima svoju promenljivu `called`, pa tačno znamo ko je zvao dvaput.",
+            "en": "Every middleware has its own variable `called`, so we know exactly who called twice."
+          }
+        }
+      ]
+    }
+  ]
+}

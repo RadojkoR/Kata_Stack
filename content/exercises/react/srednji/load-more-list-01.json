@@ -1,0 +1,65 @@
+{
+  "id": "load-more-list-01",
+  "title": {
+    "sr": "Dugme „Učitaj još“",
+    "en": "A \"Load more\" button"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "async",
+    "lists",
+    "state"
+  ],
+  "description": {
+    "sr": "Napiši komponentu `Feed({ loadPage })`. `loadPage(cursor)` vraća promise sa `{ items, next }`; za prvu stranu `cursor` je `null`, a `next` je `null` kad više nema strana. Član je `{ id, title }`.\n\n- prva strana se učitava odmah, a dugme `Load more` dodaje sledeću na kraj\n- dok traje učitavanje, dugme je isključeno i na njemu piše `Loading...`\n- kad nema više, dugmeta nema, a piše `That is all`\n- ako učitavanje ne uspe, piše `Could not load`, ono što je već učitano ostaje, a dugme `Load more` pokušava istu stranu ponovo\n- član koji je već na spisku (isti `id`) se ne dodaje drugi put\n\nPrimer: strane `[1, 2]` i `[2, 3]` → na ekranu su 1, 2, 3.",
+    "en": "Write a component `Feed({ loadPage })`. `loadPage(cursor)` returns a promise with `{ items, next }`; for the first page `cursor` is `null`, and `next` is `null` when there are no more pages. A member is `{ id, title }`.\n\n- the first page is loaded right away, and the button `Load more` adds the next one at the end\n- while loading, the button is disabled and says `Loading...`\n- when there is no more, there is no button, and it says `That is all`\n- if loading fails, it says `Could not load`, what is already loaded stays, and the button `Load more` tries the same page again\n- a member already on the list (the same `id`) is not added a second time\n\nExample: the pages `[1, 2]` and `[2, 3]` → 1, 2, 3 are on the screen."
+  },
+  "preview": "<Feed loadPage={async (c) => { await new Promise((r) => setTimeout(r, 600)); const n = c ?? 0; return { items: [1, 2, 3].map((i) => ({ id: n * 3 + i, title: 'Post ' + (n * 3 + i) })), next: n < 2 ? n + 1 : null }; }} />",
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction Feed({ loadPage }) {\n  const [items, setItems] = useState([]);\n\n  // your code\n\n  return (\n    <div>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>{item.title}</li>\n        ))}\n      </ul>\n      <button>Load more</button>\n    </div>\n  );\n}",
+  "tests": "const PAGES = { first: { items: [1, 2], next: 'b' }, b: { items: [2, 3], next: 'c' }, c: { items: [4], next: null } };\nconst server = () => { const calls = []; const state = { fail: false }; const loadPage = async (cursor) => { calls.push(cursor); await new Promise((r) => setTimeout(r, 25)); if (state.fail) throw new Error('x'); const page = PAGES[cursor ?? 'first']; return { next: page.next, items: page.items.map((id) => ({ id, title: 'Post ' + id })) }; }; return { calls, state, loadPage }; };\nconst titles = () => screen.queryAllByRole('listitem').map((el) => el.textContent);\nconst ready = () => waitFor(() => { if (screen.queryByText('Loading...')) throw new Error('loading'); });\ntest({ sr: \"dodavanje strana\", en: \"adding pages\" }, async () => {\n  const { loadPage } = server();\n  await render(<Feed loadPage={loadPage} />);\n  expect(screen.getByRole('button', { name: 'Loading...' }).disabled).toBe(true);\n  await ready();\n  expect(titles()).toEqual(['Post 1', 'Post 2']);\n  await user.click(screen.getByRole('button', { name: 'Load more' }));\n  await ready();\n  expect(titles()).toEqual(['Post 1', 'Post 2', 'Post 3']);\n});\ntest({ sr: \"kraj\", en: \"the end\" }, async () => {\n  const { loadPage, calls } = server();\n  await render(<Feed loadPage={loadPage} />);\n  await ready();\n  for (let i = 0; i < 2; i++) { await user.click(screen.getByRole('button', { name: 'Load more' })); await ready(); }\n  screen.getByText('That is all');\n  expect(screen.queryByRole('button')).toBe(null);\n  expect(calls).toEqual([null, 'b', 'c']);\n});",
+  "hiddenTests": "test(\"a failure and another try\", async () => {\n  const { loadPage, calls, state } = server();\n  await render(<Feed loadPage={loadPage} />);\n  await ready();\n  state.fail = true;\n  await user.click(screen.getByRole('button', { name: 'Load more' }));\n  await waitFor(() => screen.getByText('Could not load'));\n  expect(titles()).toHaveLength(2);\n  state.fail = false;\n  await user.click(screen.getByRole('button', { name: 'Load more' }));\n  expect(screen.queryByText('Could not load')).toBe(null);\n  await ready();\n  expect(titles()).toHaveLength(3);\n  expect(calls).toEqual([null, 'b', 'b']);\n});\ntest(\"the first page can fail too\", async () => {\n  const { loadPage, state } = server();\n  state.fail = true;\n  await render(<Feed loadPage={loadPage} />);\n  await waitFor(() => screen.getByText('Could not load'));\n  state.fail = false;\n  await user.click(screen.getByRole('button', { name: 'Load more' }));\n  await ready();\n  expect(titles()).toEqual(['Post 1', 'Post 2']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedna funkcija za sve strane",
+        "en": "One function for all pages"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction Feed({ loadPage }) {\n  const [items, setItems] = useState([]);\n  const [next, setNext] = useState(null);\n  const [status, setStatus] = useState('loading');\n\n  async function load(cursor) {\n    setStatus('loading');\n    try {\n      const page = await loadPage(cursor);\n      setItems((old) => {\n        const known = new Set(old.map((item) => item.id));\n        return [...old, ...page.items.filter((item) => !known.has(item.id))];\n      });\n      setNext(page.next);\n      setStatus(page.next === null ? 'done' : 'idle');\n    } catch {\n      setStatus('error');\n    }\n  }\n\n  useEffect(() => {\n    load(null);\n  }, []);\n\n  return (\n    <div>\n      <ul>\n        {items.map((item) => (\n          <li key={item.id}>{item.title}</li>\n        ))}\n      </ul>\n      {status === 'error' && <p>Could not load</p>}\n      {status === 'done' ? (\n        <p>That is all</p>\n      ) : (\n        <button disabled={status === 'loading'} onClick={() => load(next)}>\n          {status === 'loading' ? 'Loading...' : 'Load more'}\n        </button>\n      )}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`next` pamti odakle se nastavlja: na početku je `null`, isto što i prva strana.",
+            "en": "`next` remembers where to continue: at the start it is `null`, the same as the first page."
+          }
+        },
+        {
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Prva strana, ponovni pokušaj i nastavak su ista radnja. Kad ne uspe, `next` ostaje isti, pa sledeći klik traži istu stranu.",
+            "en": "The first page, another try and continuing are the same action. When it fails, `next` stays the same, so the next click asks for the same page."
+          }
+        },
+        {
+          "lines": [
+            12,
+            44
+          ],
+          "text": {
+            "sr": "Spisak na serveru se pomera dok čitamo, pa član sa kraja jedne strane može da se ponovi na sledećoj.",
+            "en": "The list on the server moves while we read, so a member from the end of one page can repeat on the next."
+          }
+        }
+      ]
+    }
+  ]
+}

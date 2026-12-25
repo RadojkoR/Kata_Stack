@@ -1,0 +1,64 @@
+{
+  "id": "csv-or-json-01",
+  "title": {
+    "sr": "Isti podaci, dva oblika",
+    "en": "The same data, two forms"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "http",
+    "conversion",
+    "strings"
+  ],
+  "description": {
+    "sr": "Klijent u zaglavlju `Accept` kaže u kom obliku želi odgovor. Dopuni `GET /products`:\n\n- `Accept: application/json`, `*/*` ili bez zaglavlja → JSON niz\n- `Accept: text/csv` → CSV tekst sa tipom `text/csv`\n- samo drugi oblici, npr. `image/png` → 406 i `{ error: 'Use JSON or CSV' }`\n\nCSV: prvi red su imena polja `id,name,price`, a redovi se spajaju sa `\\n`, bez praznog reda na kraju. Vrednost koja sadrži zarez, navodnik ili nov red ide u navodnike, a navodnik u njoj se piše dvaput.\n\nMože i `res.format({ 'tip': fn, default: fn })`, koji po zaglavlju bira funkciju; prvi navedeni tip važi za `*/*`.\n\nPrimer: `Accept: text/csv` → `id,name,price\\n1,\"Desk, white\",120\\n2,\"Monitor 27\"\"\",200`",
+    "en": "In the header `Accept` a client says in which form it wants the response. Extend `GET /products`:\n\n- `Accept: application/json`, `*/*` or without the header → a JSON array\n- `Accept: text/csv` → CSV text with the type `text/csv`\n- only other forms, such as `image/png` → 406 and `{ error: 'Use JSON or CSV' }`\n\nCSV: the first line has the field names `id,name,price`, and the lines are joined with `\\n`, without an empty line at the end. A value that contains a comma, a quotation mark or a line break goes in quotation marks, and a quotation mark inside it is written twice.\n\nYou can use `res.format({ 'type': fn, default: fn })`, which chooses a function by the header; the first type listed counts for `*/*`.\n\nExample: `Accept: text/csv` → `id,name,price\\n1,\"Desk, white\",120\\n2,\"Monitor 27\"\"\",200`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Desk, white', price: 120 },\n  { id: 2, name: 'Monitor 27\"', price: 200 },\n];\n\napp.get('/products', (req, res) => {\n  res.json(products);\n});",
+  "tests": "const get = (accept) => { const r = request(app).get('/products'); return accept ? r.set('Accept', accept) : r; };\ntest({ sr: \"CSV\", en: \"CSV\" }, async () => {\n  const res = await get('text/csv');\n  expect(res.status).toBe(200);\n  expect(res.headers['content-type']).toContain('text/csv');\n  expect(res.text).toBe('id,name,price\\n1,\"Desk, white\",120\\n2,\"Monitor 27\"\"\",200');\n});\ntest({ sr: \"JSON i nepoznat oblik\", en: \"JSON and an unknown form\" }, async () => {\n  expect((await get('application/json')).body).toHaveLength(2);\n  const res = await get('image/png');\n  expect([res.status, res.body]).toEqual([406, { error: 'Use JSON or CSV' }]);\n});",
+  "hiddenTests": "test(\"no header, anything, preferences\", async () => {\n  expect((await get()).body).toHaveLength(2);\n  expect((await get('*/*')).body).toHaveLength(2);\n  expect((await get('text/csv;q=0.5, application/json')).body).toHaveLength(2);\n  expect((await get('image/png, text/csv')).text.startsWith('id,name')).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "res.format",
+        "en": "res.format"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst products = [\n  { id: 1, name: 'Desk, white', price: 120 },\n  { id: 2, name: 'Monitor 27\"', price: 200 },\n];\n\nfunction csvCell(value) {\n  const text = String(value);\n  return /[\",\\n]/.test(text) ? `\"${text.replaceAll('\"', '\"\"')}\"` : text;\n}\n\nfunction toCsv(rows, fields) {\n  return [fields, ...rows.map((row) => fields.map((field) => row[field]))]\n    .map((cells) => cells.map(csvCell).join(','))\n    .join('\\n');\n}\n\napp.get('/products', (req, res) => {\n  res.format({\n    'application/json': () => res.json(products),\n    'text/csv': () => res.send(toCsv(products, ['id', 'name', 'price'])),\n    default: () => res.status(406).json({ error: 'Use JSON or CSV' }),\n  });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Podaci iz početnog koda.",
+            "en": "The data from the starter code."
+          }
+        },
+        {
+          "lines": [
+            9,
+            18
+          ],
+          "text": {
+            "sr": "Navodnike stavljamo samo kad moraju. Bez toga bi `Desk, white` postalo dve kolone.",
+            "en": "We add quotation marks only when needed. Without them `Desk, white` would become two columns."
+          }
+        },
+        {
+          "lines": [
+            20,
+            26
+          ],
+          "text": {
+            "sr": "`res.format` čita `Accept`, poštuje i prednosti (`q=0.5`), i sam postavlja `Content-Type`. JSON je prvi, pa je on izbor kad klijent prima sve.",
+            "en": "`res.format` reads `Accept`, respects the preferences (`q=0.5`) too, and sets the `Content-Type` by itself. JSON is first, so it is the choice when the client accepts anything."
+          }
+        }
+      ]
+    }
+  ]
+}

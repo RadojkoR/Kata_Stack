@@ -1,0 +1,64 @@
+{
+  "id": "glob-match-01",
+  "title": {
+    "sr": "Fajlovi po obrascu",
+    "en": "Files by a pattern"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "paths",
+    "regex",
+    "files"
+  ],
+  "description": {
+    "sr": "Alati kao Git i ESLint biraju fajlove obrascem, npr. `src/**/*.ts`.\n\nNapiši funkciju `matchesGlob(pattern, path)`:\n- `*` menja bilo koliko znakova, ali ne kosu crtu\n- `**/` menja bilo koliko foldera, i nijedan\n- `?` menja tačno jedan znak koji nije kosa crta\n- svi ostali znaci znače sami sebe, i tačka\n\nObrazac mora da odgovara celoj putanji. `**` se u obrascu pojavljuje samo kao `**/`.\n\nPrimeri:\n- `matchesGlob('src/*.ts', 'src/a.ts')` → `true`\n- `matchesGlob('src/*.ts', 'src/lib/a.ts')` → `false`\n- `matchesGlob('src/**/*.ts', 'src/a.ts')` → `true`\n- `matchesGlob('src/**/*.ts', 'src/lib/x/a.ts')` → `true`",
+    "en": "Tools such as Git and ESLint choose files by a pattern, such as `src/**/*.ts`.\n\nWrite a function `matchesGlob(pattern, path)`:\n- `*` stands for any number of characters, but not a slash\n- `**/` stands for any number of folders, and for none\n- `?` stands for exactly one character that is not a slash\n- all other characters mean themselves, the dot too\n\nThe pattern must match the whole path. `**` appears in a pattern only as `**/`.\n\nExamples:\n- `matchesGlob('src/*.ts', 'src/a.ts')` → `true`\n- `matchesGlob('src/*.ts', 'src/lib/a.ts')` → `false`\n- `matchesGlob('src/**/*.ts', 'src/a.ts')` → `true`\n- `matchesGlob('src/**/*.ts', 'src/lib/x/a.ts')` → `true`"
+  },
+  "starterCode": "function matchesGlob(pattern: string, path: string): boolean {\n  // your code\n  return undefined as never;\n}",
+  "tests": "test({ sr: \"jedna zvezdica\", en: \"one star\" }, async () => {\n  expect(matchesGlob('src/*.ts', 'src/a.ts')).toBe(true);\n  expect(matchesGlob('src/*.ts', 'src/lib/a.ts')).toBe(false);\n});\ntest({ sr: \"dve zvezdice\", en: \"two stars\" }, async () => {\n  expect(matchesGlob('src/**/*.ts', 'src/a.ts')).toBe(true);\n  expect(matchesGlob('src/**/*.ts', 'src/lib/x/a.ts')).toBe(true);\n  expect(matchesGlob('src/**/*.ts', 'lib/a.ts')).toBe(false);\n});",
+  "hiddenTests": "test(\"a dot, a question mark, the whole path, special characters\", async () => {\n  expect(matchesGlob('*.ts', 'axts')).toBe(false);\n  expect(matchesGlob('a?.js', 'ab.js')).toBe(true);\n  expect(matchesGlob('a?.js', 'a.js')).toBe(false);\n  expect(matchesGlob('a?b', 'a/b')).toBe(false);\n  expect(matchesGlob('*.ts', 'a.tsx')).toBe(false);\n  expect(matchesGlob('src/*.ts', 'x/src/a.ts')).toBe(false);\n  expect(matchesGlob('**/test/*.js', 'test/a.js')).toBe(true);\n  expect(matchesGlob('**/test/*.js', 'a/contest/a.js')).toBe(false);\n  expect(matchesGlob('(a)+[1].txt', '(a)+[1].txt')).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Obrazac u regularni izraz",
+        "en": "A pattern into a regular expression"
+      },
+      "code": "function matchesGlob(pattern: string, path: string): boolean {\n  const source = pattern.replace(/\\*\\*\\/|[*?.+^${}()|[\\]\\\\]/g, (token) => {\n    switch (token) {\n      case '**/':\n        return '(?:.*/)?';\n      case '*':\n        return '[^/]*';\n      case '?':\n        return '[^/]';\n      default:\n        return `\\\\${token}`;\n    }\n  });\n  return new RegExp(`^${source}$`).test(path);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Delove koji nešto znače prevodimo, a sve ostale posebne znakove „zaključamo“ kosom crtom. Pošto `**/` stoji prvo u izrazu, hvata se pre obične zvezdice.",
+            "en": "We translate the parts that mean something, and \"lock\" all other special characters with a backslash. Since `**/` is first in the expression, it is caught before a plain star."
+          }
+        },
+        {
+          "lines": [
+            4,
+            13
+          ],
+          "text": {
+            "sr": "`(?:.*/)?` je: bilo šta što se završava kosom crtom, ili ništa. Zato `**/test` ne hvata `contest`.",
+            "en": "`(?:.*/)?` is: anything that ends with a slash, or nothing. So `**/test` does not catch `contest`."
+          }
+        },
+        {
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "`^` i `$` traže da odgovara cela putanja, a ne samo deo.",
+            "en": "`^` and `$` require the whole path to match, not just a part."
+          }
+        }
+      ]
+    }
+  ]
+}

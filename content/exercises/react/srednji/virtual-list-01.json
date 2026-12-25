@@ -1,0 +1,65 @@
+{
+  "id": "virtual-list-01",
+  "title": {
+    "sr": "Hiljade redova bez kočenja",
+    "en": "Thousands of rows without slowing down"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "lists",
+    "math",
+    "state"
+  ],
+  "description": {
+    "sr": "Spisak od 10 000 redova usporava stranu, a na ekran staje desetak. Zato se u stranicu stavljaju samo vidljivi redovi.\n\nNapiši `VirtualList({ items, height, rowHeight, renderRow })`:\n- spoljni element ima `data-testid=\"viewport\"`, visinu `height` i `overflow: auto`\n- u njemu je element visine svih redova zajedno, da bi traka za pomeranje bila prave veličine\n- u stranici su samo redovi koji se bar malo vide, i po najviše 2 dodatna iznad i ispod; svaki je `<div role=\"row\">` visine `rowHeight`, na svom pravom mestu\n- pri pomeranju se prikazuju drugi redovi\n- red prikazuje `renderRow(item, index)`\n\nPrimer: `height={100}`, `rowHeight={20}` → na početku se vide redovi od 0 do 4, a u stranici je najviše 7.",
+    "en": "A list of 10,000 rows slows the page down, and about ten fit on the screen. So only the visible rows are put on the page.\n\nWrite `VirtualList({ items, height, rowHeight, renderRow })`:\n- the outer element has `data-testid=\"viewport\"`, the height `height` and `overflow: auto`\n- in it is an element as tall as all rows together, so that the scrollbar has the right size\n- only the rows that are at least partly visible are on the page, and at most 2 extra above and below; each is a `<div role=\"row\">` of the height `rowHeight`, in its right place\n- other rows are shown when scrolling\n- a row shows `renderRow(item, index)`\n\nExample: `height={100}`, `rowHeight={20}` → at the start the rows from 0 to 4 are visible, and at most 7 are on the page."
+  },
+  "preview": "<VirtualList items={Array.from({ length: 10000 }, (_, i) => 'Row ' + i)} height={200} rowHeight={24} renderRow={(item) => item} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction VirtualList({ items, height, rowHeight, renderRow }) {\n  return (\n    <div data-testid=\"viewport\" style={{ height, overflow: 'auto' }}>\n      {items.map((item, i) => (\n        <div role=\"row\" key={i} style={{ height: rowHeight }}>\n          {renderRow(item, i)}\n        </div>\n      ))}\n    </div>\n  );\n}",
+  "tests": "const ITEMS = Array.from({ length: 10000 }, (_, i) => 'Item ' + i);\nconst setup = (props = {}) => render(<VirtualList items={ITEMS} height={100} rowHeight={20} renderRow={(item, i) => `${item}/${i}`} {...props} />);\nconst port = () => screen.getByTestId('viewport');\nconst scroll = async (top) => { await React.act(async () => { port().scrollTop = top; port().dispatchEvent(new Event('scroll')); }); await wait(30); };\nconst indexes = () => screen.queryAllByRole('row').map((r) => Number(r.textContent.split('/')[1]));\nconst covers = (from, to) => { const all = indexes(); expect([all.includes(from), all.includes(to), all.length <= to - from + 1 + 4]).toEqual([true, true, true]); };\ntest({ sr: \"početak\", en: \"the start\" }, async () => {\n  await setup();\n  covers(0, 4);\n  screen.getByText('Item 0/0');\n  expect(Math.abs(port().scrollHeight - 200000) < 10).toBe(true);\n});\ntest({ sr: \"pomeranje\", en: \"scrolling\" }, async () => {\n  await setup();\n  await scroll(2000);\n  covers(100, 104);\n  expect(indexes().includes(0)).toBe(false);\n});",
+  "hiddenTests": "test(\"the right place, partly visible rows, the end, short lists\", async () => {\n  await setup();\n  await scroll(2010);\n  covers(100, 105);\n  const row = screen.getByText('Item 100/100');\n  expect(Math.round(row.getBoundingClientRect().top - port().getBoundingClientRect().top)).toBe(-10);\n  await scroll(10 ** 9);\n  expect(indexes().at(-1)).toBe(9999);\n  expect(Math.abs(port().scrollHeight - 200000) < 10).toBe(true);\n  const { container } = await render(<VirtualList items={['a', 'b']} height={100} rowHeight={20} renderRow={(x) => x} />);\n  expect(container.textContent).toBe('ab');\n  await render(<VirtualList items={[]} height={100} rowHeight={20} renderRow={(x) => x} />);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvi i poslednji vidljiv red",
+        "en": "The first and the last visible row"
+      },
+      "code": "import { useState } from 'react';\n\nconst EXTRA = 2;\n\nfunction VirtualList({ items, height, rowHeight, renderRow }) {\n  const [scrollTop, setScrollTop] = useState(0);\n  const first = Math.max(0, Math.floor(scrollTop / rowHeight) - EXTRA);\n  const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + EXTRA);\n\n  return (\n    <div\n      data-testid=\"viewport\"\n      style={{ height, overflow: 'auto' }}\n      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}\n    >\n      <div style={{ height: items.length * rowHeight, position: 'relative' }}>\n        {items.slice(first, last).map((item, i) => (\n          <div\n            role=\"row\"\n            key={first + i}\n            style={{ position: 'absolute', top: (first + i) * rowHeight, height: rowHeight }}\n          >\n            {renderRow(item, first + i)}\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Dodatni redovi sprečavaju da se pri brzom pomeranju na trenutak vidi prazno.",
+            "en": "The extra rows prevent an empty area from showing for a moment when scrolling fast."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Broj redova iznad vidljivog dela je pomeraj podeljen visinom reda. `ceil` na kraju uključuje i red koji se vidi samo dopola.",
+            "en": "The number of rows above the visible part is the offset divided by the row height. `ceil` at the end includes a row that is only half visible too."
+          }
+        },
+        {
+          "lines": [
+            10,
+            29
+          ],
+          "text": {
+            "sr": "Unutrašnji element ima punu visinu, a svaki red je na svom mestu preko `top`. Zato nije važno koliko redova iznad njega nedostaje.",
+            "en": "The inner element has the full height, and every row is in its place through `top`. So it does not matter how many rows above it are missing."
+          }
+        }
+      ]
+    }
+  ]
+}

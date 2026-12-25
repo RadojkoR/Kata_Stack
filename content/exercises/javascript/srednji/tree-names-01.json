@@ -1,0 +1,82 @@
+{
+  "id": "tree-names-01",
+  "title": {
+    "sr": "Imena svih fajlova u folderu",
+    "en": "The names of all files in a folder"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "recursion",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Folder je objekat `{ name, children }`, gde je `children` niz foldera i fajlova. Fajl je objekat koji ima samo `name`.\n\nNapiši funkciju `fileNames(folder)` koja vraća niz imena svih **fajlova**, na bilo kojoj dubini.\n\nPravila:\n- imena foldera ne ulaze u rezultat\n- redosled je kao u strukturi: sadržaj podfoldera dolazi tamo gde se podfolder nalazi\n- prazan folder daje prazan niz\n\nPrimer:\n```\nfileNames({\n  name: 'src',\n  children: [\n    { name: 'a.js' },\n    { name: 'lib', children: [{ name: 'b.js' }] },\n    { name: 'c.js' },\n  ],\n}); // ['a.js', 'b.js', 'c.js']\n\nfileNames({ name: 'empty', children: [] }); // []\n```",
+    "en": "A folder is an object `{ name, children }`, where `children` is an array of folders and files. A file is an object that only has `name`.\n\nWrite a function `fileNames(folder)` that returns an array with the names of all **files**, at any depth.\n\nRules:\n- folder names are not in the result\n- the order is as in the structure: the content of a subfolder comes where the subfolder is\n- an empty folder gives an empty array\n\nExample:\n```\nfileNames({\n  name: 'src',\n  children: [\n    { name: 'a.js' },\n    { name: 'lib', children: [{ name: 'b.js' }] },\n    { name: 'c.js' },\n  ],\n}); // ['a.js', 'b.js', 'c.js']\n\nfileNames({ name: 'empty', children: [] }); // []\n```"
+  },
+  "starterCode": "function fileNames(folder) {\n  // your code\n}",
+  "tests": "test({ sr: \"fajlovi u podfolderu\", en: \"files in a subfolder\" }, async () => {\n  expect(fileNames({ name: 'src', children: [{ name: 'a.js' }, { name: 'lib', children: [{ name: 'b.js' }] }, { name: 'c.js' }] })).toEqual(['a.js', 'b.js', 'c.js']);\n});\ntest({ sr: \"prazan folder\", en: \"an empty folder\" }, async () => {\n  expect(fileNames({ name: 'empty', children: [] })).toEqual([]);\n});",
+  "hiddenTests": "test(\"deeper folders, empty ones inside\", async () => {\n  expect(fileNames({ name: '1', children: [{ name: '2', children: [{ name: '3', children: [{ name: 'x' }] }, { name: 'none', children: [] }, { name: 'y' }] }] })).toEqual(['x', 'y']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rekurzija",
+        "en": "Recursion"
+      },
+      "code": "function fileNames(folder) {\n  return folder.children.flatMap((item) =>\n    item.children ? fileNames(item) : [item.name],\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`flatMap` za svaki član dobije niz i sve nizove spoji u jedan.",
+            "en": "`flatMap` gets an array for each member and joins all the arrays into one."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Podfolder rešava ista funkcija, nad manjim delom strukture. Fajl je kraj: vraćamo niz sa njegovim imenom.",
+            "en": "A subfolder is handled by the same function, on a smaller part of the structure. A file is the end: we return an array with its name."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Stek umesto rekurzije",
+        "en": "A stack instead of recursion"
+      },
+      "code": "function fileNames(folder) {\n  const names = [];\n  const stack = [folder];\n  while (stack.length > 0) {\n    const item = stack.pop();\n    if (item.children) stack.push(...item.children.toReversed());\n    else names.push(item.name);\n  }\n  return names;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Niz `stack` čuva ono što još nismo obišli. Ovako nema ograničenja dubine koje rekurzija ima.",
+            "en": "The array `stack` keeps what we have not visited yet. This has no depth limit, unlike recursion."
+          }
+        },
+        {
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "`pop` uzima sa kraja, pa decu stavljamo obrnutim redom da bi prvo dete izašlo prvo.",
+            "en": "`pop` takes from the end, so we add the children in reverse order for the first child to come out first."
+          }
+        }
+      ]
+    }
+  ]
+}

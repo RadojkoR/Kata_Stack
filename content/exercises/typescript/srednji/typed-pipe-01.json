@@ -1,0 +1,54 @@
+{
+  "id": "typed-pipe-01",
+  "title": {
+    "sr": "Lanac funkcija sa tipovima",
+    "en": "A chain of functions with types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "generics",
+    "functional",
+    "functions"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `chain(value)` koja vrednost stavlja u „lanac“. Lanac ima dve metode:\n- `then(fn)` primenjuje funkciju na vrednost i vraća **nov** lanac sa rezultatom\n- `value()` vraća trenutnu vrednost\n\nTip prati svaki korak: posle `then((s) => s.length)` sledeća funkcija dobija broj.\n\nPravilo: stari lanac se ne menja, pa od njega mogu da krenu dva različita.\n\nPrimer:\n```ts\nconst start = chain('  ana ').then((s) => s.trim());\nstart.value();                                 // 'ana'\nstart.then((s) => s.length).value();           // 3\nstart.then((s) => s.toUpperCase()).value();    // 'ANA'\nstart.value();                                 // 'ana'\n```",
+    "en": "Write a function `chain(value)` that puts a value into a \"chain\". The chain has two methods:\n- `then(fn)` applies a function to the value and returns a **new** chain with the result\n- `value()` returns the current value\n\nThe type follows every step: after `then((s) => s.length)` the next function gets a number.\n\nA rule: the old chain does not change, so two different ones can start from it.\n\nExample:\n```ts\nconst start = chain('  ana ').then((s) => s.trim());\nstart.value();                                 // 'ana'\nstart.then((s) => s.length).value();           // 3\nstart.then((s) => s.toUpperCase()).value();    // 'ANA'\nstart.value();                                 // 'ana'\n```"
+  },
+  "starterCode": "type Chain<T> = {\n  then<U>(fn: (value: T) => U): Chain<U>;\n  value(): T;\n};\n\nfunction chain<T>(value: T): Chain<T> {\n  // your code\n  return undefined as never;\n}",
+  "tests": "test({ sr: \"koraci\", en: \"steps\" }, async () => {\n  expect(chain('  ana ').then((s) => s.trim()).then((s) => s.length).value()).toBe(3);\n  expect(chain(5).value()).toBe(5);\n});",
+  "hiddenTests": "test(\"the old chain does not change\", async () => {\n  const start = chain(2);\n  const a = start.then((n) => n + 1);\n  const b = start.then((n) => n * 10);\n  expect([start.value(), a.value(), b.value()]).toEqual([2, 3, 20]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Nov lanac u svakom koraku",
+        "en": "A new chain at every step"
+      },
+      "code": "type Chain<T> = {\n  then<U>(fn: (value: T) => U): Chain<U>;\n  value(): T;\n};\n\nfunction chain<T>(value: T): Chain<T> {\n  return {\n    then: (fn) => chain(fn(value)),\n    value: () => value,\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Kod `then` je `T` tip pre, a `U` tip posle funkcije. Pošto vraća `Chain<U>`, sledeći korak kreće od novog tipa.",
+            "en": "In `then`, `T` is the type before and `U` the type after the function. Since it returns `Chain<U>`, the next step starts from the new type."
+          }
+        },
+        {
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "Umesto da menjamo `value`, pozivamo `chain` ponovo. Zato stari lanac ostaje kakav je bio.",
+            "en": "Instead of changing `value`, we call `chain` again. So the old chain stays as it was."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "replace-type-01",
+  "title": {
+    "sr": "Zamena teksta u tipu",
+    "en": "Replacing text in a type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "template-literals",
+    "recursion",
+    "strings"
+  ],
+  "description": {
+    "sr": "Tipovi mogu da rade i sa tekstom: šablon u uslovu, npr. `` S extends `${infer A}-${infer B}` ``, deli tekst na delove oko crtice.\n\nNapiši dva tipa:\n- `ReplaceFirst<S, From, To>`: prvo pojavljivanje `From` u `S` zamenjuje sa `To`\n- `ReplaceEvery<S, From, To>`: zamenjuje sva pojavljivanja\n\nAko `From` ne postoji u `S`, ili je prazan tekst, rezultat je `S`. Ono što je već ubačeno ne zamenjuje se ponovo.\n\nPrimeri:\n```ts\nReplaceFirst<'a-b-c', '-', '/'>; // 'a/b-c'\nReplaceEvery<'a-b-c', '-', '/'>; // 'a/b/c'\nReplaceEvery<'hello', '-', '/'>; // 'hello'\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Types can work with text too: a template in a condition, such as `` S extends `${infer A}-${infer B}` ``, splits a text into the parts around the hyphen.\n\nWrite two types:\n- `ReplaceFirst<S, From, To>`: replaces the first occurrence of `From` in `S` with `To`\n- `ReplaceEvery<S, From, To>`: replaces all occurrences\n\nIf `From` does not exist in `S`, or is an empty text, the result is `S`. What has already been put in is not replaced again.\n\nExamples:\n```ts\nReplaceFirst<'a-b-c', '-', '/'>; // 'a/b-c'\nReplaceEvery<'a-b-c', '-', '/'>; // 'a/b/c'\nReplaceEvery<'hello', '-', '/'>; // 'hello'\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type ReplaceFirst<S extends string, From extends string, To extends string> = unknown;\ntype ReplaceEvery<S extends string, From extends string, To extends string> = unknown;",
+  "tests": "type Case1 = Expect<Equal<ReplaceFirst<'a-b-c', '-', '/'>, 'a/b-c'>>;\ntype Case2 = Expect<Equal<ReplaceEvery<'a-b-c', '-', '/'>, 'a/b/c'>>;\ntype Case3 = Expect<Equal<ReplaceEvery<'hello', '-', '/'>, 'hello'>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<ReplaceFirst<'hello', '', 'x'>, 'hello'>>;\ntype Case5 = Expect<Equal<ReplaceEvery<'hello', '', 'x'>, 'hello'>>;\ntype Case6 = Expect<Equal<ReplaceEvery<'a.b', '.', '..'>, 'a..b'>>;\ntype Case7 = Expect<Equal<ReplaceEvery<'one two two', 'two', ''>, 'one  '>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Šablon i rekurzija",
+        "en": "A template and recursion"
+      },
+      "code": "type ReplaceFirst<S extends string, From extends string, To extends string> =\n  From extends '' ? S\n  : S extends `${infer Head}${From}${infer Tail}` ? `${Head}${To}${Tail}`\n  : S;\n\ntype ReplaceEvery<S extends string, From extends string, To extends string> =\n  From extends '' ? S\n  : S extends `${infer Head}${From}${infer Tail}` ? `${Head}${To}${ReplaceEvery<Tail, From, To>}`\n  : S;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`infer Head` uzima najkraći mogući deo, pa se poklapa prvo pojavljivanje. Prazan `From` proveravamo prvi, jer bi se poklopio svuda.",
+            "en": "`infer Head` takes the shortest possible part, so the first occurrence matches. We check an empty `From` first, because it would match everywhere."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Dalje se obrađuje samo ostatak, `Tail`. Kad bi se tip pozvao nad celim novim tekstom, zamena `.` sa `..` nikad se ne bi završila.",
+            "en": "Only the rest, `Tail`, is processed further. If the type were called on the whole new text, replacing `.` with `..` would never end."
+          }
+        }
+      ]
+    }
+  ]
+}

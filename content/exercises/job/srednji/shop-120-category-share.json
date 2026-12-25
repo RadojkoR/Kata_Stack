@@ -1,0 +1,95 @@
+{
+  "id": "shop-120-category-share",
+  "title": {
+    "sr": "Udeo svake kategorije je 0 %",
+    "en": "The share of every category is 0%"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "math",
+    "aggregation",
+    "group-by",
+    "subqueries"
+  ],
+  "type": "ticket",
+  "key": "SHOP-120",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Mira, finansije**\n\n„U izveštaju piše da nijedna kategorija ne donosi ništa. A prihod pored je tačan!“\n\nUpit je u `category-share.sql`. Osim nule, ima još jednu grešku: ukupan prihod sa kojim se poredi nije isti skup porudžbina.\n\nGotovo je kad upit vraća kolone `category`, `revenue` i `share`, uz ova pravila:\n- računaju se samo plaćene porudžbine (`paid`), i u prihodu i u ukupnom iznosu\n- `share` je procenat od ukupnog prihoda, zaokružen na jednu decimalu\n- kategorija bez plaćenih porudžbina nije na spisku\n- prvo ide najveći prihod\n\nPrimer: računari su doneli 900 od ukupno 1120 → `share` je 80.4.",
+    "en": "**Reported by: Mira, finance**\n\n\"The report says that no category brings in anything. And the revenue next to it is correct!\"\n\nThe query is in `category-share.sql`. Besides the zero it has another mistake: the total revenue it compares with is not the same set of orders.\n\nDone when the query returns the columns `category`, `revenue` and `share`, with these rules:\n- only paid orders (`paid`) count, both in the revenue and in the total\n- `share` is the percentage of the total revenue, rounded to one decimal\n- a category without paid orders is not on the list\n- the greatest revenue comes first\n\nExample: computers brought in 900 of the total 1120 → `share` is 80.4."
+  },
+  "files": [
+    {
+      "name": "category-share.sql",
+      "code": "-- Share of each category in the revenue\nSELECT p.category,\n  sum(p.price * oi.quantity) AS revenue,\n  sum(p.price * oi.quantity) / (\n    SELECT sum(p2.price * oi2.quantity)\n    FROM order_items oi2\n    JOIN products p2 ON p2.id = oi2.product_id\n  ) * 100 AS share\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'paid'\nGROUP BY p.category\nORDER BY revenue DESC;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"udeo u plaćenim porudžbinama\",\"en\":\"the share in paid orders\"},\"ordered\":true,\"columns\":[\"category\",\"revenue\",\"share\"],\"rows\":[[\"computers\",900,80.4],[\"accessories\",140,12.5],[\"audio\",80,7.1]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zbir preko svih grupa",
+        "en": "A sum over all groups"
+      },
+      "files": [
+        {
+          "name": "category-share.sql",
+          "code": "-- Share of each category in the revenue\nSELECT p.category,\n  sum(p.price * oi.quantity) AS revenue,\n  round(100.0 * sum(p.price * oi.quantity) / sum(sum(p.price * oi.quantity)) OVER (), 1) AS share\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'paid'\nGROUP BY p.category\nORDER BY revenue DESC;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "category-share.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Deljenje dva cela broja u PostgreSQL-u odseca decimale, pa je 900 / 1120 jednako 0. Množenje sa `100.0` pre deljenja prelazi na decimalne brojeve. `sum(sum(...)) OVER ()` sabira zbirove svih grupa. Pošto radi nad istim redovima, uslov `paid` važi i za ukupan iznos.",
+            "en": "Dividing two whole numbers in PostgreSQL cuts off the decimals, so 900 / 1120 is 0. Multiplying by `100.0` before dividing moves to decimal numbers. `sum(sum(...)) OVER ()` adds up the sums of all groups. Since it works on the same rows, the condition `paid` holds for the total too."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Ispravljen podupit",
+        "en": "A corrected subquery"
+      },
+      "files": [
+        {
+          "name": "category-share.sql",
+          "code": "-- Share of each category in the revenue\nSELECT p.category,\n  sum(p.price * oi.quantity) AS revenue,\n  round(100.0 * sum(p.price * oi.quantity) / (\n    SELECT sum(p2.price * oi2.quantity)\n    FROM order_items oi2\n    JOIN products p2 ON p2.id = oi2.product_id\n    JOIN orders o2 ON o2.id = oi2.order_id\n    WHERE o2.status = 'paid'\n  ), 1) AS share\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'paid'\nGROUP BY p.category\nORDER BY revenue DESC;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "category-share.sql",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Isto decimalno deljenje, uz zaokruživanje na jednu decimalu.",
+            "en": "The same decimal division, with rounding to one decimal."
+          }
+        },
+        {
+          "file": "category-share.sql",
+          "lines": [
+            8,
+            10
+          ],
+          "text": {
+            "sr": "Podupit ne vidi spoljašnji `WHERE`, pa mora sam da spoji porudžbine i izdvoji plaćene.",
+            "en": "The subquery does not see the outer `WHERE`, so it has to join the orders and pick the paid ones itself."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"one more paid order\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id = 5\",\"ordered\":true,\"columns\":[\"category\",\"revenue\",\"share\"],\"rows\":[[\"computers\",1200,84.5],[\"accessories\",140,9.9],[\"audio\",80,5.6]]},{\"name\":\"only one category\",\"setup\":\"UPDATE orders SET status = 'cancelled'; UPDATE orders SET status = 'paid' WHERE id = 6\",\"ordered\":true,\"columns\":[\"category\",\"revenue\",\"share\"],\"rows\":[[\"accessories\",100,100]]}]"
+}

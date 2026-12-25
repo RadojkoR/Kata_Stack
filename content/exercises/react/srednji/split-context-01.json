@@ -1,0 +1,65 @@
+{
+  "id": "split-context-01",
+  "title": {
+    "sr": "Kontekst koji ne budi sve",
+    "en": "A context that does not wake everyone"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "context",
+    "reducer",
+    "components"
+  ],
+  "description": {
+    "sr": "Kad se vrednost konteksta promeni, ponovo se prikazuju **sve** komponente koje ga čitaju. Dugme „Dodaj“ samo šalje radnju i ne zanima ga sadržaj korpe, a ipak se prikazuje svaki put.\n\nPodeli kontekst na dva: jedan za podatke, drugi za radnje. Napiši:\n- `CartProvider({ children })`\n- `useCart()` → niz `{ id, name, quantity }`\n- `useCartActions()` → `{ add(product), remove(id) }`; to je isti objekat pri svakom prikazu\n\n`add` postojećem proizvodu povećava količinu za 1, a `remove` uklanja ceo red.\n\nKomponente u početnom kodu pozivaju `onRender('add')` i `onRender('count')` pri svakom prikazu.\n\nPrimer: posle klika na `Add Mouse` prikazuje se samo `CartCount`, a ne i dugmad.",
+    "en": "When the value of a context changes, **all** components that read it render again. An \"Add\" button only sends an action and does not care what is in the cart, yet it renders every time.\n\nSplit the context into two: one for the data, the other for the actions. Write:\n- `CartProvider({ children })`\n- `useCart()` → an array of `{ id, name, quantity }`\n- `useCartActions()` → `{ add(product), remove(id) }`; it is the same object at every render\n\n`add` increases the quantity of an existing product by 1, and `remove` removes the whole row.\n\nThe components in the starter code call `onRender('add')` and `onRender('count')` at every render.\n\nExample: after a click on `Add Mouse` only `CartCount` renders, not the buttons."
+  },
+  "preview": "<Shop onRender={() => {}} />",
+  "starterCode": "import { createContext, useContext, useMemo, useReducer, useState } from 'react';\n\nconst CartContext = createContext(null);\n\nfunction CartProvider({ children }) {\n  const [cart, setCart] = useState([]);\n  const add = (product) => setCart([...cart, { ...product, quantity: 1 }]);\n  const remove = (id) => {};\n  return <CartContext value={{ cart, add, remove }}>{children}</CartContext>;\n}\nconst useCart = () => useContext(CartContext).cart;\nconst useCartActions = () => useContext(CartContext);\n\nfunction AddButton({ product, onRender }) {\n  onRender('add');\n  const { add, remove } = useCartActions();\n  return (\n    <p>\n      <button onClick={() => add(product)}>Add {product.name}</button>\n      <button onClick={() => remove(product.id)}>Remove {product.name}</button>\n    </p>\n  );\n}\n\nfunction CartCount({ onRender }) {\n  onRender('count');\n  const cart = useCart();\n  return <p>Cart: {cart.map((item) => `${item.name} x${item.quantity}`).join(', ') || 'empty'}</p>;\n}\n\nfunction Shop({ onRender }) {\n  return (\n    <CartProvider>\n      <AddButton product={{ id: 1, name: 'Mouse' }} onRender={onRender} />\n      <AddButton product={{ id: 2, name: 'Cable' }} onRender={onRender} />\n      <CartCount onRender={onRender} />\n    </CartProvider>\n  );\n}",
+  "tests": "const setup = async () => { const log = []; await render(<Shop onRender={(x) => { log.push(x); }} />); log.length = 0; return log; };\nconst click = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: \"korpa radi\", en: \"the cart works\" }, async () => {\n  await setup();\n  screen.getByText('Cart: empty');\n  await click('Add Mouse'); await click('Add Cable'); await click('Add Mouse');\n  screen.getByText('Cart: Mouse x2, Cable x1');\n  await click('Remove Mouse');\n  screen.getByText('Cart: Cable x1');\n});\ntest({ sr: \"dugmad se ne prikazuju ponovo\", en: \"the buttons do not render again\" }, async () => {\n  const log = await setup();\n  await click('Add Mouse'); await click('Add Mouse');\n  expect(log).toEqual(['count', 'count']);\n});",
+  "hiddenTests": "test(\"the same actions, several calls at once, removing what is not there\", async () => {\n  const seen = new Set(); let actions, cart;\n  function Probe() { cart = useCart(); actions = useCartActions(); seen.add(actions); return null; }\n  await render(<CartProvider><Probe /></CartProvider>);\n  await React.act(async () => { actions.add({ id: 5, name: 'Pen' }); actions.add({ id: 5, name: 'Pen' }); actions.add({ id: 6, name: 'Cup' }); });\n  expect(cart).toEqual([{ id: 5, name: 'Pen', quantity: 2 }, { id: 6, name: 'Cup', quantity: 1 }]);\n  await React.act(async () => { actions.remove(99); actions.remove(5); });\n  expect(cart.map((i) => i.id)).toEqual([6]);\n  expect(seen.size).toBe(1);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva konteksta i reducer",
+        "en": "Two contexts and a reducer"
+      },
+      "code": "import { createContext, useContext, useMemo, useReducer, useState } from 'react';\n\nconst CartContext = createContext(null);\nconst CartActionsContext = createContext(null);\n\nfunction cartReducer(cart, action) {\n  if (action.type === 'removed') return cart.filter((item) => item.id !== action.id);\n  const { product } = action;\n  if (!cart.some((item) => item.id === product.id)) return [...cart, { ...product, quantity: 1 }];\n  return cart.map((item) => (item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));\n}\n\nfunction CartProvider({ children }) {\n  const [cart, dispatch] = useReducer(cartReducer, []);\n  const actions = useMemo(\n    () => ({\n      add: (product) => dispatch({ type: 'added', product }),\n      remove: (id) => dispatch({ type: 'removed', id }),\n    }),\n    []\n  );\n  return (\n    <CartActionsContext value={actions}>\n      <CartContext value={cart}>{children}</CartContext>\n    </CartActionsContext>\n  );\n}\nconst useCart = () => useContext(CartContext);\nconst useCartActions = () => useContext(CartActionsContext);\n\nfunction AddButton({ product, onRender }) {\n  onRender('add');\n  const { add, remove } = useCartActions();\n  return (\n    <p>\n      <button onClick={() => add(product)}>Add {product.name}</button>\n      <button onClick={() => remove(product.id)}>Remove {product.name}</button>\n    </p>\n  );\n}\n\nfunction CartCount({ onRender }) {\n  onRender('count');\n  const cart = useCart();\n  return <p>Cart: {cart.map((item) => `${item.name} x${item.quantity}`).join(', ') || 'empty'}</p>;\n}\n\nfunction Shop({ onRender }) {\n  return (\n    <CartProvider>\n      <AddButton product={{ id: 1, name: 'Mouse' }} onRender={onRender} />\n      <AddButton product={{ id: 2, name: 'Cable' }} onRender={onRender} />\n      <CartCount onRender={onRender} />\n    </CartProvider>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "Podaci se menjaju često, a radnje nikad, pa ne treba da budu u istoj vrednosti.",
+            "en": "The data changes often and the actions never, so they should not be in the same value."
+          }
+        },
+        {
+          "lines": [
+            13,
+            29
+          ],
+          "text": {
+            "sr": "`dispatch` je uvek ista funkcija i ne zavisi od korpe. Zato i objekat sa radnjama može da nastane samo jednom. `children` su napravljeni u `Shop`, koji se ne prikazuje ponovo. Zato promena stanja ovde budi samo one koji čitaju kontekst.",
+            "en": "`dispatch` is always the same function and does not depend on the cart. So the object with the actions can be made just once too. The `children` are made in `Shop`, which does not render again. So a state change here wakes only those who read the context."
+          }
+        },
+        {
+          "lines": [
+            31,
+            56
+          ],
+          "text": {
+            "sr": "Komponente iz početnog koda.",
+            "en": "The components from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "id": "status-history-sql-01",
+  "title": {
+    "sr": "Promena statusa sa istorijom",
+    "en": "A status change with a history"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "data-changes",
+    "state",
+    "crud"
+  ],
+  "description": {
+    "sr": "Uz svaku promenu statusa treba da ostane zapis. Tabela je u testovima napravljena ovako:\n\n```sql\nCREATE TABLE status_changes (\n  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  order_id integer NOT NULL REFERENCES orders (id),\n  old_status text NOT NULL,\n  new_status text NOT NULL,\n  changed_by text NOT NULL\n)\n```\n\nNapiši:\n- `PATCH /orders/:id` sa `{ status }` i zaglavljem `X-User` → 200 i `{ id, status }`\n  - promena i zapis se upisuju zajedno: ako zapis ne uspe, ni status se ne menja\n  - ako je status već takav, odgovor je isti, ali se zapis ne dodaje\n  - nepoznata porudžbina → 404 i `{ error: 'Order not found' }`\n- `GET /orders/:id/history` → niz `{ from, to, by }`, od najstarijeg\n\nPrimer: porudžbina 5 je `new`; `PATCH /orders/5` sa `{ \"status\": \"paid\" }` od `Ana` → istorija `[{ \"from\": \"new\", \"to\": \"paid\", \"by\": \"Ana\" }]`",
+    "en": "Every status change should leave an entry. In the tests the table is created like this:\n\n```sql\nCREATE TABLE status_changes (\n  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  order_id integer NOT NULL REFERENCES orders (id),\n  old_status text NOT NULL,\n  new_status text NOT NULL,\n  changed_by text NOT NULL\n)\n```\n\nWrite:\n- `PATCH /orders/:id` with `{ status }` and the header `X-User` → 200 and `{ id, status }`\n  - the change and the entry are written together: if the entry fails, the status does not change either\n  - if the status is already that, the response is the same, but no entry is added\n  - an unknown order → 404 and `{ error: 'Order not found' }`\n- `GET /orders/:id/history` → an array of `{ from, to, by }`, from the oldest\n\nExample: order 5 is `new`; `PATCH /orders/5` with `{ \"status\": \"paid\" }` by `Ana` → the history is `[{ \"from\": \"new\", \"to\": \"paid\", \"by\": \"Ana\" }]`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.patch('/orders/:id', async (req, res) => {\n  const { rows } = await pool.query('UPDATE orders SET status = $1 WHERE id = $2 RETURNING id, status', [req.body.status, req.params.id]);\n  res.json(rows[0]);\n});\n// add GET /orders/:id/history",
+  "tests": "const setup = () => db.query('CREATE TABLE status_changes (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, order_id integer NOT NULL REFERENCES orders (id), old_status text NOT NULL, new_status text NOT NULL, changed_by text NOT NULL)');\nconst patch = async (id, status, user = 'Ana') => { let r = request(app).patch('/orders/' + id); if (user) r = r.set('X-User', user); const res = await r.send({ status }); return [res.status, res.body]; };\nconst history = async (id) => (await request(app).get(`/orders/${id}/history`)).body;\ntest({ sr: \"promena i istorija\", en: \"a change and the history\" }, async () => {\n  await setup();\n  expect(await patch(5, 'paid')).toEqual([200, { id: 5, status: 'paid' }]);\n  await patch(5, 'cancelled', 'Marko');\n  expect(await history(5)).toEqual([{ from: 'new', to: 'paid', by: 'Ana' }, { from: 'paid', to: 'cancelled', by: 'Marko' }]);\n});\ntest({ sr: \"isti status i nepoznata porudžbina\", en: \"the same status and an unknown order\" }, async () => {\n  await setup();\n  expect(await patch(5, 'new')).toEqual([200, { id: 5, status: 'new' }]);\n  expect(await history(5)).toEqual([]);\n  expect(await patch(99, 'paid')).toEqual([404, { error: 'Order not found' }]);\n});",
+  "hiddenTests": "test(\"a failed entry undoes the change, other orders, requests at the same time\", async () => {\n  await setup();\n  expect((await patch(5, 'paid', null))[0]).toBe(500);\n  expect((await db.query('SELECT status FROM orders WHERE id = 5')).rows[0].status).toBe('new');\n  expect((await patch(6, 'paid'))[0]).toBe(200);\n  expect(await history(5)).toEqual([]);\n  await Promise.all([patch(5, 'paid'), patch(5, 'paid')]);\n  expect(await history(5)).toHaveLength(1);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Transakcija i zaključan red",
+        "en": "A transaction and a locked row"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.patch('/orders/:id', async (req, res) => {\n  const { id } = req.params;\n  const { status } = req.body;\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const { rows: [order] } = await client.query('SELECT id, status FROM orders WHERE id = $1 FOR UPDATE', [id]);\n    if (order && order.status !== status) {\n      await client.query('UPDATE orders SET status = $1 WHERE id = $2', [status, id]);\n      await client.query(\n        'INSERT INTO status_changes (order_id, old_status, new_status, changed_by) VALUES ($1, $2, $3, $4)',\n        [id, order.status, status, req.get('X-User')]\n      );\n    }\n    await client.query('COMMIT');\n    if (!order) return res.status(404).json({ error: 'Order not found' });\n    res.json({ id: order.id, status });\n  } catch (error) {\n    await client.query('ROLLBACK');\n    throw error;\n  } finally {\n    client.release();\n  }\n});\n\napp.get('/orders/:id/history', async (req, res) => {\n  const { rows } = await pool.query(\n    'SELECT old_status AS \"from\", new_status AS \"to\", changed_by AS by FROM status_changes WHERE order_id = $1 ORDER BY id',\n    [req.params.id]\n  );\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            12
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            13,
+            23
+          ],
+          "text": {
+            "sr": "`FOR UPDATE` zaključava red do kraja transakcije, pa stari status koji upisujemo u istoriju ne može u međuvremenu da se promeni.",
+            "en": "`FOR UPDATE` locks the row until the end of the transaction, so the old status we write into the history cannot change in the meantime."
+          }
+        },
+        {
+          "lines": [
+            24,
+            38
+          ],
+          "text": {
+            "sr": "Kad upis u istoriju ne uspe, `ROLLBACK` vraća i status.",
+            "en": "When writing to the history fails, `ROLLBACK` brings the status back too."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Oba upisa u jednom upitu",
+        "en": "Both writes in one query"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\nconst CHANGE = `\n  WITH old AS (\n    SELECT id, status FROM orders WHERE id = $1 FOR UPDATE\n  ), changed AS (\n    UPDATE orders o SET status = $2 FROM old\n    WHERE o.id = old.id AND old.status <> $2\n    RETURNING o.id, old.status AS old_status\n  ), logged AS (\n    INSERT INTO status_changes (order_id, old_status, new_status, changed_by)\n    SELECT id, old_status, $2, $3 FROM changed\n  )\n  SELECT id FROM old`;\n\napp.patch('/orders/:id', async (req, res) => {\n  const { status } = req.body;\n  const { rows } = await pool.query(CHANGE, [req.params.id, status, req.get('X-User')]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json({ id: rows[0].id, status });\n});\n\napp.get('/orders/:id/history', async (req, res) => {\n  const { rows } = await pool.query(\n    'SELECT old_status AS \"from\", new_status AS \"to\", changed_by AS by FROM status_changes WHERE order_id = $1 ORDER BY id',\n    [req.params.id]\n  );\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            7,
+            25
+          ],
+          "text": {
+            "sr": "Jedan upit je uvek ceo ili nikako, pa transakcija nije potrebna. `old` čita i zaključava red, `changed` ga menja, a glavni deo upisuje istoriju samo ako je bilo promene.",
+            "en": "One query is always all or nothing, so no transaction is needed. `old` reads and locks the row, `changed` changes it, and the main part writes the history only if there was a change."
+          }
+        },
+        {
+          "lines": [
+            27,
+            33
+          ],
+          "text": {
+            "sr": "`from` i `to` su reči koje SQL već koristi, pa kao imena kolona idu u navodnike.",
+            "en": "`from` and `to` are words SQL already uses, so as column names they go in quotation marks."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "waiting-orders-01",
+  "title": {
+    "sr": "Porudžbine koje predugo čekaju",
+    "en": "Orders that wait too long"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "joins",
+    "where"
+  ],
+  "description": {
+    "sr": "Danas je 15. mart 2025. Nađi porudžbine sa statusom `new` koje čekaju 7 ili više dana.\n\nKolone, ovim redom: `order_id`, `name` (kupac), `waiting_days`.\n\nDatum piši kao `DATE '2025-03-15'`; razlika dva datuma je broj dana. Redovi idu od one koja najduže čeka, pa po `order_id`.\n\nPrimer: porudžbina od 5. marta čeka 10 dana.\n\nRezultat:\n```\norder_id | name | waiting_days\n5 | Ivan | 10\n```",
+    "en": "Today is 15 March 2025. Find the orders with the status `new` that have been waiting for 7 or more days.\n\nThe columns, in this order: `order_id`, `name` (the customer), `waiting_days`.\n\nWrite the date as `DATE '2025-03-15'`; the difference of two dates is a number of days. The rows go from the one that has waited longest, then by `order_id`.\n\nExample: an order from 5 March has been waiting for 10 days.\n\nThe result:\n```\norder_id | name | waiting_days\n5 | Ivan | 10\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"čekaju predugo\",\"en\":\"waiting too long\"},\"columns\":[\"order_id\",\"name\",\"waiting_days\"],\"rows\":[[5,\"Ivan\",10]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"exactly 7 days, 6 days, another status\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-08', 'new'), (9, 5, '2025-03-09', 'new'), (10, 6, '2025-01-01', 'paid'), (11, 6, '2025-02-28', 'new');\",\"columns\":[\"order_id\",\"name\",\"waiting_days\"],\"rows\":[[11,\"Petar\",15],[5,\"Ivan\",10],[8,\"Sara\",7]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Razlika datuma",
+        "en": "A difference of dates"
+      },
+      "code": "SELECT o.id AS order_id, c.name, DATE '2025-03-15' - o.order_date AS waiting_days\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE o.status = 'new' AND o.order_date <= DATE '2025-03-15' - 7\nORDER BY waiting_days DESC, o.id;",
+      "note": {
+        "sr": "U pravom programu se umesto stalnog datuma koristi `CURRENT_DATE`. Ovde je zadat, da rezultat ne zavisi od dana kad vežbaš.",
+        "en": "A real program uses `CURRENT_DATE` instead of a fixed date. Here it is given, so that the result does not depend on the day you practise."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Oduzimanje datuma daje ceo broj dana, bez ručnog računanja meseci.",
+            "en": "Subtracting dates gives a whole number of days, without calculating months by hand."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "U `WHERE` datum stoji sam sa jedne strane, pa bi baza mogla da koristi indeks na `order_date`. „Bar 7 dana“ znači 8. mart ili ranije.",
+            "en": "In `WHERE` the date stands alone on one side, so the database could use an index on `order_date`. \"At least 7 days\" means 8 March or earlier."
+          }
+        }
+      ]
+    }
+  ]
+}

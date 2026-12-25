@@ -1,0 +1,74 @@
+{
+  "id": "link-header-01",
+  "title": {
+    "sr": "Adrese susednih strana",
+    "en": "Addresses of the neighbouring pages"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "http",
+    "query-params",
+    "strings"
+  ],
+  "description": {
+    "sr": "API vraća spisak u stranama, a adrese drugih strana šalje u zaglavlju `Link`, kao GitHub:\n\n`<http://x/items?page=1>; rel=\"prev\", <http://x/items?page=3>; rel=\"next\"`\n\nDopuni `GET /items?page=2&size=10`. U nizu `items` ima 25 članova.\n\n- telo je niz članova te strane, a zaglavlje `X-Total-Count` broj svih\n- `Link` sadrži, ovim redom, samo one koje postoje: `first`, `prev`, `next`, `last`; `first` i `last` postoje uvek\n- ostali parametri iz adrese ostaju u linkovima, npr. `size` i `color`\n- adresa počinje onim što vraća `req.protocol` i `req.get('host')`\n- `page` je podrazumevano 1, a `size` 10; vrednost koja nije ceo broj od 1 naviše → 400 i `{ error: 'Invalid page or size' }`\n\nPrimer: za `?page=3&size=10` nema `next`, a `last` vodi na stranu 3.",
+    "en": "An API returns a list in pages and sends the addresses of the other pages in the header `Link`, like GitHub:\n\n`<http://x/items?page=1>; rel=\"prev\", <http://x/items?page=3>; rel=\"next\"`\n\nExtend `GET /items?page=2&size=10`. The array `items` has 25 members.\n\n- the body is an array of the members of that page, and the header `X-Total-Count` the number of all\n- `Link` contains, in this order, only those that exist: `first`, `prev`, `next`, `last`; `first` and `last` always exist\n- the other parameters of the address stay in the links, such as `size` and `color`\n- the address starts with what `req.protocol` and `req.get('host')` return\n- `page` is 1 by default, and `size` 10; a value that is not a whole number from 1 up → 400 and `{ error: 'Invalid page or size' }`\n\nExample: for `?page=3&size=10` there is no `next`, and `last` leads to page 3."
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst items = Array.from({ length: 25 }, (_, i) => i + 1);\n\napp.get('/items', (req, res) => {\n  res.json(items);\n});",
+  "tests": "const get = async (query) => { const res = await request(app).get('/items' + query); const links = {}; for (const [, url, rel] of (res.headers.link ?? '').matchAll(/<([^>]+)>; rel=\"(\\w+)\"/g)) links[rel] = Object.fromEntries(new URL(url).searchParams); return { res, links, names: Object.keys(links) }; };\ntest({ sr: \"srednja strana\", en: \"a middle page\" }, async () => {\n  const { res, links, names } = await get('?page=2&size=10');\n  expect([res.body[0], res.body.length, res.headers['x-total-count']]).toEqual([11, 10, '25']);\n  expect(names).toEqual(['first', 'prev', 'next', 'last']);\n  expect([links.prev, links.next, links.last]).toEqual([{ page: '1', size: '10' }, { page: '3', size: '10' }, { page: '3', size: '10' }]);\n});\ntest({ sr: \"krajnje strane\", en: \"the end pages\" }, async () => {\n  expect((await get('')).names).toEqual(['first', 'next', 'last']);\n  const last = await get('?page=3');\n  expect([last.names, last.res.body]).toEqual([['first', 'prev', 'last'], [21, 22, 23, 24, 25]]);\n});",
+  "hiddenTests": "test(\"other parameters, one page, past the end, bad values, the whole address\", async () => {\n  expect((await get('?color=red&page=1&size=5')).links.next).toEqual({ color: 'red', page: '2', size: '5' });\n  expect((await get('?size=25')).names).toEqual(['first', 'last']);\n  expect((await get('?page=9')).res.body).toEqual([]);\n  expect((await get('')).res.headers.link.startsWith('<http://')).toBe(true);\n  for (const bad of ['?page=0', '?page=-1', '?size=0', '?page=abc', '?page=1.5', '?size=']) { const { res } = await get(bad); expect([res.status, res.body]).toEqual([400, { error: 'Invalid page or size' }]); }\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "URL sa promenjenom stranom",
+        "en": "A URL with a changed page"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst items = Array.from({ length: 25 }, (_, i) => i + 1);\n\napp.get('/items', (req, res) => {\n  const page = Number(req.query.page ?? 1);\n  const size = Number(req.query.size ?? 10);\n  if (![page, size].every((n) => Number.isInteger(n) && n >= 1)) {\n    return res.status(400).json({ error: 'Invalid page or size' });\n  }\n\n  const linkTo = (target, rel) => {\n    const url = new URL(req.originalUrl, `${req.protocol}://${req.get('host')}`);\n    url.searchParams.set('page', target);\n    return `<${url}>; rel=\"${rel}\"`;\n  };\n  const lastPage = Math.max(1, Math.ceil(items.length / size));\n  const links = [\n    linkTo(1, 'first'),\n    page > 1 && linkTo(page - 1, 'prev'),\n    page < lastPage && linkTo(page + 1, 'next'),\n    linkTo(lastPage, 'last'),\n  ].filter(Boolean);\n\n  res.set({ Link: links.join(', '), 'X-Total-Count': String(items.length) });\n  res.json(items.slice((page - 1) * size, page * size));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Podaci iz početnog koda.",
+            "en": "The data from the starter code."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Podrazumevana vrednost važi samo kad parametra nema. Za `?size=` tekst je prazan, `Number('')` je 0, pa stiže greška.",
+            "en": "The default value applies only when the parameter is missing. For `?size=` the text is empty, `Number('')` is 0, so an error follows."
+          }
+        },
+        {
+          "lines": [
+            13,
+            18
+          ],
+          "text": {
+            "sr": "Krećemo od adrese koju je klijent poslao i menjamo samo `page`. Zato svi ostali filteri ostaju.",
+            "en": "We start from the address the client sent and change only `page`. So all other filters stay."
+          }
+        },
+        {
+          "lines": [
+            19,
+            28
+          ],
+          "text": {
+            "sr": "`false` iz uslova izbacuje `filter(Boolean)`.",
+            "en": "`filter(Boolean)` removes the `false` coming from a condition."
+          }
+        }
+      ]
+    }
+  ]
+}

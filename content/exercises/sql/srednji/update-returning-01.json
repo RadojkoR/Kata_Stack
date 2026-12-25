@@ -1,0 +1,53 @@
+{
+  "id": "update-returning-01",
+  "title": {
+    "sr": "Izmena koja vraća rezultat",
+    "en": "A change that returns a result"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "select"
+  ],
+  "description": {
+    "sr": "Podigni cenu za 10 svim proizvodima kategorije `accessories` i istom naredbom vrati promenjene redove, da program ne mora ponovo da ih čita.\n\nKolone koje naredba vraća, ovim redom: `id`, `name`, `price` (nova cena).\n\n`INSERT`, `UPDATE` i `DELETE` mogu na kraju da imaju `RETURNING kolone`.\n\nRedosled redova nije bitan.\n\nRezultat naredbe:\n```\nid | name | price\n3 | Keyboard | 60\n4 | Mouse | 30\n7 | USB cable | 20\n```",
+    "en": "Raise the price by 10 for all products of the category `accessories` and return the changed rows with the same statement, so that the program does not have to read them again.\n\nThe columns the statement returns, in this order: `id`, `name`, `price` (the new price).\n\n`INSERT`, `UPDATE` and `DELETE` can have `RETURNING columns` at the end.\n\nThe order of the rows does not matter.\n\nThe result of the statement:\n```\nid | name | price\n3 | Keyboard | 60\n4 | Mouse | 30\n7 | USB cable | 20\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"promenjeni redovi\",\"en\":\"the changed rows\"},\"columns\":[\"id\",\"name\",\"price\"],\"rows\":[[3,\"Keyboard\",60],[4,\"Mouse\",30],[7,\"USB cable\",20]]}]",
+  "hiddenTests": "[{\"name\":\"what is stored in the table\",\"query\":\"SELECT id, price FROM products ORDER BY id\",\"columns\":[\"id\",\"price\"],\"rows\":[[1,900],[2,200],[3,60],[4,30],[5,80],[6,120],[7,20],[8,300]]},{\"name\":\"another product in the category\",\"setup\":\"UPDATE products SET category = 'accessories' WHERE id = 5;\",\"columns\":[\"id\",\"name\",\"price\"],\"rows\":[[3,\"Keyboard\",60],[4,\"Mouse\",30],[7,\"USB cable\",20],[5,\"Headphones\",90]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "UPDATE ... RETURNING",
+        "en": "UPDATE ... RETURNING"
+      },
+      "code": "UPDATE products\nSET price = price + 10\nWHERE category = 'accessories'\nRETURNING id, name, price;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Izmena je obična.",
+            "en": "The change is an ordinary one."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "`RETURNING` radi kao `SELECT` nad upravo promenjenim redovima, pa je `price` već nova cena.",
+            "en": "`RETURNING` works like a `SELECT` over the rows just changed, so `price` is already the new price."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "render-email-01",
+  "title": {
+    "sr": "Šablon za mejl",
+    "en": "A template for an email"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "templates",
+    "security",
+    "regex"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `renderTemplate(template, data)` koja u HTML šablon ubacuje podatke.\n\n- `{{name}}` se zamenjuje vrednošću, a znaci `&`, `<`, `>` i `\"` u njoj postaju `&amp;`, `&lt;`, `&gt;` i `&quot;`; tako ime korisnika ne može da ubaci svoj HTML\n- `{{{name}}}` ubacuje vrednost bez izmene\n- `{{user.city}}` čita ugnježdeno polje, kroz bilo koliko nivoa\n- razmaci unutar zagrada se zanemaruju: `{{ name }}`\n- ako vrednosti nema (`undefined` ili `null`), baca se greška `Missing value: <ime>`\n\nImena imaju samo slova, cifre, donju crtu i tačke.\n\nPrimeri:\n- `renderTemplate('<p>{{name}}</p>', { name: '<b>Ana</b>' })` → `'<p>&lt;b&gt;Ana&lt;/b&gt;</p>'`\n- `renderTemplate('{{{html}}}', { html: '<hr>' })` → `'<hr>'`\n- `renderTemplate('Hi {{user.name}}', { user: {} })` → greška `Missing value: user.name`",
+    "en": "Write a function `renderTemplate(template, data)` that puts data into an HTML template.\n\n- `{{name}}` is replaced with the value, and the characters `&`, `<`, `>` and `\"` in it become `&amp;`, `&lt;`, `&gt;` and `&quot;`; that way a user's name cannot insert its own HTML\n- `{{{name}}}` inserts the value unchanged\n- `{{user.city}}` reads a nested field, through any number of levels\n- spaces inside the brackets are ignored: `{{ name }}`\n- if there is no value (`undefined` or `null`), the error `Missing value: <name>` is thrown\n\nNames have only letters, digits, underscores and dots.\n\nExamples:\n- `renderTemplate('<p>{{name}}</p>', { name: '<b>Ana</b>' })` → `'<p>&lt;b&gt;Ana&lt;/b&gt;</p>'`\n- `renderTemplate('{{{html}}}', { html: '<hr>' })` → `'<hr>'`\n- `renderTemplate('Hi {{user.name}}', { user: {} })` → the error `Missing value: user.name`"
+  },
+  "starterCode": "function renderTemplate(template: string, data: Record<string, unknown>): string {\n  // your code\n  return '';\n}",
+  "tests": "test({ sr: \"zamena i zaštita\", en: \"replacing and protecting\" }, async () => {\n  expect(renderTemplate('<p>{{name}}</p>', { name: '<b>Ana</b>' })).toBe('<p>&lt;b&gt;Ana&lt;/b&gt;</p>');\n  expect(renderTemplate('{{{html}}}', { html: '<hr>' })).toBe('<hr>');\n});\ntest({ sr: \"ugnježdeno i nedostaje\", en: \"nested and missing\" }, async () => {\n  expect(renderTemplate('Hi {{ user.name }}!', { user: { name: 'Ana' } })).toBe('Hi Ana!');\n  expect(() => renderTemplate('Hi {{user.name}}', { user: {} })).toThrow('Missing value: user.name');\n});",
+  "hiddenTests": "test(\"several, zero, deep, ampersand once, dollar signs, templates in values\", async () => {\n  expect(renderTemplate('{{a}}-{{a}}-{{b}}', { a: 0, b: false })).toBe('0-0-false');\n  expect(renderTemplate('{{a.b.c}}', { a: { b: { c: 'x' } } })).toBe('x');\n  expect(renderTemplate('{{t}}', { t: 'a & \"b\" <' })).toBe('a &amp; &quot;b&quot; &lt;');\n  expect(renderTemplate('{{price}}', { price: '$& $1' })).toBe('$&amp; $1');\n  expect(renderTemplate('{{a}}', { a: '{{b}}', b: 'secret' })).toBe('{{b}}');\n  expect(() => renderTemplate('{{x.y}}', {})).toThrow('Missing value: x.y');\n  expect(renderTemplate('{ {a} }', {})).toBe('{ {a} }');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan prolaz sa replace",
+        "en": "One pass with replace"
+      },
+      "code": "const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' };\nconst escapeHtml = (text: string): string => text.replace(/[&<>\"]/g, (char) => ESCAPES[char]);\n\nfunction readPath(data: unknown, path: string): unknown {\n  return path.split('.').reduce<any>((value, key) => value?.[key], data);\n}\n\nfunction renderTemplate(template: string, data: Record<string, unknown>): string {\n  return template.replace(/\\{\\{\\{\\s*([\\w.]+)\\s*\\}\\}\\}|\\{\\{\\s*([\\w.]+)\\s*\\}\\}/g, (_match, raw, safe) => {\n    const name: string = raw ?? safe;\n    const value = readPath(data, name);\n    if (value === undefined || value === null) throw new Error(`Missing value: ${name}`);\n    return raw ? String(value) : escapeHtml(String(value));\n  });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Sve zamene u jednom prolazu. Kad bi se menjalo jedno po jedno, a `&` ne bude prvo, `&lt;` bi postalo `&amp;lt;`.",
+            "en": "All replacements in one pass. If they were done one by one and `&` did not go first, `&lt;` would become `&amp;lt;`."
+          }
+        },
+        {
+          "lines": [
+            9,
+            12
+          ],
+          "text": {
+            "sr": "Izraz prvo pokušava tri zagrade, pa tek onda dve. `raw` je ime iz tri zagrade, a `safe` iz dve.",
+            "en": "The expression tries three brackets first, and only then two. `raw` is the name from three brackets, and `safe` from two."
+          }
+        },
+        {
+          "lines": [
+            13,
+            15
+          ],
+          "text": {
+            "sr": "Rezultat vraća funkcija, pa se `$&` u podatku ne tumači kao posebna oznaka, što bi se desilo sa tekstom.",
+            "en": "The result comes from a function, so `$&` in the data is not read as a special mark, which would happen with a text."
+          }
+        }
+      ]
+    }
+  ]
+}

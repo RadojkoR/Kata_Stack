@@ -1,0 +1,54 @@
+{
+  "id": "immutable-update-01",
+  "title": {
+    "sr": "Izmena spiska bez menjanja originala",
+    "en": "Updating a list without changing the original"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "immutability",
+    "arrays",
+    "map"
+  ],
+  "description": {
+    "sr": "Spisak obaveza je niz objekata, npr. `{ id: 1, text: 'Kupi hleb', done: false }`. Napiši dve funkcije koje vraćaju **nov** niz:\n\n- `toggleTodo(todos, id)` okreće `done` kod obaveze sa tim `id`\n- `removeTodo(todos, id)` izbacuje obavezu sa tim `id`\n\nPravila:\n- originalni niz i objekti u njemu se ne menjaju\n- izmenjena obaveza je nov objekat, a ostale su **isti** objekti kao pre\n- za `id` koji ne postoji rezultat ima isti sadržaj\n\nPrimeri, za `todos = [{ id: 1, done: false }, { id: 2, done: true }]`:\n- `toggleTodo(todos, 1)` → `[{ id: 1, done: true }, { id: 2, done: true }]`\n- `removeTodo(todos, 2)` → `[{ id: 1, done: false }]`\n- `removeTodo(todos, 9)` → isti sadržaj kao `todos`",
+    "en": "A to-do list is an array of objects, such as `{ id: 1, text: 'Buy bread', done: false }`. Write two functions that return a **new** array:\n\n- `toggleTodo(todos, id)` flips `done` on the to-do with that `id`\n- `removeTodo(todos, id)` removes the to-do with that `id`\n\nRules:\n- the original array and the objects in it are not changed\n- the changed to-do is a new object, and the others are the **same** objects as before\n- for an `id` that does not exist the result has the same content\n\nExamples, for `todos = [{ id: 1, done: false }, { id: 2, done: true }]`:\n- `toggleTodo(todos, 1)` → `[{ id: 1, done: true }, { id: 2, done: true }]`\n- `removeTodo(todos, 2)` → `[{ id: 1, done: false }]`\n- `removeTodo(todos, 9)` → the same content as `todos`"
+  },
+  "starterCode": "function toggleTodo(todos, id) {\n  // your code\n}\n\nfunction removeTodo(todos, id) {\n  // your code\n}",
+  "tests": "const make = () => [{ id: 1, text: 'a', done: false }, { id: 2, text: 'b', done: true }];\ntest({ sr: \"toggleTodo\", en: \"toggleTodo\" }, async () => {\n  expect(toggleTodo(make(), 1)).toEqual([{ id: 1, text: 'a', done: true }, { id: 2, text: 'b', done: true }]);\n});\ntest({ sr: \"removeTodo\", en: \"removeTodo\" }, async () => {\n  expect(removeTodo(make(), 2)).toEqual([{ id: 1, text: 'a', done: false }]);\n});",
+  "hiddenTests": "test(\"the original stays, other items are shared\", async () => {\n  const todos = make();\n  const next = toggleTodo(todos, 1);\n  expect(todos).toEqual(make());\n  expect(next[1]).toBe(todos[1]);\n  expect(next[0] === todos[0]).toBe(false);\n  expect(removeTodo(todos, 1)[0]).toBe(todos[1]);\n  expect(todos).toEqual(make());\n});\ntest(\"unknown id\", async () => {\n  expect(toggleTodo(make(), 9)).toEqual(make());\n  expect(removeTodo(make(), 9)).toEqual(make());\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "map i filter",
+        "en": "map and filter"
+      },
+      "code": "function toggleTodo(todos, id) {\n  return todos.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo));\n}\n\nfunction removeTodo(todos, id) {\n  return todos.filter((todo) => todo.id !== id);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`map` uvek vraća nov niz. Samo za traženu obavezu pravimo kopiju sa suprotnim `done`; ostale vraćamo takve kakve su.",
+            "en": "`map` always returns a new array. Only for the wanted to-do do we make a copy with the opposite `done`; the others are returned as they are."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "`filter` takođe vraća nov niz, a objekti u njemu ostaju isti.",
+            "en": "`filter` also returns a new array, and the objects in it stay the same."
+          }
+        }
+      ]
+    }
+  ]
+}

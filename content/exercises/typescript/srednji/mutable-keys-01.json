@@ -1,0 +1,53 @@
+{
+  "id": "mutable-keys-01",
+  "title": {
+    "sr": "Skidanje oznake readonly",
+    "en": "Removing readonly"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "conditional-types"
+  ],
+  "description": {
+    "sr": "U mapiranom tipu minus ispred oznake je uklanja: `-readonly` i `-?`.\n\nNapiši dva tipa:\n- `Mutable<T>`: isti tip, ali nijedno polje nije `readonly`\n- `OptionalKeys<T>`: unija imena polja koja nisu obavezna; ako takvih nema, `never`\n\nPrimeri:\n```ts\nMutable<{ readonly id: number; name: string }>; // { id: number; name: string }\nOptionalKeys<{ id: number; nick?: string; age?: number }>; // 'nick' | 'age'\nOptionalKeys<{ id: number }>; // never\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "In a mapped type a minus in front of a mark removes it: `-readonly` and `-?`.\n\nWrite two types:\n- `Mutable<T>`: the same type, but no field is `readonly`\n- `OptionalKeys<T>`: the union of the names of fields that are optional; if there are none, `never`\n\nExamples:\n```ts\nMutable<{ readonly id: number; name: string }>; // { id: number; name: string }\nOptionalKeys<{ id: number; nick?: string; age?: number }>; // 'nick' | 'age'\nOptionalKeys<{ id: number }>; // never\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type Mutable<T> = unknown;\ntype OptionalKeys<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Mutable<{ readonly id: number; name: string }>, { id: number; name: string }>>;\ntype Case2 = Expect<Equal<OptionalKeys<{ id: number; nick?: string; age?: number }>, 'nick' | 'age'>>;\ntype Case3 = Expect<Equal<OptionalKeys<{ id: number }>, never>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Mutable<{ readonly a?: string }>, { a?: string }>>;\ntype Case5 = Expect<Equal<OptionalKeys<{ a: string | undefined; b?: string }>, 'b'>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Oznake u mapiranom tipu",
+        "en": "Marks in a mapped type"
+      },
+      "code": "type Mutable<T> = { -readonly [K in keyof T]: T[K] };\ntype OptionalKeys<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? K : never }[keyof T];",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Minus skida `readonly`, a oznaka `?` ostaje onakva kakva je bila.",
+            "en": "The minus removes `readonly`, and the mark `?` stays as it was."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "`Pick<T, K>` je tip sa samo tim jednim poljem. Prazan objekat mu odgovara samo ako polje nije obavezno. `-?` sprečava da `undefined` uđe u rezultat, a `[keyof T]` na kraju skuplja sva imena u uniju.",
+            "en": "`Pick<T, K>` is a type with just that one field. An empty object fits it only if the field is optional. `-?` stops `undefined` from getting into the result, and `[keyof T]` at the end collects all the names into a union."
+          }
+        }
+      ]
+    }
+  ]
+}

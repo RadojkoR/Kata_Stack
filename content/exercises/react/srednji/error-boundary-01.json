@@ -1,0 +1,79 @@
+{
+  "id": "error-boundary-01",
+  "title": {
+    "sr": "Greška ne ruši celu stranu",
+    "en": "An error does not take down the whole page"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "errors",
+    "components",
+    "classes"
+  ],
+  "description": {
+    "sr": "Kad komponenta baci grešku pri prikazu, React uklanja celu stranu. `ErrorBoundary` to sprečava: komponenta oko dela strane koja umesto njega prikazuje poruku. Za ovo je i dalje potrebna klasa, sa dve metode:\n- `static getDerivedStateFromError(error)` vraća novo stanje\n- `componentDidCatch(error)` služi za prijavu greške\n\nNapiši klasu `ErrorBoundary` sa svojstvima `children`, `onError` i `resetKey`:\n- kad deo ispod baci grešku, prikazuje `Something went wrong` i dugme `Try again`, a `onError(error)` se poziva jednom\n- `Try again` pokušava prikaz ponovo\n- kad se `resetKey` promeni, takođe se pokušava ponovo; npr. korisnik je otvorio drugu stranu\n- ostatak strane van granice radi normalno\n\nPrimer: `<ErrorBoundary><Chart /></ErrorBoundary>`, gde `Chart` baci grešku → vidi se poruka, a meni iznad i dalje radi.",
+    "en": "When a component throws an error while rendering, React removes the whole page. An `ErrorBoundary` prevents that: a component around a part of the page that shows a message instead of it. A class is still needed for this, with two methods:\n- `static getDerivedStateFromError(error)` returns the new state\n- `componentDidCatch(error)` is for reporting the error\n\nWrite a class `ErrorBoundary` with the props `children`, `onError` and `resetKey`:\n- when the part below throws an error, it shows `Something went wrong` and the button `Try again`, and `onError(error)` is called once\n- `Try again` tries to render again\n- when `resetKey` changes, it also tries again; for example the user has opened another page\n- the rest of the page outside the boundary works normally\n\nExample: `<ErrorBoundary><Chart /></ErrorBoundary>`, where `Chart` throws an error → the message is shown, and the menu above still works."
+  },
+  "preview": "<div><p>Menu</p><ErrorBoundary onError={() => {}}><Broken /></ErrorBoundary></div>",
+  "starterCode": "import { Component } from 'react';\n\nclass ErrorBoundary extends Component {\n  // your code\n  render() {\n    return this.props.children;\n  }\n}\n\nfunction Broken() {\n  throw new Error('No data');\n}",
+  "tests": "const state = { broken: true };\nfunction Chart({ page = 'a' }) { if (state.broken) throw new Error('Bad ' + page); return <p>Chart {page}</p>; }\nconst quiet = async (work) => { const { error } = window.console; window.console.error = () => {}; try { await work(); } finally { window.console.error = error; } };\ntest({ sr: \"poruka umesto dela strane\", en: \"a message instead of a part of the page\" }, async () => {\n  state.broken = true;\n  const errors = [];\n  await quiet(() => render(<div><p>Menu</p><ErrorBoundary onError={(e) => errors.push(e.message)}><Chart /></ErrorBoundary></div>));\n  screen.getByText('Something went wrong');\n  screen.getByText('Menu');\n  expect(errors).toEqual(['Bad a']);\n});\ntest({ sr: \"ponovni pokušaj\", en: \"another try\" }, async () => {\n  state.broken = true;\n  await quiet(() => render(<ErrorBoundary onError={() => {}}><Chart /></ErrorBoundary>));\n  await quiet(() => user.click(screen.getByRole('button', { name: 'Try again' })));\n  screen.getByText('Something went wrong');\n  state.broken = false;\n  await user.click(screen.getByRole('button', { name: 'Try again' }));\n  screen.getByText('Chart a');\n  expect(screen.queryByText('Something went wrong')).toBe(null);\n});",
+  "hiddenTests": "test(\"resetKey, without onError, no error at all\", async () => {\n  state.broken = true;\n  const page = (key) => <ErrorBoundary resetKey={key}><Chart page={key} /></ErrorBoundary>;\n  let view;\n  await quiet(async () => { view = await render(page('a')); });\n  await quiet(() => view.rerender(page('a')));\n  screen.getByText('Something went wrong');\n  state.broken = false;\n  await view.rerender(page('b'));\n  screen.getByText('Chart b');\n  state.broken = true;\n  await quiet(() => view.rerender(page('c')));\n  screen.getByText('Something went wrong');\n  state.broken = false;\n  await render(<ErrorBoundary><p>Fine</p></ErrorBoundary>);\n  screen.getByText('Fine');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Klasa sa stanjem greške",
+        "en": "A class with the error state"
+      },
+      "code": "import { Component } from 'react';\n\nclass ErrorBoundary extends Component {\n  state = { failed: false };\n\n  static getDerivedStateFromError() {\n    return { failed: true };\n  }\n\n  componentDidCatch(error) {\n    this.props.onError?.(error);\n  }\n\n  reset = () => this.setState({ failed: false });\n\n  componentDidUpdate(oldProps) {\n    if (this.state.failed && oldProps.resetKey !== this.props.resetKey) this.reset();\n  }\n\n  render() {\n    if (!this.state.failed) return this.props.children;\n    return (\n      <div>\n        <p>Something went wrong</p>\n        <button onClick={this.reset}>Try again</button>\n      </div>\n    );\n  }\n}\n\nfunction Broken() {\n  throw new Error('No data');\n}",
+      "note": {
+        "sr": "Granica ne hvata greške iz `onClick` i iz `await`-a: one ne nastaju pri prikazu, pa za njih treba `try/catch`.",
+        "en": "A boundary does not catch errors from `onClick` and from an `await`: they do not happen while rendering, so they need `try/catch`."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "`getDerivedStateFromError` se poziva čim nešto ispod pukne, a ono što vrati postaje stanje.",
+            "en": "`getDerivedStateFromError` is called as soon as something below fails, and what it returns becomes the state."
+          }
+        },
+        {
+          "lines": [
+            10,
+            14
+          ],
+          "text": {
+            "sr": "Prijava greške je sporedna radnja, pa je odvojena od prikaza.",
+            "en": "Reporting the error is a side action, so it is separate from the display."
+          }
+        },
+        {
+          "lines": [
+            16,
+            29
+          ],
+          "text": {
+            "sr": "Poredimo staro i novo svojstvo. Bez tog uslova bi `setState` izazvao beskrajno ponavljanje.",
+            "en": "We compare the old and the new prop. Without that condition `setState` would cause endless repeating."
+          }
+        },
+        {
+          "lines": [
+            31,
+            33
+          ],
+          "text": {
+            "sr": "Komponenta za isprobavanje.",
+            "en": "A component for trying it out."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "month-over-month-01",
+  "title": {
+    "sr": "Zarada u odnosu na prošli mesec",
+    "en": "Revenue compared with the previous month"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "aggregation",
+    "math"
+  ],
+  "description": {
+    "sr": "Napravi mesečni izveštaj o zaradi iz plaćenih porudžbina (`paid`).\n\nKolone, ovim redom: `month`, `revenue`, `change`.\n\n- `month` je tekst oblika `2025-01`; daje ga `TO_CHAR(order_date, 'YYYY-MM')`\n- `revenue` je zbir `price * quantity`\n- `change` je razlika u odnosu na prethodni mesec **u izveštaju**; za prvi je `NULL`\n\nMeseci bez plaćenih porudžbina se ne prikazuju. Redovi idu po mesecu.\n\nRezultat:\n```\nmonth | revenue | change\n2025-01 | 1020 | NULL\n2025-02 | 100 | -920\n```",
+    "en": "Make a monthly report on the revenue from paid orders (`paid`).\n\nThe columns, in this order: `month`, `revenue`, `change`.\n\n- `month` is a text of the form `2025-01`; `TO_CHAR(order_date, 'YYYY-MM')` gives it\n- `revenue` is the sum of `price * quantity`\n- `change` is the difference from the previous month **in the report**; for the first one it is `NULL`\n\nMonths without paid orders are not shown. The rows go by month.\n\nThe result:\n```\nmonth | revenue | change\n2025-01 | 1020 | NULL\n2025-02 | 100 | -920\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"mesečni izveštaj\",\"en\":\"the monthly report\"},\"columns\":[\"month\",\"revenue\",\"change\"],\"rows\":[[\"2025-01\",1020,null],[\"2025-02\",100,-920]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"another year and another month\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id IN (5, 6); INSERT INTO orders VALUES (8, 1, '2024-01-05', 'paid'); INSERT INTO order_items VALUES (8, 6, 2);\",\"columns\":[\"month\",\"revenue\",\"change\"],\"rows\":[[\"2024-01\",240,null],[\"2025-01\",1020,780],[\"2025-02\",100,-920],[\"2025-03\",400,300]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Grupisanje pa LAG",
+        "en": "Grouping, then LAG"
+      },
+      "code": "WITH months AS (\n  SELECT TO_CHAR(o.order_date, 'YYYY-MM') AS month, SUM(p.price * i.quantity) AS revenue\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  JOIN products p ON p.id = i.product_id\n  WHERE o.status = 'paid'\n  GROUP BY TO_CHAR(o.order_date, 'YYYY-MM')\n)\nSELECT month, revenue, revenue - LAG(revenue) OVER (ORDER BY month) AS change\nFROM months\nORDER BY month;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Godina mora da bude u mesecu. Samo `EXTRACT(MONTH ...)` bi spojio januar 2024. i januar 2025.",
+            "en": "The year must be part of the month. Just `EXTRACT(MONTH ...)` would merge January 2024 and January 2025."
+          }
+        },
+        {
+          "lines": [
+            9,
+            11
+          ],
+          "text": {
+            "sr": "Sad je svaki mesec jedan red, pa je „prethodni red“ prethodni mesec.",
+            "en": "Now every month is one row, so \"the previous row\" is the previous month."
+          }
+        }
+      ]
+    }
+  ]
+}

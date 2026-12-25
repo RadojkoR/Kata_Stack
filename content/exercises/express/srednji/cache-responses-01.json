@@ -1,0 +1,78 @@
+{
+  "id": "cache-responses-01",
+  "title": {
+    "sr": "Keširani odgovori",
+    "en": "Cached responses"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "caching",
+    "middleware",
+    "http"
+  ],
+  "description": {
+    "sr": "Spisak proizvoda se računa dugo, a menja retko. Napiši funkciju `cacheFor(ttlMs, now)` koja vraća middleware:\n\n- prvi put pušta zahtev do rute i pamti odgovor poslat pomoću `res.json`\n- dok ne prođe `ttlMs`, isti zahtev dobija zapamćen odgovor, a ruta se ne izvršava\n- odgovor ima zaglavlje `X-Cache`: `MISS` kad je radila ruta, `HIT` kad je iz keša\n- zahtevi se razlikuju po celoj adresi, zajedno sa delom iza `?` (`req.originalUrl`)\n- pamte se samo odgovori sa statusom 200\n\n`now()` vraća vreme u milisekundama. Tačno posle `ttlMs` zapamćeno više ne važi. Ruta `/slow` u početnom kodu broji koliko puta je radila.\n\nPrimer: dva puta `GET /slow?x=1` → prvi put `MISS`, drugi put `HIT` sa istim telom.",
+    "en": "The product list takes long to calculate and rarely changes. Write a function `cacheFor(ttlMs, now)` that returns a middleware:\n\n- the first time it lets the request through to the route and remembers the response sent with `res.json`\n- until `ttlMs` has passed, the same request gets the remembered response, and the route does not run\n- the response has the header `X-Cache`: `MISS` when the route ran, `HIT` when it is from the cache\n- requests differ by the whole address, together with the part after `?` (`req.originalUrl`)\n- only responses with the status 200 are remembered\n\n`now()` returns the time in milliseconds. Exactly after `ttlMs` the remembered one is no longer valid. The route `/slow` in the starter code counts how many times it ran.\n\nExample: `GET /slow?x=1` twice → `MISS` the first time, `HIT` with the same body the second time."
+  },
+  "starterCode": "const express = require('express');\n\nfunction cacheFor(ttlMs, now) {\n  return (req, res, next) => {\n    // your code\n    next();\n  };\n}\n\nfunction createApp(now) {\n  const app = express();\n  let calls = 0;\n  app.get('/slow', cacheFor(1000, now), (req, res) => {\n    calls++;\n    if (req.query.fail) return res.status(503).json({ calls });\n    res.json({ calls, x: req.query.x });\n  });\n  return app;\n}",
+  "tests": "const setup = () => { const clock = { time: 0 }; const app = createApp(() => clock.time); return { clock, get: async (path) => { const res = await request(app).get(path); return [res.status, res.headers['x-cache'], res.body]; } }; };\ntest({ sr: \"MISS pa HIT\", en: \"MISS, then HIT\" }, async () => {\n  const { get } = setup();\n  expect(await get('/slow?x=1')).toEqual([200, 'MISS', { calls: 1, x: '1' }]);\n  expect(await get('/slow?x=1')).toEqual([200, 'HIT', { calls: 1, x: '1' }]);\n});\ntest({ sr: \"druga adresa i istek\", en: \"another address and expiry\" }, async () => {\n  const { get, clock } = setup();\n  await get('/slow?x=1');\n  expect((await get('/slow?x=2'))[1]).toBe('MISS');\n  clock.time = 999;\n  expect((await get('/slow?x=1'))[1]).toBe('HIT');\n  clock.time = 1000;\n  expect(await get('/slow?x=1')).toEqual([200, 'MISS', { calls: 3, x: '1' }]);\n});",
+  "hiddenTests": "test(\"errors are not remembered, HIT does not extend the time\", async () => {\n  const { get, clock } = setup();\n  expect(await get('/slow?fail=1')).toEqual([503, 'MISS', { calls: 1 }]);\n  expect(await get('/slow?fail=1')).toEqual([503, 'MISS', { calls: 2 }]);\n  await get('/slow');\n  clock.time = 900;\n  await get('/slow');\n  clock.time = 1100;\n  expect((await get('/slow'))[1]).toBe('MISS');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zamena za res.json",
+        "en": "Replacing res.json"
+      },
+      "code": "const express = require('express');\n\nfunction cacheFor(ttlMs, now) {\n  const cache = new Map();\n  return (req, res, next) => {\n    const key = req.originalUrl;\n    const saved = cache.get(key);\n    if (saved && now() < saved.expiresAt) {\n      return res.set('X-Cache', 'HIT').json(saved.body);\n    }\n    res.set('X-Cache', 'MISS');\n    const sendJson = res.json.bind(res);\n    res.json = (body) => {\n      if (res.statusCode === 200) cache.set(key, { body, expiresAt: now() + ttlMs });\n      return sendJson(body);\n    };\n    next();\n  };\n}\n\nfunction createApp(now) {\n  const app = express();\n  let calls = 0;\n  app.get('/slow', cacheFor(1000, now), (req, res) => {\n    calls++;\n    if (req.query.fail) return res.status(503).json({ calls });\n    res.json({ calls, x: req.query.x });\n  });\n  return app;\n}",
+      "note": {
+        "sr": "Ovako smeju da se pamte samo odgovori koji su isti za sve. Lični podaci jednog korisnika bi stigli drugom.",
+        "en": "Only responses that are the same for everyone may be remembered like this. One user's personal data would reach another."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Keš živi dok i ovaj middleware, jer je u spoljnoj funkciji.",
+            "en": "The cache lives as long as this middleware, because it is in the outer function."
+          }
+        },
+        {
+          "lines": [
+            11,
+            13
+          ],
+          "text": {
+            "sr": "Ruta ne zna za keš. Zato njen `res.json` menjamo svojim, koji prvo zapamti telo, pa pozove pravi. `bind` čuva vezu sa `res`.",
+            "en": "The route does not know about the cache. So we replace its `res.json` with ours, which first remembers the body and then calls the real one. `bind` keeps the connection with `res`."
+          }
+        },
+        {
+          "lines": [
+            14,
+            19
+          ],
+          "text": {
+            "sr": "Grešku ne pamtimo: servis može da proradi već sledeće sekunde.",
+            "en": "We do not remember an error: the service may be working again the very next second."
+          }
+        },
+        {
+          "lines": [
+            21,
+            30
+          ],
+          "text": {
+            "sr": "Deo iz početnog koda.",
+            "en": "The part from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

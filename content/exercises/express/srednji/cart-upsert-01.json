@@ -1,0 +1,74 @@
+{
+  "id": "cart-upsert-01",
+  "title": {
+    "sr": "Korpa u bazi",
+    "en": "A cart in the database"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "data-changes",
+    "validation"
+  ],
+  "description": {
+    "sr": "Korpa se čuva u tabeli, koju testovi prave ovako:\n\n```sql\nCREATE TABLE cart_items (\n  customer_id integer NOT NULL REFERENCES customers (id),\n  product_id integer NOT NULL REFERENCES products (id),\n  quantity integer NOT NULL CHECK (quantity > 0),\n  PRIMARY KEY (customer_id, product_id)\n)\n```\n\nKupac je u zaglavlju `X-Customer`. Napiši:\n- `POST /cart` sa `{ productId, quantity }`: dodaje proizvod; ako je već u korpi, količina se **sabira**. Vraća 200 i `{ productId, quantity }` sa novom količinom\n- `PUT /cart/:productId` sa `{ quantity }`: postavlja tačnu količinu i vraća isto; za `0` briše stavku i vraća 204\n- `GET /cart` → `{ items: [{ productId, name, quantity, sum }], total }`, redom po `productId`; `sum` je cena stavke\n\nDodavanje mora da bude jedan upit: dva brza klika ne smeju da izgube nijedan komad.\n\nPrimer: `POST /cart` sa `{ \"productId\": 3, \"quantity\": 2 }`, pa još jednom sa `1` → `{ \"productId\": 3, \"quantity\": 3 }`",
+    "en": "The cart is kept in a table, which the tests create like this:\n\n```sql\nCREATE TABLE cart_items (\n  customer_id integer NOT NULL REFERENCES customers (id),\n  product_id integer NOT NULL REFERENCES products (id),\n  quantity integer NOT NULL CHECK (quantity > 0),\n  PRIMARY KEY (customer_id, product_id)\n)\n```\n\nThe customer is in the header `X-Customer`. Write:\n- `POST /cart` with `{ productId, quantity }`: adds a product; if it is already in the cart, the quantity is **added up**. It returns 200 and `{ productId, quantity }` with the new quantity\n- `PUT /cart/:productId` with `{ quantity }`: sets the exact quantity and returns the same; for `0` it deletes the item and returns 204\n- `GET /cart` → `{ items: [{ productId, name, quantity, sum }], total }`, in order by `productId`; `sum` is the price of the item\n\nAdding must be one query: two quick clicks must not lose a single piece.\n\nExample: `POST /cart` with `{ \"productId\": 3, \"quantity\": 2 }`, then once more with `1` → `{ \"productId\": 3, \"quantity\": 3 }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.post('/cart', async (req, res) => {\n  // your code\n  res.json({});\n});\n// add PUT /cart/:productId and GET /cart",
+  "tests": "const setup = () => db.query('CREATE TABLE cart_items (customer_id integer NOT NULL REFERENCES customers (id), product_id integer NOT NULL REFERENCES products (id), quantity integer NOT NULL CHECK (quantity > 0), PRIMARY KEY (customer_id, product_id))');\nconst add = async (productId, quantity, who = '1') => (await request(app).post('/cart').set('X-Customer', who).send({ productId, quantity })).body;\nconst put = async (productId, quantity, who = '1') => { const res = await request(app).put('/cart/' + productId).set('X-Customer', who).send({ quantity }); return res.status === 204 ? 204 : [res.status, res.body]; };\nconst cart = async (who = '1') => (await request(app).get('/cart').set('X-Customer', who)).body;\ntest({ sr: \"dodavanje se sabira\", en: \"adding sums up\" }, async () => {\n  await setup();\n  expect(await add(3, 2)).toEqual({ productId: 3, quantity: 2 });\n  expect(await add(3, 1)).toEqual({ productId: 3, quantity: 3 });\n  expect(await cart()).toEqual({ items: [{ productId: 3, name: 'Keyboard', quantity: 3, sum: 150 }], total: 150 });\n});\ntest({ sr: \"tačna količina i brisanje\", en: \"an exact quantity and deleting\" }, async () => {\n  await setup();\n  await add(3, 2);\n  expect(await put(3, 7)).toEqual([200, { productId: 3, quantity: 7 }]);\n  expect(await put(3, 0)).toBe(204);\n  expect(await cart()).toEqual({ items: [], total: 0 });\n});",
+  "hiddenTests": "test(\"setting a new item, separate customers, order, at the same time\", async () => {\n  await setup();\n  expect(await put(8, 1)).toEqual([200, { productId: 8, quantity: 1 }]);\n  await add(2, 2); await add(2, 5, '2');\n  expect((await cart()).items.map((i) => [i.productId, i.quantity])).toEqual([[2, 2], [8, 1]]);\n  expect((await cart()).total).toBe(700);\n  expect((await cart('2')).total).toBe(1000);\n  expect(await put(2, 0)).toBe(204);\n  expect((await cart('2')).items).toHaveLength(1);\n  expect(await put(5, 0)).toBe(204);\n  await Promise.all([add(7, 1), add(7, 1), add(7, 1), add(7, 1)]);\n  expect((await cart()).items.find((i) => i.productId === 7).quantity).toBe(4);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ON CONFLICT",
+        "en": "ON CONFLICT"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.use('/cart', (req, res, next) => {\n  req.customerId = Number(req.get('X-Customer'));\n  next();\n});\n\napp.post('/cart', async (req, res) => {\n  const { rows } = await pool.query(\n    `INSERT INTO cart_items VALUES ($1, $2, $3)\n     ON CONFLICT (customer_id, product_id) DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity\n     RETURNING product_id AS \"productId\", quantity`,\n    [req.customerId, req.body.productId, req.body.quantity]\n  );\n  res.json(rows[0]);\n});\n\napp.put('/cart/:productId', async (req, res) => {\n  const { quantity } = req.body;\n  if (quantity === 0) {\n    await pool.query('DELETE FROM cart_items WHERE customer_id = $1 AND product_id = $2', [req.customerId, req.params.productId]);\n    return res.status(204).end();\n  }\n  const { rows } = await pool.query(\n    `INSERT INTO cart_items VALUES ($1, $2, $3)\n     ON CONFLICT (customer_id, product_id) DO UPDATE SET quantity = EXCLUDED.quantity\n     RETURNING product_id AS \"productId\", quantity`,\n    [req.customerId, req.params.productId, quantity]\n  );\n  res.json(rows[0]);\n});\n\napp.get('/cart', async (req, res) => {\n  const { rows: items } = await pool.query(\n    `SELECT p.id AS \"productId\", p.name, ci.quantity, ci.quantity * p.price AS sum\n     FROM cart_items ci JOIN products p ON p.id = ci.product_id\n     WHERE ci.customer_id = $1\n     ORDER BY p.id`,\n    [req.customerId]\n  );\n  res.json({ items, total: items.reduce((total, item) => total + item.sum, 0) });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            12,
+            20
+          ],
+          "text": {
+            "sr": "Kad stavka već postoji, `ON CONFLICT` umesto greške radi izmenu. `cart_items.quantity` je vrednost u tabeli, a `EXCLUDED.quantity` ona koju smo pokušali da upišemo.",
+            "en": "When the item already exists, `ON CONFLICT` makes a change instead of an error. `cart_items.quantity` is the value in the table, and `EXCLUDED.quantity` the one we tried to insert."
+          }
+        },
+        {
+          "lines": [
+            22,
+            35
+          ],
+          "text": {
+            "sr": "Isti upit, samo bez sabiranja. Zato je `PUT` bezbedno ponoviti: dva ista zahteva daju isto stanje.",
+            "en": "The same query, just without adding up. That is why a `PUT` is safe to repeat: two equal requests give the same state."
+          }
+        },
+        {
+          "lines": [
+            37,
+            46
+          ],
+          "text": {
+            "sr": "Cena se uvek čita iz `products`, pa korpa ne može da prikaže staru.",
+            "en": "The price is always read from `products`, so the cart cannot show an old one."
+          }
+        }
+      ]
+    }
+  ]
+}

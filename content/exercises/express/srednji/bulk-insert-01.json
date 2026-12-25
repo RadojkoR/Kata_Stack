@@ -1,0 +1,64 @@
+{
+  "id": "bulk-insert-01",
+  "title": {
+    "sr": "Mnogo redova jednim upitom",
+    "en": "Many rows with one query"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "data-changes",
+    "arrays",
+    "validation"
+  ],
+  "description": {
+    "sr": "Iz drugog sistema stiže spisak pretplatnika. Tabela je u testovima napravljena ovako:\n\n```sql\nCREATE TABLE subscribers (\n  email text PRIMARY KEY,\n  name text NOT NULL\n)\n```\n\nNapiši `POST /subscribers/import` sa telom `{ subscribers: [{ email, name }] }`:\n- upisuje sve jednim `INSERT` upitom, a ne po jednim za svaki red\n- mejl koji već postoji u tabeli, ili se ponavlja u istom zahtevu, se preskače bez greške; važi prvi\n- mejlovi se čuvaju malim slovima\n- odgovor je 200 i `{ added, skipped }`\n- prazan niz ili nešto što nije niz → 400 i `{ error: 'Nothing to import' }`\n\nZa više redova odjednom: `SELECT * FROM unnest($1::text[], $2::text[])` od dva niza pravi tabelu sa dve kolone.\n\nPrimer: `ana@x.rs`, `ivan@x.rs` i `ANA@x.rs` → `{ \"added\": 2, \"skipped\": 1 }`",
+    "en": "A list of subscribers arrives from another system. In the tests the table is created like this:\n\n```sql\nCREATE TABLE subscribers (\n  email text PRIMARY KEY,\n  name text NOT NULL\n)\n```\n\nWrite `POST /subscribers/import` with the body `{ subscribers: [{ email, name }] }`:\n- it inserts all of them with one `INSERT` query, not one for each row\n- an email that already exists in the table, or repeats in the same request, is skipped without an error; the first one counts\n- emails are stored in lower case\n- the response is 200 and `{ added, skipped }`\n- an empty array or something that is not an array → 400 and `{ error: 'Nothing to import' }`\n\nFor several rows at once: `SELECT * FROM unnest($1::text[], $2::text[])` turns two arrays into a table with two columns.\n\nExample: `ana@x.rs`, `ivan@x.rs` and `ANA@x.rs` → `{ \"added\": 2, \"skipped\": 1 }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.post('/subscribers/import', async (req, res) => {\n  for (const { email, name } of req.body.subscribers) {\n    await pool.query('INSERT INTO subscribers VALUES ($1, $2)', [email, name]);\n  }\n  res.json({ added: req.body.subscribers.length, skipped: 0 });\n});",
+  "tests": "const setup = () => db.query('CREATE TABLE subscribers (email text PRIMARY KEY, name text NOT NULL)');\nconst send = async (subscribers) => { const res = await request(app).post('/subscribers/import').send({ subscribers }); return [res.status, res.body]; };\nconst saved = async () => (await db.query('SELECT email, name FROM subscribers ORDER BY email')).rows;\ntest({ sr: \"novi i ponovljeni\", en: \"new and repeated\" }, async () => {\n  await setup();\n  expect(await send([{ email: 'ana@x.rs', name: 'Ana' }, { email: 'ivan@x.rs', name: 'Ivan' }, { email: 'ANA@x.rs', name: 'Other' }])).toEqual([200, { added: 2, skipped: 1 }]);\n  expect(await saved()).toEqual([{ email: 'ana@x.rs', name: 'Ana' }, { email: 'ivan@x.rs', name: 'Ivan' }]);\n});\ntest({ sr: \"jedan upit\", en: \"one query\" }, async () => {\n  await setup();\n  const many = Array.from({ length: 300 }, (_, i) => ({ email: `u${i}@x.rs`, name: 'U' + i }));\n  db.queries.length = 0;\n  expect((await send(many))[1]).toEqual({ added: 300, skipped: 0 });\n  expect(db.queries.length <= 2).toBe(true);\n});",
+  "hiddenTests": "test(\"existing rows, commas and quotes, bad input\", async () => {\n  await setup();\n  await send([{ email: 'ana@x.rs', name: 'Ana' }]);\n  expect((await send([{ email: 'Ana@x.rs', name: 'New' }]))[1]).toEqual({ added: 0, skipped: 1 });\n  expect((await saved())[0].name).toBe('Ana');\n  await send([{ email: 'b@x.rs', name: `O'Neil, \"Bob\" {x}` }]);\n  expect((await saved())[1].name).toBe(`O'Neil, \"Bob\" {x}`);\n  for (const bad of [[], undefined, 'x']) expect(await send(bad)).toEqual([400, { error: 'Nothing to import' }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "unnest i ON CONFLICT",
+        "en": "unnest and ON CONFLICT"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.post('/subscribers/import', async (req, res) => {\n  const subscribers = req.body?.subscribers;\n  if (!Array.isArray(subscribers) || subscribers.length === 0) {\n    return res.status(400).json({ error: 'Nothing to import' });\n  }\n\n  const { rowCount } = await pool.query(\n    `INSERT INTO subscribers (email, name)\n     SELECT * FROM unnest($1::text[], $2::text[])\n     ON CONFLICT (email) DO NOTHING\n     RETURNING email`,\n    [subscribers.map((s) => s.email.toLowerCase()), subscribers.map((s) => s.name)]\n  );\n  res.json({ added: rowCount, skipped: subscribers.length - rowCount });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            13,
+            19
+          ],
+          "text": {
+            "sr": "Dva parametra, bez obzira na broj redova. Upit za 300 redova je isti kao za jedan, a baza ga obradi odjednom. `DO NOTHING` preskače i mejlove koji se ponavljaju u samom zahtevu.",
+            "en": "Two parameters, no matter how many rows. The query for 300 rows is the same as for one, and the database handles it in one go. `DO NOTHING` also skips emails that repeat within the request itself."
+          }
+        },
+        {
+          "lines": [
+            20,
+            21
+          ],
+          "text": {
+            "sr": "`RETURNING` daje samo redove koji su stvarno upisani.",
+            "en": "`RETURNING` gives only the rows that were really inserted."
+          }
+        }
+      ]
+    }
+  ]
+}

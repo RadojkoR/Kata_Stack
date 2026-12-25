@@ -1,0 +1,44 @@
+{
+  "id": "order-number-01",
+  "title": {
+    "sr": "Koja je ovo porudžbina po redu",
+    "en": "Which order is this in a row"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "joins",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Marketing želi da razlikuje nove kupce od stalnih. Uz svaku porudžbinu dodaj koja je po redu za tog kupca.\n\nKolone, ovim redom: `order_id`, `name`, `number`, `kind`.\n\n- `number` je redni broj porudžbine tog kupca, od najstarije, brojeći od 1\n- `kind` je `first` za prvu, a `repeat` za ostale\n- otkazane porudžbine (`cancelled`) se ne prikazuju i ne broje\n\nPorudžbine istog dana idu po `id`. Redovi idu po `order_id`.\n\nRezultat:\n```\norder_id | name | number | kind\n1 | Ana | 1 | first\n2 | Marko | 1 | first\n4 | Jelena | 1 | first\n5 | Ivan | 1 | first\n6 | Ana | 2 | repeat\n```",
+    "en": "Marketing wants to tell new customers from regular ones. To every order add which one in a row it is for that customer.\n\nThe columns, in this order: `order_id`, `name`, `number`, `kind`.\n\n- `number` is the number of the order of that customer, from the oldest, counting from 1\n- `kind` is `first` for the first one, and `repeat` for the others\n- cancelled orders (`cancelled`) are not shown and do not count\n\nOrders from the same day go by `id`. The rows go by `order_id`.\n\nThe result:\n```\norder_id | name | number | kind\n1 | Ana | 1 | first\n2 | Marko | 1 | first\n4 | Jelena | 1 | first\n5 | Ivan | 1 | first\n6 | Ana | 2 | repeat\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"redni broj i vrsta\",\"en\":\"the number and the kind\"},\"columns\":[\"order_id\",\"name\",\"number\",\"kind\"],\"rows\":[[1,\"Ana\",1,\"first\"],[2,\"Marko\",1,\"first\"],[4,\"Jelena\",1,\"first\"],[5,\"Ivan\",1,\"first\"],[6,\"Ana\",2,\"repeat\"]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"the oldest order has a greater id, the first one is cancelled\",\"setup\":\"INSERT INTO orders VALUES (8, 4, '2024-05-01', 'paid'), (9, 2, '2025-04-01', 'new'); UPDATE orders SET status = 'cancelled' WHERE id = 2;\",\"columns\":[\"order_id\",\"name\",\"number\",\"kind\"],\"rows\":[[1,\"Ana\",1,\"first\"],[4,\"Jelena\",1,\"first\"],[5,\"Ivan\",2,\"repeat\"],[6,\"Ana\",2,\"repeat\"],[8,\"Ivan\",1,\"first\"],[9,\"Marko\",1,\"first\"]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ROW_NUMBER u CTE",
+        "en": "ROW_NUMBER in a CTE"
+      },
+      "code": "WITH numbered AS (\n  SELECT id, customer_id,\n    ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, id) AS number\n  FROM orders\n  WHERE status <> 'cancelled'\n)\nSELECT n.id AS order_id, c.name, n.number,\n  CASE WHEN n.number = 1 THEN 'first' ELSE 'repeat' END AS kind\nFROM numbered n\nJOIN customers c ON c.id = n.customer_id\nORDER BY n.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "Broj računamo jednom, u CTE-u, a zatim ga koristimo dvaput. `WHERE` se izvršava pre numerisanja, pa otkazane porudžbine ne zauzimaju broj.",
+            "en": "We calculate the number once, in the CTE, and then use it twice. `WHERE` runs before numbering, so cancelled orders do not take a number."
+          }
+        }
+      ]
+    }
+  ]
+}

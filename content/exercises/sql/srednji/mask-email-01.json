@@ -1,0 +1,54 @@
+{
+  "id": "mask-email-01",
+  "title": {
+    "sr": "Skriveni mejlovi",
+    "en": "Hidden emails"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "strings",
+    "security",
+    "null"
+  ],
+  "description": {
+    "sr": "Podršci se prikazuje mejl kupca, ali ne ceo: `ana@example.com` se piše `a***@example.com`.\n\nKolone, ovim redom: `name`, `email`.\n\nPravila:\n- ostaje prvo slovo, zatim tačno tri zvezdice, pa sve od znaka `@`\n- kupac bez mejla ima `NULL`\n\n`POSITION('@' IN tekst)` vraća mesto znaka, brojeći od 1, a `SUBSTRING(tekst FROM n)` deo teksta od mesta `n` do kraja.\n\nRedovi idu po `id` kupca.\n\nRezultat:\n```\nname | email\nAna | a***@example.com\nMarko | m***@example.com\nJelena | NULL\nIvan | i***@example.com\nSara | NULL\nPetar | p***@example.com\n```",
+    "en": "Support staff see a customer's email, but not all of it: `ana@example.com` is written `a***@example.com`.\n\nThe columns, in this order: `name`, `email`.\n\nRules:\n- the first letter stays, then exactly three asterisks, then everything from the character `@`\n- a customer without an email has `NULL`\n\n`POSITION('@' IN text)` returns the position of a character, counting from 1, and `SUBSTRING(text FROM n)` the part of the text from position `n` to the end.\n\nThe rows go by the customer's `id`.\n\nThe result:\n```\nname | email\nAna | a***@example.com\nMarko | m***@example.com\nJelena | NULL\nIvan | i***@example.com\nSara | NULL\nPetar | p***@example.com\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"skriveni mejlovi\",\"en\":\"hidden emails\"},\"columns\":[\"name\",\"email\"],\"rows\":[[\"Ana\",\"a***@example.com\"],[\"Marko\",\"m***@example.com\"],[\"Jelena\",null],[\"Ivan\",\"i***@example.com\"],[\"Sara\",null],[\"Petar\",\"p***@example.com\"]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"short and long names\",\"setup\":\"UPDATE customers SET email = 'x@y.rs' WHERE id = 3; UPDATE customers SET email = 'sara.long.name@shop.example.com' WHERE id = 5;\",\"columns\":[\"name\",\"email\"],\"rows\":[[\"Ana\",\"a***@example.com\"],[\"Marko\",\"m***@example.com\"],[\"Jelena\",\"x***@y.rs\"],[\"Ivan\",\"i***@example.com\"],[\"Sara\",\"s***@shop.example.com\"],[\"Petar\",\"p***@example.com\"]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spajanje sa ||",
+        "en": "Joining with ||"
+      },
+      "code": "SELECT name,\n  LEFT(email, 1) || '***' || SUBSTRING(email FROM POSITION('@' IN email)) AS email\nFROM customers\nORDER BY customers.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`||` sa `NULL` daje `NULL`, pa kupac bez mejla ne traži poseban uslov. Funkcija `CONCAT` bi `NULL` preskočila i vratila `***`.",
+            "en": "`||` with `NULL` gives `NULL`, so a customer without an email needs no separate condition. The function `CONCAT` would skip the `NULL` and return `***`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Pišemo `customers.id`, da bude jasno da se sortira po koloni iz tabele.",
+            "en": "We write `customers.id`, to make it clear that we sort by a column of the table."
+          }
+        }
+      ]
+    }
+  ]
+}

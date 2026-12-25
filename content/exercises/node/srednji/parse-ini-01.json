@@ -1,0 +1,74 @@
+{
+  "id": "parse-ini-01",
+  "title": {
+    "sr": "Čitanje INI fajla",
+    "en": "Reading an INI file"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "parsing",
+    "config",
+    "files"
+  ],
+  "description": {
+    "sr": "INI je stari format za podešavanja, sa sekcijama:\n\n```\nname = Shop\n[db]\nhost = localhost\n; komentar\nport = 5432\n```\n\nNapiši funkciju `parseIni(text)`. Rezultat za ovaj primer je `{ name: 'Shop', db: { host: 'localhost', port: '5432' } }`.\n\nPravila:\n- sve vrednosti ostaju tekst, bez razmaka na krajevima\n- polja pre prve sekcije idu direktno u rezultat\n- prazni redovi i redovi koji počinju sa `;` ili `#` se preskaču\n- samo prvi znak `=` deli ime i vrednost\n- ista sekcija može da se pojavi dvaput; polja se tada spajaju\n- red koji nije ništa od ovoga baca grešku `Line <broj>: <red>`, gde brojanje kreće od 1, a red je bez razmaka na krajevima\n\nSekcija bez polja je prazan objekat.",
+    "en": "INI is an old format for settings, with sections:\n\n```\nname = Shop\n[db]\nhost = localhost\n; a comment\nport = 5432\n```\n\nWrite a function `parseIni(text)`. The result for this example is `{ name: 'Shop', db: { host: 'localhost', port: '5432' } }`.\n\nRules:\n- all values stay text, without spaces at the ends\n- fields before the first section go directly into the result\n- empty lines and lines that start with `;` or `#` are skipped\n- only the first `=` separates the name and the value\n- the same section can appear twice; the fields are then joined\n- a line that is none of these throws the error `Line <number>: <line>`, where counting starts from 1 and the line has no spaces at the ends\n\nA section without fields is an empty object."
+  },
+  "starterCode": "type Section = Record<string, string>;\ntype Ini = Record<string, string | Section>;\n\nfunction parseIni(text: string): Ini {\n  // your code\n  return {};\n}",
+  "tests": "test({ sr: \"sekcije i komentari\", en: \"sections and comments\" }, async () => {\n  expect(parseIni('name = Shop\\n[db]\\nhost = localhost\\n; note\\nport = 5432')).toEqual({ name: 'Shop', db: { host: 'localhost', port: '5432' } });\n});\ntest({ sr: \"loš red\", en: \"a bad line\" }, async () => {\n  expect(() => parseIni('a=1\\n\\n  oops \\n')).toThrow('Line 3: oops');\n});",
+  "hiddenTests": "test(\"equals in a value, a repeated section, Windows line ends, an empty section\", async () => {\n  expect(parseIni('url = a=b=c')).toEqual({ url: 'a=b=c' });\n  expect(parseIni('[a]\\nx=1\\n[b]\\ny=2\\n[a]\\nz=3')).toEqual({ a: { x: '1', z: '3' }, b: { y: '2' } });\n  expect(parseIni('[a]\\r\\n x = 1 \\r\\n# c\\r\\n[ b ]\\r\\n')).toEqual({ a: { x: '1' }, b: {} });\n  expect(parseIni('empty =\\n')).toEqual({ empty: '' });\n  expect(parseIni('')).toEqual({});\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Trenutna sekcija",
+        "en": "The current section"
+      },
+      "code": "type Section = Record<string, string>;\ntype Ini = Record<string, string | Section>;\n\nfunction parseIni(text: string): Ini {\n  const result: Ini = {};\n  let target: Ini | Section = result;\n\n  for (const [index, raw] of text.split('\\n').entries()) {\n    const line = raw.trim();\n    if (line === '' || line.startsWith(';') || line.startsWith('#')) continue;\n\n    if (line.startsWith('[') && line.endsWith(']')) {\n      const name = line.slice(1, -1).trim();\n      target = (result[name] ??= {}) as Section;\n      continue;\n    }\n\n    const at = line.indexOf('=');\n    if (at === -1) throw new Error(`Line ${index + 1}: ${line}`);\n    target[line.slice(0, at).trim()] = line.slice(at + 1).trim();\n  }\n  return result;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Vrednost je tekst ili cela sekcija.",
+            "en": "A value is a text or a whole section."
+          }
+        },
+        {
+          "lines": [
+            6,
+            12
+          ],
+          "text": {
+            "sr": "`target` pokazuje gde se trenutno upisuje: u početku u sam rezultat, a kasnije u sekciju.",
+            "en": "`target` points to where we are writing now: at first into the result itself, and later into a section."
+          }
+        },
+        {
+          "lines": [
+            13,
+            16
+          ],
+          "text": {
+            "sr": "`??=` pravi sekciju samo ako je nema. Zato se ponovljena sekcija dopunjava, a ne briše.",
+            "en": "`??=` creates a section only if it does not exist. So a repeated section is extended, not wiped."
+          }
+        },
+        {
+          "lines": [
+            18,
+            23
+          ],
+          "text": {
+            "sr": "`split('=')` bi podelio i vrednost, pa sečemo na mestu prvog znaka.",
+            "en": "`split('=')` would split the value too, so we cut at the position of the first one."
+          }
+        }
+      ]
+    }
+  ]
+}

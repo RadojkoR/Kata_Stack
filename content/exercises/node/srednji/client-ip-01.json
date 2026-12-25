@@ -1,0 +1,54 @@
+{
+  "id": "client-ip-01",
+  "title": {
+    "sr": "Prava adresa korisnika",
+    "en": "The real address of the user"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "security",
+    "parsing"
+  ],
+  "description": {
+    "sr": "Između korisnika i servera često stoje posrednici (proxy). Svaki na **kraj** zaglavlja `X-Forwarded-For` dopiše adresu od koje je primio zahtev: `korisnik, posrednik1`. Početak zaglavlja može da izmisli sam korisnik.\n\nNapiši funkciju `clientIp(remoteAddress, forwardedFor, trustedProxies)`. `remoteAddress` je adresa koja se direktno povezala sa serverom.\n\nPravila:\n- ako `remoteAddress` nije u `trustedProxies`, ona je rezultat, a zaglavlje se ne gleda\n- inače se zaglavlje čita **sa kraja**, i rezultat je prva adresa koja nije u `trustedProxies`\n- ako su sve adrese pouzdane, rezultat je prva u zaglavlju; ako zaglavlja nema (`null`), rezultat je `remoteAddress`\n\nPrimeri, za `trustedProxies = ['10.0.0.1', '10.0.0.2']`:\n- `clientIp('5.5.5.5', '1.1.1.1', …)` → `'5.5.5.5'`\n- `clientIp('10.0.0.1', '1.1.1.1, 5.5.5.5, 10.0.0.2', …)` → `'5.5.5.5'`\n- `clientIp('10.0.0.1', null, …)` → `'10.0.0.1'`",
+    "en": "There are often middlemen (proxies) between the user and the server. Each adds the address it received the request from to the **end** of the header `X-Forwarded-For`: `user, proxy1`. The start of the header can be made up by the user.\n\nWrite a function `clientIp(remoteAddress, forwardedFor, trustedProxies)`. `remoteAddress` is the address that connected directly to the server.\n\nRules:\n- if `remoteAddress` is not in `trustedProxies`, it is the result, and the header is not looked at\n- otherwise the header is read **from the end**, and the result is the first address that is not in `trustedProxies`\n- if all addresses are trusted, the result is the first one in the header; if there is no header (`null`), the result is `remoteAddress`\n\nExamples, for `trustedProxies = ['10.0.0.1', '10.0.0.2']`:\n- `clientIp('5.5.5.5', '1.1.1.1', …)` → `'5.5.5.5'`\n- `clientIp('10.0.0.1', '1.1.1.1, 5.5.5.5, 10.0.0.2', …)` → `'5.5.5.5'`\n- `clientIp('10.0.0.1', null, …)` → `'10.0.0.1'`"
+  },
+  "starterCode": "function clientIp(remoteAddress: string, forwardedFor: string | null, trustedProxies: string[]): string {\n  // your code\n  return '';\n}",
+  "tests": "const TRUSTED = ['10.0.0.1', '10.0.0.2'];\ntest({ sr: \"direktna veza\", en: \"a direct connection\" }, async () => {\n  expect(clientIp('5.5.5.5', '1.1.1.1', TRUSTED)).toBe('5.5.5.5');\n  expect(clientIp('10.0.0.1', null, TRUSTED)).toBe('10.0.0.1');\n});\ntest({ sr: \"čitanje sa kraja\", en: \"reading from the end\" }, async () => {\n  expect(clientIp('10.0.0.1', '1.1.1.1, 5.5.5.5, 10.0.0.2', TRUSTED)).toBe('5.5.5.5');\n});",
+  "hiddenTests": "test(\"one address, all trusted, spaces, an empty header\", async () => {\n  expect(clientIp('10.0.0.1', '7.7.7.7', TRUSTED)).toBe('7.7.7.7');\n  expect(clientIp('10.0.0.1', '10.0.0.2, 10.0.0.1', TRUSTED)).toBe('10.0.0.2');\n  expect(clientIp('10.0.0.1', ' 7.7.7.7 ,10.0.0.2', TRUSTED)).toBe('7.7.7.7');\n  expect(clientIp('10.0.0.1', '', TRUSTED)).toBe('10.0.0.1');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "findLast",
+        "en": "findLast"
+      },
+      "code": "function clientIp(remoteAddress: string, forwardedFor: string | null, trustedProxies: string[]): string {\n  if (!trustedProxies.includes(remoteAddress)) return remoteAddress;\n  const addresses = (forwardedFor ?? '').split(',').map((address) => address.trim()).filter(Boolean);\n  return addresses.findLast((address) => !trustedProxies.includes(address)) ?? addresses[0] ?? remoteAddress;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Ako se povezao neko nepoznat, zaglavlje je mogao sam da napiše, pa mu ne verujemo.",
+            "en": "If someone unknown connected, they could have written the header themselves, so we do not trust it."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "`findLast` traži od kraja. Adresu odmah ispred naših posrednika upisao je naš posrednik, pa je ona tačna. Sve pre nje može da bude izmišljeno.",
+            "en": "`findLast` searches from the end. The address right before our proxies was written by our own proxy, so it is true. Everything before it can be made up."
+          }
+        }
+      ]
+    }
+  ]
+}

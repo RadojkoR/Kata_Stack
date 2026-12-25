@@ -1,0 +1,74 @@
+{
+  "id": "favorites-toggle-01",
+  "title": {
+    "sr": "Omiljeni proizvodi",
+    "en": "Favourite products"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "data-changes",
+    "joins"
+  ],
+  "description": {
+    "sr": "Srce pored proizvoda se uključuje i isključuje. Tabela je u testovima napravljena ovako:\n\n```sql\nCREATE TABLE favorites (\n  customer_id integer NOT NULL REFERENCES customers (id),\n  product_id integer NOT NULL REFERENCES products (id),\n  PRIMARY KEY (customer_id, product_id)\n)\n```\n\nKupac je u zaglavlju `X-Customer`. Napiši:\n- `PUT /favorites/:productId` → dodaje; `DELETE /favorites/:productId` → uklanja. Oba vraćaju 204, i kad je proizvod već u tom stanju\n- `PUT` za nepoznat proizvod → 404 i `{ error: 'Product not found' }`\n- `GET /products` → svi proizvodi `{ id, name, favorite, favoriteCount }` redom po `id`; `favorite` je `true` ako ga je označio ovaj kupac, a `favoriteCount` broj svih kupaca koji su ga označili\n\nPrimer: kupci 1 i 2 označe proizvod 5 → za kupca 1 je `{ \"id\": 5, \"name\": \"Headphones\", \"favorite\": true, \"favoriteCount\": 2 }`",
+    "en": "The heart next to a product is switched on and off. In the tests the table is created like this:\n\n```sql\nCREATE TABLE favorites (\n  customer_id integer NOT NULL REFERENCES customers (id),\n  product_id integer NOT NULL REFERENCES products (id),\n  PRIMARY KEY (customer_id, product_id)\n)\n```\n\nThe customer is in the header `X-Customer`. Write:\n- `PUT /favorites/:productId` → adds; `DELETE /favorites/:productId` → removes. Both return 204, even when the product is already in that state\n- a `PUT` for an unknown product → 404 and `{ error: 'Product not found' }`\n- `GET /products` → all products `{ id, name, favorite, favoriteCount }` in order by `id`; `favorite` is `true` if this customer marked it, and `favoriteCount` the number of all customers who marked it\n\nExample: customers 1 and 2 mark product 5 → for customer 1 it is `{ \"id\": 5, \"name\": \"Headphones\", \"favorite\": true, \"favoriteCount\": 2 }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/products', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name FROM products ORDER BY id');\n  res.json(rows);\n});\n// add PUT and DELETE /favorites/:productId",
+  "tests": "const setup = () => db.query('CREATE TABLE favorites (customer_id integer NOT NULL REFERENCES customers (id), product_id integer NOT NULL REFERENCES products (id), PRIMARY KEY (customer_id, product_id))');\nconst mark = async (method, id, who = '1') => (await request(app)[method]('/favorites/' + id).set('X-Customer', who)).status;\nconst product = async (id, who = '1') => (await request(app).get('/products').set('X-Customer', who)).body.find((p) => p.id === id);\ntest({ sr: \"označavanje\", en: \"marking\" }, async () => {\n  await setup();\n  expect([await mark('put', 5), await mark('put', 5, '2')]).toEqual([204, 204]);\n  expect(await product(5)).toEqual({ id: 5, name: 'Headphones', favorite: true, favoriteCount: 2 });\n  expect(await product(5, '3')).toEqual({ id: 5, name: 'Headphones', favorite: false, favoriteCount: 2 });\n});\ntest({ sr: \"uklanjanje i ponavljanje\", en: \"removing and repeating\" }, async () => {\n  await setup();\n  expect([await mark('put', 5), await mark('put', 5), await mark('delete', 5), await mark('delete', 5)]).toEqual([204, 204, 204, 204]);\n  expect(await product(5)).toEqual({ id: 5, name: 'Headphones', favorite: false, favoriteCount: 0 });\n});",
+  "hiddenTests": "test(\"unknown products, only your own mark is removed, all products listed\", async () => {\n  await setup();\n  const res = await request(app).put('/favorites/99').set('X-Customer', '1');\n  expect([res.status, res.body]).toEqual([404, { error: 'Product not found' }]);\n  await mark('put', 1); await mark('put', 1, '2'); await mark('delete', 1);\n  expect(await product(1, '2')).toEqual({ id: 1, name: 'Laptop', favorite: true, favoriteCount: 1 });\n  expect((await request(app).get('/products').set('X-Customer', '1')).body.map((p) => p.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ishod isti i posle ponavljanja",
+        "en": "The same outcome after repeating"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.put('/favorites/:productId', async (req, res) => {\n  const { productId } = req.params;\n  const found = await pool.query('SELECT 1 FROM products WHERE id = $1', [productId]);\n  if (found.rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  await pool.query(\n    'INSERT INTO favorites VALUES ($1, $2) ON CONFLICT DO NOTHING',\n    [req.get('X-Customer'), productId]\n  );\n  res.status(204).end();\n});\n\napp.delete('/favorites/:productId', async (req, res) => {\n  await pool.query('DELETE FROM favorites WHERE customer_id = $1 AND product_id = $2', [req.get('X-Customer'), req.params.productId]);\n  res.status(204).end();\n});\n\napp.get('/products', async (req, res) => {\n  const { rows } = await pool.query(\n    `SELECT p.id, p.name,\n            coalesce(bool_or(f.customer_id = $1), false) AS favorite,\n            count(f.customer_id)::int AS \"favoriteCount\"\n     FROM products p\n     LEFT JOIN favorites f ON f.product_id = p.id\n     GROUP BY p.id\n     ORDER BY p.id`,\n    [req.get('X-Customer')]\n  );\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            6,
+            15
+          ],
+          "text": {
+            "sr": "Prvo proveravamo da li proizvod postoji, da bi odgovor bio jasan. `ON CONFLICT DO NOTHING` čini da ponovljen klik ne napravi grešku.",
+            "en": "First we check whether the product exists, so that the response is clear. `ON CONFLICT DO NOTHING` makes a repeated click cause no error."
+          }
+        },
+        {
+          "lines": [
+            17,
+            20
+          ],
+          "text": {
+            "sr": "Brisanje reda kojeg nema nije greška: traženo stanje je već postignuto.",
+            "en": "Deleting a row that is not there is no error: the wanted state is already reached."
+          }
+        },
+        {
+          "lines": [
+            22,
+            34
+          ],
+          "text": {
+            "sr": "`bool_or` je tačno ako je bar jedan red ovog kupca. Za proizvod bez oznaka daje `NULL`, pa `coalesce` vraća `false`.",
+            "en": "`bool_or` is true if at least one row belongs to this customer. For a product without marks it gives `NULL`, so `coalesce` returns `false`."
+          }
+        }
+      ]
+    }
+  ]
+}

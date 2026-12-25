@@ -1,0 +1,65 @@
+{
+  "id": "chat-room-01",
+  "title": {
+    "sr": "Veza koja se otvara i zatvara",
+    "en": "A connection that opens and closes"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "events",
+    "state"
+  ],
+  "description": {
+    "sr": "Napiši `ChatRoom({ room, connect })`. `connect(room, onMessage)` otvara vezu i vraća `{ send(text), close() }`; `onMessage({ id, from, text })` se poziva za svaku poruku, i za tvoju, kad je server vrati.\n\n- veza se otvara pri prikazu, a zatvara pri promeni sobe i pri uklanjanju; nikad nisu otvorene dve\n- poruke su `<li>` u obliku `Ana: Hi`; pri promeni sobe spisak kreće od praznog\n- ista poruka (isti `id`) stigne ponekad dvaput, a prikazuje se jednom\n- polje `Message` i dugme `Send` šalju tekst i prazne polje; prazan tekst se ne šalje\n- kucanje u polje ne sme ponovo da otvara vezu\n\nPrimer: soba `books` → `music`: veza za `books` se zatvara, pa se otvara veza za `music`.",
+    "en": "Write `ChatRoom({ room, connect })`. `connect(room, onMessage)` opens a connection and returns `{ send(text), close() }`; `onMessage({ id, from, text })` is called for every message, for yours too, when the server returns it.\n\n- the connection opens on rendering, and closes when the room changes and on removal; two are never open\n- messages are `<li>` in the form `Ana: Hi`; when the room changes, the list starts from empty\n- the same message (the same `id`) sometimes arrives twice, and is shown once\n- the field `Message` and the button `Send` send the text and empty the field; an empty text is not sent\n- typing in the field must not open the connection again\n\nExample: the room `books` → `music`: the connection for `books` closes, then the connection for `music` opens."
+  },
+  "preview": "<ChatRoom room=\"books\" connect={(room, onMessage) => { let n = 0; const t = setTimeout(() => onMessage({ id: 'hi', from: 'Ana', text: 'Welcome to ' + room }), 500); return { send: (text) => onMessage({ id: ++n, from: 'You', text }), close: () => clearTimeout(t) }; }} />",
+  "starterCode": "import { useEffect, useRef, useState } from 'react';\n\nfunction ChatRoom({ room, connect }) {\n  const [messages, setMessages] = useState([]);\n\n  // your code\n\n  return (\n    <div>\n      <h2>{room}</h2>\n      <ul>\n        {messages.map((m) => (\n          <li key={m.id}>\n            {m.from}: {m.text}\n          </li>\n        ))}\n      </ul>\n      <form>\n        <input aria-label=\"Message\" />\n        <button>Send</button>\n      </form>\n    </div>\n  );\n}",
+  "tests": "const server = () => { const log = [], sent = []; let push = {}; return { log, sent, push: (room, m) => React.act(async () => push[room](m)), connect: (room, onMessage) => { log.push('open ' + room); push[room] = onMessage; return { send: (text) => sent.push([room, text]), close: () => log.push('close ' + room) }; } }; };\nconst rows = () => screen.queryAllByRole('listitem').map((li) => li.textContent);\ntest({ sr: \"poruke i slanje\", en: \"messages and sending\" }, async () => {\n  const s = server();\n  await render(<ChatRoom room=\"books\" connect={s.connect} />);\n  await s.push('books', { id: 1, from: 'Ana', text: 'Hi' });\n  expect(rows()).toEqual(['Ana: Hi']);\n  await user.type(screen.getByLabelText('Message'), 'Hello');\n  await user.click(screen.getByRole('button', { name: 'Send' }));\n  expect([s.sent, screen.getByLabelText('Message').value]).toEqual([[['books', 'Hello']], '']);\n  expect(s.log).toEqual(['open books']);\n});\ntest({ sr: \"promena sobe\", en: \"changing the room\" }, async () => {\n  const s = server();\n  const { rerender, unmount } = await render(<ChatRoom room=\"books\" connect={s.connect} />);\n  await s.push('books', { id: 1, from: 'Ana', text: 'Hi' });\n  await rerender(<ChatRoom room=\"music\" connect={s.connect} />);\n  expect([rows(), s.log]).toEqual([[], ['open books', 'close books', 'open music']]);\n  await unmount();\n  expect(s.log.at(-1)).toBe('close music');\n});",
+  "hiddenTests": "test(\"repeated messages, an empty text, the right room, the same id in another room\", async () => {\n  const s = server();\n  const { rerender } = await render(<ChatRoom room=\"books\" connect={s.connect} />);\n  for (const id of [1, 2, 1]) await s.push('books', { id, from: 'Ana', text: 'm' + id });\n  expect(rows()).toEqual(['Ana: m1', 'Ana: m2']);\n  await user.type(screen.getByLabelText('Message'), '  ');\n  await user.click(screen.getByRole('button', { name: 'Send' }));\n  expect(s.sent).toEqual([]);\n  await rerender(<ChatRoom room=\"music\" connect={s.connect} />);\n  await s.push('music', { id: 1, from: 'Iva', text: 'new' });\n  expect(rows()).toEqual(['Iva: new']);\n  await user.clear(screen.getByLabelText('Message'));\n  await user.type(screen.getByLabelText('Message'), 'yo');\n  await user.click(screen.getByRole('button', { name: 'Send' }));\n  expect(s.sent).toEqual([['music', 'yo']]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Efekat po sobi",
+        "en": "An effect per room"
+      },
+      "code": "import { useEffect, useRef, useState } from 'react';\n\nfunction ChatRoom({ room, connect }) {\n  const [messages, setMessages] = useState([]);\n  const [text, setText] = useState('');\n  const connection = useRef(null);\n\n  useEffect(() => {\n    connection.current = connect(room, (message) => {\n      setMessages((old) => (old.some((m) => m.id === message.id) ? old : [...old, message]));\n    });\n    return () => {\n      connection.current.close();\n      setMessages([]);\n    };\n  }, [room, connect]);\n\n  function submit(event) {\n    event.preventDefault();\n    if (text.trim() === '') return;\n    connection.current.send(text.trim());\n    setText('');\n  }\n\n  return (\n    <div>\n      <h2>{room}</h2>\n      <ul>\n        {messages.map((m) => (\n          <li key={m.id}>\n            {m.from}: {m.text}\n          </li>\n        ))}\n      </ul>\n      <form onSubmit={submit}>\n        <input aria-label=\"Message\" value={text} onChange={(e) => setText(e.target.value)} />\n        <button>Send</button>\n      </form>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Veza nije podatak za prikaz, pa je u `ref`, a ne u stanju.",
+            "en": "The connection is not data for display, so it is in a `ref`, not in the state."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "U zavisnostima nema `text`, pa kucanje ne dira vezu. React pre svakog novog pokretanja efekta izvrši čišćenje prethodnog, i zato se stara veza zatvori pre nego što se otvori nova.",
+            "en": "`text` is not in the dependencies, so typing does not touch the connection. Before running an effect again React runs the cleanup of the previous one, and that is why the old connection closes before the new one opens."
+          }
+        },
+        {
+          "lines": [
+            10,
+            41
+          ],
+          "text": {
+            "sr": "Poredimo sa poslednjim stanjem, a ne sa onim iz trenutka otvaranja veze.",
+            "en": "We compare with the last state, not with the one from the moment the connection was opened."
+          }
+        }
+      ]
+    }
+  ]
+}

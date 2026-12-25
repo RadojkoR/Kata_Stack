@@ -1,0 +1,74 @@
+{
+  "id": "poll-votes-01",
+  "title": {
+    "sr": "Glasanje, jedan glas po osobi",
+    "en": "Voting, one vote per person"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "crud",
+    "map",
+    "validation"
+  ],
+  "description": {
+    "sr": "Napravi API za ankete. Korisnik se prepoznaje po zaglavlju `X-User`, koje uvek postoji.\n\n- `POST /polls` sa `{ question, options }` → 201 i `{ id }`; `id` kreće od 1\n  - `options` mora da ima bar dve različite stavke, bez ponavljanja, inače 400 i `{ error: 'Give at least two different options' }`\n- `PUT /polls/:id/vote` sa `{ option }` → 204; ako je korisnik već glasao, nov glas zamenjuje stari\n  - `option` koji nije u anketi → 400 i `{ error: 'Unknown option' }`\n- `GET /polls/:id` → `{ question, results, myVote }`\n  - `results` je objekat: opcija → broj glasova, i za opcije bez glasova\n  - `myVote` je glas korisnika koji pita, ili `null`\n- nepoznata anketa → 404 i `{ error: 'Poll not found' }`\n\nPrimer: Ana glasa za `tea`, pa za `coffee` → `results` je `{ \"tea\": 0, \"coffee\": 1 }`",
+    "en": "Make an API for polls. A user is recognised by the header `X-User`, which is always there.\n\n- `POST /polls` with `{ question, options }` → 201 and `{ id }`; `id` starts from 1\n  - `options` must have at least two different items, without repeating, otherwise 400 and `{ error: 'Give at least two different options' }`\n- `PUT /polls/:id/vote` with `{ option }` → 204; if the user has already voted, the new vote replaces the old one\n  - an `option` that is not in the poll → 400 and `{ error: 'Unknown option' }`\n- `GET /polls/:id` → `{ question, results, myVote }`\n  - `results` is an object: option → number of votes, for options without votes too\n  - `myVote` is the vote of the user who asks, or `null`\n- an unknown poll → 404 and `{ error: 'Poll not found' }`\n\nExample: Ana votes for `tea`, then for `coffee` → `results` is `{ \"tea\": 0, \"coffee\": 1 }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n\n  // your code\n\n  return app;\n}",
+  "tests": "const setup = () => { const app = createApp(); return { create: async (body) => { const res = await request(app).post('/polls').set('X-User', 'Ana').send(body); return [res.status, res.body]; }, vote: async (user, option, id = 1) => (await request(app).put(`/polls/${id}/vote`).set('X-User', user).send({ option })).status, get: async (user, id = 1) => (await request(app).get('/polls/' + id).set('X-User', user)).body }; };\nconst DRINKS = { question: 'Drink?', options: ['tea', 'coffee'] };\ntest({ sr: \"glas i promena glasa\", en: \"a vote and changing it\" }, async () => {\n  const { create, vote, get } = setup();\n  expect(await create(DRINKS)).toEqual([201, { id: 1 }]);\n  expect(await get('Ana')).toEqual({ question: 'Drink?', results: { tea: 0, coffee: 0 }, myVote: null });\n  expect([await vote('Ana', 'tea'), await vote('Ana', 'coffee')]).toEqual([204, 204]);\n  expect(await get('Ana')).toEqual({ question: 'Drink?', results: { tea: 0, coffee: 1 }, myVote: 'coffee' });\n});\ntest({ sr: \"greške\", en: \"errors\" }, async () => {\n  const { create, vote, get } = setup();\n  await create(DRINKS);\n  expect(await vote('Ana', 'juice')).toBe(400);\n  expect(await vote('Ana', 'tea', 9)).toBe(404);\n  expect(await get('Ana', 9)).toEqual({ error: 'Poll not found' });\n  expect(await create({ question: 'x', options: ['a'] })).toEqual([400, { error: 'Give at least two different options' }]);\n});",
+  "hiddenTests": "test(\"several users and polls, repeated options, odd names\", async () => {\n  const { create, vote, get } = setup();\n  await create(DRINKS); expect(await create({ question: 'City?', options: ['Nis', 'Uzice'] })).toEqual([201, { id: 2 }]);\n  await vote('Ana', 'tea'); await vote('Marko', 'tea'); await vote('Sara', 'coffee'); await vote('Ana', 'Nis', 2);\n  expect(await get('Marko')).toEqual({ question: 'Drink?', results: { tea: 2, coffee: 1 }, myVote: 'tea' });\n  expect((await get('Marko', 2)).myVote).toBe(null);\n  expect((await create({ question: 'x', options: ['a', 'a'] }))[0]).toBe(400);\n  expect((await create({ question: 'x', options: ['a', 'a', 'b'] }))[0]).toBe(400);\n  expect((await create({ question: 'x' }))[0]).toBe(400);\n  expect(await vote('Ana', 'toString')).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Glas po korisniku",
+        "en": "A vote per user"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const polls = new Map();\n\n  app.post('/polls', (req, res) => {\n    const { question, options } = req.body;\n    if (!Array.isArray(options) || options.length < 2 || new Set(options).size !== options.length) {\n      return res.status(400).json({ error: 'Give at least two different options' });\n    }\n    const id = polls.size + 1;\n    polls.set(id, { question, options, votes: new Map() });\n    res.status(201).json({ id });\n  });\n\n  app.use('/polls/:id', (req, res, next) => {\n    req.poll = polls.get(Number(req.params.id));\n    if (!req.poll) return res.status(404).json({ error: 'Poll not found' });\n    next();\n  });\n\n  app.put('/polls/:id/vote', (req, res) => {\n    const { option } = req.body;\n    if (!req.poll.options.includes(option)) return res.status(400).json({ error: 'Unknown option' });\n    req.poll.votes.set(req.get('X-User'), option);\n    res.status(204).end();\n  });\n\n  app.get('/polls/:id', (req, res) => {\n    const { question, options, votes } = req.poll;\n    const all = [...votes.values()];\n    const results = Object.fromEntries(options.map((o) => [o, all.filter((vote) => vote === o).length]));\n    res.json({ question, results, myVote: votes.get(req.get('X-User')) ?? null });\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Ankete po broju.",
+            "en": "Polls by number."
+          }
+        },
+        {
+          "lines": [
+            10,
+            13
+          ],
+          "text": {
+            "sr": "`Set` izbacuje ponovljene. Ako je manji od niza, neka opcija se ponovila.",
+            "en": "A `Set` drops repeated ones. If it is smaller than the array, some option was repeated."
+          }
+        },
+        {
+          "lines": [
+            14,
+            29
+          ],
+          "text": {
+            "sr": "Ne čuvamo brojače, nego ko je za šta glasao. Tako promena glasa ne može da pokvari zbir, a dupli glas nije moguć.",
+            "en": "We do not keep counters but who voted for what. That way changing a vote cannot spoil the count, and a double vote is impossible."
+          }
+        },
+        {
+          "lines": [
+            31,
+            39
+          ],
+          "text": {
+            "sr": "Rezultat se računa iz glasova. Polazimo od spiska opcija, pa i one bez glasova dobijaju nulu.",
+            "en": "The result is calculated from the votes. We start from the list of options, so those without votes get zero too."
+          }
+        }
+      ]
+    }
+  ]
+}

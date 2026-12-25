@@ -1,0 +1,74 @@
+{
+  "id": "mini-router-01",
+  "title": {
+    "sr": "Ruter sa parametrima",
+    "en": "A router with parameters"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "routing",
+    "http",
+    "map"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `createRouter()` koja vraća objekat sa metodama `get(path, handler)`, `post(path, handler)` i `handle(request)`.\n\n- u putanji deo `:ime` hvata jedan deo adrese: `/users/:id` odgovara `/users/5`, pa handler dobija `{ id: '5' }`\n- `handler(request, params)` vraća `Response`, ili promise sa njim\n- nepoznata putanja daje odgovor sa statusom 404\n- poznata putanja sa pogrešnom metodom daje 405\n- prednost ima ruta koja je prva prijavljena\n\nDeo adrese iza `?` ne utiče na izbor rute.\n\nPrimer:\n```ts\nconst router = createRouter();\nrouter.get('/users/:id', (request, params) => Response.json({ id: params.id }));\nawait router.handle(new Request('http://x/users/5'));                     // 200, { id: '5' }\nawait router.handle(new Request('http://x/nope'));                        // 404\nawait router.handle(new Request('http://x/users/5', { method: 'POST' })); // 405\n```",
+    "en": "Write a function `createRouter()` that returns an object with the methods `get(path, handler)`, `post(path, handler)` and `handle(request)`.\n\n- in a path the part `:name` catches one part of the address: `/users/:id` matches `/users/5`, and the handler gets `{ id: '5' }`\n- `handler(request, params)` returns a `Response`, or a promise with it\n- an unknown path gives a response with the status 404\n- a known path with the wrong method gives 405\n- the route registered first goes first\n\nThe part of the address after `?` does not affect the choice of the route.\n\nExample:\n```ts\nconst router = createRouter();\nrouter.get('/users/:id', (request, params) => Response.json({ id: params.id }));\nawait router.handle(new Request('http://x/users/5'));                     // 200, { id: '5' }\nawait router.handle(new Request('http://x/nope'));                        // 404\nawait router.handle(new Request('http://x/users/5', { method: 'POST' })); // 405\n```"
+  },
+  "starterCode": "type Params = Record<string, string>;\ntype Handler = (request: Request, params: Params) => Response | Promise<Response>;\n\nfunction createRouter() {\n  return {\n    get(path: string, handler: Handler): void {\n      // your code\n    },\n    post(path: string, handler: Handler): void {\n      // your code\n    },\n    async handle(request: Request): Promise<Response> {\n      // your code\n      return new Response(null, { status: 500 });\n    },\n  };\n}",
+  "tests": "const make = () => {\n  const router = createRouter();\n  router.get('/users/me', () => Response.json({ me: true }));\n  router.get('/users/:id', (_r, params) => Response.json(params));\n  router.post('/users', async (r) => Response.json(await r.json(), { status: 201 }));\n  router.get('/users/:id/orders/:orderId', (_r, params) => Response.json(params));\n  return router;\n};\nconst get = (path: string, method = 'GET') => new Request('http://x' + path, { method });\ntest({ sr: \"parametar iz putanje\", en: \"a parameter from the path\" }, async () => {\n  const res = await make().handle(get('/users/5?full=1'));\n  expect(res.status).toBe(200);\n  expect(await res.json()).toEqual({ id: '5' });\n});\ntest({ sr: \"404 i 405\", en: \"404 and 405\" }, async () => {\n  expect((await make().handle(get('/nope'))).status).toBe(404);\n  expect((await make().handle(get('/users/5', 'POST'))).status).toBe(405);\n});",
+  "hiddenTests": "test(\"first route, two parameters, length, post\", async () => {\n  const router = make();\n  expect(await (await router.handle(get('/users/me'))).json()).toEqual({ me: true });\n  expect(await (await router.handle(get('/users/1/orders/9'))).json()).toEqual({ id: '1', orderId: '9' });\n  expect((await router.handle(get('/users/1/orders'))).status).toBe(404);\n  const res = await router.handle(new Request('http://x/users', { method: 'POST', body: '{\"a\":1}' }));\n  expect([res.status, await res.json()]).toEqual([201, { a: 1 }]);\n  expect((await router.handle(get('/users'))).status).toBe(405);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poređenje deo po deo",
+        "en": "Comparing part by part"
+      },
+      "code": "type Params = Record<string, string>;\ntype Handler = (request: Request, params: Params) => Response | Promise<Response>;\n\nfunction match(pattern: string, pathname: string): Params | null {\n  const expected = pattern.split('/');\n  const actual = pathname.split('/');\n  if (expected.length !== actual.length) return null;\n  const params: Params = {};\n  for (const [i, part] of expected.entries()) {\n    if (part.startsWith(':')) params[part.slice(1)] = actual[i];\n    else if (part !== actual[i]) return null;\n  }\n  return params;\n}\n\nfunction createRouter() {\n  const routes: { method: string; path: string; handler: Handler }[] = [];\n  const add = (method: string) => (path: string, handler: Handler): void => {\n    routes.push({ method, path, handler });\n  };\n\n  return {\n    get: add('GET'),\n    post: add('POST'),\n    async handle(request: Request): Promise<Response> {\n      const { pathname } = new URL(request.url);\n      let pathExists = false;\n      for (const route of routes) {\n        const params = match(route.path, pathname);\n        if (!params) continue;\n        if (route.method === request.method) return route.handler(request, params);\n        pathExists = true;\n      }\n      return new Response(null, { status: pathExists ? 405 : 404 });\n    },\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            4,
+            25
+          ],
+          "text": {
+            "sr": "`match` vraća parametre, ili `null` ako putanja ne odgovara. Različit broj delova odmah znači da ne odgovara.",
+            "en": "`match` returns the parameters, or `null` if the path does not match. A different number of parts means no match right away."
+          }
+        },
+        {
+          "lines": [
+            26,
+            27
+          ],
+          "text": {
+            "sr": "`pathname` ne sadrži deo iza `?`.",
+            "en": "`pathname` does not contain the part after `?`."
+          }
+        },
+        {
+          "lines": [
+            28,
+            37
+          ],
+          "text": {
+            "sr": "Prolazimo redom kojim su rute dodate. Ako se poklopi putanja a ne i metoda, samo to zapamtimo, jer ista putanja može da se javi ponovo sa pravom metodom.",
+            "en": "We go in the order the routes were added. If the path matches but the method does not, we only remember that, because the same path can come up again with the right method."
+          }
+        }
+      ]
+    }
+  ]
+}

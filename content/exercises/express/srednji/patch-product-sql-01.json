@@ -1,0 +1,74 @@
+{
+  "id": "patch-product-sql-01",
+  "title": {
+    "sr": "Izmena samo poslatih polja",
+    "en": "Changing only the sent fields"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "validation",
+    "data-changes"
+  ],
+  "description": {
+    "sr": "Napiši `PATCH /products/:id`. Telo sadrži samo polja koja se menjaju; ostala u bazi moraju da ostanu ista.\n\n- smeju da se menjaju `name`, `price` i `stock`\n- drugo polje u telu, npr. `id` → 400 i `{ error: 'Cannot change id' }`, i ništa se ne menja\n- prazno telo → 400 i `{ error: 'Nothing to change' }`\n- nepoznat proizvod → 404 i `{ error: 'Product not found' }`\n- uspeh → 200 i ceo proizvod posle izmene\n\nIzmena ide jednim `UPDATE` upitom, koji dira samo poslate kolone.\n\nPrimer: `PATCH /products/4` sa `{ \"stock\": 10 }` → `{ \"id\": 4, \"name\": \"Mouse\", \"category\": \"accessories\", \"price\": 20, \"stock\": 10 }`",
+    "en": "Write `PATCH /products/:id`. The body contains only the fields that change; the others in the database must stay the same.\n\n- `name`, `price` and `stock` may be changed\n- another field in the body, such as `id` → 400 and `{ error: 'Cannot change id' }`, and nothing is changed\n- an empty body → 400 and `{ error: 'Nothing to change' }`\n- an unknown product → 404 and `{ error: 'Product not found' }`\n- success → 200 and the whole product after the change\n\nThe change goes in one `UPDATE` query, which touches only the sent columns.\n\nExample: `PATCH /products/4` with `{ \"stock\": 10 }` → `{ \"id\": 4, \"name\": \"Mouse\", \"category\": \"accessories\", \"price\": 20, \"stock\": 10 }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.patch('/products/:id', async (req, res) => {\n  const { name, price, stock } = req.body;\n  const { rows } = await pool.query(\n    'UPDATE products SET name = $1, price = $2, stock = $3 WHERE id = $4 RETURNING *',\n    [name, price, stock, req.params.id]\n  );\n  res.json(rows[0]);\n});",
+  "tests": "const patch = async (id, body) => { const res = await request(app).patch('/products/' + id).send(body); return [res.status, res.body]; };\ntest({ sr: \"jedno polje\", en: \"one field\" }, async () => {\n  expect(await patch(4, { stock: 10 })).toEqual([200, { id: 4, name: 'Mouse', category: 'accessories', price: 20, stock: 10 }]);\n});\ntest({ sr: \"više polja i greške\", en: \"several fields and errors\" }, async () => {\n  expect((await patch(1, { price: 850, name: 'Laptop 14' }))[1]).toEqual({ id: 1, name: 'Laptop 14', category: 'computers', price: 850, stock: 5 });\n  expect(await patch(1, { id: 50 })).toEqual([400, { error: 'Cannot change id' }]);\n  expect(await patch(99, { price: 1 })).toEqual([404, { error: 'Product not found' }]);\n});",
+  "hiddenTests": "test(\"empty body, zero, injection through a field name, other rows stay\", async () => {\n  expect(await patch(1, {})).toEqual([400, { error: 'Nothing to change' }]);\n  expect((await patch(2, { stock: 0 }))[1].stock).toBe(0);\n  expect((await patch(2, { 'price = 0 --': 1 }))[0]).toBe(400);\n  expect(await patch(2, { price: 1, category: 'x' })).toEqual([400, { error: 'Cannot change category' }]);\n  expect((await db.query('SELECT price FROM products WHERE id IN (2, 3) ORDER BY id')).rows).toEqual([{ price: 200 }, { price: 50 }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "SET od poslatih polja",
+        "en": "SET from the sent fields"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\nconst EDITABLE = ['name', 'price', 'stock'];\n\napp.patch('/products/:id', async (req, res) => {\n  const fields = Object.keys(req.body ?? {});\n  const forbidden = fields.find((field) => !EDITABLE.includes(field));\n  if (forbidden) return res.status(400).json({ error: `Cannot change ${forbidden}` });\n  if (fields.length === 0) return res.status(400).json({ error: 'Nothing to change' });\n\n  const changes = fields.map((field, i) => `${field} = $${i + 2}`).join(', ');\n  const { rows } = await pool.query(\n    `UPDATE products SET ${changes} WHERE id = $1 RETURNING *`,\n    [req.params.id, ...fields.map((field) => req.body[field])]\n  );\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            10,
+            13
+          ],
+          "text": {
+            "sr": "Imena polja ulaze u tekst upita, pa smeju da budu samo sa našeg spiska.",
+            "en": "The field names go into the text of the query, so they may only be from our list."
+          }
+        },
+        {
+          "lines": [
+            15,
+            19
+          ],
+          "text": {
+            "sr": "Za `{ price, name }` nastaje `price = $2, name = $3`; `$1` je zauzet za `id`.",
+            "en": "For `{ price, name }` this gives `price = $2, name = $3`; `$1` is taken by `id`."
+          }
+        },
+        {
+          "lines": [
+            20,
+            22
+          ],
+          "text": {
+            "sr": "`RETURNING` vraća izmenjen red. Ako ga nema, nije bilo ni proizvoda.",
+            "en": "`RETURNING` returns the changed row. If there is none, there was no product either."
+          }
+        }
+      ]
+    }
+  ]
+}

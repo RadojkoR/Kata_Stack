@@ -1,0 +1,75 @@
+{
+  "id": "use-stored-state-01",
+  "title": {
+    "sr": "Stanje koje preživi osvežavanje",
+    "en": "State that survives a refresh"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "state",
+    "json"
+  ],
+  "description": {
+    "sr": "Napiši hook `useStoredState(key, initial, storage)`. Radi kao `useState`, ali vrednost čuva i u `storage`, koji ima iste metode kao `localStorage`: `getItem(key)` i `setItem(key, text)`.\n\n- početna vrednost je ona iz `storage`, a ako je nema, `initial`\n- vrednost se čuva kao JSON\n- ako u `storage` stoji neispravan JSON, koristi se `initial`, bez greške\n- nova vrednost se može zadati i funkcijom: `setValue((old) => old + 1)`\n- `storage` se čita samo pri prvom prikazu, a ne pri svakom\n\nPrimer: u `storage` je `count: '5'` → `Counter` prikazuje `Count: 5`, a posle klika na `+` u `storage` je `'6'`.",
+    "en": "Write a hook `useStoredState(key, initial, storage)`. It works like `useState`, but it also keeps the value in `storage`, which has the same methods as `localStorage`: `getItem(key)` and `setItem(key, text)`.\n\n- the initial value is the one from `storage`, and if there is none, `initial`\n- the value is stored as JSON\n- if `storage` holds invalid JSON, `initial` is used, without an error\n- a new value can be given with a function too: `setValue((old) => old + 1)`\n- `storage` is read only at the first render, not at every one\n\nExample: `storage` has `count: '5'` → `Counter` shows `Count: 5`, and after a click on `+` `storage` has `'6'`."
+  },
+  "preview": "<Counter storage={{ getItem: () => '5', setItem() {} }} />",
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction useStoredState(key, initial, storage) {\n  // your code\n  return useState(initial);\n}\n\nfunction Counter({ storage }) {\n  const [count, setCount] = useStoredState('count', 0, storage);\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount((old) => old + 1)}>+</button>\n      <button onClick={() => setCount(0)}>Reset</button>\n    </div>\n  );\n}",
+  "tests": "const memory = (start = {}) => { const data = { ...start }; let reads = 0; return { data, reads: () => reads, getItem: (key) => { reads++; return key in data ? data[key] : null; }, setItem: (key, text) => { data[key] = String(text); } }; };\nconst click = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: \"čita i čuva\", en: \"reads and saves\" }, async () => {\n  const storage = memory({ count: '5' });\n  await render(<Counter storage={storage} />);\n  screen.getByText('Count: 5');\n  await click('+');\n  screen.getByText('Count: 6');\n  expect(storage.data.count).toBe('6');\n});\ntest({ sr: \"prazno i neispravno\", en: \"empty and invalid\" }, async () => {\n  await render(<Counter storage={memory({ count: '{oops' })} />);\n  screen.getByText('Count: 0');\n});",
+  "hiddenTests": "test(\"objects, false values, one read, other keys\", async () => {\n  const storage = memory({ open: 'false', count: '1' });\n  function Panel() { const [open, setOpen] = useStoredState('open', true, storage); const [user_, setUser] = useStoredState('user', { name: 'Ana' }, storage); return <div><p>{String(open)} {user_.name}</p><button onClick={() => { setOpen(true); setUser({ name: 'Ivan' }); }}>Go</button></div>; }\n  await render(<Panel />);\n  screen.getByText('false Ana');\n  const before = storage.reads();\n  await click('Go');\n  screen.getByText('true Ivan');\n  expect(storage.reads()).toBe(before);\n  expect([storage.data.open, JSON.parse(storage.data.user), storage.data.count]).toEqual(['true', { name: 'Ivan' }, '1']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Početna funkcija i efekat",
+        "en": "An initial function and an effect"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction useStoredState(key, initial, storage) {\n  const [value, setValue] = useState(() => {\n    const text = storage.getItem(key);\n    if (text === null) return initial;\n    try {\n      return JSON.parse(text);\n    } catch {\n      return initial;\n    }\n  });\n\n  useEffect(() => {\n    storage.setItem(key, JSON.stringify(value));\n  }, [key, value, storage]);\n\n  return [value, setValue];\n}\n\nfunction Counter({ storage }) {\n  const [count, setCount] = useStoredState('count', 0, storage);\n  return (\n    <div>\n      <p>Count: {count}</p>\n      <button onClick={() => setCount((old) => old + 1)}>+</button>\n      <button onClick={() => setCount(0)}>Reset</button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`useState` prima i funkciju. Ona se poziva samo pri prvom prikazu, pa se `storage` ne čita svaki put.",
+            "en": "`useState` accepts a function too. It is called only at the first render, so `storage` is not read every time."
+          }
+        },
+        {
+          "lines": [
+            7,
+            12
+          ],
+          "text": {
+            "sr": "Tuđ ili stariji zapis ne sme da obori stranu.",
+            "en": "Someone else's or an older entry must not crash the page."
+          }
+        },
+        {
+          "lines": [
+            14,
+            19
+          ],
+          "text": {
+            "sr": "Upis u `storage` je posao van React-a, pa je u efektu. Tako radi i kad se vrednost zada funkcijom.",
+            "en": "Writing to `storage` is work outside React, so it is in an effect. That way it works when the value is given with a function too."
+          }
+        },
+        {
+          "lines": [
+            21,
+            30
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

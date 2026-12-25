@@ -1,0 +1,44 @@
+{
+  "id": "drop-first-arg-01",
+  "title": {
+    "sr": "Funkcija bez prvog parametra",
+    "en": "A function without its first parameter"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "functions",
+    "tuples",
+    "conditional-types"
+  ],
+  "description": {
+    "sr": "Funkcije na serveru često kao prvi parametar primaju vezu sa bazom: `(db, id) => ...`. Kad se veza unapred zada, ostaje funkcija bez tog parametra.\n\nNapiši tip `DropFirst<F>` koji daje tip iste funkcije, ali bez prvog parametra. Funkcija bez parametara ostaje ista.\n\nPrimeri:\n```ts\nDropFirst<(db: object, id: number) => string>; // (id: number) => string\nDropFirst<(db: object) => void>; // () => void\nDropFirst<() => number>; // () => number\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Functions on a server often accept the database connection as the first parameter: `(db, id) => ...`. When the connection is given in advance, what is left is a function without that parameter.\n\nWrite a type `DropFirst<F>` that gives the type of the same function, but without the first parameter. A function with no parameters stays the same.\n\nExamples:\n```ts\nDropFirst<(db: object, id: number) => string>; // (id: number) => string\nDropFirst<(db: object) => void>; // () => void\nDropFirst<() => number>; // () => number\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type DropFirst<F> = unknown;",
+  "tests": "type Case1 = Expect<Equal<DropFirst<(db: object, id: number) => string>, (id: number) => string>>;\ntype Case2 = Expect<Equal<DropFirst<(db: object) => void>, () => void>>;\ntype Case3 = Expect<Equal<DropFirst<() => number>, () => number>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<DropFirst<(a: 1, b: 2, c?: 3) => 4>, (b: 2, c?: 3) => 4>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rastavljanje parametara",
+        "en": "Taking the parameters apart"
+      },
+      "code": "type DropFirst<F> = F extends (first: infer _First, ...rest: infer Rest) => infer R\n  ? (...args: Rest) => R\n  : F;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Parametri funkcije su tuple. `_First` je prvi, a `Rest` su svi ostali, sa svojim imenima.",
+            "en": "The parameters of a function are a tuple. `_First` is the first, and `Rest` is all the others, with their names."
+          }
+        }
+      ]
+    }
+  ]
+}

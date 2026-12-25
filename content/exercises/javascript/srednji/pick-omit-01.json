@@ -1,0 +1,53 @@
+{
+  "id": "pick-omit-01",
+  "title": {
+    "sr": "Izbor i izbacivanje polja",
+    "en": "Picking and omitting fields"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "objects",
+    "entries"
+  ],
+  "description": {
+    "sr": "Napiši dve funkcije koje od objekta prave **nov** objekat:\n\n- `pick(obj, keys)` zadržava samo polja sa spiska `keys`\n- `omit(obj, keys)` zadržava sva polja osim onih sa spiska\n\nPravila:\n- ključ koji ne postoji u objektu se preskače; ne dodaje se kao `undefined`\n- polje koje postoji i ima vrednost `undefined` je obično polje\n- originalni objekat se ne menja\n\nPrimeri, za `user = { id: 1, name: 'Ana', password: 'x' }`:\n- `pick(user, ['id', 'name'])` → `{ id: 1, name: 'Ana' }`\n- `omit(user, ['password'])` → `{ id: 1, name: 'Ana' }`\n- `pick(user, ['age'])` → `{}`\n- `omit(user, [])` → ista polja, ali nov objekat",
+    "en": "Write two functions that make a **new** object from an object:\n\n- `pick(obj, keys)` keeps only the fields from the list `keys`\n- `omit(obj, keys)` keeps all fields except those on the list\n\nRules:\n- a key that does not exist in the object is skipped; it is not added as `undefined`\n- a field that exists and has the value `undefined` is an ordinary field\n- the original object is not changed\n\nExamples, for `user = { id: 1, name: 'Ana', password: 'x' }`:\n- `pick(user, ['id', 'name'])` → `{ id: 1, name: 'Ana' }`\n- `omit(user, ['password'])` → `{ id: 1, name: 'Ana' }`\n- `pick(user, ['age'])` → `{}`\n- `omit(user, [])` → the same fields, but a new object"
+  },
+  "starterCode": "function pick(obj, keys) {\n  // your code\n}\n\nfunction omit(obj, keys) {\n  // your code\n}",
+  "tests": "test({ sr: \"pick\", en: \"pick\" }, async () => {\n  expect(pick({ id: 1, name: 'Ana', password: 'x' }, ['id', 'name'])).toEqual({ id: 1, name: 'Ana' });\n});\ntest({ sr: \"omit\", en: \"omit\" }, async () => {\n  expect(omit({ id: 1, name: 'Ana', password: 'x' }, ['password'])).toEqual({ id: 1, name: 'Ana' });\n});",
+  "hiddenTests": "test(\"missing and undefined keys\", async () => {\n  expect(Object.keys(pick({ a: 1 }, ['b']))).toEqual([]);\n  expect(Object.keys(pick({ a: undefined }, ['a']))).toEqual(['a']);\n  expect(Object.keys(omit({ a: undefined, b: 1 }, ['b']))).toEqual(['a']);\n});\ntest(\"a new object, the original stays\", async () => {\n  const user = { id: 1, name: 'Ana' };\n  const copy = omit(user, []);\n  expect(copy).toEqual(user);\n  expect(copy === user).toBe(false);\n  omit(user, ['id']);\n  expect(user).toEqual({ id: 1, name: 'Ana' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Object.fromEntries",
+        "en": "Object.fromEntries"
+      },
+      "code": "function pick(obj, keys) {\n  return Object.fromEntries(Object.entries(obj).filter(([key]) => keys.includes(key)));\n}\n\nfunction omit(obj, keys) {\n  return Object.fromEntries(Object.entries(obj).filter(([key]) => !keys.includes(key)));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Objekat pretvorimo u niz parova `[ključ, vrednost]`, izbacimo višak i sastavimo nov objekat. Pošto krećemo od polja koja postoje, nepostojeći ključ ne može da se pojavi.",
+            "en": "We turn the object into an array of `[key, value]` pairs, remove the rest and put a new object together. Since we start from fields that exist, a missing key cannot appear."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "`omit` je isto, samo sa suprotnim uslovom.",
+            "en": "`omit` is the same, only with the opposite condition."
+          }
+        }
+      ]
+    }
+  ]
+}

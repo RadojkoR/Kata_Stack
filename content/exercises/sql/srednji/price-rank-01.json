@@ -1,0 +1,53 @@
+{
+  "id": "price-rank-01",
+  "title": {
+    "sr": "Mesto na rang listi",
+    "en": "A place in a ranking"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "sorting",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Napravi rang listu proizvoda po broju poručenih komada, iz svih porudžbina.\n\nKolone, ovim redom: `place`, `name`, `sold`.\n\nPravila:\n- proizvod koji nije poručen ima `sold` 0\n- proizvodi sa istim brojem dele mesto, a sledeće mesto **ne preskače** broj: 1, 2, 2, 3\n\nFunkcija `RANK() OVER (ORDER BY kolona)` daje mesto i kod deljenog mesta preskače brojeve (1, 2, 2, 4), a `DENSE_RANK()` ne preskače.\n\nRedovi idu po `place`, pa po `name`.\n\nRezultat:\n```\nplace | name | sold\n1 | USB cable | 5\n2 | Keyboard | 3\n3 | Laptop | 2\n3 | Mouse | 2\n4 | Headphones | 1\n4 | Monitor | 1\n4 | Tablet | 1\n5 | Speaker | 0\n```",
+    "en": "Make a ranking of products by the number of pieces ordered, from all orders.\n\nThe columns, in this order: `place`, `name`, `sold`.\n\nRules:\n- a product that was not ordered has `sold` 0\n- products with the same number share a place, and the next place does **not skip** a number: 1, 2, 2, 3\n\nThe function `RANK() OVER (ORDER BY column)` gives a place and skips numbers after a shared one (1, 2, 2, 4), and `DENSE_RANK()` does not skip.\n\nThe rows go by `place`, then by `name`.\n\nThe result:\n```\nplace | name | sold\n1 | USB cable | 5\n2 | Keyboard | 3\n3 | Laptop | 2\n3 | Mouse | 2\n4 | Headphones | 1\n4 | Monitor | 1\n4 | Tablet | 1\n5 | Speaker | 0\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"rang lista\",\"en\":\"the ranking\"},\"columns\":[\"place\",\"name\",\"sold\"],\"rows\":[[1,\"USB cable\",5],[2,\"Keyboard\",3],[3,\"Laptop\",2],[3,\"Mouse\",2],[4,\"Headphones\",1],[4,\"Monitor\",1],[4,\"Tablet\",1],[5,\"Speaker\",0]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other quantities\",\"setup\":\"UPDATE order_items SET quantity = 5 WHERE product_id = 8; INSERT INTO order_items VALUES (7, 6, 4);\",\"columns\":[\"place\",\"name\",\"sold\"],\"rows\":[[1,\"Tablet\",5],[1,\"USB cable\",5],[2,\"Speaker\",4],[3,\"Keyboard\",3],[4,\"Laptop\",2],[4,\"Mouse\",2],[5,\"Headphones\",1],[5,\"Monitor\",1]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "DENSE_RANK nad zbirom",
+        "en": "DENSE_RANK over a sum"
+      },
+      "code": "SELECT DENSE_RANK() OVER (ORDER BY COALESCE(SUM(i.quantity), 0) DESC) AS place,\n  p.name,\n  COALESCE(SUM(i.quantity), 0) AS sold\nFROM products p\nLEFT JOIN order_items i ON i.product_id = p.id\nGROUP BY p.id, p.name\nORDER BY place, p.name;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Prozorska funkcija se računa posle grupisanja, pa unutar `OVER` sme da stoji zbir.",
+            "en": "A window function is calculated after grouping, so a sum is allowed inside `OVER`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "`LEFT JOIN` i `COALESCE` zajedno daju nulu za proizvod koji niko nije poručio.",
+            "en": "`LEFT JOIN` and `COALESCE` together give zero for a product nobody has ordered."
+          }
+        }
+      ]
+    }
+  ]
+}

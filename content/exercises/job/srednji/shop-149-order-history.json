@@ -1,0 +1,101 @@
+{
+  "id": "shop-149-order-history",
+  "title": {
+    "sr": "Istorija porudžbina po mesecima",
+    "en": "Order history by month"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "group-by",
+    "lists",
+    "dates",
+    "state"
+  ],
+  "type": "ticket",
+  "key": "SHOP-149",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Tea, podrška**\n\n„Stalni kupci imaju dugačak spisak porudžbina i ne snalaze se. Neka bude po mesecima, sa zbirom, i da se mesec otvara na klik.“\n\nSpisak je u `components/OrderHistory.jsx`. Porudžbina je `{ id, date, total, status }`, a `date` je tekst u obliku `2025-03-12`.\n\nGotovo je kad:\n- za svaki mesec u kome ima porudžbina postoji dugme, npr. `March 2025 (3) – 420 EUR`: broj svih porudžbina i zbir\n- otkazane (`cancelled`) se broje, ali ne ulaze u zbir\n- meseci idu od najnovijeg, a porudžbine u mesecu od najnovije; iste po datumu od većeg `id`\n- na početku je otvoren samo najnoviji mesec; klik na dugme otvara ili zatvara taj mesec, a ostali ostaju kako jesu\n- dugme ima `aria-expanded` sa `true` ili `false`\n- red je `#6: 12 March – 100 EUR`, a za otkazane `#7: 12 March – cancelled`\n- bez porudžbina piše `No orders yet`\n\nMesec mora da bude tačan u svakoj vremenskoj zoni: porudžbina od `2025-03-01` je uvek u martu.",
+    "en": "**Requested by: Tea, support**\n\n\"Regular customers have a long list of orders and get lost in it. Let it be by month, with a sum, and let a month open on a click.\"\n\nThe list is in `components/OrderHistory.jsx`. An order is `{ id, date, total, status }`, and `date` is a text in the form `2025-03-12`.\n\nDone when:\n- for every month that has orders there is a button, such as `March 2025 (3) – 420 EUR`: the number of all orders and the sum\n- cancelled ones (`cancelled`) are counted, but do not go into the sum\n- months go from the newest, and orders in a month from the newest; those with the same date from the greater `id`\n- at the start only the newest month is open; a click on a button opens or closes that month, and the others stay as they are\n- the button has `aria-expanded` with `true` or `false`\n- a row is `#6: 12 March – 100 EUR`, and for cancelled ones `#7: 12 March – cancelled`\n- without orders it says `No orders yet`\n\nThe month must be correct in every time zone: an order from `2025-03-01` is always in March."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import OrderHistory from './components/OrderHistory';\n\nexport default function App({ orders }) {\n  return (\n    <main>\n      <h1>Your orders</h1>\n      <OrderHistory orders={orders} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/OrderHistory.jsx",
+      "code": "export default function OrderHistory({ orders }) {\n  return (\n    <ul>\n      {orders.map((order) => (\n        <li key={order.id}>\n          #{order.id}: {order.date}\n        </li>\n      ))}\n    </ul>\n  );\n}"
+    },
+    {
+      "name": "lib/months.js",
+      "code": "export const MONTHS = [\n  'January',\n  'February',\n  'March',\n  'April',\n  'May',\n  'June',\n  'July',\n  'August',\n  'September',\n  'October',\n  'November',\n  'December',\n];"
+    }
+  ],
+  "tests": "const o = (id, date, total, status = 'paid') => ({ id, date, total, status });\nconst ORDERS = [o(1, '2025-01-10', 940), o(5, '2025-03-05', 320), o(7, '2025-03-12', 900, 'cancelled'), o(6, '2025-03-12', 100), o(9, '2024-12-31', 50)];\nconst months = () => screen.queryAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-expanded')]);\nconst rows = () => screen.queryAllByRole('listitem').map((li) => li.textContent).filter((t) => t.startsWith('#'));\ntest({ sr: 'meseci i zbir', en: 'months and the sum' }, async () => {\n  await render(<App orders={ORDERS} />);\n  expect(months()).toEqual([['March 2025 (3) – 420 EUR', 'true'], ['January 2025 (1) – 940 EUR', 'false'], ['December 2024 (1) – 50 EUR', 'false']]);\n  expect(rows()).toEqual(['#7: 12 March – cancelled', '#6: 12 March – 100 EUR', '#5: 5 March – 320 EUR']);\n});\ntest({ sr: 'otvaranje i zatvaranje', en: 'opening and closing' }, async () => {\n  await render(<App orders={ORDERS} />);\n  await user.click(screen.getByRole('button', { name: /^December/ }));\n  expect(rows()).toHaveLength(4);\n  expect(rows().at(-1)).toBe('#9: 31 December – 50 EUR');\n  await user.click(screen.getByRole('button', { name: /^March/ }));\n  expect(months().map(([, open]) => open)).toEqual(['false', 'false', 'true']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Grupe po tekstu meseca",
+        "en": "Groups by the text of the month"
+      },
+      "files": [
+        {
+          "name": "components/OrderHistory.jsx",
+          "code": "import { useState } from 'react';\nimport { MONTHS } from '../lib/months';\n\nfunction dateParts(date) {\n  const [year, month, day] = date.split('-');\n  return { year, monthName: MONTHS[Number(month) - 1], day: Number(day) };\n}\n\nfunction groupByMonth(orders) {\n  const newestFirst = orders.toSorted((a, b) => b.date.localeCompare(a.date) || b.id - a.id);\n  const groups = new Map();\n  for (const order of newestFirst) {\n    const key = order.date.slice(0, 7);\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(order);\n  }\n  return [...groups];\n}\n\nconst sumOf = (orders) =>\n  orders.filter((order) => order.status !== 'cancelled').reduce((sum, order) => sum + order.total, 0);\n\nexport default function OrderHistory({ orders }) {\n  const [clicked, setClicked] = useState([]);\n  const groups = groupByMonth(orders);\n  const toggle = (key) => setClicked(clicked.includes(key) ? clicked.filter((k) => k !== key) : [...clicked, key]);\n\n  if (groups.length === 0) return <p>No orders yet</p>;\n\n  return (\n    <div>\n      {groups.map(([key, list], i) => {\n        const { year, monthName } = dateParts(list[0].date);\n        const isOpen = (i === 0) !== clicked.includes(key);\n        return (\n          <section key={key}>\n            <button aria-expanded={isOpen} onClick={() => toggle(key)}>\n              {monthName} {year} ({list.length}) – {sumOf(list)} EUR\n            </button>\n            {isOpen && (\n              <ul>\n                {list.map(({ id, date, total, status }) => (\n                  <li key={id}>\n                    #{id}: {dateParts(date).day} {monthName} – {status === 'cancelled' ? 'cancelled' : `${total} EUR`}\n                  </li>\n                ))}\n              </ul>\n            )}\n          </section>\n        );\n      })}\n    </div>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "components/OrderHistory.jsx",
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "`date` se ne pretvara u `Date`: `new Date('2025-03-01')` je ponoć u Londonu, a u Americi još februar. Delovi teksta su tačni svuda.",
+            "en": "`date` is not turned into a `Date`: `new Date('2025-03-01')` is midnight in London, and still February in America. The parts of the text are correct everywhere."
+          }
+        },
+        {
+          "file": "components/OrderHistory.jsx",
+          "lines": [
+            9,
+            21
+          ],
+          "text": {
+            "sr": "Datumi u ovom obliku se kao tekst porede isto kao datumi. Kad su porudžbine prvo poređane, i grupe nastaju dobrim redom. Grupiše se po `2025-03`, da se martovi dve godine ne pomešaju.",
+            "en": "Dates in this form compare as text the same way as dates. When the orders are sorted first, the groups are made in the right order too. The grouping is by `2025-03`, so that the Marches of two years do not mix."
+          }
+        },
+        {
+          "file": "components/OrderHistory.jsx",
+          "lines": [
+            24,
+            28
+          ],
+          "text": {
+            "sr": "Pamtimo samo mesece koje je korisnik kliknuo. Otvoren je onaj čije se stanje razlikuje od početnog, pa najnoviji ne mora posebno da se upisuje.",
+            "en": "We remember only the months the user has clicked. One is open when its state differs from the initial one, so the newest does not have to be written separately."
+          }
+        },
+        {
+          "file": "components/OrderHistory.jsx",
+          "lines": [
+            30,
+            54
+          ],
+          "text": {
+            "sr": "Mesec je dugme, a ne samo naslov, pa radi i sa tastature. `aria-expanded` kaže čitaču ekrana da li je otvoren.",
+            "en": "A month is a button, not just a heading, so it works from the keyboard too. `aria-expanded` tells a screen reader whether it is open."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  orders={[\n    { id: 1, date: '2025-01-10', total: 940, status: 'paid' },\n    { id: 5, date: '2025-03-05', total: 320, status: 'new' },\n    { id: 6, date: '2025-03-12', total: 100, status: 'new' },\n    { id: 7, date: '2025-03-12', total: 900, status: 'cancelled' },\n  ]}\n/>",
+  "hiddenTests": "test('the first day of a month, the same month of two years, all cancelled', async () => {\n  const orders = [o(1, '2025-03-01', 10), o(2, '2024-03-31', 20), o(3, '2025-10-01', 30, 'cancelled')];\n  const copy = structuredClone(orders);\n  await render(<App orders={orders} />);\n  expect(months().map(([text]) => text)).toEqual(['October 2025 (1) – 0 EUR', 'March 2025 (1) – 10 EUR', 'March 2024 (1) – 20 EUR']);\n  expect(rows()).toEqual(['#3: 1 October – cancelled']);\n  expect(orders).toEqual(copy);\n});\ntest('no orders', async () => {\n  await render(<App orders={[]} />);\n  screen.getByText('No orders yet');\n  expect(months()).toEqual([]);\n});"
+}

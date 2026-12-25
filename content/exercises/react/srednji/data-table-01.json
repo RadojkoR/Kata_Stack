@@ -1,0 +1,65 @@
+{
+  "id": "data-table-01",
+  "title": {
+    "sr": "Tabela sa sortiranjem",
+    "en": "A table with sorting"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "lists",
+    "sorting",
+    "components"
+  ],
+  "description": {
+    "sr": "Napiši `DataTable({ columns, rows })` koja radi za bilo koje podatke. Kolona je `{ key, title, format }`; `format` je neobavezna funkcija za prikaz vrednosti. Svaki red ima `id`.\n\n- naslov kolone je dugme u `<th>`; prvi klik sortira rastuće, drugi opadajuće, a treći vraća početni redosled\n- klik na drugu kolonu kreće od rastućeg\n- brojevi se porede kao brojevi, a tekst abecedno; poredi se prava vrednost, a ne ono što vrati `format`\n- `null` je uvek na kraju, u oba smera\n- `<th>` ima `aria-sort`: `ascending`, `descending` ili `none`\n- niz `rows` se ne menja\n\nZa `null` se prikazuje `-`.\n\nPrimer: cene 900, `null`, 20 → rastuće 20, 900, `-`; opadajuće 900, 20, `-`.",
+    "en": "Write `DataTable({ columns, rows })` that works for any data. A column is `{ key, title, format }`; `format` is an optional function for displaying a value. Every row has an `id`.\n\n- the column title is a button in a `<th>`; the first click sorts ascending, the second descending, and the third returns the initial order\n- a click on another column starts from ascending\n- numbers are compared as numbers, and texts alphabetically; the real value is compared, not what `format` returns\n- `null` is always at the end, in both directions\n- the `<th>` has `aria-sort`: `ascending`, `descending` or `none`\n- the array `rows` is not changed\n\n`-` is shown for `null`.\n\nExample: the prices 900, `null`, 20 → ascending 20, 900, `-`; descending 900, 20, `-`."
+  },
+  "preview": "<DataTable columns={[{ key: 'name', title: 'Name' }, { key: 'price', title: 'Price', format: (v) => v + ' EUR' }]} rows={[{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Gift', price: null }, { id: 3, name: 'Mouse', price: 20 }]} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction DataTable({ columns, rows }) {\n  return (\n    <table>\n      <thead>\n        <tr>\n          {columns.map((column) => (\n            <th key={column.key}>{column.title}</th>\n          ))}\n        </tr>\n      </thead>\n      <tbody>\n        {rows.map((row) => (\n          <tr key={row.id}>\n            {columns.map((column) => (\n              <td key={column.key}>{row[column.key]}</td>\n            ))}\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}",
+  "tests": "const COLUMNS = [{ key: 'name', title: 'Name' }, { key: 'price', title: 'Price', format: (v) => `${v} EUR` }];\nconst ROWS = [{ id: 1, name: 'Laptop', price: 900 }, { id: 2, name: 'Gift', price: null }, { id: 3, name: 'Mouse', price: 20 }, { id: 4, name: 'Cable', price: 100 }];\nconst column = (n) => screen.getAllByRole('row').slice(1).map((row) => row.cells[n].textContent);\nconst sort = (title) => user.click(screen.getByRole('button', { name: title }));\nconst state = (title) => screen.getByRole('button', { name: title }).closest('th').getAttribute('aria-sort');\ntest({ sr: \"tri klika\", en: \"three clicks\" }, async () => {\n  await render(<DataTable columns={COLUMNS} rows={ROWS} />);\n  await sort('Price');\n  expect([column(1), state('Price')]).toEqual([['20 EUR', '100 EUR', '900 EUR', '-'], 'ascending']);\n  await sort('Price');\n  expect([column(1), state('Price')]).toEqual([['900 EUR', '100 EUR', '20 EUR', '-'], 'descending']);\n  await sort('Price');\n  expect([column(0), state('Price')]).toEqual([['Laptop', 'Gift', 'Mouse', 'Cable'], 'none']);\n});\ntest({ sr: \"druga kolona\", en: \"another column\" }, async () => {\n  await render(<DataTable columns={COLUMNS} rows={ROWS} />);\n  await sort('Price'); await sort('Price'); await sort('Name');\n  expect(column(0)).toEqual(['Cable', 'Gift', 'Laptop', 'Mouse']);\n  expect([state('Name'), state('Price')]).toEqual(['ascending', 'none']);\n});",
+  "hiddenTests": "test(\"rows are not changed, zero, equal values keep their order, new rows\", async () => {\n  const rows = [{ id: 1, n: 0, t: 'b' }, { id: 2, n: 5, t: 'a' }, { id: 3, n: 0, t: 'c' }, { id: 4, n: null, t: null }];\n  const columns = [{ key: 'n', title: 'N' }, { key: 't', title: 'T' }];\n  const copy = structuredClone(rows);\n  const { rerender } = await render(<DataTable columns={columns} rows={rows} />);\n  await sort('N');\n  expect([column(0), column(1)]).toEqual([['0', '0', '5', '-'], ['b', 'c', 'a', '-']]);\n  await sort('N');\n  expect(column(1)).toEqual(['a', 'b', 'c', '-']);\n  expect(rows).toEqual(copy);\n  await rerender(<DataTable columns={columns} rows={[...rows, { id: 5, n: 3, t: 'x' }]} />);\n  expect(column(0)).toEqual(['5', '3', '0', '0', '-']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Sortiranje kao račun",
+        "en": "Sorting as a calculation"
+      },
+      "code": "import { useState } from 'react';\n\nfunction compareBy(key, direction) {\n  return (first, second) => {\n    const a = first[key];\n    const b = second[key];\n    if (a === null || b === null) return (a === null) - (b === null);\n    const result = typeof a === 'number' ? a - b : a.localeCompare(b);\n    return direction === 'ascending' ? result : -result;\n  };\n}\n\nconst NEXT = { none: 'ascending', ascending: 'descending', descending: 'none' };\n\nfunction DataTable({ columns, rows }) {\n  const [sort, setSort] = useState({ key: null, direction: 'none' });\n  const directionOf = (key) => (sort.key === key ? sort.direction : 'none');\n  const visible = sort.direction === 'none' ? rows : rows.toSorted(compareBy(sort.key, sort.direction));\n\n  return (\n    <table>\n      <thead>\n        <tr>\n          {columns.map(({ key, title }) => (\n            <th key={key} aria-sort={directionOf(key)}>\n              <button onClick={() => setSort({ key, direction: NEXT[directionOf(key)] })}>{title}</button>\n            </th>\n          ))}\n        </tr>\n      </thead>\n      <tbody>\n        {visible.map((row) => (\n          <tr key={row.id}>\n            {columns.map(({ key, format = String }) => (\n              <td key={key}>{row[key] === null ? '-' : format(row[key])}</td>\n            ))}\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "`null` izdvajamo pre smera. Kad bi se smer primenio na ceo rezultat, prazne vrednosti bi u opadajućem redosledu skočile na vrh.",
+            "en": "We separate `null` before the direction. If the direction applied to the whole result, empty values would jump to the top in descending order."
+          }
+        },
+        {
+          "lines": [
+            13,
+            17
+          ],
+          "text": {
+            "sr": "Smerovi su u krug: rastuće, opadajuće, bez sortiranja.",
+            "en": "The directions go in a circle: ascending, descending, no sorting."
+          }
+        },
+        {
+          "lines": [
+            18,
+            42
+          ],
+          "text": {
+            "sr": "`toSorted` vraća nov niz, pa `rows` ostaje isti, a početni redosled je uvek pri ruci.",
+            "en": "`toSorted` returns a new array, so `rows` stays the same, and the initial order is always at hand."
+          }
+        }
+      ]
+    }
+  ]
+}

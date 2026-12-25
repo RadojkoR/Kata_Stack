@@ -1,0 +1,54 @@
+{
+  "id": "add-column-01",
+  "title": {
+    "sr": "Nova kolona u punoj tabeli",
+    "en": "A new column in a full table"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "create-table",
+    "data-changes",
+    "validation"
+  ],
+  "description": {
+    "sr": "Tabela `products` već ima podatke, a treba joj nova kolona: `is_active`, tipa `boolean`, koja kaže da li se proizvod prikazuje u prodavnici.\n\nPravila:\n- kolona je obavezna (`NOT NULL`), a novi proizvodi bez navedene vrednosti dobijaju `true`\n- postojeći proizvodi kojih nema na stanju dobijaju `false`, a ostali `true`\n\n`ALTER TABLE tabela ADD COLUMN ime tip ...` dodaje kolonu. Obavezna kolona bez podrazumevane vrednosti ne može da se doda u punu tabelu, jer stari redovi ne bi imali šta da upišu.\n\nTest posle toga dodaje proizvod 9 na stanju 0, bez kolone `is_active`, i čita sve:\n```\nid | stock | is_active\n1 | 5 | true\n2 | 12 | true\n3 | 30 | true\n4 | 0 | false\n5 | 15 | true\n6 | 0 | false\n7 | 100 | true\n8 | 7 | true\n9 | 0 | true\n```",
+    "en": "The table `products` already has data, and it needs a new column: `is_active`, of type `boolean`, which says whether the product is shown in the shop.\n\nRules:\n- the column is required (`NOT NULL`), and new products without a given value get `true`\n- existing products that are out of stock get `false`, and the others `true`\n\n`ALTER TABLE table ADD COLUMN name type ...` adds a column. A required column without a default value cannot be added to a full table, because the old rows would have nothing to put in it.\n\nAfter that the test adds product 9 with stock 0, without the column `is_active`, and reads everything:\n```\nid | stock | is_active\n1 | 5 | true\n2 | 12 | true\n3 | 30 | true\n4 | 0 | false\n5 | 15 | true\n6 | 0 | false\n7 | 100 | true\n8 | 7 | true\n9 | 0 | true\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"stari i novi proizvodi\",\"en\":\"old and new products\"},\"query\":\"INSERT INTO products (id, name, category, price, stock) VALUES (9, 'Desk', 'furniture', 400, 0); SELECT id, stock, is_active FROM products ORDER BY id\",\"columns\":[\"id\",\"stock\",\"is_active\"],\"rows\":[[1,5,true],[2,12,true],[3,30,true],[4,0,false],[5,15,true],[6,0,false],[7,100,true],[8,7,true],[9,0,true]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other stock, NULL is refused\",\"setup\":\"UPDATE products SET stock = 0 WHERE id = 1; UPDATE products SET stock = 3 WHERE id = 4;\",\"query\":\"DO $$ BEGIN UPDATE products SET is_active = NULL WHERE id = 2; EXCEPTION WHEN integrity_constraint_violation THEN NULL; END $$; SELECT id, is_active FROM products ORDER BY id\",\"columns\":[\"id\",\"is_active\"],\"rows\":[[1,false],[2,true],[3,true],[4,true],[5,true],[6,false],[7,true],[8,true]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ALTER pa UPDATE",
+        "en": "ALTER, then UPDATE"
+      },
+      "code": "ALTER TABLE products ADD COLUMN is_active boolean NOT NULL DEFAULT true;\n\nUPDATE products SET is_active = false WHERE stock = 0;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`DEFAULT true` odmah popunjava i postojeće redove, pa `NOT NULL` prolazi.",
+            "en": "`DEFAULT true` fills in the existing rows right away too, so `NOT NULL` passes."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Zatim ispravljamo samo one kod kojih podrazumevana vrednost nije tačna.",
+            "en": "Then we correct only those for which the default value is not right."
+          }
+        }
+      ]
+    }
+  ]
+}

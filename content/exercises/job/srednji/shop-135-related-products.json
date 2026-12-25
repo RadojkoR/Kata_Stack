@@ -1,0 +1,100 @@
+{
+  "id": "shop-135-related-products",
+  "title": {
+    "sr": "„Uz ovo se kupuje“",
+    "en": "\"Bought together with this\""
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "joins",
+    "group-by",
+    "order-by",
+    "limit"
+  ],
+  "type": "ticket",
+  "key": "SHOP-135",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Luka, marketing**\n\n„Na strani proizvoda hoću tri predloga: šta drugi kupe uz njega. Ako nema dovoljno, dopunite nečim sličnim, da ne zvrji prazno.“\n\nDodaj `GET /products/:id/related` u `routes/products.js`.\n\nGotovo je kad je odgovor niz od najviše 3 proizvoda, svaki sa `id`, `name` i `price`, ovim redom:\n- prvo proizvodi iz istih porudžbina, od onog sa najviše zajedničkih; ako je isto, po imenu. Otkazane porudžbine (`cancelled`) se ne računaju\n- zatim, ako ih ima manje od 3, ostali iz iste kategorije, od najjeftinijeg; ako je cena ista, po imenu\n- rasprodati proizvodi (`stock` je 0) se nikad ne predlažu\n- sam proizvod nije u spisku, i nijedan se ne ponavlja\n- proizvod koji ne postoji → 404 i `{ \"error\": \"Product not found\" }`\n\nPrimeri:\n- laptop (1): uz njega je kupljen samo miš, a on je rasprodat → monitor i tablet, iz iste kategorije\n- USB kabl (7): slušalice i tastatura, po jedna zajednička porudžbina",
+    "en": "**Requested by: Luka, marketing**\n\n\"On the product page I want three suggestions: what others buy with it. If there are not enough, fill it up with something similar, so that it does not look empty.\"\n\nAdd `GET /products/:id/related` in `routes/products.js`.\n\nDone when the response is an array of at most 3 products, each with `id`, `name` and `price`, in this order:\n- first products from the same orders, starting with the most orders in common; if equal, by name. Cancelled orders (`cancelled`) do not count\n- then, if there are fewer than 3, others from the same category, from the cheapest; if the price is equal, by name\n- sold out products (`stock` is 0) are never suggested\n- the product itself is not on the list, and none is repeated\n- a product that does not exist → 404 and `{ \"error\": \"Product not found\" }`\n\nExamples:\n- the laptop (1): only a mouse was bought with it, and that is sold out → the monitor and the tablet, from the same category\n- the USB cable (7): the headphones and the keyboard, one order in common each"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst related = async (id) => (await request(createApp()).get(`/products/${id}/related`)).body;\ntest({ sr: 'kupljeno zajedno', en: 'bought together' }, async () => {\n  expect(await related(7)).toEqual([{ id: 5, name: 'Headphones', price: 80 }, { id: 3, name: 'Keyboard', price: 50 }]);\n});\ntest({ sr: 'dopuna iz iste kategorije', en: 'filled up from the same category' }, async () => {\n  expect(await related(1)).toEqual([{ id: 2, name: 'Monitor', price: 200 }, { id: 8, name: 'Tablet', price: 300 }]);\n});\ntest({ sr: 'proizvod koji ne postoji', en: 'a product that does not exist' }, async () => {\n  const res = await request(createApp()).get('/products/99/related');\n  expect([res.status, res.body]).toEqual([404, { error: 'Product not found' }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan upit sa brojem zajedničkih",
+        "en": "One query with the number in common"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n  res.json(rows[0]);\n});\n\nrouter.get('/:id/related', async (req, res) => {\n  const product = await pool.query('SELECT category FROM products WHERE id = $1', [req.params.id]);\n  if (product.rows.length === 0) return res.status(404).json({ error: 'Product not found' });\n\n  const { rows } = await pool.query(\n    `WITH together AS (\n       SELECT other.product_id, count(*) AS times\n       FROM order_items mine\n       JOIN order_items other ON other.order_id = mine.order_id\n       JOIN orders o ON o.id = mine.order_id AND o.status <> 'cancelled'\n       WHERE mine.product_id = $1\n       GROUP BY other.product_id\n     )\n     SELECT p.id, p.name, p.price\n     FROM products p\n     LEFT JOIN together t ON t.product_id = p.id\n     WHERE p.id <> $1 AND p.stock > 0 AND (t.times IS NOT NULL OR p.category = $2)\n     ORDER BY t.times DESC NULLS LAST, CASE WHEN t.times IS NULL THEN p.price END, p.name\n     LIMIT 3`,\n    [req.params.id, product.rows[0].category]\n  );\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Prvo se proverava sam proizvod, da prazan spisak i nepostojeći proizvod ne bi izgledali isto.",
+            "en": "The product itself is checked first, so that an empty list and a missing product do not look the same."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            16,
+            24
+          ],
+          "text": {
+            "sr": "`together` za svaki proizvod broji porudžbine u kojima je zajedno sa traženim.",
+            "en": "`together` counts for every product the orders in which it is together with the requested one."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            25,
+            28
+          ],
+          "text": {
+            "sr": "Obe grupe su u jednom upitu, pa se nijedan proizvod ne javlja dvaput: ili je kupljen zajedno, ili je iz iste kategorije.",
+            "en": "Both groups are in one query, so no product appears twice: either it was bought together, or it is from the same category."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            29,
+            34
+          ],
+          "text": {
+            "sr": "Prvo broj zajedničkih, a oni bez njega na kraj. Cena odlučuje samo za dopunu, jer je `CASE` za kupljene zajedno uvek `NULL`.",
+            "en": "First the number in common, and those without it at the end. The price decides only for the rest, because the `CASE` is always `NULL` for those bought together."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('most orders in common first, then the category, three at most', async () => {\n  await db.query(\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'paid'), (9, 5, '2025-04-02', 'new')\");\n  await db.query('INSERT INTO order_items VALUES (8, 1, 1), (8, 7, 1), (8, 5, 9), (9, 1, 1), (9, 7, 1)');\n  expect((await related(1)).map((p) => p.id)).toEqual([7, 5, 2]);\n});\ntest('no repeating, cancelled orders do not count', async () => {\n  await db.query('INSERT INTO order_items VALUES (1, 8, 1), (7, 5, 1)');\n  expect((await related(1)).map((p) => p.id)).toEqual([8, 2]);\n});\ntest('nothing to suggest, equal prices', async () => {\n  expect(await related(5)).toEqual([{ id: 7, name: 'USB cable', price: 10 }]);\n  await db.query(\"INSERT INTO products VALUES (9, 'Lamp', 'home', 5, 1), (10, 'Zip', 'home', 9, 1), (11, 'Box', 'home', 9, 1)\");\n  expect((await related(9)).map((p) => p.id)).toEqual([11, 10]);\n  await db.query('DELETE FROM products WHERE id > 9');\n  expect(await related(9)).toEqual([]);\n});"
+}

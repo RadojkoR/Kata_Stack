@@ -1,0 +1,53 @@
+{
+  "id": "playlist-iterator-01",
+  "title": {
+    "sr": "Klasa koja radi sa for...of",
+    "en": "A class that works with for...of"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "iterators",
+    "classes"
+  ],
+  "description": {
+    "sr": "`for...of` i spread (`[...x]`) rade sa svakim objektom koji ima metodu `[Symbol.iterator]`. Ako je ta metoda generator, dovoljno je da `yield` daje članove redom.\n\nNapiši klasu `Playlist`:\n- `add(title, seconds)` dodaje pesmu i vraća samu listu, pa pozivi mogu da se nadovežu\n- `total` je zbir trajanja u sekundama; čita se bez zagrada\n- prolazak kroz listu daje **naslove**, redom dodavanja\n\nPravila:\n- kroz istu listu može da se prođe više puta\n- prazna lista ima `total` 0\n\nPrimer:\n```\nconst list = new Playlist().add('One', 200).add('Two', 100);\n[...list];  // ['One', 'Two']\nlist.total; // 300\nfor (const title of list) console.log(title);\n```",
+    "en": "`for...of` and spread (`[...x]`) work with any object that has a method `[Symbol.iterator]`. If that method is a generator, it is enough for `yield` to give the members in order.\n\nWrite a class `Playlist`:\n- `add(title, seconds)` adds a song and returns the list itself, so calls can be chained\n- `total` is the sum of the durations in seconds; it is read without parentheses\n- going through the list gives the **titles**, in the order they were added\n\nRules:\n- the same list can be gone through more than once\n- an empty list has the `total` 0\n\nExample:\n```\nconst list = new Playlist().add('One', 200).add('Two', 100);\n[...list];  // ['One', 'Two']\nlist.total; // 300\nfor (const title of list) console.log(title);\n```"
+  },
+  "starterCode": "class Playlist {\n  // your code\n}",
+  "tests": "test({ sr: \"naslovi i trajanje\", en: \"titles and duration\" }, async () => {\n  const list = new Playlist().add('One', 200).add('Two', 100);\n  expect([...list]).toEqual(['One', 'Two']);\n  expect(list.total).toBe(300);\n});",
+  "hiddenTests": "test(\"more than once, at the same time, empty\", async () => {\n  const list = new Playlist().add('A', 1).add('B', 2);\n  const pairs = [];\n  for (const x of list) for (const y of list) pairs.push(x + y);\n  expect(pairs).toEqual(['AA', 'AB', 'BA', 'BB']);\n  expect([...new Playlist()]).toEqual([]);\n  expect(new Playlist().total).toBe(0);\n  list.add('C', 3);\n  expect([...list, list.total]).toEqual(['A', 'B', 'C', 6]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Generator kao metoda",
+        "en": "A generator as a method"
+      },
+      "code": "class Playlist {\n  #songs = [];\n\n  add(title, seconds) {\n    this.#songs.push({ title, seconds });\n    return this;\n  }\n\n  get total() {\n    return this.#songs.reduce((sum, song) => sum + song.seconds, 0);\n  }\n\n  *[Symbol.iterator]() {\n    for (const song of this.#songs) yield song.title;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "`return this` vraća samu listu, i zato može `.add(...).add(...)`.",
+            "en": "`return this` returns the list itself, which is what makes `.add(...).add(...)` possible."
+          }
+        },
+        {
+          "lines": [
+            13,
+            16
+          ],
+          "text": {
+            "sr": "Zvezdica ispred imena znači da je metoda generator. Svaki `for...of` je pozove ponovo i dobije nov prolaz, od početka.",
+            "en": "The star in front of the name makes the method a generator. Every `for...of` calls it again and gets a new pass, from the start."
+          }
+        }
+      ]
+    }
+  ]
+}

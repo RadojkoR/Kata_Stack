@@ -1,0 +1,54 @@
+{
+  "id": "stock-share-01",
+  "title": {
+    "sr": "Udeo u vrednosti magacina",
+    "en": "A share of the stock's value"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "group-by",
+    "math"
+  ],
+  "description": {
+    "sr": "Prikaži koliki deo vrednosti celog magacina ima svaka kategorija.\n\nKolone, ovim redom: `category`, `value`, `percent`.\n\n- `value` je zbir `price * stock`\n- `percent` je udeo u ukupnoj vrednosti, u procentima, zaokružen na jednu decimalu (`ROUND(x, 1)`)\n\n`SUM(...) OVER ()`, sa praznim zagradama, je zbir preko svih redova rezultata.\n\nRedovi idu po `value`, od najveće, pa po kategoriji.\n\nRezultat:\n```\ncategory | value | percent\ncomputers | 9000 | 70.9\naccessories | 2500 | 19.7\naudio | 1200 | 9.4\n```",
+    "en": "Show what part of the value of the whole stock every category has.\n\nThe columns, in this order: `category`, `value`, `percent`.\n\n- `value` is the sum of `price * stock`\n- `percent` is the share of the total value, in percent, rounded to one decimal (`ROUND(x, 1)`)\n\n`SUM(...) OVER ()`, with empty parentheses, is the sum over all rows of the result.\n\nThe rows go by `value`, from the greatest, then by category.\n\nThe result:\n```\ncategory | value | percent\ncomputers | 9000 | 70.9\naccessories | 2500 | 19.7\naudio | 1200 | 9.4\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"udeo po kategoriji\",\"en\":\"the share by category\"},\"columns\":[\"category\",\"value\",\"percent\"],\"rows\":[[\"computers\",9000,70.9],[\"accessories\",2500,19.7],[\"audio\",1200,9.4]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE category = 'computers'; UPDATE products SET stock = 33 WHERE id = 6;\",\"columns\":[\"category\",\"value\",\"percent\"],\"rows\":[[\"audio\",5160,67.4],[\"accessories\",2500,32.6],[\"computers\",0,0]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zbir preko zbirova",
+        "en": "A sum over sums"
+      },
+      "code": "SELECT category,\n  SUM(price * stock) AS value,\n  ROUND(100.0 * SUM(price * stock) / SUM(SUM(price * stock)) OVER (), 1) AS percent\nFROM products\nGROUP BY category\nORDER BY value DESC, category;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`SUM(price * stock)` je zbir jedne kategorije.",
+            "en": "`SUM(price * stock)` is the sum of one category."
+          }
+        },
+        {
+          "lines": [
+            3,
+            6
+          ],
+          "text": {
+            "sr": "`SUM(SUM(...)) OVER ()` sabira zbirove svih kategorija. Množimo sa `100.0`, a ne sa `100`, jer deljenje dva cela broja odbacuje decimale.",
+            "en": "`SUM(SUM(...)) OVER ()` adds up the sums of all categories. We multiply by `100.0`, not `100`, because dividing two whole numbers drops the decimals."
+          }
+        }
+      ]
+    }
+  ]
+}

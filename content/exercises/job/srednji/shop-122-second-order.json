@@ -1,0 +1,74 @@
+{
+  "id": "shop-122-second-order",
+  "title": {
+    "sr": "Posle koliko dana se kupci vraćaju",
+    "en": "After how many days customers come back"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "joins",
+    "subqueries",
+    "group-by"
+  ],
+  "type": "ticket",
+  "key": "SHOP-122",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Luka, marketing**\n\n„Hoću da pošaljemo podsetnik u pravom trenutku. Koliko dana prođe između prve i druge porudžbine istog kupca?“\n\nU `second-order.sql` je početak: kupci i njihove porudžbine.\n\nGotovo je kad upit vraća kolone `name`, `first_order`, `second_order` i `days`, uz ova pravila:\n- otkazane porudžbine (`cancelled`) se ne računaju\n- na spisku su samo kupci sa bar dve porudžbine; treća i ostale nisu bitne\n- dve porudžbine istog dana su prva i druga, sa `days` jednako 0\n- prvo ide najmanji broj dana; ako je isto, po imenu\n\nPrimeri:\n- Ana ima porudžbine od 10. januara, 3. februara (otkazana) i 12. marta → `days` je 61\n- Marko ima dve, ali je jedna otkazana, pa nije na spisku",
+    "en": "**Requested by: Luka, marketing**\n\n\"I want us to send a reminder at the right moment. How many days pass between the first and the second order of the same customer?\"\n\nThe beginning is in `second-order.sql`: customers and their orders.\n\nDone when the query returns the columns `name`, `first_order`, `second_order` and `days`, with these rules:\n- cancelled orders (`cancelled`) do not count\n- the list has only customers with at least two orders; the third and later ones do not matter\n- two orders on the same day are the first and the second, with `days` equal to 0\n- the smallest number of days comes first; if equal, by name\n\nExamples:\n- Ana has orders from 10 January, 3 February (cancelled) and 12 March → `days` is 61\n- Marko has two, but one is cancelled, so he is not on the list"
+  },
+  "files": [
+    {
+      "name": "second-order.sql",
+      "code": "-- Days between the first and the second order\nSELECT c.name, o.order_date\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nORDER BY c.name, o.order_date;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"kupci koji su se vratili\",\"en\":\"customers who came back\"},\"ordered\":true,\"columns\":[\"name\",\"first_order\",\"second_order\",\"days\"],\"rows\":[[\"Ana\",\"2025-01-10\",\"2025-03-12\",61]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Numerisane porudžbine",
+        "en": "Numbered orders"
+      },
+      "files": [
+        {
+          "name": "second-order.sql",
+          "code": "-- Days between the first and the second order\nWITH numbered AS (\n  SELECT customer_id, order_date, row_number() OVER (PARTITION BY customer_id ORDER BY order_date, id) AS n\n  FROM orders\n  WHERE status <> 'cancelled'\n)\nSELECT c.name, a.order_date AS first_order, b.order_date AS second_order, b.order_date - a.order_date AS days\nFROM customers c\nJOIN numbered a ON a.customer_id = c.id AND a.n = 1\nJOIN numbered b ON b.customer_id = c.id AND b.n = 2\nORDER BY days, c.name;"
+        }
+      ],
+      "note": {
+        "sr": "Razlika dva datuma (`date`) u PostgreSQL-u je ceo broj dana, pa ne treba posebna funkcija.",
+        "en": "The difference of two dates (`date`) in PostgreSQL is a whole number of days, so no special function is needed."
+      },
+      "walkthrough": [
+        {
+          "file": "second-order.sql",
+          "lines": [
+            2,
+            6
+          ],
+          "text": {
+            "sr": "`row_number` svakom kupcu posebno numeriše porudžbine po datumu. `id` odlučuje kad su istog dana, da brojevi budu 1 i 2, a ne dva puta 1.",
+            "en": "`row_number` numbers the orders by date, separately for every customer. The `id` decides when they are on the same day, so that the numbers are 1 and 2, not 1 twice."
+          }
+        },
+        {
+          "file": "second-order.sql",
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Ista tabela se uzima dvaput: jednom za prvu, a jednom za drugu porudžbinu. Ko nema drugu, `JOIN` ga izbaci.",
+            "en": "The same table is taken twice: once for the first and once for the second order. Whoever has no second one is removed by the `JOIN`."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"the same day and a third order\",\"setup\":\"INSERT INTO orders VALUES (8, 3, '2025-02-20', 'new'), (9, 1, '2025-02-01', 'paid'), (10, 2, '2025-04-15', 'paid'), (11, 5, '2025-01-01', 'cancelled'), (12, 5, '2025-01-02', 'paid')\",\"ordered\":true,\"columns\":[\"name\",\"first_order\",\"second_order\",\"days\"],\"rows\":[[\"Jelena\",\"2025-02-20\",\"2025-02-20\",0],[\"Ana\",\"2025-01-10\",\"2025-02-01\",22],[\"Marko\",\"2025-01-15\",\"2025-04-15\",90]]}]"
+}

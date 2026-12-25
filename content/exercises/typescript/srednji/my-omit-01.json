@@ -1,0 +1,47 @@
+{
+  "id": "my-omit-01",
+  "title": {
+    "sr": "Napravi svoj Omit",
+    "en": "Build your own Omit"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "utility-types"
+  ],
+  "description": {
+    "sr": "Napiši tip `MyOmit<T, K>` koji od tipa `T` pravi nov tip, bez polja čija su imena u `K`. Isto radi ugrađeni `Omit`; reši bez njega.\n\nIme koje ne postoji u `T` se zanemaruje.\n\nPrimeri:\n```ts\ntype User = { id: number; name: string; password: string };\n\nMyOmit<User, 'password'>; // { id: number; name: string }\nMyOmit<User, 'id' | 'name'>; // { password: string }\nMyOmit<User, 'email'>; // User\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write a type `MyOmit<T, K>` that makes a new type from `T`, without the fields whose names are in `K`. The built-in `Omit` does the same; solve it without it.\n\nA name that does not exist in `T` is ignored.\n\nExamples:\n```ts\ntype User = { id: number; name: string; password: string };\n\nMyOmit<User, 'password'>; // { id: number; name: string }\nMyOmit<User, 'id' | 'name'>; // { password: string }\nMyOmit<User, 'email'>; // User\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type MyOmit<T, K extends PropertyKey> = unknown;",
+  "tests": "type User = { id: number; name: string; password: string };\ntype Case1 = Expect<Equal<MyOmit<User, 'password'>, { id: number; name: string }>>;\ntype Case2 = Expect<Equal<MyOmit<User, 'id' | 'name'>, { password: string }>>;\ntype Case3 = Expect<Equal<MyOmit<User, 'email'>, User>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<MyOmit<{ a?: string; readonly b: number; c: 1 }, 'c'>, { a?: string; readonly b: number }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Preimenovanje u never",
+        "en": "Renaming to never"
+      },
+      "code": "type MyOmit<T, K extends PropertyKey> = {\n  [P in keyof T as P extends K ? never : P]: T[P];\n};",
+      "note": {
+        "sr": "Pošto prolazimo kroz `keyof T`, oznake `readonly` i `?` ostaju sačuvane.",
+        "en": "Since we go through `keyof T`, the marks `readonly` and `?` are kept."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Prolazimo kroz sva polja tipa `T`. Deo posle `as` određuje novo ime polja, a `never` znači da polje nestaje.",
+            "en": "We go through all the fields of `T`. The part after `as` decides the new name of a field, and `never` means the field disappears."
+          }
+        }
+      ]
+    }
+  ]
+}

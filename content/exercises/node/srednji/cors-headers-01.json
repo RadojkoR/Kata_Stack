@@ -1,0 +1,64 @@
+{
+  "id": "cors-headers-01",
+  "title": {
+    "sr": "Ko sme da zove API iz pregledača",
+    "en": "Who may call the API from a browser"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "security",
+    "middleware"
+  ],
+  "description": {
+    "sr": "Kad sajt sa jedne adrese zove API na drugoj, pregledač pita API da li sme. To je CORS. Pre nekih zahteva šalje i probni zahtev, metodom `OPTIONS`.\n\nNapiši funkciju `withCors(handler, allowedOrigins)` koja vraća nov handler:\n- ako je zaglavlje `Origin` zahteva u `allowedOrigins`, odgovor dobija `Access-Control-Allow-Origin` sa tom adresom i `Vary: Origin`\n- `OPTIONS` zahtev sa dozvoljene adrese dobija 204, uz `Access-Control-Allow-Methods: GET, POST, PUT, DELETE`, a `handler` se ne poziva\n- `OPTIONS` sa nedozvoljene adrese dobija 403, i `handler` se ne poziva\n- ostali zahtevi bez `Origin` ili sa nedozvoljene adrese prolaze do `handler`-a, a odgovor ostaje bez CORS zaglavlja; pregledač tada sam sakrije odgovor od sajta\n\nPrimer: za `allowedOrigins = ['https://shop.rs']`, odgovor na `GET` sa `Origin: https://shop.rs` ima `Access-Control-Allow-Origin: https://shop.rs`.",
+    "en": "When a site at one address calls an API at another, the browser asks the API whether it may. That is CORS. Before some requests it also sends a test request with the method `OPTIONS`.\n\nWrite a function `withCors(handler, allowedOrigins)` that returns a new handler:\n- if the header `Origin` of the request is in `allowedOrigins`, the response gets `Access-Control-Allow-Origin` with that address and `Vary: Origin`\n- an `OPTIONS` request from an allowed address gets 204, with `Access-Control-Allow-Methods: GET, POST, PUT, DELETE`, and `handler` is not called\n- `OPTIONS` from an address that is not allowed gets 403, and `handler` is not called\n- other requests without `Origin` or from an address that is not allowed go to the `handler`, and the response stays without CORS headers; the browser then hides the response from the site by itself\n\nExample: for `allowedOrigins = ['https://shop.rs']`, the response to a `GET` with `Origin: https://shop.rs` has `Access-Control-Allow-Origin: https://shop.rs`."
+  },
+  "starterCode": "type Handler = (request: Request) => Promise<Response>;\n\nfunction withCors(handler: Handler, allowedOrigins: string[]): Handler {\n  // your code\n  return handler;\n}",
+  "tests": "const setup = () => {\n  let calls = 0;\n  const handler = withCors(async () => { calls++; return new Response('hi', { status: 201, headers: { 'X-Test': '1' } }); }, ['https://shop.rs', 'https://admin.shop.rs']);\n  // \"Origin\" cannot be set on a Request in a browser, so we pass a small object of the same shape\n  const send = (method: string, origin?: string) => handler({ method, url: 'http://x/', headers: new Headers(origin ? { Origin: origin } : {}) } as Request);\n  return { send, calls: () => calls };\n};\nconst ALLOW = 'Access-Control-Allow-Origin';\ntest({ sr: \"dozvoljena adresa\", en: \"an allowed address\" }, async () => {\n  const { send } = setup();\n  const res = await send('GET', 'https://shop.rs');\n  expect([res.status, res.headers.get(ALLOW), res.headers.get('Vary')]).toEqual([201, 'https://shop.rs', 'Origin']);\n  expect(await res.text()).toBe('hi');\n});\ntest({ sr: \"probni zahtev\", en: \"a test request\" }, async () => {\n  const { send, calls } = setup();\n  const res = await send('OPTIONS', 'https://shop.rs');\n  expect([res.status, res.headers.get(ALLOW), res.headers.get('Access-Control-Allow-Methods')]).toEqual([204, 'https://shop.rs', 'GET, POST, PUT, DELETE']);\n  expect((await send('OPTIONS', 'https://evil.rs')).status).toBe(403);\n  expect(calls()).toBe(0);\n});",
+  "hiddenTests": "test(\"other addresses, no origin, own headers stay\", async () => {\n  const { send, calls } = setup();\n  const evil = await send('GET', 'https://evil.rs');\n  expect([evil.status, evil.headers.get(ALLOW)]).toEqual([201, null]);\n  expect((await send('GET')).headers.get(ALLOW)).toBe(null);\n  expect((await send('GET', 'https://shop.rs.evil.com')).headers.get(ALLOW)).toBe(null);\n  const admin = await send('GET', 'https://admin.shop.rs');\n  expect([admin.headers.get(ALLOW), admin.headers.get('X-Test')]).toEqual(['https://admin.shop.rs', '1']);\n  expect(calls()).toBe(4);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Omotač oko handler-a",
+        "en": "A wrapper around the handler"
+      },
+      "code": "type Handler = (request: Request) => Promise<Response>;\n\nfunction withCors(handler: Handler, allowedOrigins: string[]): Handler {\n  return async (request) => {\n    const origin = request.headers.get('Origin');\n    const allowed = origin !== null && allowedOrigins.includes(origin);\n\n    if (request.method === 'OPTIONS' && !allowed) return new Response(null, { status: 403 });\n    const response = request.method === 'OPTIONS' ? new Response(null, { status: 204 }) : await handler(request);\n    if (!allowed) return response;\n\n    const headers = new Headers(response.headers);\n    headers.set('Access-Control-Allow-Origin', origin);\n    headers.set('Vary', 'Origin');\n    if (request.method === 'OPTIONS') headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE');\n    return new Response(response.body, { status: response.status, headers });\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Handler prima zahtev i vraća odgovor. `withCors` vraća funkciju istog oblika, pa ostatak servera ne vidi razliku.",
+            "en": "A handler accepts a request and returns a response. `withCors` returns a function of the same form, so the rest of the server sees no difference."
+          }
+        },
+        {
+          "lines": [
+            5,
+            10
+          ],
+          "text": {
+            "sr": "Poredi se cela adresa. Provera sa `startsWith` bi propustila i `https://shop.rs.evil.com`.",
+            "en": "The whole address is compared. A check with `startsWith` would also let `https://shop.rs.evil.com` through."
+          }
+        },
+        {
+          "lines": [
+            12,
+            18
+          ],
+          "text": {
+            "sr": "Pravimo nov odgovor sa kopijom zaglavlja, jer zaglavlja nekih odgovora ne mogu da se menjaju. `Vary` govori keševima da odgovor zavisi od adrese sajta.",
+            "en": "We make a new response with a copy of the headers, because the headers of some responses cannot be changed. `Vary` tells caches that the response depends on the address of the site."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -144,6 +144,8 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
   // Kod se čita tek na klijentu (localStorage), pa se editor iscrtava posle toga.
   const { files } = exercise;
   const isTicket = files[0].name !== "";
+  // Tiketi, i zadaci kojima je uz kod dodat opis baze.
+  const hasTabs = files.length > 1 || isTicket;
   const initialEdits = useMemo<Edits | null>(
     () => (isClient ? unpackEdits(files, loadDraft(storage, exercise.id)) : null),
     [isClient, storage, exercise.id, files],
@@ -182,13 +184,14 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
   const isSql = exercise.runtime === "sql";
   const isReact = exercise.runtime === "iframe-react";
   const isPg = exercise.runtime === "express-pg";
-  const language =
-    isSql || activeFile.name.endsWith(".sql")
-      ? "pgsql"
-      : exercise.runtime === "worker-ts" || exercise.runtime === "types"
-        ? "typescript"
-        : "javascript";
-  const extension = isReact ? "jsx" : { pgsql: "sql", javascript: "js", typescript: "ts" }[language];
+  // Jezik samog zadatka; otvoren fajl može da bude i `schema.sql`.
+  const mainLanguage = isSql
+    ? "pgsql"
+    : exercise.runtime === "worker-ts" || exercise.runtime === "types"
+      ? "typescript"
+      : "javascript";
+  const language = activeFile.name.endsWith(".sql") ? "pgsql" : mainLanguage;
+  const extension = isReact ? "jsx" : { pgsql: "sql", javascript: "js", typescript: "ts" }[mainLanguage];
   const modelPath = (name: string) => `file:///exercises/${exercise.id}${name === "" ? `.${extension}` : `/${name}`}`;
   const [preview, setPreview] = useState<Preview | null>(null);
 
@@ -210,13 +213,13 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     if (!solution || !step || !file) return;
     viewer.show({
       code: file.code,
-      language: file.name.endsWith(".sql") ? "pgsql" : file.name === "" ? language : "javascript",
+      language: file.name.endsWith(".sql") ? "pgsql" : file.name === "" ? mainLanguage : "javascript",
       path: `file:///solutions/${exercise.id}-${view.solution}${file.name === "" ? `.${extension}` : `/${file.name}`}`,
       from: step.from,
       to: step.to,
       text: step.text,
     });
-  }, [view, editorReady, exercise, language, extension]);
+  }, [view, editorReady, exercise, mainLanguage, extension]);
 
   // Pri napuštanju stranice vraća se korisnikov model, da ne ostane otvoren model rešenja.
   useEffect(
@@ -262,16 +265,17 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     return () => clearTimeout(id);
   }, [edited, storage, exercise.id, files]);
 
-  // Modeli tiketa ostaju u editoru dok se prelazi sa fajla na fajl (istorija izmena), a ovde se gase.
+  // Modeli ostaju u editoru dok se prelazi sa fajla na fajl (istorija izmena), a ovde se gase.
   useEffect(() => {
-    if (!isTicket) return;
+    if (!hasTabs) return;
+    const main = `/exercises/${exercise.id}.${extension}`;
     const prefix = `/exercises/${exercise.id}/`;
     return () => {
       for (const model of editorRef.current?.monaco.editor.getModels() ?? []) {
-        if (model.uri.path.startsWith(prefix)) model.dispose();
+        if (model.uri.path === main || model.uri.path.startsWith(prefix)) model.dispose();
       }
     };
-  }, [isTicket, exercise.id]);
+  }, [hasTabs, exercise.id, extension]);
 
   const [sqlWorkers] = useState(() => createSqlWorkers());
   const [pgWorkers] = useState(() => createSqlWorkers(newExpressPgWorker));
@@ -371,17 +375,16 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
     closeView();
     // Svi modeli se vraćaju, i oni koji trenutno nisu otvoreni.
     const monaco = editorRef.current?.monaco;
-    if (isTicket) {
-      for (const f of files) {
-        monaco?.editor.getModel(monaco.Uri.parse(`file:///exercises/${exercise.id}/${f.name}`))?.setValue(f.code);
-      }
-    } else editorRef.current?.editor.setValue(files[0].code);
+    for (const f of files) {
+      const name = f.name === "" ? `.${extension}` : `/${f.name}`;
+      monaco?.editor.getModel(monaco.Uri.parse(`file:///exercises/${exercise.id}${name}`))?.setValue(f.code);
+    }
     setEdited({});
     clearDraft(storage, exercise.id);
     setOutcome(null);
     setLogs([]);
     setSolved(false);
-  }, [resetArmed, files, isTicket, exercise.id, storage, closeView]);
+  }, [resetArmed, files, extension, exercise.id, storage, closeView]);
 
   const format = useCallback(async () => {
     const handle = editorRef.current;
@@ -527,10 +530,11 @@ export function Workspace({ exercise, locale, backHref, nextHref, labels, runner
             >
               <Panel id="code" minSize="30%" defaultSize="75%">
                 <div className="flex h-full min-h-0 flex-col">
-                  {isTicket && (
+                  {hasTabs && (
                     <FileTabs
                       files={files}
-                      active={(view && exercise.solutions[view.solution]?.steps?.[view.step]?.file) ?? activeFile.name}
+                      mainName={`app.${extension}`}
+                      active={view ? (exercise.solutions[view.solution]?.steps?.[view.step]?.file ?? files[0].name) : activeFile.name}
                       changed={new Set(changedFiles(files, edits).map((f) => f.name))}
                       onSelect={(name) => {
                         closeView();

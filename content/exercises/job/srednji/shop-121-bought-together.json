@@ -1,0 +1,80 @@
+{
+  "id": "shop-121-bought-together",
+  "title": {
+    "sr": "Koji se proizvodi kupuju zajedno",
+    "en": "Which products are bought together"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "group-by",
+    "aliases"
+  ],
+  "type": "ticket",
+  "key": "SHOP-121",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Luka, marketing**\n\n„Pravimo pakete proizvoda. Treba mi spisak parova koje kupci stave u istu porudžbinu, i koliko puta se to desilo.“\n\nFajl `bought-together.sql` za sada vraća samo stavke porudžbina.\n\nGotovo je kad upit vraća kolone `product_a`, `product_b` i `times`, uz ova pravila:\n- par čine dva različita proizvoda iz iste porudžbine; svaki par je na spisku jednom\n- `product_a` je onaj sa manjim `id`\n- `times` je broj porudžbina u kojima su oba; količina nije bitna\n- otkazane porudžbine (`cancelled`) se ne računaju\n- prvo idu najčešći parovi, zatim po `product_a`, pa po `product_b`\n\nPrimer: porudžbina 1 ima laptop i miša → red `Laptop`, `Mouse`, 1.",
+    "en": "**Requested by: Luka, marketing**\n\n\"We are making bundles of products. I need a list of the pairs that customers put into the same order, and how many times that happened.\"\n\nFor now the file `bought-together.sql` returns just the items of the orders.\n\nDone when the query returns the columns `product_a`, `product_b` and `times`, with these rules:\n- a pair is two different products from the same order; every pair is on the list once\n- `product_a` is the one with the smaller `id`\n- `times` is the number of orders that have both; the quantity does not matter\n- cancelled orders (`cancelled`) do not count\n- the most frequent pairs come first, then by `product_a`, then by `product_b`\n\nExample: order 1 has a laptop and a mouse → the row `Laptop`, `Mouse`, 1."
+  },
+  "files": [
+    {
+      "name": "bought-together.sql",
+      "code": "-- Pairs of products from the same order\nSELECT oi.order_id, p.name\nFROM order_items oi\nJOIN products p ON p.id = oi.product_id\nORDER BY oi.order_id;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"parovi iz porudžbina\",\"en\":\"pairs from the orders\"},\"ordered\":true,\"columns\":[\"product_a\",\"product_b\",\"times\"],\"rows\":[[\"Headphones\",\"USB cable\",1],[\"Keyboard\",\"USB cable\",1],[\"Laptop\",\"Mouse\",1]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tabela spojena sa samom sobom",
+        "en": "A table joined with itself"
+      },
+      "files": [
+        {
+          "name": "bought-together.sql",
+          "code": "-- Pairs of products from the same order\nSELECT pa.name AS product_a, pb.name AS product_b, count(*) AS times\nFROM order_items a\nJOIN order_items b ON b.order_id = a.order_id AND a.product_id < b.product_id\nJOIN orders o ON o.id = a.order_id AND o.status <> 'cancelled'\nJOIN products pa ON pa.id = a.product_id\nJOIN products pb ON pb.id = b.product_id\nGROUP BY pa.id, pb.id\nORDER BY times DESC, product_a, product_b;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "bought-together.sql",
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Svaka grupa je jedan par, a broj redova u njoj je broj zajedničkih porudžbina, jer se proizvod u porudžbini javlja najviše jednom.",
+            "en": "Every group is one pair, and the number of rows in it is the number of common orders, because a product appears in an order at most once."
+          }
+        },
+        {
+          "file": "bought-together.sql",
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "`order_items` se spaja sama sa sobom po porudžbini. Uslov `<` odjednom rešava tri stvari: proizvod se ne spaja sa sobom, par se ne javlja dvaput i prvi je onaj sa manjim `id`.",
+            "en": "`order_items` is joined with itself by order. The condition `<` solves three things at once: a product is not joined with itself, a pair does not appear twice and the first is the one with the smaller `id`."
+          }
+        },
+        {
+          "file": "bought-together.sql",
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Svaka strana para traži svoje ime, pa se i `products` spaja dva puta.",
+            "en": "Each side of the pair needs its own name, so `products` is joined twice too."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"repeated pairs and a cancelled order\",\"setup\":\"INSERT INTO order_items VALUES (5, 1, 1), (6, 7, 4), (7, 4, 5)\",\"ordered\":true,\"columns\":[\"product_a\",\"product_b\",\"times\"],\"rows\":[[\"Keyboard\",\"USB cable\",2],[\"Headphones\",\"USB cable\",1],[\"Laptop\",\"Mouse\",1],[\"Laptop\",\"Tablet\",1]]},{\"name\":\"three products in one order\",\"setup\":\"DELETE FROM order_items WHERE order_id <> 1; INSERT INTO order_items VALUES (1, 3, 1)\",\"ordered\":true,\"columns\":[\"product_a\",\"product_b\",\"times\"],\"rows\":[[\"Keyboard\",\"Mouse\",1],[\"Laptop\",\"Keyboard\",1],[\"Laptop\",\"Mouse\",1]]}]"
+}

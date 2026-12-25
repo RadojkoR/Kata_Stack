@@ -1,0 +1,53 @@
+{
+  "id": "delete-cancelled-01",
+  "title": {
+    "sr": "Brisanje otkazanih",
+    "en": "Deleting the cancelled ones"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "subqueries"
+  ],
+  "description": {
+    "sr": "Obriši sve otkazane porudžbine (`cancelled`) koje su starije od 1. marta 2025, zajedno sa njihovim stavkama.\n\nBaza ne dozvoljava da se obriše porudžbina dok na nju pokazuju stavke, pa je redosled naredbi bitan.\n\nOstale porudžbine i njihove stavke ostaju. Test posle toga čita koliko stavki ima svaka preostala porudžbina.\n\nPosle naredbi:\n```\nid | status | items\n1 | paid | 2\n2 | paid | 2\n4 | paid | 2\n5 | new | 1\n6 | new | 1\n7 | cancelled | 1\n```",
+    "en": "Delete all cancelled orders (`cancelled`) older than 1 March 2025, together with their items.\n\nThe database does not allow an order to be deleted while items point to it, so the order of the statements matters.\n\nThe other orders and their items stay. After that the test reads how many items every remaining order has.\n\nAfter the statements:\n```\nid | status | items\n1 | paid | 2\n2 | paid | 2\n4 | paid | 2\n5 | new | 1\n6 | new | 1\n7 | cancelled | 1\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"preostale porudžbine\",\"en\":\"the remaining orders\"},\"query\":\"SELECT o.id, o.status, COUNT(i.product_id) AS items FROM orders o LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id ORDER BY o.id\",\"columns\":[\"id\",\"status\",\"items\"],\"rows\":[[1,\"paid\",2],[2,\"paid\",2],[4,\"paid\",2],[5,\"new\",1],[6,\"new\",1],[7,\"cancelled\",1]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"several, without items, the edge date\",\"setup\":\"UPDATE orders SET status = 'cancelled' WHERE id IN (1, 5); INSERT INTO orders VALUES (8, 5, '2025-02-28', 'cancelled'), (9, 5, '2025-03-01', 'cancelled');\",\"query\":\"SELECT o.id, o.status, COUNT(i.product_id) AS items FROM orders o LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id ORDER BY o.id\",\"columns\":[\"id\",\"status\",\"items\"],\"rows\":[[2,\"paid\",2],[4,\"paid\",2],[5,\"cancelled\",1],[6,\"new\",1],[7,\"cancelled\",1],[9,\"cancelled\",0]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo stavke",
+        "en": "Items first"
+      },
+      "code": "DELETE FROM order_items\nWHERE order_id IN (\n  SELECT id FROM orders WHERE status = 'cancelled' AND order_date < '2025-03-01'\n);\n\nDELETE FROM orders\nWHERE status = 'cancelled' AND order_date < '2025-03-01';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Stavka nema ni datum ni status, pa podupit nalazi brojeve porudžbina za brisanje.",
+            "en": "An item has neither a date nor a status, so the subquery finds the numbers of the orders to delete."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Sad na te porudžbine više ništa ne pokazuje.",
+            "en": "Now nothing points to those orders any more."
+          }
+        }
+      ]
+    }
+  ]
+}

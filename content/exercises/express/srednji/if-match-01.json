@@ -1,0 +1,74 @@
+{
+  "id": "if-match-01",
+  "title": {
+    "sr": "Izmena koja ne gazi tuđu",
+    "en": "A change that does not overwrite another"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "http",
+    "crud",
+    "state"
+  ],
+  "description": {
+    "sr": "Dvoje ljudi otvori isti članak. Prvi sačuva, pa drugi, i izmena prvog nestane. Rešenje je broj verzije.\n\nDopuni rute za `/articles/:id`. Verzija se šalje u zaglavlju `ETag`, zajedno sa navodnicima: `\"3\"`.\n\n- `GET`: 200, `{ id, text }` i `ETag` sa trenutnom verzijom\n- `PUT` sa telom `{ text }` i zaglavljem `If-Match`:\n  - verzija je ista: čuva tekst, povećava verziju za 1 i vraća 200, `{ id, text }` i nov `ETag`\n  - verzija je druga: 412 i `{ error: 'Article was changed', text: <trenutni tekst> }`\n  - zaglavlja nema: 428 i `{ error: 'If-Match is required' }`\n- članak koji ne postoji: 404 i `{ error: 'Article not found' }`\n\nPrimer: posle `GET` sa `ETag: \"1\"`, `PUT` sa `If-Match: \"1\"` uspeva i vraća `ETag: \"2\"`; isti `PUT` još jednom daje 412.",
+    "en": "Two people open the same article. The first one saves, then the second, and the first one's change is lost. The solution is a version number.\n\nExtend the routes for `/articles/:id`. The version is sent in the header `ETag`, together with the quotation marks: `\"3\"`.\n\n- `GET`: 200, `{ id, text }` and an `ETag` with the current version\n- `PUT` with the body `{ text }` and the header `If-Match`:\n  - the version is the same: stores the text, increases the version by 1 and returns 200, `{ id, text }` and the new `ETag`\n  - the version is different: 412 and `{ error: 'Article was changed', text: <current text> }`\n  - the header is missing: 428 and `{ error: 'If-Match is required' }`\n- an article that does not exist: 404 and `{ error: 'Article not found' }`\n\nExample: after a `GET` with `ETag: \"1\"`, a `PUT` with `If-Match: \"1\"` succeeds and returns `ETag: \"2\"`; the same `PUT` once more gives 412."
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const articles = new Map([[1, { text: 'First draft', version: 1 }]]);\n\n  app.get('/articles/:id', (req, res) => {\n    const id = Number(req.params.id);\n    res.json({ id, text: articles.get(id)?.text });\n  });\n  app.put('/articles/:id', (req, res) => {\n    // your code\n    res.json({});\n  });\n\n  return app;\n}",
+  "tests": "const put = (app, version, text = 'New', id = 1) => { const r = request(app).put(`/articles/${id}`); return (version ? r.set('If-Match', version) : r).send({ text }); };\ntest({ sr: \"čitanje i izmena\", en: \"reading and changing\" }, async () => {\n  const app = createApp();\n  const first = await request(app).get('/articles/1');\n  expect([first.headers.etag, first.body]).toEqual(['\"1\"', { id: 1, text: 'First draft' }]);\n  const res = await put(app, '\"1\"');\n  expect([res.status, res.headers.etag, res.body]).toEqual([200, '\"2\"', { id: 1, text: 'New' }]);\n});\ntest({ sr: \"zastarela verzija\", en: \"an old version\" }, async () => {\n  const app = createApp();\n  await put(app, '\"1\"', 'Mine');\n  const res = await put(app, '\"1\"', 'Yours');\n  expect([res.status, res.body]).toEqual([412, { error: 'Article was changed', text: 'Mine' }]);\n  expect((await request(app).get('/articles/1')).body.text).toBe('Mine');\n});",
+  "hiddenTests": "test(\"missing header, missing article, several changes\", async () => {\n  const app = createApp();\n  const none = await put(app);\n  expect([none.status, none.body]).toEqual([428, { error: 'If-Match is required' }]);\n  expect((await put(app, '\"1\"', 'x', 9)).status).toBe(404);\n  expect((await request(app).get('/articles/9')).body).toEqual({ error: 'Article not found' });\n  await put(app, '\"1\"'); await put(app, '\"2\"');\n  expect((await request(app).get('/articles/1')).headers.etag).toBe('\"3\"');\n  expect((await put(app, '\"33\"')).status).toBe(412);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poređenje verzija",
+        "en": "Comparing versions"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const articles = new Map([[1, { text: 'First draft', version: 1 }]]);\n  const etagOf = (article) => `\"${article.version}\"`;\n\n  app.use('/articles/:id', (req, res, next) => {\n    req.article = articles.get(Number(req.params.id));\n    if (!req.article) return res.status(404).json({ error: 'Article not found' });\n    next();\n  });\n  const send = (req, res) => {\n    res.set('ETag', etagOf(req.article)).json({ id: Number(req.params.id), text: req.article.text });\n  };\n\n  app.get('/articles/:id', send);\n\n  app.put('/articles/:id', (req, res) => {\n    const expected = req.get('If-Match');\n    if (!expected) return res.status(428).json({ error: 'If-Match is required' });\n    if (expected !== etagOf(req.article)) {\n      return res.status(412).json({ error: 'Article was changed', text: req.article.text });\n    }\n    req.article.text = req.body.text;\n    req.article.version++;\n    send(req, res);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Članak uz tekst čuva i verziju.",
+            "en": "Along with the text the article keeps a version."
+          }
+        },
+        {
+          "lines": [
+            9,
+            13
+          ],
+          "text": {
+            "sr": "Zajednički deo za obe rute: nađi članak ili odgovori 404.",
+            "en": "The shared part for both routes: find the article or respond with 404."
+          }
+        },
+        {
+          "lines": [
+            14,
+            22
+          ],
+          "text": {
+            "sr": "Svaki uspešan odgovor nosi verziju teksta koji je u njemu.",
+            "en": "Every successful response carries the version of the text in it."
+          }
+        },
+        {
+          "lines": [
+            23,
+            32
+          ],
+          "text": {
+            "sr": "Ako je verzija druga, neko je sačuvao posle našeg čitanja. Vraćamo i njegov tekst, da korisnik može da ih uporedi.",
+            "en": "If the version is different, someone saved after we read. We return their text too, so that the user can compare them."
+          }
+        }
+      ]
+    }
+  ]
+}

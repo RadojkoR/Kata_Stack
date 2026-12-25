@@ -1,0 +1,44 @@
+{
+  "id": "median-price-01",
+  "title": {
+    "sr": "Cena u sredini",
+    "en": "The price in the middle"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "math",
+    "group-by"
+  ],
+  "description": {
+    "sr": "Jedan laptop od 900 podigne prosek cele kategorije. Zato se gleda i medijana: vrednost u sredini kad se cene poređaju. Ako ih je paran broj, to je prosek dve srednje.\n\nKolone, ovim redom: `category`, `average`, `median`.\n\n- `average` je prosek cena, zaokružen na ceo broj (`ROUND`)\n- `median` se ne zaokružuje\n\n`PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY kolona)` računa medijanu kolone u grupi.\n\nRedosled redova nije bitan.\n\nRezultat:\n```\ncategory | average | median\naccessories | 27 | 20\naudio | 100 | 100\ncomputers | 467 | 300\n```",
+    "en": "One laptop for 900 raises the average of the whole category. That is why the median is looked at too: the value in the middle when the prices are put in order. If their number is even, it is the average of the two middle ones.\n\nThe columns, in this order: `category`, `average`, `median`.\n\n- `average` is the average price, rounded to a whole number (`ROUND`)\n- `median` is not rounded\n\n`PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY column)` calculates the median of a column in a group.\n\nThe order of the rows does not matter.\n\nThe result:\n```\ncategory | average | median\naccessories | 27 | 20\naudio | 100 | 100\ncomputers | 467 | 300\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"prosek i medijana\",\"en\":\"average and median\"},\"columns\":[\"category\",\"average\",\"median\"],\"rows\":[[\"accessories\",27,20],[\"audio\",100,100],[\"computers\",467,300]]}]",
+  "hiddenTests": "[{\"name\":\"an even number and a half\",\"setup\":\"INSERT INTO products VALUES (9, 'Cable', 'accessories', 25, 1), (10, 'Radio', 'audio', 5000, 1);\",\"columns\":[\"category\",\"average\",\"median\"],\"rows\":[[\"accessories\",26,22.5],[\"audio\",1733,120],[\"computers\",467,300]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "PERCENTILE_CONT",
+        "en": "PERCENTILE_CONT"
+      },
+      "code": "SELECT category,\n  ROUND(AVG(price)) AS average,\n  PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price) AS median\nFROM products\nGROUP BY category;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Obe funkcije rade nad istom grupom. `PERCENTILE_CONT` mora da zna redosled, pa on stoji u `WITHIN GROUP`.",
+            "en": "Both functions work on the same group. `PERCENTILE_CONT` has to know the order, so it stands in `WITHIN GROUP`."
+          }
+        }
+      ]
+    }
+  ]
+}

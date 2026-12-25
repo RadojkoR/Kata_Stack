@@ -1,0 +1,64 @@
+{
+  "id": "activity-feed-01",
+  "title": {
+    "sr": "Dve tabele u jednom spisku",
+    "en": "Two tables in one list"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "select",
+    "order-by",
+    "aliases"
+  ],
+  "description": {
+    "sr": "Na početnoj strani admina stoji spisak stvari koje traže pažnju. Dolaze iz dve tabele:\n\n- proizvod kog nema na stanju: `kind` je `out of stock`, a `title` ime proizvoda\n- porudžbina sa statusom `new`: `kind` je `new order`, a `title` je `Order #` i broj porudžbine, npr. `Order #5`\n\nKolone, ovim redom: `kind`, `title`. Redovi idu po `kind`, pa po `title`, oba po abecedi.\n\nRezultat:\n```\nkind | title\nnew order | Order #5\nnew order | Order #6\nout of stock | Mouse\nout of stock | Speaker\n```",
+    "en": "On the admin's home page there is a list of things that need attention. They come from two tables:\n\n- a product that is out of stock: `kind` is `out of stock`, and `title` the name of the product\n- an order with the status `new`: `kind` is `new order`, and `title` is `Order #` and the number of the order, such as `Order #5`\n\nThe columns, in this order: `kind`, `title`. The rows go by `kind`, then by `title`, both in alphabetical order.\n\nThe result:\n```\nkind | title\nnew order | Order #5\nnew order | Order #6\nout of stock | Mouse\nout of stock | Speaker\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"zajednički spisak\",\"en\":\"a shared list\"},\"columns\":[\"kind\",\"title\"],\"rows\":[[\"new order\",\"Order #5\"],[\"new order\",\"Order #6\"],[\"out of stock\",\"Mouse\"],[\"out of stock\",\"Speaker\"]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"two products with the same name\",\"setup\":\"INSERT INTO products VALUES (9, 'Mouse', 'accessories', 25, 0); UPDATE orders SET status = 'paid' WHERE id = 5;\",\"columns\":[\"kind\",\"title\"],\"rows\":[[\"new order\",\"Order #6\"],[\"out of stock\",\"Mouse\"],[\"out of stock\",\"Mouse\"],[\"out of stock\",\"Speaker\"]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "UNION ALL",
+        "en": "UNION ALL"
+      },
+      "code": "SELECT 'out of stock' AS kind, name AS title\nFROM products\nWHERE stock = 0\nUNION ALL\nSELECT 'new order', 'Order #' || id\nFROM orders\nWHERE status = 'new'\nORDER BY kind, title;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Oba upita moraju da imaju isti broj kolona i iste tipove. Imena kolona određuje prvi.",
+            "en": "Both queries must have the same number of columns and the same types. The first one decides the names of the columns."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "`UNION ALL` zadržava sve redove. Samo `UNION` bi izbacio duplikate, pa bi od dva proizvoda sa istim imenom ostao jedan.",
+            "en": "`UNION ALL` keeps all rows. Plain `UNION` would remove duplicates, so one of two products with the same name would be lost."
+          }
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": {
+            "sr": "`ORDER BY` na kraju važi za ceo spojeni rezultat.",
+            "en": "The `ORDER BY` at the end applies to the whole joined result."
+          }
+        }
+      ]
+    }
+  ]
+}

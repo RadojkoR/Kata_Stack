@@ -1,0 +1,73 @@
+{
+  "id": "report-with-total-01",
+  "title": {
+    "sr": "Izveštaj sa ukupnim redom",
+    "en": "A report with a total row"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "group-by",
+    "aggregation",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Napravi izveštaj o zalihama po kategoriji, sa ukupnim zbirom u poslednjem redu.\n\nKolone, ovim redom: `category`, `products`, `pieces`.\n\n- `products` je broj proizvoda, a `pieces` zbir kolone `stock`\n- poslednji red ima `category` jednako `TOTAL` i zbirove za celu tabelu\n\n`GROUP BY ROLLUP (kolona)` uz obične grupe dodaje i jedan red za sve zajedno, u kome je ta kolona `NULL`.\n\nRedovi idu po kategoriji po abecedi, a `TOTAL` je uvek poslednji.\n\nRezultat:\n```\ncategory | products | pieces\naccessories | 3 | 130\naudio | 2 | 15\ncomputers | 3 | 24\nTOTAL | 8 | 169\n```",
+    "en": "Make a report on the stock by category, with a grand total in the last row.\n\nThe columns, in this order: `category`, `products`, `pieces`.\n\n- `products` is the number of products, and `pieces` the sum of the column `stock`\n- the last row has `category` equal to `TOTAL` and the sums for the whole table\n\n`GROUP BY ROLLUP (column)` adds one row for everything together to the ordinary groups, in which that column is `NULL`.\n\nThe rows go by category in alphabetical order, and `TOTAL` is always last.\n\nThe result:\n```\ncategory | products | pieces\naccessories | 3 | 130\naudio | 2 | 15\ncomputers | 3 | 24\nTOTAL | 8 | 169\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"zbirovi i ukupno\",\"en\":\"sums and the total\"},\"columns\":[\"category\",\"products\",\"pieces\"],\"rows\":[[\"accessories\",3,130],[\"audio\",2,15],[\"computers\",3,24],[\"TOTAL\",8,169]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"a category that comes after TOTAL in the alphabet\",\"setup\":\"INSERT INTO products VALUES (9, 'Kite', 'toys', 15, 4), (10, 'Watch', 'Zeta', 90, 2);\",\"columns\":[\"category\",\"products\",\"pieces\"],\"rows\":[[\"Zeta\",1,2],[\"accessories\",3,130],[\"audio\",2,15],[\"computers\",3,24],[\"toys\",1,4],[\"TOTAL\",10,175]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ROLLUP",
+        "en": "ROLLUP"
+      },
+      "code": "SELECT COALESCE(p.category, 'TOTAL') AS category, COUNT(*) AS products, SUM(p.stock) AS pieces\nFROM products p\nGROUP BY ROLLUP (p.category)\nORDER BY p.category NULLS LAST;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Ukupan red ima `NULL` umesto kategorije, pa ga `COALESCE` imenuje. Kolona `category` je `NOT NULL`, pa ne može da se pomeša sa pravom kategorijom.",
+            "en": "The total row has `NULL` instead of a category, so `COALESCE` names it. The column `category` is `NOT NULL`, so it cannot be mixed up with a real category."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Sortiramo po pravoj koloni, a ne po tekstu `TOTAL`. `NULLS LAST` stavlja ukupan red na kraj.",
+            "en": "We sort by the real column, not by the text `TOTAL`. `NULLS LAST` puts the total row at the end."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "UNION ALL",
+        "en": "UNION ALL"
+      },
+      "code": "SELECT category, products, pieces\nFROM (\n  SELECT category, COUNT(*) AS products, SUM(stock) AS pieces, 0 AS is_total FROM products GROUP BY category\n  UNION ALL\n  SELECT 'TOTAL', COUNT(*), SUM(stock), 1 FROM products\n) report\nORDER BY is_total, category;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Dva upita: jedan po kategorijama, drugi za sve. Kolona `is_total` služi samo za redosled.",
+            "en": "Two queries: one by category, the other for everything. The column `is_total` is used only for the order."
+          }
+        }
+      ]
+    }
+  ]
+}

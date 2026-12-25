@@ -1,0 +1,68 @@
+{
+  "id": "time-ago-01",
+  "title": {
+    "sr": "Pre koliko vremena",
+    "en": "How long ago"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "dates",
+    "math",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `timeAgo(then, now)` koja kaže koliko je vremena prošlo. Oba argumenta su vremena u milisekundama, a `now` nije manji od `then`.\n\nPravila:\n- manje od 60 sekundi: `'just now'`\n- manje od 60 minuta: broj minuta, npr. `'5 minutes ago'`\n- manje od 24 sata: broj sati, npr. `'3 hours ago'`\n- inače broj dana, npr. `'2 days ago'`\n- broj se zaokružuje naniže\n- za broj 1 reč je u jednini: `'1 minute ago'`\n\nPrimeri (razlika između vremena → rezultat):\n- 59 sekundi → `'just now'`\n- 60 sekundi → `'1 minute ago'`\n- 119 sekundi → `'1 minute ago'`\n- 90 minuta → `'1 hour ago'`\n- 47 sati → `'1 day ago'`\n- 48 sati → `'2 days ago'`",
+    "en": "Write a function `timeAgo(then, now)` that says how much time has passed. Both arguments are times in milliseconds, and `now` is not less than `then`.\n\nRules:\n- less than 60 seconds: `'just now'`\n- less than 60 minutes: the number of minutes, for example `'5 minutes ago'`\n- less than 24 hours: the number of hours, for example `'3 hours ago'`\n- otherwise the number of days, for example `'2 days ago'`\n- the number is rounded down\n- for the number 1 the word is singular: `'1 minute ago'`\n\nExamples (the difference between the times → the result):\n- 59 seconds → `'just now'`\n- 60 seconds → `'1 minute ago'`\n- 119 seconds → `'1 minute ago'`\n- 90 minutes → `'1 hour ago'`\n- 47 hours → `'1 day ago'`\n- 48 hours → `'2 days ago'`"
+  },
+  "starterCode": "function timeAgo(then, now) {\n  // your code\n}",
+  "tests": "const ago = (seconds) => timeAgo(1000000, 1000000 + seconds * 1000);\ntest({ sr: \"sekunde i minuti\", en: \"seconds and minutes\" }, async () => {\n  expect(ago(59)).toBe('just now');\n  expect(ago(60)).toBe('1 minute ago');\n  expect(ago(300)).toBe('5 minutes ago');\n});\ntest({ sr: \"sati i dani\", en: \"hours and days\" }, async () => {\n  expect(ago(90 * 60)).toBe('1 hour ago');\n  expect(ago(48 * 3600)).toBe('2 days ago');\n});",
+  "hiddenTests": "test(\"limits\", async () => {\n  expect(ago(0)).toBe('just now');\n  expect(ago(119)).toBe('1 minute ago');\n  expect(ago(3599)).toBe('59 minutes ago');\n  expect(ago(3600)).toBe('1 hour ago');\n  expect(ago(24 * 3600 - 1)).toBe('23 hours ago');\n  expect(ago(47 * 3600)).toBe('1 day ago');\n  expect(ago(400 * 24 * 3600)).toBe('400 days ago');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Od veće jedinice ka manjoj",
+        "en": "From the larger unit to the smaller"
+      },
+      "code": "const UNITS = [['day', 86400], ['hour', 3600], ['minute', 60]];\n\nfunction timeAgo(then, now) {\n  const seconds = (now - then) / 1000;\n  for (const [unit, size] of UNITS) {\n    const count = Math.floor(seconds / size);\n    if (count >= 1) return `${count} ${unit}${count === 1 ? '' : 's'} ago`;\n  }\n  return 'just now';\n}",
+      "note": {
+        "sr": "Za prevod na druge jezike postoji ugrađeni `Intl.RelativeTimeFormat`.",
+        "en": "For other languages there is the built-in `Intl.RelativeTimeFormat`."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Jedinice u sekundama, od najveće. Nova jedinica, npr. nedelja, bila bi samo još jedan red.",
+            "en": "The units in seconds, from the largest. A new unit, such as a week, would be just one more line."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "Prva jedinica koja staje bar jednom je ona koja se ispisuje. `Math.floor` zaokružuje naniže.",
+            "en": "The first unit that fits at least once is the one to write. `Math.floor` rounds down."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Dovde stižemo samo ako nije prošao ni ceo minut.",
+            "en": "We only get here if not even a whole minute has passed."
+          }
+        }
+      ]
+    }
+  ]
+}

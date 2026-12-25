@@ -1,0 +1,72 @@
+{
+  "id": "above-category-average-01",
+  "title": {
+    "sr": "Skuplji od svoje kategorije",
+    "en": "More expensive than its category"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "subqueries",
+    "aggregation"
+  ],
+  "description": {
+    "sr": "Nađi proizvode koji su skuplji od proseka **svoje** kategorije.\n\nKolone, ovim redom: `name`, `category`, `price`. Redosled redova nije bitan.\n\nPrimer: prosek kategorije `audio` je (80 + 120) / 2 = 100, pa ulazi samo `Speaker`.\n\nRezultat:\n```\nname | category | price\nLaptop | computers | 900\nKeyboard | accessories | 50\nSpeaker | audio | 120\n```",
+    "en": "Find the products that are more expensive than the average of **their own** category.\n\nThe columns, in this order: `name`, `category`, `price`. The order of the rows does not matter.\n\nExample: the average of the category `audio` is (80 + 120) / 2 = 100, so only `Speaker` is included.\n\nThe result:\n```\nname | category | price\nLaptop | computers | 900\nKeyboard | accessories | 50\nSpeaker | audio | 120\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"skuplji od proseka kategorije\",\"en\":\"more expensive than the category average\"},\"columns\":[\"name\",\"category\",\"price\"],\"rows\":[[\"Laptop\",\"computers\",900],[\"Keyboard\",\"accessories\",50],[\"Speaker\",\"audio\",120]]}]",
+  "hiddenTests": "[{\"name\":\"new prices and a category with one product\",\"setup\":\"UPDATE products SET price = 25 WHERE id = 3; INSERT INTO products VALUES (9, 'Desk', 'furniture', 400, 1);\",\"columns\":[\"name\",\"category\",\"price\"],\"rows\":[[\"Laptop\",\"computers\",900],[\"Mouse\",\"accessories\",20],[\"Speaker\",\"audio\",120],[\"Keyboard\",\"accessories\",25]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Podupit za svaki red",
+        "en": "A subquery for every row"
+      },
+      "code": "SELECT p.name, p.category, p.price\nFROM products p\nWHERE p.price > (\n  SELECT AVG(other.price)\n  FROM products other\n  WHERE other.category = p.category\n);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Podupit koristi `p.category` iz spoljnog upita, pa se računa posebno za svaki proizvod.",
+            "en": "The subquery uses `p.category` from the outer query, so it is calculated separately for every product."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Prozorska funkcija",
+        "en": "A window function"
+      },
+      "code": "SELECT name, category, price\nFROM (\n  SELECT name, category, price, AVG(price) OVER (PARTITION BY category) AS average\n  FROM products\n) priced\nWHERE price > average;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`AVG(...) OVER (PARTITION BY category)` dodaje uz svaki red prosek njegove kategorije, a redove ne spaja.",
+            "en": "`AVG(...) OVER (PARTITION BY category)` adds the average of its category to every row, without merging rows."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "Prozorska funkcija ne sme u `WHERE` istog upita, pa filtriramo u spoljnom.",
+            "en": "A window function is not allowed in the `WHERE` of the same query, so we filter in the outer one."
+          }
+        }
+      ]
+    }
+  ]
+}

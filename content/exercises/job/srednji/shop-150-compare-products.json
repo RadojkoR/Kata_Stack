@@ -1,0 +1,134 @@
+{
+  "id": "shop-150-compare-products",
+  "title": {
+    "sr": "Poređenje proizvoda",
+    "en": "Comparing products"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "objects",
+    "lists",
+    "sets"
+  ],
+  "type": "ticket",
+  "key": "SHOP-150",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Kupac otvori tri laptopa u tri kartice i prepisuje podatke na papir. Dajmo mu tabelu gde vidi samo po čemu se razlikuju.“\n\nNapiši `components/CompareTable.jsx` i poveži ga u `App.jsx`. Proizvod je `{ id, name, specs }`, a `specs` je objekat, npr. `{ RAM: '16 GB', Weight: '1.4 kg' }`. Nemaju svi iste osobine.\n\nGotovo je kad:\n- uz svaki proizvod je kućica `Compare <ime>`; može da se izabere najviše 3, a tada su ostale isključene\n- tabela se vidi od 2 izabrana; za manje piše `Choose at least 2 products`\n- u zaglavlju je prva ćelija prazna, a zatim imena, redom kojim su izabrana\n- svaki red je jedna osobina: ime, pa vrednosti; osobine idu redom kojim se prvi put pojave, a ako je neki proizvod nema, piše `–`\n- kućica `Only differences` sakriva redove u kojima je vrednost svuda ista\n- ako razlika nema, piše `No differences`\n\nPrimer: RAM `16 GB` i `8 GB`, a boja oba crna → sa `Only differences` ostaje samo red `RAM`.",
+    "en": "**Requested by: Nina, product owner**\n\n\"A customer opens three laptops in three tabs and copies the data onto paper. Let us give them a table where they see only what differs.\"\n\nWrite `components/CompareTable.jsx` and connect it in `App.jsx`. A product is `{ id, name, specs }`, and `specs` is an object, such as `{ RAM: '16 GB', Weight: '1.4 kg' }`. Not all of them have the same properties.\n\nDone when:\n- next to every product is a checkbox `Compare <name>`; at most 3 can be chosen, and then the others are disabled\n- the table is shown from 2 chosen ones; for fewer it says `Choose at least 2 products`\n- in the header the first cell is empty, followed by the names, in the order they were chosen\n- every row is one property: the name, then the values; properties go in the order they first appear, and if a product does not have it, it says `–`\n- the checkbox `Only differences` hides the rows where the value is the same everywhere\n- if there are no differences, it says `No differences`\n\nExample: RAM `16 GB` and `8 GB`, and the colour of both black → with `Only differences` only the row `RAM` stays."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import CompareTable from './components/CompareTable';\n\nexport default function App({ products }) {\n  return (\n    <main>\n      <h1>Laptops</h1>\n      <ul>\n        {products.map((product) => (\n          <li key={product.id}>{product.name}</li>\n        ))}\n      </ul>\n      <CompareTable products={[]} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/CompareTable.jsx",
+      "code": "export default function CompareTable({ products }) {\n  return <p>Choose at least 2 products</p>;\n}"
+    }
+  ],
+  "tests": "const PRODUCTS = [\n  { id: 1, name: 'Air', specs: { RAM: '16 GB', Color: 'black', Weight: '1.2 kg' } },\n  { id: 2, name: 'Pro', specs: { RAM: '32 GB', Color: 'black', Touch: 'yes' } },\n  { id: 3, name: 'Mini', specs: { Color: 'black', RAM: '16 GB', Weight: '1.2 kg' } },\n  { id: 4, name: 'Max', specs: { RAM: '64 GB' } },\n];\nconst choose = async (...names) => { for (const name of names) await user.click(screen.getByLabelText('Compare ' + name)); };\nconst table = () => [...document.querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent));\ntest({ sr: 'tabela za dva proizvoda', en: 'a table for two products' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  await choose('Pro');\n  screen.getByText('Choose at least 2 products');\n  expect(table()).toEqual([]);\n  await choose('Air');\n  expect(table()).toEqual([['', 'Pro', 'Air'], ['RAM', '32 GB', '16 GB'], ['Color', 'black', 'black'], ['Touch', 'yes', '–'], ['Weight', '–', '1.2 kg']]);\n});\ntest({ sr: 'samo razlike', en: 'only differences' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  await choose('Pro', 'Air');\n  await user.click(screen.getByLabelText('Only differences'));\n  expect(table().map((row) => row[0])).toEqual(['', 'RAM', 'Touch', 'Weight']);\n});\ntest({ sr: 'najviše tri', en: 'three at most' }, async () => {\n  await render(<App products={PRODUCTS} />);\n  await choose('Air', 'Pro', 'Mini');\n  expect([screen.getByLabelText('Compare Max').disabled, screen.getByLabelText('Compare Air').disabled]).toEqual([true, false]);\n  await choose('Air');\n  expect(screen.getByLabelText('Compare Max').disabled).toBe(false);\n  expect(table()[0]).toEqual(['', 'Pro', 'Mini']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Brojevi izabranih i skup osobina",
+        "en": "The chosen ids and a set of properties"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\nimport CompareTable from './components/CompareTable';\n\nconst MAX_COMPARED = 3;\n\nexport default function App({ products }) {\n  const [chosenIds, setChosenIds] = useState([]);\n  const chosen = chosenIds.map((id) => products.find((product) => product.id === id));\n  const toggle = (id) =>\n    setChosenIds(chosenIds.includes(id) ? chosenIds.filter((x) => x !== id) : [...chosenIds, id]);\n\n  return (\n    <main>\n      <h1>Laptops</h1>\n      <ul>\n        {products.map(({ id, name }) => (\n          <li key={id}>\n            {name}{' '}\n            <input\n              type=\"checkbox\"\n              aria-label={`Compare ${name}`}\n              checked={chosenIds.includes(id)}\n              disabled={chosenIds.length >= MAX_COMPARED && !chosenIds.includes(id)}\n              onChange={() => toggle(id)}\n            />\n          </li>\n        ))}\n      </ul>\n      <CompareTable products={chosen} />\n    </main>\n  );\n}"
+        },
+        {
+          "name": "components/CompareTable.jsx",
+          "code": "import { useState } from 'react';\n\nfunction toRows(products) {\n  const names = new Set(products.flatMap((product) => Object.keys(product.specs)));\n  return [...names].map((name) => ({ name, values: products.map((product) => product.specs[name] ?? '–') }));\n}\n\nexport default function CompareTable({ products }) {\n  const [onlyDifferences, setOnlyDifferences] = useState(false);\n  if (products.length < 2) return <p>Choose at least 2 products</p>;\n\n  const rows = toRows(products).filter(({ values }) => !onlyDifferences || new Set(values).size > 1);\n\n  return (\n    <section>\n      <label>\n        <input type=\"checkbox\" checked={onlyDifferences} onChange={(e) => setOnlyDifferences(e.target.checked)} />{' '}\n        Only differences\n      </label>\n      {rows.length === 0 ? (\n        <p>No differences</p>\n      ) : (\n        <table>\n          <thead>\n            <tr>\n              <td></td>\n              {products.map((product) => (\n                <th key={product.id}>{product.name}</th>\n              ))}\n            </tr>\n          </thead>\n          <tbody>\n            {rows.map(({ name, values }) => (\n              <tr key={name}>\n                <th>{name}</th>\n                {values.map((value, i) => (\n                  <td key={products[i].id}>{value}</td>\n                ))}\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      )}\n    </section>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Granica ima ime, pa se lako nađe kad neko zatraži četiri.",
+            "en": "The limit has a name, so it is easy to find when someone asks for four."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Čuvaju se samo brojevi, redom izbora. Sami proizvodi se uvek čitaju iz `products`, pa ne mogu da zastare.",
+            "en": "Only the ids are kept, in the order of choosing. The products themselves are always read from `products`, so they cannot get out of date."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            16,
+            27
+          ],
+          "text": {
+            "sr": "Već izabrani ostaje uključen i kad je granica dostignuta, da bi mogao da se skine.",
+            "en": "One that is already chosen stays enabled when the limit is reached, so that it can be removed."
+          }
+        },
+        {
+          "file": "App.jsx",
+          "lines": [
+            29,
+            29
+          ],
+          "text": {
+            "sr": "Tabela dobija gotove proizvode, a ne zna kako su izabrani.",
+            "en": "The table gets the finished products and does not know how they were chosen."
+          }
+        },
+        {
+          "file": "components/CompareTable.jsx",
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`Set` skuplja imena osobina iz svih proizvoda, bez ponavljanja, i čuva redosled u kome su se pojavila. Odmah se prave i vrednosti, pa se nedostajuća poredi kao i svaka druga.",
+            "en": "A `Set` collects the names of the properties from all products, without repeating, and keeps the order in which they appeared. The values are made right away too, so a missing one is compared like any other."
+          }
+        },
+        {
+          "file": "components/CompareTable.jsx",
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Hook mora da stoji pre svakog `return`, jer React hookove prepoznaje po redosledu poziva.",
+            "en": "The hook has to stand before every `return`, because React recognises hooks by the order of the calls."
+          }
+        },
+        {
+          "file": "components/CompareTable.jsx",
+          "lines": [
+            12,
+            46
+          ],
+          "text": {
+            "sr": "Red se razlikuje ako skup njegovih vrednosti ima više od jednog člana. To važi i za dva i za tri proizvoda.",
+            "en": "A row differs if the set of its values has more than one member. That holds for two and for three products."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  products={[\n    { id: 1, name: 'Air', specs: { RAM: '16 GB', Color: 'black', Weight: '1.2 kg' } },\n    { id: 2, name: 'Pro', specs: { RAM: '32 GB', Color: 'black', Touch: 'yes' } },\n    { id: 3, name: 'Mini', specs: { RAM: '8 GB', Color: 'black' } },\n    { id: 4, name: 'Max', specs: { RAM: '64 GB', Color: 'silver' } },\n  ]}\n/>",
+  "hiddenTests": "test('no differences', async () => {\n  await render(<App products={PRODUCTS} />);\n  await choose('Air', 'Mini');\n  expect(table()).toHaveLength(4);\n  await user.click(screen.getByLabelText('Only differences'));\n  screen.getByText('No differences');\n  await choose('Max');\n  expect(screen.queryByText('No differences')).toBe(null);\n  expect(table()).toEqual([['', 'Air', 'Mini', 'Max'], ['RAM', '16 GB', '16 GB', '64 GB'], ['Color', 'black', 'black', '–'], ['Weight', '1.2 kg', '1.2 kg', '–']]);\n});\ntest('down to one product again', async () => {\n  await render(<App products={PRODUCTS} />);\n  await choose('Air', 'Pro', 'Air');\n  screen.getByText('Choose at least 2 products');\n  expect(table()).toEqual([]);\n});"
+}

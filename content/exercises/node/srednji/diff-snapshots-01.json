@@ -1,0 +1,64 @@
+{
+  "id": "diff-snapshots-01",
+  "title": {
+    "sr": "Šta se promenilo u folderu",
+    "en": "What changed in a folder"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "map",
+    "files",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Program za rezervne kopije pamti otisak svakog fajla. Pri sledećem pokretanju poredi staro i novo stanje.\n\nNapiši funkciju `diffSnapshots(before, after)`. Oba su `Map`: putanja → otisak. Rezultat je `{ added, removed, changed, moved }`:\n\n- `moved`: nizovi `[stara, nova]` za fajl kog više nema na staroj putanji, a nova putanja ima isti otisak\n- `added` i `removed`: nove i obrisane putanje, bez onih koje su u `moved`\n- `changed`: ista putanja, drugi otisak\n\nPravila:\n- svi nizovi su po abecedi (`moved` po staroj putanji)\n- ako više fajlova ima isti otisak, prva obrisana putanja po abecedi se spaja sa prvom novom; ista putanja se koristi samo jednom\n\nPrimer:\n```ts\ndiffSnapshots(new Map([['a', 'h1'], ['b', 'h2'], ['c', 'h3']]), new Map([['b', 'h9'], ['d', 'h1'], ['e', 'h5']]));\n// { added: ['e'], removed: ['c'], changed: ['b'], moved: [['a', 'd']] }\n```",
+    "en": "A backup program remembers the fingerprint of every file. The next time it runs, it compares the old and the new state.\n\nWrite a function `diffSnapshots(before, after)`. Both are a `Map`: path → fingerprint. The result is `{ added, removed, changed, moved }`:\n\n- `moved`: arrays `[old, new]` for a file that is no longer at the old path, while a new path has the same fingerprint\n- `added` and `removed`: new and deleted paths, without those in `moved`\n- `changed`: the same path, a different fingerprint\n\nRules:\n- all arrays are in alphabetical order (`moved` by the old path)\n- if several files have the same fingerprint, the first deleted path in alphabetical order is joined with the first new one; the same path is used only once\n\nExample:\n```ts\ndiffSnapshots(new Map([['a', 'h1'], ['b', 'h2'], ['c', 'h3']]), new Map([['b', 'h9'], ['d', 'h1'], ['e', 'h5']]));\n// { added: ['e'], removed: ['c'], changed: ['b'], moved: [['a', 'd']] }\n```"
+  },
+  "starterCode": "type Snapshot = Map<string, string>;\ntype Diff = { added: string[]; removed: string[]; changed: string[]; moved: [string, string][] };\n\nfunction diffSnapshots(before: Snapshot, after: Snapshot): Diff {\n  // your code\n  return { added: [], removed: [], changed: [], moved: [['', '']] };\n}",
+  "tests": "const snap = (text: string): Snapshot => new Map(text.split(' ').filter(Boolean).map((p) => p.split(':') as [string, string]));\ntest({ sr: \"sve četiri vrste\", en: \"all four kinds\" }, async () => {\n  expect(diffSnapshots(snap('a:h1 b:h2 c:h3'), snap('b:h9 d:h1 e:h5'))).toEqual({ added: ['e'], removed: ['c'], changed: ['b'], moved: [['a', 'd']] });\n});",
+  "hiddenTests": "test(\"copies are not moves, equal fingerprints, order, nothing changed\", async () => {\n  expect(diffSnapshots(snap('a:x'), snap('a:x b:x'))).toEqual({ added: ['b'], removed: [], changed: [], moved: [] });\n  expect(diffSnapshots(snap('b:x a:x'), snap('d:x c:x'))).toEqual({ added: [], removed: [], changed: [], moved: [['a', 'c'], ['b', 'd']] });\n  expect(diffSnapshots(snap('b:x a:x'), snap('d:x'))).toEqual({ added: [], removed: ['b'], changed: [], moved: [['a', 'd']] });\n  expect(diffSnapshots(snap('a:1 b:2'), snap('b:2 a:1'))).toEqual({ added: [], removed: [], changed: [], moved: [] });\n  expect(diffSnapshots(snap(''), snap('z:1 y:2'))).toEqual({ added: ['y', 'z'], removed: [], changed: [], moved: [] });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Razlike, pa spajanje parova",
+        "en": "Differences, then pairing"
+      },
+      "code": "type Snapshot = Map<string, string>;\ntype Diff = { added: string[]; removed: string[]; changed: string[]; moved: [string, string][] };\n\nfunction diffSnapshots(before: Snapshot, after: Snapshot): Diff {\n  const added = [...after.keys()].filter((path) => !before.has(path)).sort();\n  const gone = [...before.keys()].filter((path) => !after.has(path)).sort();\n  const changed = [...after.keys()].filter((path) => before.has(path) && before.get(path) !== after.get(path)).sort();\n\n  const removed: string[] = [];\n  const moved: [string, string][] = [];\n  for (const path of gone) {\n    const index = added.findIndex((candidate) => after.get(candidate) === before.get(path));\n    if (index === -1) removed.push(path);\n    else moved.push([path, added.splice(index, 1)[0]]);\n  }\n  return { added, removed, changed, moved };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Prvo tri jednostavne liste, sve po abecedi. `sort()` bez funkcije je za tekst dovoljan.",
+            "en": "First three simple lists, all in alphabetical order. `sort()` without a function is enough for text."
+          }
+        },
+        {
+          "lines": [
+            9,
+            17
+          ],
+          "text": {
+            "sr": "Za svaku nestalu putanju tražimo novu sa istim otiskom. Nađenu odmah vadimo iz `added`, pa ne može da se upotrebi dvaput.",
+            "en": "For every missing path we look for a new one with the same fingerprint. We take a match out of `added` right away, so it cannot be used twice."
+          }
+        }
+      ]
+    }
+  ]
+}

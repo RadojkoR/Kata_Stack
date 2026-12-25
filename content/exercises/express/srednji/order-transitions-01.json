@@ -1,0 +1,64 @@
+{
+  "id": "order-transitions-01",
+  "title": {
+    "sr": "Dozvoljeni prelazi statusa",
+    "en": "Allowed status changes"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "state",
+    "validation",
+    "objects"
+  ],
+  "description": {
+    "sr": "Porudžbina ne sme iz bilo kog stanja u bilo koje: isporučena ne može ponovo da bude nova.\n\nDozvoljeni prelazi:\n- `new` → `paid`, `cancelled`\n- `paid` → `shipped`, `cancelled`\n- `shipped` → `delivered`\n- `delivered` i `cancelled` → nigde\n\nNapiši `POST /orders/:id/status` sa `{ status }`:\n- dozvoljen prelaz → 200 i `{ id, status, next }`, gde je `next` niz stanja u koja sada može\n- stanje koje ne postoji → 400 i `{ error: 'Unknown status' }`\n- nedozvoljen prelaz, i u isto stanje → 409 i `{ error: 'Cannot change new to shipped', next: ['paid', 'cancelled'] }`\n- porudžbina ne postoji → 404 i `{ error: 'Order not found' }`; ova provera je prva\n\nNa kraju dodaj i `GET /orders/:id/history` → niz svih stanja te porudžbine redom, od početnog.\n\nPrimer: porudžbina 1 je `new`. `{ \"status\": \"paid\" }` → `{ \"id\": 1, \"status\": \"paid\", \"next\": [\"shipped\", \"cancelled\"] }`",
+    "en": "An order must not go from any state to any other: a delivered one cannot become new again.\n\nThe allowed changes:\n- `new` → `paid`, `cancelled`\n- `paid` → `shipped`, `cancelled`\n- `shipped` → `delivered`\n- `delivered` and `cancelled` → nowhere\n\nWrite `POST /orders/:id/status` with `{ status }`:\n- an allowed change → 200 and `{ id, status, next }`, where `next` is an array of the states it can go to now\n- a state that does not exist → 400 and `{ error: 'Unknown status' }`\n- a change that is not allowed, to the same state too → 409 and `{ error: 'Cannot change new to shipped', next: ['paid', 'cancelled'] }`\n- the order does not exist → 404 and `{ error: 'Order not found' }`; this check comes first\n\nAt the end add `GET /orders/:id/history` → an array of all states of that order in sequence, from the first one.\n\nExample: order 1 is `new`. `{ \"status\": \"paid\" }` → `{ \"id\": 1, \"status\": \"paid\", \"next\": [\"shipped\", \"cancelled\"] }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const orders = new Map([\n    [1, { history: ['new'] }],\n    [2, { history: ['new'] }],\n  ]);\n\n  // your code\n\n  return app;\n}",
+  "tests": "const setup = () => { const app = createApp(); return { move: async (status, id = 1) => { const res = await request(app).post(`/orders/${id}/status`).send({ status }); return [res.status, res.body]; }, history: async (id = 1) => { const res = await request(app).get(`/orders/${id}/history`); return res.body; } }; };\ntest({ sr: \"dozvoljen put\", en: \"an allowed path\" }, async () => {\n  const { move, history } = setup();\n  expect(await move('paid')).toEqual([200, { id: 1, status: 'paid', next: ['shipped', 'cancelled'] }]);\n  await move('shipped');\n  expect(await move('delivered')).toEqual([200, { id: 1, status: 'delivered', next: [] }]);\n  expect(await history()).toEqual(['new', 'paid', 'shipped', 'delivered']);\n});\ntest({ sr: \"nedozvoljeno\", en: \"not allowed\" }, async () => {\n  const { move, history } = setup();\n  expect(await move('shipped')).toEqual([409, { error: 'Cannot change new to shipped', next: ['paid', 'cancelled'] }]);\n  expect(await history()).toEqual(['new']);\n  expect(await move('lost')).toEqual([400, { error: 'Unknown status' }]);\n});",
+  "hiddenTests": "test(\"the same state, final states, missing orders, separate orders, odd names\", async () => {\n  const { move, history } = setup();\n  expect((await move('new'))[1].error).toBe('Cannot change new to new');\n  await move('cancelled');\n  expect(await move('paid')).toEqual([409, { error: 'Cannot change cancelled to paid', next: [] }]);\n  expect(await move('lost', 9)).toEqual([404, { error: 'Order not found' }]);\n  expect(await history(9)).toEqual({ error: 'Order not found' });\n  expect(await history(2)).toEqual(['new']);\n  expect((await move('toString'))[0]).toBe(400);\n  expect((await move(undefined))[0]).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prelazi kao podaci",
+        "en": "Changes as data"
+      },
+      "code": "const express = require('express');\n\nconst TRANSITIONS = {\n  new: ['paid', 'cancelled'],\n  paid: ['shipped', 'cancelled'],\n  shipped: ['delivered'],\n  delivered: [],\n  cancelled: [],\n};\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const orders = new Map([\n    [1, { history: ['new'] }],\n    [2, { history: ['new'] }],\n  ]);\n\n  app.use('/orders/:id', (req, res, next) => {\n    req.order = orders.get(Number(req.params.id));\n    if (!req.order) return res.status(404).json({ error: 'Order not found' });\n    next();\n  });\n\n  app.post('/orders/:id/status', (req, res) => {\n    const { status } = req.body;\n    if (!Object.hasOwn(TRANSITIONS, status)) return res.status(400).json({ error: 'Unknown status' });\n    const current = req.order.history.at(-1);\n    if (!TRANSITIONS[current].includes(status)) {\n      return res.status(409).json({ error: `Cannot change ${current} to ${status}`, next: TRANSITIONS[current] });\n    }\n    req.order.history.push(status);\n    res.json({ id: Number(req.params.id), status, next: TRANSITIONS[status] });\n  });\n\n  app.get('/orders/:id/history', (req, res) => {\n    res.json(req.order.history);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            26
+          ],
+          "text": {
+            "sr": "Ceo postupak je u jednoj tabeli. Novo stanje je nov red, a kod ispod se ne menja.",
+            "en": "The whole process is in one table. A new state is a new line, and the code below does not change."
+          }
+        },
+        {
+          "lines": [
+            27,
+            27
+          ],
+          "text": {
+            "sr": "`hasOwn` gleda samo naša imena. Sa `in` bi i `toString` bio „poznato“ stanje.",
+            "en": "`hasOwn` looks only at our names. With `in`, `toString` would be a \"known\" state too."
+          }
+        },
+        {
+          "lines": [
+            28,
+            41
+          ],
+          "text": {
+            "sr": "Trenutno stanje je poslednje u istoriji, pa ne može da se desi da se njih dvoje razlikuju.",
+            "en": "The current state is the last one in the history, so the two can never differ."
+          }
+        }
+      ]
+    }
+  ]
+}

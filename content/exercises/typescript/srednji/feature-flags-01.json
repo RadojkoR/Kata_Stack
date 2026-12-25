@@ -1,0 +1,54 @@
+{
+  "id": "feature-flags-01",
+  "title": {
+    "sr": "Podešavanja sa izmenama",
+    "en": "Settings with overrides"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "utility-types",
+    "spread",
+    "objects"
+  ],
+  "description": {
+    "sr": "Aplikacija ima podrazumevana podešavanja, a korisnik menja samo neka. Napiši funkciju `withOverrides(defaults, overrides)` koja vraća nov objekat.\n\n`overrides` je `Partial<T>`: sme da ima samo neka polja, i to istih imena i tipova.\n\nPravila:\n- polje iz `overrides` zamenjuje podrazumevano, i kad je vrednost `false`, `0` ili prazan tekst\n- vrednost `undefined` u `overrides` znači „nije zadato“, pa ostaje podrazumevana\n- oba ulazna objekta ostaju ista\n\nPrimeri, za `defaults = { theme: 'dark', pageSize: 20, sound: true }`:\n- `withOverrides(defaults, { pageSize: 50 })` → `{ theme: 'dark', pageSize: 50, sound: true }`\n- `withOverrides(defaults, { sound: false })` → `sound` je `false`\n- `withOverrides(defaults, { theme: undefined })` → `theme` ostaje `'dark'`",
+    "en": "An application has default settings, and the user changes only some of them. Write a function `withOverrides(defaults, overrides)` that returns a new object.\n\n`overrides` is `Partial<T>`: it may have only some of the fields, with the same names and types.\n\nRules:\n- a field from `overrides` replaces the default, even when the value is `false`, `0` or an empty text\n- the value `undefined` in `overrides` means \"not given\", so the default stays\n- both input objects stay the same\n\nExamples, for `defaults = { theme: 'dark', pageSize: 20, sound: true }`:\n- `withOverrides(defaults, { pageSize: 50 })` → `{ theme: 'dark', pageSize: 50, sound: true }`\n- `withOverrides(defaults, { sound: false })` → `sound` is `false`\n- `withOverrides(defaults, { theme: undefined })` → `theme` stays `'dark'`"
+  },
+  "starterCode": "function withOverrides<T extends object>(defaults: T, overrides: Partial<T>): T {\n  // your code\n  return undefined as never;\n}",
+  "tests": "const DEFAULTS = { theme: 'dark', pageSize: 20, sound: true };\ntest({ sr: \"zamena jednog polja\", en: \"replacing one field\" }, async () => {\n  expect(withOverrides(DEFAULTS, { pageSize: 50 })).toEqual({ theme: 'dark', pageSize: 50, sound: true });\n});\ntest({ sr: \"undefined se preskače\", en: \"undefined is skipped\" }, async () => {\n  expect(withOverrides(DEFAULTS, { theme: undefined })).toEqual(DEFAULTS);\n});",
+  "hiddenTests": "test(\"falsy values, a new object, the inputs stay\", async () => {\n  expect(withOverrides(DEFAULTS, { sound: false, pageSize: 0, theme: '' })).toEqual({ theme: '', pageSize: 0, sound: false });\n  expect(withOverrides(DEFAULTS, {}) === DEFAULTS).toBe(false);\n  expect(DEFAULTS).toEqual({ theme: 'dark', pageSize: 20, sound: true });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja po poljima",
+        "en": "A loop over the fields"
+      },
+      "code": "function withOverrides<T extends object>(defaults: T, overrides: Partial<T>): T {\n  const result = { ...defaults };\n  for (const key of Object.keys(overrides) as (keyof T)[]) {\n    const value = overrides[key];\n    if (value !== undefined) result[key] = value;\n  }\n  return result;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Krećemo od kopije podrazumevanih vrednosti.",
+            "en": "We start from a copy of the defaults."
+          }
+        },
+        {
+          "lines": [
+            3,
+            8
+          ],
+          "text": {
+            "sr": "Prosto `{ ...defaults, ...overrides }` bi prepisalo i `undefined`. Zato svako polje proveravamo.",
+            "en": "A plain `{ ...defaults, ...overrides }` would copy `undefined` too. So we check every field."
+          }
+        }
+      ]
+    }
+  ]
+}

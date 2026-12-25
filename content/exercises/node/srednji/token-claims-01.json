@@ -1,0 +1,64 @@
+{
+  "id": "token-claims-01",
+  "title": {
+    "sr": "Da li token još važi",
+    "en": "Is the token still valid"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "security",
+    "dates",
+    "validation"
+  ],
+  "description": {
+    "sr": "Potpis tokena je ispravan, ali to nije dovoljno: treba proveriti i podatke u njemu.\n\nNapiši funkciju `checkClaims(claims, { audience, nowSeconds })` koja vraća `null` ako je sve u redu, a inače prvi razlog, ovim redom:\n- `'expired'`: trenutak `exp` je stigao ili je prošao\n- `'not active yet'`: trenutak `nbf` još nije stigao\n- `'wrong audience'`: `aud` ne sadrži `audience`\n\nPravila:\n- vremena su u sekundama; zbog razlike među satovima dozvoljeno je odstupanje od 30 sekundi: token važi još 30 sekundi posle `exp`, i već 30 sekundi pre `nbf`\n- `exp` je obavezan; ako ga nema, rezultat je `'expired'`\n- `nbf` nije obavezan\n- `aud` je tekst ili niz tekstova; mora da postoji\n\nPrimeri, za `audience: 'shop'`:\n- `exp: 1000`, `aud: 'shop'`, u trenutku 1029 → `null`, a u 1030 → `'expired'`\n- `nbf: 500`, u trenutku 469 → `'not active yet'`, a u 470 je u redu\n- `aud: ['admin', 'shop']` → u redu",
+    "en": "The signature of a token is valid, but that is not enough: the data in it must be checked too.\n\nWrite a function `checkClaims(claims, { audience, nowSeconds })` that returns `null` if everything is fine, and otherwise the first reason, in this order:\n- `'expired'`: the moment `exp` has come or passed\n- `'not active yet'`: the moment `nbf` has not come yet\n- `'wrong audience'`: `aud` does not contain `audience`\n\nRules:\n- times are in seconds; because clocks differ, a tolerance of 30 seconds is allowed: a token is valid for 30 more seconds after `exp`, and already 30 seconds before `nbf`\n- `exp` is required; if it is missing, the result is `'expired'`\n- `nbf` is not required\n- `aud` is a text or an array of texts; it must exist\n\nExamples, for `audience: 'shop'`:\n- `exp: 1000`, `aud: 'shop'`, at the moment 1029 → `null`, and at 1030 → `'expired'`\n- `nbf: 500`, at the moment 469 → `'not active yet'`, and at 470 it is fine\n- `aud: ['admin', 'shop']` → fine"
+  },
+  "starterCode": "type Claims = { exp?: number; nbf?: number; aud?: string | string[] };\ntype Reason = 'expired' | 'not active yet' | 'wrong audience';\n\nfunction checkClaims(claims: Claims, { audience, nowSeconds }: { audience: string; nowSeconds: number }): Reason | null {\n  // your code\n  return undefined as never;\n}",
+  "tests": "const at = (nowSeconds: number, claims: Claims) => checkClaims({ exp: 1000, aud: 'shop', ...claims }, { audience: 'shop', nowSeconds });\ntest({ sr: \"rok sa odstupanjem\", en: \"expiry with a tolerance\" }, async () => {\n  expect([at(0, {}), at(1029, {}), at(1030, {})]).toEqual([null, null, 'expired']);\n});\ntest({ sr: \"početak i primalac\", en: \"start and audience\" }, async () => {\n  expect([at(469, { nbf: 500 }), at(470, { nbf: 500 })]).toEqual(['not active yet', null]);\n  expect([at(0, { aud: ['admin', 'shop'] }), at(0, { aud: 'admin' })]).toEqual([null, 'wrong audience']);\n});",
+  "hiddenTests": "test(\"missing data, order, similar names\", async () => {\n  expect(at(0, { exp: undefined })).toBe('expired');\n  expect(at(0, { exp: 0 })).toBe(null);\n  expect(at(0, { aud: undefined })).toBe('wrong audience');\n  expect(at(0, { aud: 'webshop' })).toBe('wrong audience');\n  expect(at(2000, { nbf: 5000, aud: 'x' })).toBe('expired');\n  expect(at(0, { nbf: 5000, aud: 'x' })).toBe('not active yet');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tri provere redom",
+        "en": "Three checks in order"
+      },
+      "code": "type Claims = { exp?: number; nbf?: number; aud?: string | string[] };\ntype Reason = 'expired' | 'not active yet' | 'wrong audience';\n\nconst TOLERANCE = 30;\n\nfunction checkClaims(claims: Claims, { audience, nowSeconds }: { audience: string; nowSeconds: number }): Reason | null {\n  const { exp = -Infinity, nbf = -Infinity, aud = [] } = claims;\n  if (nowSeconds >= exp + TOLERANCE) return 'expired';\n  if (nowSeconds < nbf - TOLERANCE) return 'not active yet';\n  const audiences = Array.isArray(aud) ? aud : [aud];\n  return audiences.includes(audience) ? null : 'wrong audience';\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Podaci koji stoje u tokenu, na engleskom „claims“.",
+            "en": "The data a token carries, called \"claims\"."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Podrazumevane vrednosti rešavaju podatke koji nedostaju: bez `exp` token je istekao oduvek, a bez `nbf` važi oduvek.",
+            "en": "Default values handle missing data: without `exp` the token has always been expired, and without `nbf` it has always been active."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Jedan tekst pretvaramo u niz. Da pozovemo `includes` nad tekstom, `'webshop'` bi sadržao `'shop'`.",
+            "en": "We turn a single text into an array. If we called `includes` on a text, `'webshop'` would contain `'shop'`."
+          }
+        }
+      ]
+    }
+  ]
+}

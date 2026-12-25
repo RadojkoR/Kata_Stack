@@ -1,0 +1,64 @@
+{
+  "id": "booking-overlap-01",
+  "title": {
+    "sr": "Rezervacije koje se ne preklapaju",
+    "en": "Bookings that do not overlap"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "validation",
+    "dates",
+    "crud"
+  ],
+  "description": {
+    "sr": "Napravi API za rezervaciju sala za sastanke. Vreme je tekst `HH:MM`, npr. `09:30`, i sve je u istom danu.\n\n`POST /bookings` sa `{ room, from, to }`:\n- uspeh → 201 i `{ id, room, from, to }`; `id` kreće od 1\n- vreme koje nije u tom obliku, ili `from` koje nije pre `to` → 400 i `{ error: 'Invalid time' }`\n- sala je zauzeta bar delom tog vremena → 409 i `{ error: 'Room is taken', by: <id te rezervacije> }`; ako ih je više, ona koja ranije počinje\n\n`GET /bookings?room=A` → rezervacije te sale, redom po početku.\n\nRezervacija do `10:00` i druga od `10:00` se **ne** preklapaju.\n\nPrimer: posle rezervacije `A` od `09:00` do `10:00`, zahtev za `A` od `09:30` do `11:00` → 409, a za `B` u isto vreme → 201.",
+    "en": "Make an API for booking meeting rooms. A time is a text `HH:MM`, such as `09:30`, and everything is on the same day.\n\n`POST /bookings` with `{ room, from, to }`:\n- success → 201 and `{ id, room, from, to }`; `id` starts from 1\n- a time that is not in that form, or a `from` that is not before `to` → 400 and `{ error: 'Invalid time' }`\n- the room is taken for at least part of that time → 409 and `{ error: 'Room is taken', by: <id of that booking> }`; if there are several, the one that starts earlier\n\n`GET /bookings?room=A` → the bookings of that room, in order by start.\n\nA booking until `10:00` and another from `10:00` do **not** overlap.\n\nExample: after booking `A` from `09:00` to `10:00`, a request for `A` from `09:30` to `11:00` → 409, and for `B` at the same time → 201."
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const bookings = [];\n\n  // your code\n\n  return app;\n}",
+  "tests": "const setup = () => { const app = createApp(); return { book: async (room, from, to) => { const res = await request(app).post('/bookings').send({ room, from, to }); return [res.status, res.body]; }, list: async (room) => (await request(app).get('/bookings?room=' + room)).body }; };\ntest({ sr: \"preklapanje\", en: \"overlapping\" }, async () => {\n  const { book } = setup();\n  expect(await book('A', '09:00', '10:00')).toEqual([201, { id: 1, room: 'A', from: '09:00', to: '10:00' }]);\n  expect(await book('A', '09:30', '11:00')).toEqual([409, { error: 'Room is taken', by: 1 }]);\n  expect((await book('B', '09:30', '11:00'))[0]).toBe(201);\n});\ntest({ sr: \"jedna za drugom\", en: \"one after another\" }, async () => {\n  const { book, list } = setup();\n  await book('A', '10:00', '11:00');\n  expect((await book('A', '09:00', '10:00'))[0]).toBe(201);\n  expect((await list('A')).map((b) => b.from)).toEqual(['09:00', '10:00']);\n});",
+  "hiddenTests": "test(\"around, inside, the earliest conflict, bad times\", async () => {\n  const { book, list } = setup();\n  await book('A', '12:00', '13:00'); await book('A', '10:00', '11:00');\n  expect(await book('A', '09:00', '14:00')).toEqual([409, { error: 'Room is taken', by: 2 }]);\n  expect((await book('A', '10:15', '10:30'))[1].by).toBe(2);\n  expect((await book('A', '12:00', '13:00'))[1].by).toBe(1);\n  expect((await book('A', '11:00', '12:00'))[0]).toBe(201);\n  for (const [from, to] of [['10:00', '10:00'], ['11:00', '10:00'], ['9:00', '10:00'], ['25:00', '26:00'], ['10:60', '11:00'], [undefined, '10:00'], ['10:00', 11]]) expect(await book('C', from, to)).toEqual([400, { error: 'Invalid time' }]);\n  expect(await list('C')).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Pravilo za preklapanje",
+        "en": "The rule for overlapping"
+      },
+      "code": "const express = require('express');\n\nconst TIME = /^([01]\\d|2[0-3]):[0-5]\\d$/;\nconst isTime = (value) => typeof value === 'string' && TIME.test(value);\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  const bookings = [];\n  const byStart = (a, b) => (a.from < b.from ? -1 : 1);\n\n  app.post('/bookings', (req, res) => {\n    const { room, from, to } = req.body;\n    if (!isTime(from) || !isTime(to) || from >= to) return res.status(400).json({ error: 'Invalid time' });\n    const conflict = bookings\n      .filter((b) => b.room === room && b.from < to && from < b.to)\n      .sort(byStart)[0];\n    if (conflict) return res.status(409).json({ error: 'Room is taken', by: conflict.id });\n    const booking = { id: bookings.length + 1, room, from, to };\n    bookings.push(booking);\n    res.status(201).json(booking);\n  });\n\n  app.get('/bookings', (req, res) => {\n    res.json(bookings.filter((b) => b.room === req.query.room).sort(byStart));\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Dozvoljeni su sati od 00 do 23 i minuti od 00 do 59, uvek sa dve cifre.",
+            "en": "Hours from 00 to 23 and minutes from 00 to 59 are allowed, always with two digits."
+          }
+        },
+        {
+          "lines": [
+            10,
+            14
+          ],
+          "text": {
+            "sr": "Pošto vreme uvek ima dve cifre, tekstovi se porede isto kao vremena: `'09:30' < '10:00'`.",
+            "en": "Since a time always has two digits, texts compare the same way as times: `'09:30' < '10:00'`."
+          }
+        },
+        {
+          "lines": [
+            15,
+            29
+          ],
+          "text": {
+            "sr": "Dva perioda se preklapaju ako svaki počne pre kraja drugog. To pokriva sve slučajeve: delimično, unutar i preko cele.",
+            "en": "Two periods overlap if each starts before the other one ends. That covers all cases: partly, inside and all around."
+          }
+        }
+      ]
+    }
+  ]
+}

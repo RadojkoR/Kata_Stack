@@ -1,0 +1,54 @@
+{
+  "id": "moving-average-01",
+  "title": {
+    "sr": "Prosek poslednja tri",
+    "en": "The average of the last three"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "order-by",
+    "math"
+  ],
+  "description": {
+    "sr": "Vrednosti porudžbina skaču, pa se na grafikonu prikazuje prosek poslednje tri.\n\nKolone, ovim redom: `order_id`, `total`, `average`.\n\n- `total` je zbir `price * quantity` za porudžbinu, bez obzira na status\n- `average` je prosek te porudžbine i najviše dve pre nje, redom po `id`, zaokružen na ceo broj (`ROUND`)\n\nU `OVER` posle `ORDER BY` može da se navede koji redovi ulaze, npr. `ROWS BETWEEN 1 PRECEDING AND CURRENT ROW` uzima prethodni i trenutni.\n\nRedovi idu po `order_id`.\n\nRezultat:\n```\norder_id | total | average\n1 | 940 | 940\n2 | 80 | 510\n3 | 200 | 407\n4 | 100 | 127\n5 | 300 | 200\n6 | 100 | 167\n7 | 900 | 433\n```",
+    "en": "The values of orders jump up and down, so a chart shows the average of the last three.\n\nThe columns, in this order: `order_id`, `total`, `average`.\n\n- `total` is the sum of `price * quantity` for the order, whatever its status\n- `average` is the average of that order and at most two before it, in the order of `id`, rounded to a whole number (`ROUND`)\n\nIn `OVER`, after `ORDER BY`, you can say which rows are included; for example, `ROWS BETWEEN 1 PRECEDING AND CURRENT ROW` takes the previous and the current one.\n\nThe rows go by `order_id`.\n\nThe result:\n```\norder_id | total | average\n1 | 940 | 940\n2 | 80 | 510\n3 | 200 | 407\n4 | 100 | 127\n5 | 300 | 200\n6 | 100 | 167\n7 | 900 | 433\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"prosek poslednje tri\",\"en\":\"the average of the last three\"},\"columns\":[\"order_id\",\"total\",\"average\"],\"rows\":[[1,940,940],[2,80,510],[3,200,407],[4,100,127],[5,300,200],[6,100,167],[7,900,433]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other values\",\"setup\":\"UPDATE products SET price = 610 WHERE id = 8; UPDATE order_items SET quantity = 7 WHERE order_id = 1 AND product_id = 4;\",\"columns\":[\"order_id\",\"total\",\"average\"],\"rows\":[[1,1040,1040],[2,80,560],[3,200,440],[4,100,127],[5,610,303],[6,100,270],[7,900,537]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Okvir od tri reda",
+        "en": "A frame of three rows"
+      },
+      "code": "WITH totals AS (\n  SELECT i.order_id, SUM(p.price * i.quantity) AS total\n  FROM order_items i\n  JOIN products p ON p.id = i.product_id\n  GROUP BY i.order_id\n)\nSELECT order_id, total,\n  ROUND(AVG(total) OVER (ORDER BY order_id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS average\nFROM totals\nORDER BY order_id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Vrednost svake porudžbine.",
+            "en": "The value of every order."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Okvir su dva prethodna reda i trenutni. Na početku ih ima manje, pa se prosek računa samo od onih koji postoje.",
+            "en": "The frame is the two previous rows and the current one. At the start there are fewer, so the average is calculated only from those that exist."
+          }
+        }
+      ]
+    }
+  ]
+}

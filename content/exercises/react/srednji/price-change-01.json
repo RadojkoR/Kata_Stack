@@ -1,0 +1,69 @@
+{
+  "id": "price-change-01",
+  "title": {
+    "sr": "Prethodna vrednost",
+    "en": "The previous value"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "refs",
+    "state"
+  ],
+  "description": {
+    "sr": "Pored cene treba da stoji da li je porasla ili pala od poslednje promene.\n\nNapiši hook `usePrevious(value)` koji vraća vrednost koju je `value` imao **pre poslednje promene**, a `undefined` ako se još nije menjao. Prikaz iz drugog razloga, sa istom vrednošću, ne sme da promeni rezultat.\n\nKomponenta `Price` u početnom kodu ga koristi: `120 EUR`, uz `up 20`, `down 5` ili ništa.\n\nPrimer: cena 100, pa 120 → `120 EUR` i `up 20`. Ako se posle toga komponenta samo ponovo prikaže, i dalje piše `up 20`.",
+    "en": "Next to a price it should say whether it has gone up or down since the last change.\n\nWrite a hook `usePrevious(value)` that returns the value `value` had **before the last change**, and `undefined` if it has not changed yet. Rendering for another reason, with the same value, must not change the result.\n\nThe component `Price` in the starter code uses it: `120 EUR`, with `up 20`, `down 5` or nothing.\n\nExample: the price 100, then 120 → `120 EUR` and `up 20`. If the component just renders again after that, it still says `up 20`."
+  },
+  "preview": "<PriceDemo />",
+  "starterCode": "import { useState } from 'react';\n\nfunction usePrevious(value) {\n  // your code\n  return undefined;\n}\n\nfunction Price({ value }) {\n  const previous = usePrevious(value);\n  const [liked, setLiked] = useState(false);\n  const change = previous === undefined ? 0 : value - previous;\n  return (\n    <div>\n      <p>{value} EUR</p>\n      {change !== 0 && <p>{change > 0 ? `up ${change}` : `down ${-change}`}</p>}\n      <button onClick={() => setLiked(!liked)}>{liked ? 'Liked' : 'Like'}</button>\n    </div>\n  );\n}\n\nfunction PriceDemo() {\n  const [value, setValue] = useState(100);\n  return (\n    <div>\n      <button onClick={() => setValue(value + 20)}>+20</button>\n      <button onClick={() => setValue(value - 5)}>-5</button>\n      <Price value={value} />\n    </div>\n  );\n}",
+  "tests": "test({ sr: \"rast i pad\", en: \"up and down\" }, async () => {\n  await render(<PriceDemo />);\n  expect(screen.queryByText(/^(up|down)/)).toBe(null);\n  await user.click(screen.getByRole('button', { name: '+20' }));\n  screen.getByText('up 20');\n  await user.click(screen.getByRole('button', { name: '-5' }));\n  screen.getByText('115 EUR');\n  screen.getByText('down 5');\n});\ntest({ sr: \"drugi prikaz ne menja rezultat\", en: \"another render does not change the result\" }, async () => {\n  await render(<PriceDemo />);\n  await user.click(screen.getByRole('button', { name: '+20' }));\n  await user.click(screen.getByRole('button', { name: 'Like' }));\n  screen.getByText('up 20');\n});",
+  "hiddenTests": "test(\"back to an old value, two components, other kinds of values\", async () => {\n  const log = [];\n  function Probe({ value }) { const previous = usePrevious(value); log.push(previous); return <p>{String(previous)}</p>; }\n  const { rerender } = await render(<Probe value=\"a\" />);\n  await rerender(<Probe value=\"a\" />);\n  screen.getByText('undefined');\n  for (const value of ['b', 'b', 'a']) await rerender(<Probe value={value} />);\n  screen.getByText('b');\n  await rerender(<Probe value={null} />);\n  screen.getByText('a');\n  await rerender(<Probe value={NaN} />); await rerender(<Probe value={NaN} />);\n  screen.getByText('null');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje koje prati svojstvo",
+        "en": "State that follows a prop"
+      },
+      "code": "import { useState } from 'react';\n\nfunction usePrevious(value) {\n  const [history, setHistory] = useState({ current: value, previous: undefined });\n  if (!Object.is(value, history.current)) {\n    const next = { current: value, previous: history.current };\n    setHistory(next);\n    return next.previous;\n  }\n  return history.previous;\n}\n\nfunction Price({ value }) {\n  const previous = usePrevious(value);\n  const [liked, setLiked] = useState(false);\n  const change = previous === undefined ? 0 : value - previous;\n  return (\n    <div>\n      <p>{value} EUR</p>\n      {change !== 0 && <p>{change > 0 ? `up ${change}` : `down ${-change}`}</p>}\n      <button onClick={() => setLiked(!liked)}>{liked ? 'Liked' : 'Like'}</button>\n    </div>\n  );\n}\n\nfunction PriceDemo() {\n  const [value, setValue] = useState(100);\n  return (\n    <div>\n      <button onClick={() => setValue(value + 20)}>+20</button>\n      <button onClick={() => setValue(value - 5)}>-5</button>\n      <Price value={value} />\n    </div>\n  );\n}",
+      "note": {
+        "sr": "Česta verzija sa `ref` koji se menja u efektu pamti vrednost iz prethodnog **prikaza**, pa bi `up 20` nestalo već pri prvom sledećem prikazu.",
+        "en": "A common version with a `ref` changed in an effect remembers the value from the previous **render**, so `up 20` would disappear at the very next render."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Pamtimo par: poslednju vrednost i onu pre nje.",
+            "en": "We remember a pair: the last value and the one before it."
+          }
+        },
+        {
+          "lines": [
+            5,
+            11
+          ],
+          "text": {
+            "sr": "Kad se vrednost promenila, menjamo stanje odmah, u toku prikaza. React tada odbaci započeti prikaz i krene ispočetka, pre nego što korisnik išta vidi. Uslov sprečava beskonačno ponavljanje.",
+            "en": "When the value has changed, we change the state right away, during rendering. React then drops the render in progress and starts over, before the user sees anything. The condition prevents endless repeating."
+          }
+        },
+        {
+          "lines": [
+            13,
+            35
+          ],
+          "text": {
+            "sr": "Komponente iz početnog koda.",
+            "en": "The components from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "zip-01",
+  "title": {
+    "sr": "Spajanje dva niza u parove",
+    "en": "Zipping two arrays into pairs"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "map"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `zip(a, b)` koja spaja dva niza u niz parova: prvi sa prvim, drugi sa drugim, i tako redom.\n\nPravila:\n- rezultat je dugačak kao **kraći** niz; višak se zanemaruje\n- vrednost `undefined` u nizu je obična vrednost i ulazi u par\n\nPrimeri:\n- `zip(['a', 'b'], [1, 2])` → `[['a', 1], ['b', 2]]`\n- `zip(['a', 'b', 'c'], [1])` → `[['a', 1]]`\n- `zip([1], [2, 3])` → `[[1, 2]]`\n- `zip([undefined], [1])` → `[[undefined, 1]]`\n- `zip([], [1])` → `[]`",
+    "en": "Write a function `zip(a, b)` that joins two arrays into an array of pairs: first with first, second with second, and so on.\n\nRules:\n- the result is as long as the **shorter** array; the rest is ignored\n- the value `undefined` in an array is an ordinary value and goes into a pair\n\nExamples:\n- `zip(['a', 'b'], [1, 2])` → `[['a', 1], ['b', 2]]`\n- `zip(['a', 'b', 'c'], [1])` → `[['a', 1]]`\n- `zip([1], [2, 3])` → `[[1, 2]]`\n- `zip([undefined], [1])` → `[[undefined, 1]]`\n- `zip([], [1])` → `[]`"
+  },
+  "starterCode": "function zip(a, b) {\n  // your code\n}",
+  "tests": "test({ sr: \"iste dužine\", en: \"equal lengths\" }, async () => {\n  expect(zip(['a', 'b'], [1, 2])).toEqual([['a', 1], ['b', 2]]);\n});\ntest({ sr: \"različite dužine\", en: \"different lengths\" }, async () => {\n  expect(zip(['a', 'b', 'c'], [1])).toEqual([['a', 1]]);\n  expect(zip([1], [2, 3])).toEqual([[1, 2]]);\n});",
+  "hiddenTests": "test(\"empty and undefined\", async () => {\n  expect(zip([], [1])).toEqual([]);\n  expect(zip([1], [])).toEqual([]);\n  expect(zip([undefined], [1])).toEqual([[undefined, 1]]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Array.from",
+        "en": "Array.from"
+      },
+      "code": "function zip(a, b) {\n  return Array.from({ length: Math.min(a.length, b.length) }, (_, i) => [a[i], b[i]]);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Dužinu rezultata određuje kraći niz. `Array.from` pravi toliko članova i za svaki indeks sastavlja par.",
+            "en": "The shorter array decides the length of the result. `Array.from` creates that many members and builds a pair for each index."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "slice i map",
+        "en": "slice and map"
+      },
+      "code": "function zip(a, b) {\n  return a.slice(0, b.length).map((x, i) => [x, b[i]]);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`slice` prvo skrati `a` na dužinu od `b`, pa `map` nikad ne traži član kojeg u `b` nema.",
+            "en": "`slice` first cuts `a` to the length of `b`, so `map` never asks for a member that `b` does not have."
+          }
+        }
+      ]
+    }
+  ]
+}

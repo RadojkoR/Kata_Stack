@@ -1,0 +1,64 @@
+{
+  "id": "category-tree-01",
+  "title": {
+    "sr": "Stablo kategorija",
+    "en": "A tree of categories"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "recursion",
+    "json",
+    "map"
+  ],
+  "description": {
+    "sr": "Kategorije mogu da imaju potkategorije, do bilo koje dubine. Tabela je u testovima napravljena ovako:\n\n```sql\nCREATE TABLE categories (\n  id integer PRIMARY KEY,\n  name text NOT NULL,\n  parent_id integer REFERENCES categories (id)\n)\n```\n\nNapiši:\n- `GET /categories` → stablo: niz glavnih kategorija (`parent_id` je `NULL`), svaka `{ id, name, children }`, gde je `children` isti takav niz. Na svakom nivou redom po imenu\n- `GET /categories/:id/path` → niz imena od glavne do te kategorije, npr. `[\"Electronics\", \"Computers\", \"Laptops\"]`; nepoznat `id` → 404 i `{ error: 'Category not found' }`\n\nSvaka ruta sme da pošalje samo jedan upit. Za putanju upit može sam da se nastavlja: `WITH RECURSIVE`.\n\nPrimer: `[{ \"id\": 1, \"name\": \"Electronics\", \"children\": [{ \"id\": 2, \"name\": \"Computers\", \"children\": [] }] }]`",
+    "en": "Categories can have subcategories, to any depth. In the tests the table is created like this:\n\n```sql\nCREATE TABLE categories (\n  id integer PRIMARY KEY,\n  name text NOT NULL,\n  parent_id integer REFERENCES categories (id)\n)\n```\n\nWrite:\n- `GET /categories` → a tree: an array of the main categories (`parent_id` is `NULL`), each `{ id, name, children }`, where `children` is the same kind of array. On every level in order by name\n- `GET /categories/:id/path` → an array of names from the main one to that category, such as `[\"Electronics\", \"Computers\", \"Laptops\"]`; an unknown `id` → 404 and `{ error: 'Category not found' }`\n\nEach route may send only one query. For the path a query can continue by itself: `WITH RECURSIVE`.\n\nExample: `[{ \"id\": 1, \"name\": \"Electronics\", \"children\": [{ \"id\": 2, \"name\": \"Computers\", \"children\": [] }] }]`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/categories', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, parent_id FROM categories ORDER BY name');\n  // your code\n  res.json(rows);\n});\n// add GET /categories/:id/path",
+  "tests": "const setup = async (rows = \"(1, 'Electronics', NULL), (2, 'Computers', 1), (3, 'Laptops', 2), (4, 'Audio', 1), (5, 'Books', NULL)\") => { await db.query('CREATE TABLE categories (id integer PRIMARY KEY, name text NOT NULL, parent_id integer REFERENCES categories (id))'); await db.query('INSERT INTO categories VALUES ' + rows); db.queries.length = 0; };\nconst leaf = (id, name) => ({ id, name, children: [] });\ntest({ sr: \"stablo\", en: \"the tree\" }, async () => {\n  await setup();\n  expect((await request(app).get('/categories')).body).toEqual([leaf(5, 'Books'), { id: 1, name: 'Electronics', children: [leaf(4, 'Audio'), { id: 2, name: 'Computers', children: [leaf(3, 'Laptops')] }] }]);\n});\ntest({ sr: \"putanja\", en: \"the path\" }, async () => {\n  await setup();\n  expect((await request(app).get('/categories/3/path')).body).toEqual(['Electronics', 'Computers', 'Laptops']);\n  const res = await request(app).get('/categories/9/path');\n  expect([res.status, res.body]).toEqual([404, { error: 'Category not found' }]);\n});",
+  "hiddenTests": "test(\"a child listed before its parent, depth, one query each\", async () => {\n  await setup(\"(10, 'Root', NULL), (4, 'A', 10), (3, 'B', 4), (2, 'C', 3), (1, 'D', 2)\");\n  expect((await request(app).get('/categories')).body).toEqual([{ id: 10, name: 'Root', children: [{ id: 4, name: 'A', children: [{ id: 3, name: 'B', children: [{ id: 2, name: 'C', children: [leaf(1, 'D')] }] }] }] }]);\n  expect(db.queries).toHaveLength(1);\n  expect((await request(app).get('/categories/1/path')).body).toEqual(['Root', 'A', 'B', 'C', 'D']);\n  expect(db.queries).toHaveLength(2);\n  expect((await request(app).get('/categories/10/path')).body).toEqual(['Root']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Mapa čvorova i WITH RECURSIVE",
+        "en": "A map of nodes and WITH RECURSIVE"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/categories', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, parent_id FROM categories ORDER BY name');\n  const nodes = new Map(rows.map(({ id, name }) => [id, { id, name, children: [] }]));\n  const roots = [];\n  for (const { id, parent_id } of rows) {\n    const siblings = parent_id === null ? roots : nodes.get(parent_id).children;\n    siblings.push(nodes.get(id));\n  }\n  res.json(roots);\n});\n\nconst PATH = `\n  WITH RECURSIVE path AS (\n    SELECT id, name, parent_id, 0 AS depth FROM categories WHERE id = $1\n    UNION ALL\n    SELECT c.id, c.name, c.parent_id, path.depth + 1\n    FROM categories c JOIN path ON c.id = path.parent_id\n  )\n  SELECT name FROM path ORDER BY depth DESC`;\n\napp.get('/categories/:id/path', async (req, res) => {\n  const { rows } = await pool.query(PATH, [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Category not found' });\n  res.json(rows.map((row) => row.name));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            8,
+            15
+          ],
+          "text": {
+            "sr": "Prvo se naprave svi čvorovi, pa tek onda povezuju. Zato nije važno da li je dete u spisku ispred roditelja.",
+            "en": "First all the nodes are made, and only then connected. So it does not matter whether a child comes before its parent in the list."
+          }
+        },
+        {
+          "lines": [
+            17,
+            30
+          ],
+          "text": {
+            "sr": "Rekurzivni upit polazi od tražene kategorije i u svakom koraku dodaje njenog roditelja, dok ga ima. `depth` pamti korak, pa sortiranje unazad daje putanju od vrha.",
+            "en": "The recursive query starts from the wanted category and adds its parent in every step, as long as there is one. `depth` remembers the step, so sorting backwards gives the path from the top."
+          }
+        }
+      ]
+    }
+  ]
+}

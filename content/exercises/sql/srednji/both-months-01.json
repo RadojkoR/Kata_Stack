@@ -1,0 +1,73 @@
+{
+  "id": "both-months-01",
+  "title": {
+    "sr": "Poručeno i u januaru i u martu",
+    "en": "Ordered both in January and in March"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "dates",
+    "select"
+  ],
+  "description": {
+    "sr": "Nađi proizvode koji su poručeni i u januaru i u martu 2025. Status porudžbine nije bitan.\n\nKolona: `name`. Svaki proizvod je u rezultatu jednom. Redosled redova nije bitan.\n\nRezultat:\n```\nname\nKeyboard\nLaptop\n```",
+    "en": "Find the products that were ordered both in January and in March 2025. The status of the order does not matter.\n\nThe column: `name`. Every product is in the result once. The order of the rows does not matter.\n\nThe result:\n```\nname\nKeyboard\nLaptop\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"oba meseca\",\"en\":\"both months\"},\"columns\":[\"name\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"]]}]",
+  "hiddenTests": "[{\"name\":\"the last day of a month, and another year\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-01-31', 'paid'), (9, 5, '2024-01-10', 'paid'), (10, 5, '2025-04-01', 'paid'), (11, 5, '2025-03-31', 'paid'); INSERT INTO order_items VALUES (8, 8, 1), (9, 5, 1), (11, 5, 1), (11, 7, 1), (10, 4, 1);\",\"columns\":[\"name\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"],[\"Tablet\"],[\"USB cable\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "INTERSECT",
+        "en": "INTERSECT"
+      },
+      "code": "SELECT p.name\nFROM products p\nJOIN order_items i ON i.product_id = p.id\nJOIN orders o ON o.id = i.order_id\nWHERE o.order_date >= '2025-01-01' AND o.order_date < '2025-02-01'\nINTERSECT\nSELECT p.name\nFROM products p\nJOIN order_items i ON i.product_id = p.id\nJOIN orders o ON o.id = i.order_id\nWHERE o.order_date >= '2025-03-01' AND o.order_date < '2025-04-01';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Prvi upit: proizvodi iz januara. Kraj je „pre 1. februara“, pa ne moramo da znamo koliko mesec ima dana.",
+            "en": "The first query: products from January. The end is \"before 1 February\", so we do not have to know how many days a month has."
+          }
+        },
+        {
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "`INTERSECT` ostavlja samo redove koje imaju oba upita, i svaki samo jednom.",
+            "en": "`INTERSECT` leaves only the rows that both queries have, each only once."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Dva EXISTS",
+        "en": "Two EXISTS"
+      },
+      "code": "SELECT p.name\nFROM products p\nWHERE EXISTS (\n  SELECT 1 FROM order_items i JOIN orders o ON o.id = i.order_id\n  WHERE i.product_id = p.id AND o.order_date >= '2025-01-01' AND o.order_date < '2025-02-01'\n)\nAND EXISTS (\n  SELECT 1 FROM order_items i JOIN orders o ON o.id = i.order_id\n  WHERE i.product_id = p.id AND o.order_date >= '2025-03-01' AND o.order_date < '2025-04-01'\n);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Za svaki proizvod postavljamo dva odvojena pitanja: ima li ga u januaru i ima li ga u martu.",
+            "en": "For every product we ask two separate questions: is it there in January, and is it there in March."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "class-money-01",
+  "title": {
+    "sr": "Klasa za novac",
+    "en": "A class for money"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "classes",
+    "immutability",
+    "math"
+  ],
+  "description": {
+    "sr": "Novac se računa u najmanjoj jedinici (centima), da se izbegnu greške kao `0.1 + 0.2`. Napiši klasu `Money` čiji se objekti nikad ne menjaju.\n\n- `new Money(cents, currency)`; `currency` je `'EUR'` ili `'USD'`\n- `cents` i `currency` mogu da se čitaju, a `readonly` sprečava izmenu\n- `add(other)` vraća **nov** `Money` sa zbirom; za različite valute baca grešku `Different currencies`\n- `split(parts)` deli iznos na `parts` delova i vraća niz `Money`; ako ne može tačno, prvi delovi dobijaju po cent više\n- `toString()` vraća npr. `'12.05 EUR'`\n\nIznos je ceo broj, 0 ili veći.\n\nPrimeri:\n- `new Money(150, 'EUR').add(new Money(50, 'EUR')).cents` → `200`\n- `new Money(100, 'EUR').split(3)` → iznosi `34`, `33` i `33`\n- `String(new Money(1205, 'EUR'))` → `'12.05 EUR'`\n- `String(new Money(5, 'USD'))` → `'0.05 USD'`",
+    "en": "Money is calculated in the smallest unit (cents), to avoid mistakes such as `0.1 + 0.2`. Write a class `Money` whose objects never change.\n\n- `new Money(cents, currency)`; `currency` is `'EUR'` or `'USD'`\n- `cents` and `currency` can be read, and `readonly` prevents a change\n- `add(other)` returns a **new** `Money` with the sum; for different currencies it throws the error `Different currencies`\n- `split(parts)` divides the amount into `parts` parts and returns an array of `Money`; if it does not divide evenly, the first parts get one cent more\n- `toString()` returns for example `'12.05 EUR'`\n\nThe amount is a whole number, 0 or greater.\n\nExamples:\n- `new Money(150, 'EUR').add(new Money(50, 'EUR')).cents` → `200`\n- `new Money(100, 'EUR').split(3)` → the amounts `34`, `33` and `33`\n- `String(new Money(1205, 'EUR'))` → `'12.05 EUR'`\n- `String(new Money(5, 'USD'))` → `'0.05 USD'`"
+  },
+  "starterCode": "type Currency = 'EUR' | 'USD';\n\nclass Money {\n  readonly cents: number;\n  readonly currency: Currency;\n\n  constructor(cents: number, currency: Currency) {\n    this.cents = cents;\n    this.currency = currency;\n  }\n\n  add(other: Money): Money {\n    // your code\n    return this;\n  }\n\n  split(parts: number): Money[] {\n    // your code\n    return [];\n  }\n\n  toString(): string {\n    // your code\n    return '';\n  }\n}",
+  "tests": "test({ sr: \"sabiranje\", en: \"adding\" }, async () => {\n  const a = new Money(150, 'EUR');\n  expect(a.add(new Money(50, 'EUR')).cents).toBe(200);\n  expect(a.cents).toBe(150);\n  expect(() => a.add(new Money(1, 'USD'))).toThrow('Different currencies');\n});\ntest({ sr: \"podela i ispis\", en: \"splitting and text\" }, async () => {\n  expect(new Money(100, 'EUR').split(3).map((m) => m.cents)).toEqual([34, 33, 33]);\n  expect(String(new Money(1205, 'EUR'))).toBe('12.05 EUR');\n});",
+  "hiddenTests": "test(\"small amounts, nothing is lost\", async () => {\n  expect(String(new Money(5, 'USD'))).toBe('0.05 USD');\n  expect(String(new Money(0, 'EUR'))).toBe('0.00 EUR');\n  expect(new Money(11, 'USD').split(4).map(String)).toEqual(['0.03 USD', '0.03 USD', '0.03 USD', '0.02 USD']);\n  expect(new Money(10, 'EUR').split(2).map((m) => m.cents)).toEqual([5, 5]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Nepromenljiv objekat",
+        "en": "An immutable object"
+      },
+      "code": "type Currency = 'EUR' | 'USD';\n\nclass Money {\n  readonly cents: number;\n  readonly currency: Currency;\n\n  constructor(cents: number, currency: Currency) {\n    this.cents = cents;\n    this.currency = currency;\n  }\n\n  add(other: Money): Money {\n    if (other.currency !== this.currency) throw new Error('Different currencies');\n    return new Money(this.cents + other.cents, this.currency);\n  }\n\n  split(parts: number): Money[] {\n    const base = Math.floor(this.cents / parts);\n    const extra = this.cents % parts;\n    return Array.from({ length: parts }, (_, i) => new Money(base + (i < extra ? 1 : 0), this.currency));\n  }\n\n  toString(): string {\n    return `${(this.cents / 100).toFixed(2)} ${this.currency}`;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Dozvoljene su samo dve valute.",
+            "en": "Only two currencies are allowed."
+          }
+        },
+        {
+          "lines": [
+            12,
+            15
+          ],
+          "text": {
+            "sr": "Vraćamo nov objekat. Iznos koji je neko već sačuvao ne može da se promeni iza njegovih leđa.",
+            "en": "We return a new object. An amount someone has already stored cannot change behind their back."
+          }
+        },
+        {
+          "lines": [
+            17,
+            21
+          ],
+          "text": {
+            "sr": "`base` dobija svako, a ostatak, uvek manji od broja delova, deli se po jedan cent prvima. Tako je zbir delova uvek jednak početnom iznosu.",
+            "en": "Everyone gets `base`, and the remainder, always smaller than the number of parts, is given one cent each to the first ones. So the sum of the parts always equals the starting amount."
+          }
+        },
+        {
+          "lines": [
+            23,
+            26
+          ],
+          "text": {
+            "sr": "Decimale se prave tek za prikaz. `String(...)` sam poziva ovu metodu.",
+            "en": "Decimals are made only for display. `String(...)` calls this method by itself."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "email-domains-01",
+  "title": {
+    "sr": "Koje mejlove koriste kupci",
+    "en": "Which email providers customers use"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "strings",
+    "group-by",
+    "null"
+  ],
+  "description": {
+    "sr": "Prebroj kupce po domenu mejla, tj. po delu iza znaka `@`.\n\nKolone, ovim redom: `domain`, `customers`.\n\nPravila:\n- velika i mala slova su ista: `Gmail.com` i `gmail.com` su jedan domen, prikazan malim slovima\n- kupci bez mejla se broje pod `none`\n\n`SPLIT_PART('a-b', '-', 2)` deli tekst i vraća drugi deo, `b`.\n\nRedosled redova nije bitan.\n\nRezultat:\n```\ndomain | customers\nnone | 2\nexample.com | 4\n```",
+    "en": "Count the customers by email domain, that is, by the part after the character `@`.\n\nThe columns, in this order: `domain`, `customers`.\n\nRules:\n- upper and lower case are the same: `Gmail.com` and `gmail.com` are one domain, shown in lower case\n- customers without an email count under `none`\n\n`SPLIT_PART('a-b', '-', 2)` splits a text and returns the second part, `b`.\n\nThe order of the rows does not matter.\n\nThe result:\n```\ndomain | customers\nnone | 2\nexample.com | 4\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"po domenu\",\"en\":\"by domain\"},\"columns\":[\"domain\",\"customers\"],\"rows\":[[\"none\",2],[\"example.com\",4]]}]",
+  "hiddenTests": "[{\"name\":\"several domains and upper case\",\"setup\":\"UPDATE customers SET email = 'sara@Gmail.com' WHERE id = 5; UPDATE customers SET email = 'ivan@gmail.com' WHERE id = 4;\",\"columns\":[\"domain\",\"customers\"],\"rows\":[[\"gmail.com\",2],[\"none\",1],[\"example.com\",3]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "SPLIT_PART pa COALESCE",
+        "en": "SPLIT_PART, then COALESCE"
+      },
+      "code": "SELECT COALESCE(LOWER(SPLIT_PART(email, '@', 2)), 'none') AS domain, COUNT(*) AS customers\nFROM customers\nGROUP BY domain;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Za `NULL` i `SPLIT_PART` i `LOWER` vraćaju `NULL`, pa je dovoljno da ga `COALESCE` zameni na kraju.",
+            "en": "For `NULL` both `SPLIT_PART` and `LOWER` return `NULL`, so it is enough that `COALESCE` replaces it at the end."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "PostgreSQL dozvoljava da se u `GROUP BY` napiše ime kolone iz rezultata.",
+            "en": "PostgreSQL allows the name of a result column in `GROUP BY`."
+          }
+        }
+      ]
+    }
+  ]
+}

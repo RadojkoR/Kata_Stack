@@ -11,6 +11,9 @@ export const REACT_FRAME_URL = "/react-frame/index.html";
 export const createReactFrame: WorkerFactory = () => {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
+  // Bez ovoga noviji Chrome ne da okviru da pomeri fokus dok korisnik ne klikne u njega, pa `el.focus()` ne radi.
+  frame.setAttribute("allow", "focus-without-user-activation");
+  let focusedBefore: HTMLElement | null = null;
   frame.title = "tests";
   frame.tabIndex = -1;
   frame.setAttribute("aria-hidden", "true");
@@ -34,13 +37,17 @@ export const createReactFrame: WorkerFactory = () => {
     onmessage: null,
     onerror: null,
     postMessage(input) {
+      focusedBefore = document.activeElement as HTMLElement | null;
       const message = { type: "run", input } as FrameMessage;
       if (ready) send(message);
       else pending = message;
     },
     terminate() {
       window.removeEventListener("message", onMessage);
+      // Testovi su mogli da preuzmu fokus: vraća se u editor, ali samo ako korisnik u međuvremenu nije prešao drugde.
+      const tookFocus = document.activeElement === frame;
       frame.remove();
+      if (tookFocus) focusedBefore?.focus();
     },
   };
 

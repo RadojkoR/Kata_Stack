@@ -1,0 +1,54 @@
+{
+  "id": "zip-typed-01",
+  "title": {
+    "sr": "Spajanje dva niza u parove",
+    "en": "Joining two arrays into pairs"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "tuples",
+    "generics",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Napiši dve generičke funkcije:\n\n- `zip(first, second)` spaja članove na istim mestima u parove. Dužina rezultata je dužina kraćeg niza. Tip člana je par `[A, B]`.\n- `unzip(pairs)` radi obrnuto: vraća par nizova `[A[], B[]]`.\n\nPrimeri:\n- `zip(['Ana', 'Ivan'], [30, 25])` → `[['Ana', 30], ['Ivan', 25]]`, tip `[string, number][]`\n- `unzip([['Ana', 30], ['Ivan', 25]])` → `[['Ana', 'Ivan'], [30, 25]]`\n\nPreporuka: neka funkcije primaju `readonly` nizove, da bi radile i sa `as const`. Testovi proveravaju samo ponašanje.",
+    "en": "Write two generic functions:\n\n- `zip(first, second)` joins the members in the same places into pairs. The length of the result is the length of the shorter array. The type of a member is the pair `[A, B]`.\n- `unzip(pairs)` does the reverse: it returns a pair of arrays `[A[], B[]]`.\n\nExamples:\n- `zip(['Ana', 'Ivan'], [30, 25])` → `[['Ana', 30], ['Ivan', 25]]`, the type is `[string, number][]`\n- `unzip([['Ana', 30], ['Ivan', 25]])` → `[['Ana', 'Ivan'], [30, 25]]`\n\nRecommendation: let the functions accept `readonly` arrays, so that they work with `as const` too. The tests check only the behaviour."
+  },
+  "starterCode": "function zip(first: any, second: any): any {\n  // your code\n}\n\nfunction unzip(pairs: any): any {\n  // your code\n}",
+  "tests": "test({ sr: \"zip\", en: \"zip\" }, async () => {\n  expect(zip(['Ana', 'Ivan'], [30, 25])).toEqual([['Ana', 30], ['Ivan', 25]]);\n  expect(zip([1, 2, 3], ['a'])).toEqual([[1, 'a']]);\n});\ntest({ sr: \"unzip\", en: \"unzip\" }, async () => {\n  expect(unzip([['Ana', 30], ['Ivan', 25]])).toEqual([['Ana', 'Ivan'], [30, 25]]);\n});",
+  "hiddenTests": "test(\"a longer second array, empty arrays, undefined members, there and back\", async () => {\n  expect(zip(['a'], [1, 2, 3])).toEqual([['a', 1]]);\n  expect(zip([], [1])).toEqual([]);\n  expect(unzip([])).toEqual([[], []]);\n  expect(zip([undefined, 0], [null, false])).toEqual([[undefined, null], [0, false]]);\n  expect(unzip(zip([1, 2], ['x', 'y']))).toEqual([[1, 2], ['x', 'y']]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva tipska parametra",
+        "en": "Two type parameters"
+      },
+      "code": "function zip<A, B>(first: readonly A[], second: readonly B[]): [A, B][] {\n  const length = Math.min(first.length, second.length);\n  return first.slice(0, length).map((item, i) => [item, second[i]]);\n}\n\nfunction unzip<A, B>(pairs: readonly (readonly [A, B])[]): [A[], B[]] {\n  return [pairs.map(([a]) => a), pairs.map(([, b]) => b)];\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`A` i `B` se određuju iz samih nizova. Bez povratnog tipa `[A, B][]` TypeScript bi `[item, second[i]]` pročitao kao niz mešanih članova, a ne kao par.",
+            "en": "`A` and `B` are worked out from the arrays themselves. Without the return type `[A, B][]` TypeScript would read `[item, second[i]]` as an array of mixed members, not as a pair."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "Isti parametri u obrnutom smeru: iz parova `[A, B]` nastaju nizovi `A[]` i `B[]`.",
+            "en": "The same parameters in the other direction: the pairs `[A, B]` give the arrays `A[]` and `B[]`."
+          }
+        }
+      ]
+    }
+  ]
+}

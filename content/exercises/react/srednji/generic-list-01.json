@@ -1,0 +1,65 @@
+{
+  "id": "generic-list-01",
+  "title": {
+    "sr": "Spisak za bilo koje podatke",
+    "en": "A list for any data"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "functions",
+    "lists"
+  ],
+  "description": {
+    "sr": "Porudžbine, kupci i proizvodi se prikazuju skoro istim kodom: učitava se, prazno je, ili ima stavki. Napravi jednu komponentu za sve.\n\nNapiši `DataList({ items, getKey, renderItem, title, empty })`:\n- `items` je `null` dok se podaci učitavaju → piše `Loading...`\n- za prazan niz se prikazuje `empty`, bilo kakav sadržaj; podrazumevano je tekst `Nothing here`\n- inače `<ul>`, sa `renderItem(item, index)` u svakom `<li>`, a `key` je `getKey(item)`\n- `title` je neobavezan: ako postoji, iznad je `<h2>` sa naslovom i brojem stavki, npr. `Orders (2)`; dok se učitava, bez broja\n\nKad se redosled stavki promeni, sadržaj svakog reda (npr. tekst u polju) ide sa svojom stavkom.\n\nPrimer: `<DataList items={[]} title=\"Orders\" empty={<p>No orders yet</p>} ... />` → `Orders (0)` i `No orders yet`.",
+    "en": "Orders, customers and products are shown with almost the same code: it is loading, it is empty, or there are items. Make one component for all of them.\n\nWrite `DataList({ items, getKey, renderItem, title, empty })`:\n- `items` is `null` while the data is loading → it says `Loading...`\n- for an empty array it shows `empty`, any content; the default is the text `Nothing here`\n- otherwise a `<ul>`, with `renderItem(item, index)` in every `<li>`, and the `key` is `getKey(item)`\n- `title` is optional: if there is one, above is an `<h2>` with the title and the number of items, such as `Orders (2)`; while loading, without the number\n\nWhen the order of the items changes, the content of each row (such as the text in a field) goes with its item.\n\nExample: `<DataList items={[]} title=\"Orders\" empty={<p>No orders yet</p>} ... />` → `Orders (0)` and `No orders yet`."
+  },
+  "preview": "<DataList title=\"Orders\" items={[{ id: 7, total: 80 }, { id: 9, total: 20 }]} getKey={(o) => o.id} renderItem={(o) => <span>#{o.id}: {o.total} EUR</span>} />",
+  "starterCode": "function DataList({ items, getKey, renderItem, title, empty = 'Nothing here' }) {\n  return <ul></ul>;\n}",
+  "tests": "const rows = () => screen.getAllByRole('listitem').map((li) => li.textContent);\ntest({ sr: \"stavke i naslov\", en: \"items and the title\" }, async () => {\n  await render(<DataList title=\"Orders\" items={[{ id: 7 }, { id: 9 }]} getKey={(o) => o.id} renderItem={(o, i) => <b>{i + 1}. order {o.id}</b>} />);\n  expect(screen.getByRole('heading').textContent).toBe('Orders (2)');\n  expect(rows()).toEqual(['1. order 7', '2. order 9']);\n});\ntest({ sr: \"učitavanje i prazno\", en: \"loading and empty\" }, async () => {\n  const props = { getKey: (x) => x, renderItem: (x) => x };\n  const { rerender } = await render(<DataList title=\"Orders\" items={null} {...props} />);\n  screen.getByText('Loading...');\n  expect(screen.getByRole('heading').textContent).toBe('Orders');\n  await rerender(<DataList items={[]} {...props} />);\n  screen.getByText('Nothing here');\n  expect(screen.queryByRole('heading')).toBe(null);\n  await rerender(<DataList title=\"Orders\" items={[]} empty={<p>No orders yet</p>} {...props} />);\n  screen.getByText('No orders yet');\n  expect(screen.getByRole('heading').textContent).toBe('Orders (0)');\n});",
+  "hiddenTests": "test(\"rows keep their content when the order changes, no list when empty\", async () => {\n  const view = (items) => <DataList items={items} getKey={(x) => x} renderItem={(x) => <input aria-label={x} />} />;\n  const { rerender, container } = await render(view(['a', 'b']));\n  await user.type(screen.getByLabelText('a'), 'mine');\n  await rerender(view(['b', 'a']));\n  expect(screen.getByLabelText('a').value).toBe('mine');\n  expect(rows()).toHaveLength(2);\n  await rerender(view([]));\n  expect(container.querySelector('ul')).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija za prikaz kao svojstvo",
+        "en": "A render function as a prop"
+      },
+      "code": "function DataList({ items, getKey, renderItem, title, empty = 'Nothing here' }) {\n  const isLoading = items === null;\n  return (\n    <section>\n      {title && (\n        <h2>\n          {title}\n          {!isLoading && ` (${items.length})`}\n        </h2>\n      )}\n      {isLoading && <p>Loading...</p>}\n      {!isLoading && items.length === 0 && <div>{empty}</div>}\n      {!isLoading && items.length > 0 && (\n        <ul>\n          {items.map((item, i) => (\n            <li key={getKey(item)}>{renderItem(item, i)}</li>\n          ))}\n        </ul>\n      )}\n    </section>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Komponenta zna za tri stanja spiska, a ne zna ništa o podacima: izgled reda i ključ joj daje roditelj.",
+            "en": "The component knows the three states of a list, but nothing about the data: the parent gives it the look of a row and the key."
+          }
+        },
+        {
+          "lines": [
+            2,
+            12
+          ],
+          "text": {
+            "sr": "`null` i prazan niz su različite stvari: „još ne znamo“ i „znamo da nema“.",
+            "en": "`null` and an empty array are different things: \"we don't know yet\" and \"we know there are none\"."
+          }
+        },
+        {
+          "lines": [
+            13,
+            22
+          ],
+          "text": {
+            "sr": "Indeks kao `key` bi pri promeni redosleda vezao staro polje za pogrešnu stavku.",
+            "en": "An index as the `key` would tie the old field to the wrong item when the order changes."
+          }
+        }
+      ]
+    }
+  ]
+}

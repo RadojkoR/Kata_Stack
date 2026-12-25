@@ -1,0 +1,74 @@
+{
+  "id": "key-scopes-01",
+  "title": {
+    "sr": "Ključ koji sme samo da čita",
+    "en": "A key that may only read"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "middleware",
+    "http"
+  ],
+  "description": {
+    "sr": "Partneri dobijaju ključeve sa ograničenim pravima. Ključ ima niz prava, npr. `['products:read', 'orders:write']`.\n\nNapiši middleware koji sam određuje potrebno pravo iz zahteva i važi za sve rute:\n- prvi deo putanje je oblast: `/products/5` → `products`\n- `GET` traži `<oblast>:read`, a sve druge metode `<oblast>:write`\n- `write` uključuje i `read` za istu oblast\n\nOdgovori:\n- nema ključa (`X-Api-Key`) ili je nepoznat → 401 i `{ error: 'Invalid key' }`\n- pravo nedostaje → 403 i `{ error: 'Missing scope', required: 'orders:write' }`\n\nRute su date i vraćaju `{ ok: true }`. I nova ruta mora da bude zaštićena bez ijedne dodatne linije.\n\nPrimer: ključ `k-shop` ima `products:read`; `GET /products` → 200, a `DELETE /products/5` → 403 sa `required: 'products:write'`.",
+    "en": "Partners get keys with limited rights. A key has an array of rights (scopes), such as `['products:read', 'orders:write']`.\n\nWrite a middleware that works out the needed scope from the request by itself and applies to all routes:\n- the first part of the path is the area: `/products/5` → `products`\n- `GET` needs `<area>:read`, and all other methods `<area>:write`\n- `write` includes `read` for the same area\n\nResponses:\n- no key (`X-Api-Key`) or an unknown one → 401 and `{ error: 'Invalid key' }`\n- the scope is missing → 403 and `{ error: 'Missing scope', required: 'orders:write' }`\n\nThe routes are given and return `{ ok: true }`. A new route must be protected too, without a single extra line.\n\nExample: the key `k-shop` has `products:read`; `GET /products` → 200, and `DELETE /products/5` → 403 with `required: 'products:write'`."
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst keys = new Map([\n  ['k-shop', ['products:read']],\n  ['k-stock', ['products:write']],\n  ['k-books', ['orders:read', 'invoices:write']],\n]);\n\n// your code\n\nconst ok = (req, res) => res.json({ ok: true });\napp.get('/products', ok);\napp.delete('/products/:id', ok);\napp.get('/orders', ok);\napp.post('/orders', ok);\napp.put('/invoices/:id', ok);",
+  "tests": "const call = async (key, method, path) => { let r = request(app)[method](path); if (key) r = r.set('X-Api-Key', key); const res = await r; return res.status === 403 ? [403, res.body] : res.status; };\nconst missing = (required) => [403, { error: 'Missing scope', required }];\ntest({ sr: \"čitanje da, pisanje ne\", en: \"reading yes, writing no\" }, async () => {\n  expect(await call('k-shop', 'get', '/products')).toBe(200);\n  expect(await call('k-shop', 'delete', '/products/5')).toEqual(missing('products:write'));\n});\ntest({ sr: \"ključ i druga oblast\", en: \"the key and another area\" }, async () => {\n  expect([await call(null, 'get', '/products'), await call('nope', 'get', '/products')]).toEqual([401, 401]);\n  expect(await call('k-shop', 'get', '/orders')).toEqual(missing('orders:read'));\n});",
+  "hiddenTests": "test(\"write includes read, not the other way round, a query\", async () => {\n  expect(await call('k-stock', 'get', '/products?x=/orders')).toBe(200);\n  expect(await call('k-stock', 'delete', '/products/1')).toBe(200);\n  expect(await call('k-books', 'post', '/orders')).toEqual(missing('orders:write'));\n  expect(await call('k-books', 'put', '/invoices/1')).toBe(200);\n  expect(await call('k-books', 'get', '/orders')).toBe(200);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Pravo iz metode i putanje",
+        "en": "A scope from the method and the path"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst keys = new Map([\n  ['k-shop', ['products:read']],\n  ['k-stock', ['products:write']],\n  ['k-books', ['orders:read', 'invoices:write']],\n]);\n\napp.use((req, res, next) => {\n  const scopes = keys.get(req.get('X-Api-Key'));\n  if (!scopes) return res.status(401).json({ error: 'Invalid key' });\n\n  const area = req.path.split('/')[1];\n  const required = `${area}:${req.method === 'GET' ? 'read' : 'write'}`;\n  if (!scopes.includes(required) && !scopes.includes(`${area}:write`)) {\n    return res.status(403).json({ error: 'Missing scope', required });\n  }\n  next();\n});\n\nconst ok = (req, res) => res.json({ ok: true });\napp.get('/products', ok);\napp.delete('/products/:id', ok);\napp.get('/orders', ok);\napp.post('/orders', ok);\napp.put('/invoices/:id', ok);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Ključevi iz početnog koda.",
+            "en": "The keys from the starter code."
+          }
+        },
+        {
+          "lines": [
+            10,
+            12
+          ],
+          "text": {
+            "sr": "Middleware stoji pre svih ruta. Ruta koju neko zaboravi da zaštiti ne postoji, jer je zaštita podrazumevana.",
+            "en": "The middleware stands before all routes. There is no such thing as a route someone forgot to protect, because protection is the default."
+          }
+        },
+        {
+          "lines": [
+            14,
+            15
+          ],
+          "text": {
+            "sr": "`/products/5` podeljeno kosom crtom daje `['', 'products', '5']`.",
+            "en": "`/products/5` split by the slash gives `['', 'products', '5']`."
+          }
+        },
+        {
+          "lines": [
+            16,
+            27
+          ],
+          "text": {
+            "sr": "Prolazi ko ima tačno to pravo, ili pravo pisanja, koje je jače.",
+            "en": "Whoever has exactly that scope passes, or the write scope, which is stronger."
+          }
+        }
+      ]
+    }
+  ]
+}

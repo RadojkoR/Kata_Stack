@@ -14,13 +14,26 @@ function listJson(dir: string): string[] {
     .sort();
 }
 
+/** Već pročitani zadaci, po putanji. Ponovo se čita samo fajl koji je u međuvremenu izmenjen. */
+const parsed = new Map<string, { mtimeMs: number; exercise: Exercise }>();
+
+function readExercise(dir: string, file: string): Exercise {
+  const full = path.join(dir, file);
+  const { mtimeMs } = fs.statSync(full);
+  const known = parsed.get(file);
+  if (known?.mtimeMs === mtimeMs) return known.exercise;
+  const exercise = parseExerciseFile(file, fs.readFileSync(full, "utf8"));
+  parsed.set(file, { mtimeMs, exercise });
+  return exercise;
+}
+
 function loadCatalog(): Catalog {
   const exercisesDir = path.join(CONTENT_DIR, "exercises");
   const tracksDir = path.join(CONTENT_DIR, "tracks");
 
   const exercises = listJson(exercisesDir).map((file) => ({
     file,
-    exercise: parseExerciseFile(file, fs.readFileSync(path.join(exercisesDir, file), "utf8")),
+    exercise: readExercise(exercisesDir, file),
   }));
   const tracks = listJson(tracksDir).map((file) => ({
     file,
@@ -40,8 +53,7 @@ let cached: Catalog | undefined;
 
 /**
  * Sinhrono čitanje fajlova: uđe u build, a nevalidan sadržaj obara `npm run build`.
- * U razvoju se sadržaj čita iznova pri svakom pristupu (to je 15-ak malih fajlova), da izmena
- * JSON-a zadatka ne traži restart servera.
+ * U razvoju se izmene proveravaju pri svakom pristupu, da izmena JSON-a zadatka ne traži restart servera.
  */
 function catalog(): Catalog {
   if (process.env.NODE_ENV === "development" || !cached) cached = loadCatalog();

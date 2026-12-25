@@ -1,0 +1,74 @@
+{
+  "id": "tenant-isolation-01",
+  "title": {
+    "sr": "Više firmi, jedan server",
+    "en": "Several companies, one server"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "middleware",
+    "crud"
+  ],
+  "description": {
+    "sr": "Isti server koriste razne firme, a podaci jedne ne smeju nikad da stignu do druge. Firma se zna iz ključa u zaglavlju `X-Api-Key`.\n\nOvaj kod ima propuste. Popravi ga:\n- zahtev bez ključa ili sa nepoznatim ključem → 401 i `{ error: 'Unknown key' }`\n- `GET /invoices` → samo fakture te firme\n- `GET /invoices/:id` i `DELETE /invoices/:id` → tuđa faktura se ponaša kao da ne postoji: 404 i `{ error: 'Invoice not found' }`\n- `POST /invoices` sa `{ amount }` → 201; faktura uvek pripada firmi iz ključa, i kad u telu stigne drugo `company`\n\nNijedan odgovor ne sadrži polje `company`.\n\nPrimer: sa ključem `key-a`, `GET /invoices` → `[{ \"id\": 1, \"amount\": 100 }, { \"id\": 3, \"amount\": 50 }]`, a `GET /invoices/2` → 404.",
+    "en": "The same server is used by various companies, and the data of one must never reach another. The company is known from the key in the header `X-Api-Key`.\n\nThis code has holes. Fix it:\n- a request without a key or with an unknown key → 401 and `{ error: 'Unknown key' }`\n- `GET /invoices` → only the invoices of that company\n- `GET /invoices/:id` and `DELETE /invoices/:id` → another company's invoice behaves as if it does not exist: 404 and `{ error: 'Invoice not found' }`\n- `POST /invoices` with `{ amount }` → 201; the invoice always belongs to the company from the key, even when another `company` arrives in the body\n\nNo response contains the field `company`.\n\nExample: with the key `key-a`, `GET /invoices` → `[{ \"id\": 1, \"amount\": 100 }, { \"id\": 3, \"amount\": 50 }]`, and `GET /invoices/2` → 404."
+  },
+  "starterCode": "const express = require('express');\n\nconst COMPANIES = new Map([['key-a', 'alfa'], ['key-b', 'beta']]);\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  let invoices = [\n    { id: 1, company: 'alfa', amount: 100 },\n    { id: 2, company: 'beta', amount: 900 },\n    { id: 3, company: 'alfa', amount: 50 },\n  ];\n  let nextId = 4;\n\n  app.get('/invoices', (req, res) => {\n    res.json(invoices);\n  });\n  app.get('/invoices/:id', (req, res) => {\n    const invoice = invoices.find((i) => i.id === Number(req.params.id));\n    if (!invoice) return res.status(404).json({ error: 'Invoice not found' });\n    res.json(invoice);\n  });\n  app.post('/invoices', (req, res) => {\n    const invoice = { id: nextId++, ...req.body };\n    invoices.push(invoice);\n    res.status(201).json(invoice);\n  });\n  app.delete('/invoices/:id', (req, res) => {\n    invoices = invoices.filter((i) => i.id !== Number(req.params.id));\n    res.status(204).end();\n  });\n\n  return app;\n}",
+  "tests": "const setup = () => { const app = createApp(); return async (method, path, key, body) => { let r = request(app)[method](path); if (key) r = r.set('X-Api-Key', key); if (body) r = r.send(body); const res = await r; return [res.status, res.body]; }; };\ntest({ sr: \"samo svoje\", en: \"only your own\" }, async () => {\n  const call = setup();\n  expect(await call('get', '/invoices', 'key-a')).toEqual([200, [{ id: 1, amount: 100 }, { id: 3, amount: 50 }]]);\n  expect(await call('get', '/invoices/2', 'key-a')).toEqual([404, { error: 'Invoice not found' }]);\n  expect(await call('get', '/invoices')).toEqual([401, { error: 'Unknown key' }]);\n});\ntest({ sr: \"tuđa faktura se ne briše\", en: \"another company's invoice is not deleted\" }, async () => {\n  const call = setup();\n  expect((await call('delete', '/invoices/2', 'key-a'))[0]).toBe(404);\n  expect(await call('get', '/invoices/2', 'key-b')).toEqual([200, { id: 2, amount: 900 }]);\n  expect((await call('delete', '/invoices/2', 'key-b'))[0]).toBe(204);\n  expect((await call('get', '/invoices', 'key-b'))[1]).toEqual([]);\n});",
+  "hiddenTests": "test(\"a foreign company and id in the body, unknown keys\", async () => {\n  const call = setup();\n  expect(await call('post', '/invoices', 'key-a', { amount: 7, company: 'beta', id: 2 })).toEqual([201, { id: 4, amount: 7 }]);\n  expect((await call('get', '/invoices', 'key-b'))[1]).toEqual([{ id: 2, amount: 900 }]);\n  expect((await call('get', '/invoices', 'key-a'))[1]).toHaveLength(3);\n  expect((await call('post', '/invoices', 'nope', { amount: 1 }))[0]).toBe(401);\n  expect(await call('get', '/invoices/1', 'key-a')).toEqual([200, { id: 1, amount: 100 }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Podaci su već suženi na firmu",
+        "en": "The data is already narrowed to the company"
+      },
+      "code": "const express = require('express');\n\nconst COMPANIES = new Map([['key-a', 'alfa'], ['key-b', 'beta']]);\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  let invoices = [\n    { id: 1, company: 'alfa', amount: 100 },\n    { id: 2, company: 'beta', amount: 900 },\n    { id: 3, company: 'alfa', amount: 50 },\n  ];\n  let nextId = 4;\n  const publicInvoice = ({ company, ...rest }) => rest;\n\n  app.use((req, res, next) => {\n    req.company = COMPANIES.get(req.get('X-Api-Key'));\n    if (!req.company) return res.status(401).json({ error: 'Unknown key' });\n    next();\n  });\n\n  const findOwn = (req, res, next) => {\n    req.invoice = invoices.find((i) => i.id === Number(req.params.id) && i.company === req.company);\n    if (!req.invoice) return res.status(404).json({ error: 'Invoice not found' });\n    next();\n  };\n\n  app.get('/invoices', (req, res) => {\n    res.json(invoices.filter((i) => i.company === req.company).map(publicInvoice));\n  });\n  app.get('/invoices/:id', findOwn, (req, res) => {\n    res.json(publicInvoice(req.invoice));\n  });\n  app.post('/invoices', (req, res) => {\n    const invoice = { id: nextId++, company: req.company, amount: req.body.amount };\n    invoices.push(invoice);\n    res.status(201).json(publicInvoice(invoice));\n  });\n  app.delete('/invoices/:id', findOwn, (req, res) => {\n    invoices = invoices.filter((i) => i !== req.invoice);\n    res.status(204).end();\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            14
+          ],
+          "text": {
+            "sr": "Ključevi i firme.",
+            "en": "Keys and companies."
+          }
+        },
+        {
+          "lines": [
+            16,
+            20
+          ],
+          "text": {
+            "sr": "Firma se određuje samo ovde, i samo iz ključa. Provera važi za sve rute ispod.",
+            "en": "The company is decided only here, and only from the key. The check applies to all routes below."
+          }
+        },
+        {
+          "lines": [
+            22,
+            33
+          ],
+          "text": {
+            "sr": "Traži fakturu po broju i firmi zajedno. Odgovor je 404, a ne 403, da se ne bi saznalo da faktura sa tim brojem postoji.",
+            "en": "Looks for an invoice by number and company together. The response is 404, not 403, so that nobody learns that an invoice with that number exists."
+          }
+        },
+        {
+          "lines": [
+            34,
+            45
+          ],
+          "text": {
+            "sr": "Iz tela uzimamo samo `amount`.",
+            "en": "We take only `amount` from the body."
+          }
+        }
+      ]
+    }
+  ]
+}

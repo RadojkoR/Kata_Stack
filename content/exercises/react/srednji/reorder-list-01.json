@@ -1,0 +1,65 @@
+{
+  "id": "reorder-list-01",
+  "title": {
+    "sr": "Promena redosleda",
+    "en": "Changing the order"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "lists",
+    "state",
+    "immutability"
+  ],
+  "description": {
+    "sr": "Dopuni `PlaylistEditor({ songs, onSave })`. Pesma je `{ id, title }`.\n\n- svaka stavka ima dugmad sa `aria-label` `Move <naslov> up` i `Move <naslov> down`\n- na vrhu je „up“ isključeno, a na dnu „down“\n- polje `Position of <naslov>` (preko `aria-label`) prikazuje trenutni redni broj od 1; izbor drugog broja (`<select>`) premešta pesmu tačno na to mesto, a ostale se pomeraju\n- `Save` poziva `onSave` sa nizom brojeva pesama u novom redosledu, a isključeno je dok je redosled isti kao početni\n\nNiz `songs` se ne menja.\n\nPrimer: A, B, C, D i pesma A na mesto 3 → B, C, A, D.",
+    "en": "Extend `PlaylistEditor({ songs, onSave })`. A song is `{ id, title }`.\n\n- every item has buttons with the `aria-label` `Move <title> up` and `Move <title> down`\n- at the top \"up\" is disabled, and at the bottom \"down\"\n- the field `Position of <title>` (through `aria-label`) shows the current number from 1; choosing another number (a `<select>`) moves the song exactly to that place, and the others shift\n- `Save` calls `onSave` with an array of the song ids in the new order, and is disabled while the order is the same as the initial one\n\nThe array `songs` is not changed.\n\nExample: A, B, C, D and the song A to place 3 → B, C, A, D."
+  },
+  "preview": "<PlaylistEditor songs={[{ id: 1, title: 'Intro' }, { id: 2, title: 'Rain' }, { id: 3, title: 'Home' }]} onSave={() => {}} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction PlaylistEditor({ songs, onSave }) {\n  const [list, setList] = useState(songs);\n\n  return (\n    <div>\n      <ol>\n        {list.map((song, i) => (\n          <li key={song.id}>\n            <span>{song.title}</span>\n          </li>\n        ))}\n      </ol>\n      <button>Save</button>\n    </div>\n  );\n}",
+  "tests": "const SONGS = ['A', 'B', 'C', 'D'].map((title, i) => ({ id: i + 1, title }));\nconst setup = async () => { const saved = []; await render(<PlaylistEditor songs={SONGS} onSave={(ids) => saved.push(ids)} />); return saved; };\nconst order = () => screen.getAllByRole('listitem').map((li) => li.querySelector('span').textContent).join('');\nconst button = (name) => screen.getByRole('button', { name });\ntest({ sr: \"dugmad\", en: \"the buttons\" }, async () => {\n  const saved = await setup();\n  expect([button('Move A up').disabled, button('Move D down').disabled, button('Move B up').disabled]).toEqual([true, true, false]);\n  await user.click(button('Move A down')); await user.click(button('Move A down')); await user.click(button('Move D up'));\n  expect(order()).toBe('BCDA');\n  await user.click(button('Save'));\n  expect(saved).toEqual([[2, 3, 4, 1]]);\n});\ntest({ sr: \"izbor mesta\", en: \"choosing a place\" }, async () => {\n  await setup();\n  expect(screen.getByLabelText('Position of C').value).toBe('3');\n  await user.selectOptions(screen.getByLabelText('Position of A'), '3');\n  expect(order()).toBe('BCAD');\n  await user.selectOptions(screen.getByLabelText('Position of D'), '1');\n  expect(order()).toBe('DBCA');\n  expect(screen.getByLabelText('Position of D').value).toBe('1');\n});",
+  "hiddenTests": "test(\"saving only when changed, the data is not changed\", async () => {\n  const copy = structuredClone(SONGS);\n  await setup();\n  expect(button('Save').disabled).toBe(true);\n  await user.click(button('Move B up'));\n  expect(button('Save').disabled).toBe(false);\n  await user.click(button('Move B down'));\n  expect([order(), button('Save').disabled]).toEqual(['ABCD', true]);\n  await user.selectOptions(screen.getByLabelText('Position of B'), '4');\n  expect(order()).toBe('ACDB');\n  expect(SONGS).toEqual(copy);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedna funkcija za premeštanje",
+        "en": "One function for moving"
+      },
+      "code": "import { useState } from 'react';\n\nconst move = (list, from, to) => list.toSpliced(from, 1).toSpliced(to, 0, list[from]);\n\nfunction PlaylistEditor({ songs, onSave }) {\n  const [list, setList] = useState(songs);\n  const isSame = list.every((song, i) => song.id === songs[i].id);\n\n  return (\n    <div>\n      <ol>\n        {list.map((song, i) => (\n          <li key={song.id}>\n            <span>{song.title}</span>\n            <button\n              aria-label={`Move ${song.title} up`}\n              disabled={i === 0}\n              onClick={() => setList(move(list, i, i - 1))}\n            >\n              ↑\n            </button>\n            <button\n              aria-label={`Move ${song.title} down`}\n              disabled={i === list.length - 1}\n              onClick={() => setList(move(list, i, i + 1))}\n            >\n              ↓\n            </button>\n            <select\n              aria-label={`Position of ${song.title}`}\n              value={i + 1}\n              onChange={(e) => setList(move(list, i, Number(e.target.value) - 1))}\n            >\n              {list.map((_, n) => (\n                <option key={n}>{n + 1}</option>\n              ))}\n            </select>\n          </li>\n        ))}\n      </ol>\n      <button disabled={isSame} onClick={() => onSave(list.map((song) => song.id))}>\n        Save\n      </button>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Izvadi stavku, pa je ubaci na novo mesto. `toSpliced` vraća nov niz, pa stari ostaje isti.",
+            "en": "Take the item out, then put it in the new place. `toSpliced` returns a new array, so the old one stays the same."
+          }
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Da li je bilo promene ne pamtimo, nego poredimo. Tako se dugme samo isključi kad se redosled vrati na početni.",
+            "en": "We do not remember whether there was a change, we compare. That way the button turns off by itself when the order returns to the initial one."
+          }
+        },
+        {
+          "lines": [
+            9,
+            46
+          ],
+          "text": {
+            "sr": "Dugmad i izbor mesta zovu istu funkciju; dugmad samo pomeraju za jedan.",
+            "en": "The buttons and the choice of a place call the same function; the buttons just move by one."
+          }
+        }
+      ]
+    }
+  ]
+}

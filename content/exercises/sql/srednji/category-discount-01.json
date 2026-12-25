@@ -1,0 +1,53 @@
+{
+  "id": "category-discount-01",
+  "title": {
+    "sr": "Različit popust po kategoriji",
+    "en": "A different discount by category"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Jednom naredbom promeni cene:\n- `computers`: 10% manje\n- `audio`: 20% manje\n- ostale kategorije: bez promene\n\nProizvodi kojih nema na stanju (`stock` je 0) se ne menjaju.\n\nCena je ceo broj, a sve nove cene su ovde bez decimala. Zašto jedna naredba: ako bi se pokretale dve, između njih bi kupci videli samo pola popusta.\n\nCene posle naredbe:\n```\nname | price\nLaptop | 810\nMonitor | 180\nKeyboard | 50\nMouse | 20\nHeadphones | 64\nSpeaker | 120\nUSB cable | 10\nTablet | 270\n```",
+    "en": "Change the prices with one statement:\n- `computers`: 10% less\n- `audio`: 20% less\n- other categories: no change\n\nProducts that are out of stock (`stock` is 0) do not change.\n\nThe price is a whole number, and all new prices are without decimals here. Why one statement: if there were two, customers would see only half of the discount in between.\n\nThe prices after the statement:\n```\nname | price\nLaptop | 810\nMonitor | 180\nKeyboard | 50\nMouse | 20\nHeadphones | 64\nSpeaker | 120\nUSB cable | 10\nTablet | 270\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"nove cene\",\"en\":\"the new prices\"},\"query\":\"SELECT name, price FROM products ORDER BY id\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",810],[\"Monitor\",180],[\"Keyboard\",50],[\"Mouse\",20],[\"Headphones\",64],[\"Speaker\",120],[\"USB cable\",10],[\"Tablet\",270]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other categories and stock\",\"setup\":\"UPDATE products SET stock = 1 WHERE id = 6; UPDATE products SET stock = 0 WHERE id = 1; INSERT INTO products VALUES (9, 'Desk', 'furniture', 400, 1);\",\"query\":\"SELECT name, price FROM products ORDER BY id\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",180],[\"Keyboard\",50],[\"Mouse\",20],[\"Headphones\",64],[\"Speaker\",96],[\"USB cable\",10],[\"Tablet\",270],[\"Desk\",400]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "CASE u SET",
+        "en": "CASE in SET"
+      },
+      "code": "UPDATE products\nSET price = CASE category\n  WHEN 'computers' THEN price * 90 / 100\n  WHEN 'audio' THEN price * 80 / 100\nEND\nWHERE category IN ('computers', 'audio') AND stock > 0;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`CASE` bira novu cenu za svaki red posebno.",
+            "en": "`CASE` chooses the new price for every row separately."
+          }
+        },
+        {
+          "lines": [
+            6,
+            6
+          ],
+          "text": {
+            "sr": "`CASE` bez `ELSE` daje `NULL`, a cena ne sme da bude `NULL`. Zato `WHERE` pušta samo kategorije koje imaju svoju granu.",
+            "en": "`CASE` without `ELSE` gives `NULL`, and the price must not be `NULL`. So `WHERE` lets through only the categories that have their own branch."
+          }
+        }
+      ]
+    }
+  ]
+}

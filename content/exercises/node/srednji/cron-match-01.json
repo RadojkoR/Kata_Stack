@@ -1,0 +1,68 @@
+{
+  "id": "cron-match-01",
+  "title": {
+    "sr": "Da li je vreme za posao",
+    "en": "Is it time for a job"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "dates",
+    "parsing",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Zakazani poslovi se često opisuju sa pet polja: `minut sat dan mesec dan-u-nedelji`. Npr. `30 8 * * 1-5` je u 8:30 radnim danima.\n\nNapiši funkciju `cronMatches(expression, date)` koja kaže da li je posao za taj trenutak.\n\nPolje može da bude:\n- `*`: bilo šta\n- broj, npr. `5`\n- opseg, npr. `1-5`, uključivo\n- korak, npr. `*/15`: vrednosti deljive sa 15\n- spisak ovoga odvojen zarezom, npr. `0,30` ili `1-3,7`\n\nVreme se čita u UTC. Mesec je od 1 do 12, a dan u nedelji od 0 (nedelja) do 6. Moraju da odgovaraju sva polja. Izraz je uvek ispravan.\n\nPrimeri:\n- `*/15 * * * *` u 10:45 → `true`, a u 10:50 → `false`\n- `30 8 * * 1-5` u ponedeljak u 8:30 → `true`, a u nedelju u 8:30 → `false`",
+    "en": "Scheduled jobs are often described with five fields: `minute hour day month day-of-week`. For example, `30 8 * * 1-5` is at 8:30 on working days.\n\nWrite a function `cronMatches(expression, date)` that says whether the job is for that moment.\n\nA field can be:\n- `*`: anything\n- a number, such as `5`\n- a range, such as `1-5`, inclusive\n- a step, such as `*/15`: values divisible by 15\n- a list of these separated by commas, such as `0,30` or `1-3,7`\n\nThe time is read in UTC. The month is from 1 to 12, and the day of the week from 0 (Sunday) to 6. All fields must match. The expression is always valid.\n\nExamples:\n- `*/15 * * * *` at 10:45 → `true`, and at 10:50 → `false`\n- `30 8 * * 1-5` on Monday at 8:30 → `true`, and on Sunday at 8:30 → `false`"
+  },
+  "starterCode": "function cronMatches(expression: string, date: Date): boolean {\n  // your code\n  return undefined as never;\n}",
+  "tests": "const at = (expression: string, time: string) => cronMatches(expression, new Date(time + 'Z'));\ntest({ sr: \"koraci\", en: \"steps\" }, async () => {\n  expect(at('*/15 * * * *', '2025-03-03T10:45:00')).toBe(true);\n  expect(at('*/15 * * * *', '2025-03-03T10:50:00')).toBe(false);\n});\ntest({ sr: \"radni dani\", en: \"working days\" }, async () => {\n  expect(at('30 8 * * 1-5', '2025-03-03T08:30:00')).toBe(true);\n  expect(at('30 8 * * 1-5', '2025-03-02T08:30:00')).toBe(false);\n});",
+  "hiddenTests": "test(\"lists, months, days, mixed lists, all fields\", async () => {\n  expect(at('0,30 * * * *', '2025-03-03T10:30:00')).toBe(true);\n  expect(at('0,30 * * * *', '2025-03-03T10:03:00')).toBe(false);\n  expect(at('0 0 1 1 *', '2025-01-01T00:00:00')).toBe(true);\n  expect(at('0 0 1 1 *', '2025-02-01T00:00:00')).toBe(false);\n  expect(at('0 0 31 12 *', '2025-12-31T00:00:00')).toBe(true);\n  expect(at('1-3,7 * * * *', '2025-03-03T10:07:00')).toBe(true);\n  expect(at('1-3,*/10 * * * *', '2025-03-03T10:20:00')).toBe(true);\n  expect(at('1-3,*/10 * * * *', '2025-03-03T10:04:00')).toBe(false);\n  expect(at('* * * * 0', '2025-03-02T23:59:00')).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Isto pravilo za svih pet polja",
+        "en": "The same rule for all five fields"
+      },
+      "code": "function partMatches(part: string, value: number): boolean {\n  if (part === '*') return true;\n  if (part.startsWith('*/')) return value % Number(part.slice(2)) === 0;\n  const [from, to = from] = part.split('-').map(Number);\n  return value >= from && value <= to;\n}\n\nfunction cronMatches(expression: string, date: Date): boolean {\n  const values = [\n    date.getUTCMinutes(),\n    date.getUTCHours(),\n    date.getUTCDate(),\n    date.getUTCMonth() + 1,\n    date.getUTCDay(),\n  ];\n  return expression\n    .split(' ')\n    .every((field, i) => field.split(',').some((part) => partMatches(part, values[i])));\n}",
+      "note": {
+        "sr": "Pravi cron ima još jedno pravilo: ako su zadati i dan u mesecu i dan u nedelji, dovoljno je da odgovara jedan.",
+        "en": "Real cron has one more rule: if both the day of the month and the day of the week are given, it is enough that one matches."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Jedan deo spiska: zvezdica, korak, opseg ili broj.",
+            "en": "One part of a list: a star, a step, a range or a number."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Broj je opseg čiji su početak i kraj isti, pa mu ne treba posebna grana.",
+            "en": "A number is a range whose start and end are the same, so it needs no branch of its own."
+          }
+        },
+        {
+          "lines": [
+            9,
+            19
+          ],
+          "text": {
+            "sr": "Vrednosti idu istim redom kao polja. `getUTCMonth` broji od nule, zato `+ 1`.",
+            "en": "The values go in the same order as the fields. `getUTCMonth` counts from zero, hence `+ 1`."
+          }
+        }
+      ]
+    }
+  ]
+}

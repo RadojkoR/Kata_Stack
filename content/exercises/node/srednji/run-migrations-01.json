@@ -1,0 +1,64 @@
+{
+  "id": "run-migrations-01",
+  "title": {
+    "sr": "Izmene baze po redu",
+    "en": "Database changes in order"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "async",
+    "errors",
+    "files"
+  ],
+  "description": {
+    "sr": "Izmene baze (migracije) se pišu kao fajlovi sa brojem i pokreću tačno jednom, po redu.\n\nNapiši funkciju `runMigrations(migrations, applied, run)`:\n- `migrations` je niz `{ id, sql }`, možda pomešan; `id` je broj\n- `applied` je niz brojeva koji su već pokrenuti\n- `run(sql)` izvršava jednu izmenu i vraća promise\n\nPravila:\n- pokreću se samo nove, jedna po jedna, od najmanjeg `id`\n- ako jedna padne, sledeće se ne pokreću\n- rezultat je `{ done, failed }`: `done` su brojevi upravo pokrenutih, a `failed` je `null` ili `{ id, message }`\n- ako je neka nova izmena starija od poslednje pokrenute, ništa se ne pokreće, a promise se odbija greškom `Migration <id> is older than <poslednja>`; `<id>` je najmanja takva\n\nPrimer: za izmene 1, 2, 3 i `applied = [1]` pokreću se 2 pa 3, a rezultat je `{ done: [2, 3], failed: null }`.",
+    "en": "Database changes (migrations) are written as files with a number and run exactly once, in order.\n\nWrite a function `runMigrations(migrations, applied, run)`:\n- `migrations` is an array of `{ id, sql }`, possibly mixed up; `id` is a number\n- `applied` is an array of the numbers that have already been run\n- `run(sql)` executes one change and returns a promise\n\nRules:\n- only the new ones are run, one by one, from the smallest `id`\n- if one fails, the next ones are not run\n- the result is `{ done, failed }`: `done` has the numbers of those just run, and `failed` is `null` or `{ id, message }`\n- if a new change is older than the last one run, nothing is run, and the promise is rejected with the error `Migration <id> is older than <last>`; `<id>` is the smallest such one\n\nExample: for the changes 1, 2, 3 and `applied = [1]`, 2 and then 3 are run, and the result is `{ done: [2, 3], failed: null }`."
+  },
+  "starterCode": "type Migration = { id: number; sql: string };\ntype Result = { done: number[]; failed: { id: number; message: string } | null };\n\nasync function runMigrations(migrations: Migration[], applied: number[], run: (sql: string) => Promise<void>): Promise<Result> {\n  // your code\n  return { done: [], failed: { id: 0, message: '' } };\n}",
+  "tests": "const make = (...ids: number[]): Migration[] => ids.map((id) => ({ id, sql: 'sql' + id }));\nconst recorder = (failOn?: string) => { const log: string[] = []; return { log, run: async (sql: string) => { log.push('start ' + sql); await Promise.resolve(); if (sql === failOn) throw new Error('syntax'); log.push('end ' + sql); } }; };\ntest({ sr: \"samo nove, po redu\", en: \"only new ones, in order\" }, async () => {\n  const { log, run } = recorder();\n  expect(await runMigrations(make(3, 1, 2), [1], run)).toEqual({ done: [2, 3], failed: null });\n  expect(log).toEqual(['start sql2', 'end sql2', 'start sql3', 'end sql3']);\n});\ntest({ sr: \"zaustavljanje\", en: \"stopping\" }, async () => {\n  const { log, run } = recorder('sql2');\n  expect(await runMigrations(make(1, 2, 3), [], run)).toEqual({ done: [1], failed: { id: 2, message: 'syntax' } });\n  expect(log.includes('start sql3')).toBe(false);\n});",
+  "hiddenTests": "test(\"an older one, nothing new, numbers above 9, the input stays\", async () => {\n  const { log, run } = recorder();\n  await expect(runMigrations(make(1, 2, 3, 4, 5), [1, 4], run)).rejects.toThrow('Migration 2 is older than 4');\n  expect(log).toEqual([]);\n  expect(await runMigrations(make(1, 2), [2, 1], run)).toEqual({ done: [], failed: null });\n  expect(await runMigrations([], [], run)).toEqual({ done: [], failed: null });\n  const input = make(10, 9, 2);\n  expect((await runMigrations(input, [], run)).done).toEqual([2, 9, 10]);\n  expect(input.map((m) => m.id)).toEqual([10, 9, 2]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja sa await",
+        "en": "A loop with await"
+      },
+      "code": "type Migration = { id: number; sql: string };\ntype Result = { done: number[]; failed: { id: number; message: string } | null };\n\nasync function runMigrations(migrations: Migration[], applied: number[], run: (sql: string) => Promise<void>): Promise<Result> {\n  const pending = migrations.filter(({ id }) => !applied.includes(id)).sort((a, b) => a.id - b.id);\n  const last = Math.max(...applied);\n  if (pending.length > 0 && pending[0].id < last) {\n    throw new Error(`Migration ${pending[0].id} is older than ${last}`);\n  }\n\n  const done: number[] = [];\n  for (const { id, sql } of pending) {\n    try {\n      await run(sql);\n    } catch (error) {\n      return { done, failed: { id, message: (error as Error).message } };\n    }\n    done.push(id);\n  }\n  return { done, failed: null };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Proveru radimo pre prvog pokretanja. Za prazan `applied`, `Math.max()` daje `-Infinity`, pa nijedna izmena nije starija.",
+            "en": "We do the check before running anything. For an empty `applied`, `Math.max()` gives `-Infinity`, so no change is older."
+          }
+        },
+        {
+          "lines": [
+            11,
+            21
+          ],
+          "text": {
+            "sr": "`await` u petlji je ovde namerno: sledeća izmena može da zavisi od prethodne. `Promise.all` bi pokrenuo sve odjednom.",
+            "en": "The `await` in the loop is on purpose here: the next change may depend on the previous one. `Promise.all` would start all at once."
+          }
+        }
+      ]
+    }
+  ]
+}

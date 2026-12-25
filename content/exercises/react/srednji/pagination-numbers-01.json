@@ -1,0 +1,75 @@
+{
+  "id": "pagination-numbers-01",
+  "title": {
+    "sr": "Brojevi strana sa tačkicama",
+    "en": "Page numbers with dots"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "algorithms",
+    "lists"
+  ],
+  "description": {
+    "sr": "Napiši `Pagination({ page, pages, onChange })`. Kad ima mnogo strana, ne prikazuju se svi brojevi.\n\n- uvek se vide prva i poslednja strana, trenutna i po jedna sa svake njene strane\n- gde se brojevi preskaču stoji `…`; ako bi se preskočio samo jedan broj, prikazuje se taj broj\n- broj je dugme koje poziva `onChange(n)`; trenutno ima `aria-current=\"page\"`\n- dugmad `Previous` i `Next` vode na susednu stranu, a na kraju su isključena\n- za jednu stranu ili nijednu se ne prikazuje ništa\n\nSvi delovi (dugmad i tačkice) su stavke spiska `<li>`.\n\nPrimeri za `pages={10}`:\n- strana 1 → `1 2 … 10`\n- strana 4 → `1 2 3 4 5 … 10`\n- strana 5 → `1 … 4 5 6 … 10`",
+    "en": "Write `Pagination({ page, pages, onChange })`. When there are many pages, not all numbers are shown.\n\n- the first and the last page are always shown, and the current one with one on each side of it\n- where numbers are skipped there is `…`; if only one number would be skipped, that number is shown\n- a number is a button that calls `onChange(n)`; the current one has `aria-current=\"page\"`\n- the buttons `Previous` and `Next` lead to the neighbouring page, and at the end they are disabled\n- for one page or none, nothing is shown\n\nAll parts (buttons and dots) are list items `<li>`.\n\nExamples for `pages={10}`:\n- page 1 → `1 2 … 10`\n- page 4 → `1 2 3 4 5 … 10`\n- page 5 → `1 … 4 5 6 … 10`"
+  },
+  "preview": "<Demo />",
+  "starterCode": "import { useState } from 'react';\n\nfunction Pagination({ page, pages, onChange }) {\n  return (\n    <ul>\n      <li>\n        <button>Previous</button>\n      </li>\n      {/* your code */}\n      <li>\n        <button>Next</button>\n      </li>\n    </ul>\n  );\n}\n\nfunction Demo() {\n  const [page, setPage] = useState(5);\n  return <Pagination page={page} pages={10} onChange={setPage} />;\n}",
+  "tests": "const view = async (page, pages) => { const { container, unmount } = await render(<Pagination page={page} pages={pages} onChange={() => {}} />); const text = [...container.querySelectorAll('li')].slice(1, -1).map((li) => li.textContent).join(' '); await unmount(); return text; };\ntest({ sr: \"primeri\", en: \"the examples\" }, async () => {\n  expect([await view(1, 10), await view(4, 10), await view(5, 10)]).toEqual(['1 2 … 10', '1 2 3 4 5 … 10', '1 … 4 5 6 … 10']);\n});\ntest({ sr: \"klikovi\", en: \"clicks\" }, async () => {\n  const calls = [];\n  await render(<Pagination page={5} pages={10} onChange={(n) => calls.push(n)} />);\n  for (const name of ['Previous', 'Next', '10', '4']) await user.click(screen.getByRole('button', { name }));\n  expect(calls).toEqual([4, 6, 10, 4]);\n  expect(screen.getByRole('button', { name: '5' }).getAttribute('aria-current')).toBe('page');\n  expect(screen.getByRole('button', { name: '4' }).getAttribute('aria-current')).toBe(null);\n});",
+  "hiddenTests": "test(\"few pages, the end, disabled buttons, nothing\", async () => {\n  expect([await view(7, 10), await view(6, 10), await view(10, 10), await view(9, 10)]).toEqual(['1 … 6 7 8 9 10', '1 … 5 6 7 … 10', '1 … 9 10', '1 … 8 9 10']);\n  expect([await view(1, 2), await view(3, 5), await view(1, 4), await view(1, 3), await view(5, 5)]).toEqual(['1 2', '1 2 3 4 5', '1 2 3 4', '1 2 3', '1 … 4 5']);\n  const { container, rerender } = await render(<Pagination page={1} pages={3} onChange={() => {}} />);\n  expect([screen.getByRole('button', { name: 'Previous' }).disabled, screen.getByRole('button', { name: 'Next' }).disabled]).toEqual([true, false]);\n  await rerender(<Pagination page={3} pages={3} onChange={() => {}} />);\n  expect([screen.getByRole('button', { name: 'Previous' }).disabled, screen.getByRole('button', { name: 'Next' }).disabled]).toEqual([false, true]);\n  for (const pages of [0, 1]) { await rerender(<Pagination page={1} pages={pages} onChange={() => {}} />); expect(container.textContent).toBe(''); }\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Brojevi, pa praznine",
+        "en": "Numbers, then gaps"
+      },
+      "code": "import { useState } from 'react';\n\nfunction pageItems(page, pages) {\n  const shown = Array.from({ length: pages }, (_, i) => i + 1).filter(\n    (n) => n === 1 || n === pages || Math.abs(n - page) <= 1\n  );\n  return shown.flatMap((n, i) => {\n    const gap = i === 0 ? 1 : n - shown[i - 1];\n    if (gap === 1) return [n];\n    return gap === 2 ? [n - 1, n] : [`gap-${n}`, n];\n  });\n}\n\nfunction Pagination({ page, pages, onChange }) {\n  if (pages <= 1) return null;\n  return (\n    <ul>\n      <li>\n        <button disabled={page === 1} onClick={() => onChange(page - 1)}>\n          Previous\n        </button>\n      </li>\n      {pageItems(page, pages).map((item) => (\n        <li key={item}>\n          {typeof item === 'number' ? (\n            <button aria-current={item === page ? 'page' : undefined} onClick={() => onChange(item)}>\n              {item}\n            </button>\n          ) : (\n            '…'\n          )}\n        </li>\n      ))}\n      <li>\n        <button disabled={page === pages} onClick={() => onChange(page + 1)}>\n          Next\n        </button>\n      </li>\n    </ul>\n  );\n}\n\nfunction Demo() {\n  const [page, setPage] = useState(5);\n  return <Pagination page={page} pages={10} onChange={setPage} />;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Prvo biramo brojeve koji se moraju videti, pa tek onda gledamo razmake između njih.",
+            "en": "First we choose the numbers that must be shown, and only then look at the gaps between them."
+          }
+        },
+        {
+          "lines": [
+            7,
+            12
+          ],
+          "text": {
+            "sr": "Razmak 2 znači da nedostaje tačno jedan broj, pa stavljamo njega umesto tačkica.",
+            "en": "A gap of 2 means that exactly one number is missing, so we put that number instead of the dots."
+          }
+        },
+        {
+          "lines": [
+            14,
+            41
+          ],
+          "text": {
+            "sr": "Tačkice su tekst, a ne broj, pa ih po tipu razlikujemo i pri prikazu. Njihov tekst je ujedno i jedinstven `key`.",
+            "en": "The dots are a text, not a number, so we tell them apart by type when rendering. Their text is a unique `key` too."
+          }
+        },
+        {
+          "lines": [
+            43,
+            46
+          ],
+          "text": {
+            "sr": "Primer iz početnog koda.",
+            "en": "The example from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "promise-all-settled-01",
+  "title": {
+    "sr": "Svi ishodi, i dobri i loši",
+    "en": "Every outcome, good and bad"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "promises",
+    "async",
+    "errors"
+  ],
+  "description": {
+    "sr": "`Promise.all` pada čim jedan promise padne. Ponekad su nam potrebni svi ishodi, npr. da vidimo koje slike nisu otpremljene.\n\nNapiši funkciju `allSettled(promises)` koja čeka sve i vraća niz ishoda, redom iz ulaza.\n\nPravila:\n- uspeh je `{ status: 'fulfilled', value }`\n- neuspeh je `{ status: 'rejected', reason }`, gde je `reason` greška\n- u nizu mogu da budu i obične vrednosti; one su uspeh\n- rezultat nikad nije odbijen\n- za prazan niz rezultat je prazan niz\n\nPrimer:\n```\nawait allSettled([Promise.resolve(1), Promise.reject('no'), 3]);\n// [\n//   { status: 'fulfilled', value: 1 },\n//   { status: 'rejected', reason: 'no' },\n//   { status: 'fulfilled', value: 3 },\n// ]\n```\nPreporuka: reši bez `Promise.allSettled`. Testovi proveravaju samo ponašanje.",
+    "en": "`Promise.all` fails as soon as one promise fails. Sometimes we need all the outcomes, for example to see which pictures were not uploaded.\n\nWrite a function `allSettled(promises)` that waits for all of them and returns an array of outcomes, in the order of the input.\n\nRules:\n- a success is `{ status: 'fulfilled', value }`\n- a failure is `{ status: 'rejected', reason }`, where `reason` is the error\n- the array may also contain ordinary values; they are a success\n- the result is never rejected\n- for an empty array the result is an empty array\n\nExample:\n```\nawait allSettled([Promise.resolve(1), Promise.reject('no'), 3]);\n// [\n//   { status: 'fulfilled', value: 1 },\n//   { status: 'rejected', reason: 'no' },\n//   { status: 'fulfilled', value: 3 },\n// ]\n```\nA recommendation: solve it without `Promise.allSettled`. The tests only check the behaviour."
+  },
+  "starterCode": "function allSettled(promises) {\n  // your code\n}",
+  "tests": "const bad = (reason) => { const p = Promise.reject(reason); p.catch(() => {}); return p; };\ntest({ sr: \"uspeh, neuspeh i vrednost\", en: \"success, failure and a value\" }, async () => {\n  expect(await allSettled([Promise.resolve(1), bad('no'), 3])).toEqual([\n    { status: 'fulfilled', value: 1 },\n    { status: 'rejected', reason: 'no' },\n    { status: 'fulfilled', value: 3 },\n  ]);\n});",
+  "hiddenTests": "test(\"order does not depend on speed\", async () => {\n  const slow = new Promise((resolve) => setTimeout(() => resolve('slow'), 40));\n  expect((await allSettled([slow, 'fast'])).map((r) => r.value)).toEqual(['slow', 'fast']);\n  expect(await allSettled([])).toEqual([]);\n  expect(await allSettled([bad(undefined)])).toEqual([{ status: 'rejected', reason: undefined }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Greška postaje vrednost",
+        "en": "An error becomes a value"
+      },
+      "code": "function allSettled(promises) {\n  return Promise.all(\n    promises.map((promise) =>\n      Promise.resolve(promise).then(\n        (value) => ({ status: 'fulfilled', value }),\n        (reason) => ({ status: 'rejected', reason }),\n      ),\n    ),\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Svaki promise pretvorimo u promise koji uvek uspe: druga funkcija u `then` grešku pretvara u običan objekat.",
+            "en": "We turn every promise into one that always succeeds: the second function in `then` turns an error into an ordinary object."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Pošto više nijedan ne može da padne, `Promise.all` sigurno dočeka sve, i čuva redosled.",
+            "en": "Since none of them can fail any more, `Promise.all` is sure to wait for all, and it keeps the order."
+          }
+        }
+      ]
+    }
+  ]
+}

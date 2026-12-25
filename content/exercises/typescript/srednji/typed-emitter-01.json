@@ -1,0 +1,54 @@
+{
+  "id": "typed-emitter-01",
+  "title": {
+    "sr": "Događaji sa tipovima",
+    "en": "Typed events"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "generics",
+    "classes",
+    "events"
+  ],
+  "description": {
+    "sr": "Napiši klasu `TypedEmitter<Events>`. `Events` opisuje događaje i podatke koje nose, npr. `{ login: { user: string }; logout: null }`.\n\n- `on(name, listener)` prijavljuje funkciju za događaj i vraća funkciju za odjavu\n- `emit(name, data)` poziva sve funkcije tog događaja sa `data`, redom prijave\n\nTipovi treba da spreče pogrešan poziv, npr. `emit('login', 5)`. To prikazuje editor, a testovi proveravaju ponašanje.\n\nPrimer:\n```ts\nconst app = new TypedEmitter<{ login: { user: string }; logout: null }>();\nconst stop = app.on('login', (data) => console.log(data.user));\napp.emit('login', { user: 'Ana' }); // ispisuje Ana\nstop();\napp.emit('login', { user: 'Ana' }); // ništa\napp.emit('logout', null);           // ništa, nema prijavljenih\n```",
+    "en": "Write a class `TypedEmitter<Events>`. `Events` describes the events and the data they carry, for example `{ login: { user: string }; logout: null }`.\n\n- `on(name, listener)` registers a function for an event and returns a function to unsubscribe\n- `emit(name, data)` calls all functions of that event with `data`, in the order of registering\n\nThe types should prevent a wrong call, such as `emit('login', 5)`. The editor shows that, and the tests check the behaviour.\n\nExample:\n```ts\nconst app = new TypedEmitter<{ login: { user: string }; logout: null }>();\nconst stop = app.on('login', (data) => console.log(data.user));\napp.emit('login', { user: 'Ana' }); // prints Ana\nstop();\napp.emit('login', { user: 'Ana' }); // nothing\napp.emit('logout', null);           // nothing, nobody is registered\n```"
+  },
+  "starterCode": "class TypedEmitter<Events> {\n  on<K extends keyof Events>(name: K, listener: (data: Events[K]) => void): () => void {\n    // your code\n    return () => {};\n  }\n\n  emit<K extends keyof Events>(name: K, data: Events[K]): void {\n    // your code\n  }\n}",
+  "tests": "type AppEvents = { login: { user: string }; logout: null };\ntest({ sr: \"prijava i odjava\", en: \"subscribing and unsubscribing\" }, async () => {\n  const app = new TypedEmitter<AppEvents>();\n  const seen: string[] = [];\n  const stop = app.on('login', (data) => seen.push(data.user));\n  app.emit('login', { user: 'Ana' });\n  stop();\n  app.emit('login', { user: 'Marko' });\n  expect(seen).toEqual(['Ana']);\n});",
+  "hiddenTests": "test(\"separate events, several listeners, nobody\", async () => {\n  const app = new TypedEmitter<AppEvents>();\n  const seen: string[] = [];\n  app.emit('logout', null);\n  app.on('login', () => seen.push('a'));\n  const stop = app.on('login', () => seen.push('b'));\n  app.on('logout', (data) => seen.push(String(data)));\n  app.emit('login', { user: 'x' });\n  stop();\n  app.emit('login', { user: 'x' });\n  app.emit('logout', null);\n  expect(seen).toEqual(['a', 'b', 'a', 'null']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Mapa skupova",
+        "en": "A map of sets"
+      },
+      "code": "class TypedEmitter<Events> {\n  #listeners: { [K in keyof Events]?: Set<(data: Events[K]) => void> } = {};\n\n  on<K extends keyof Events>(name: K, listener: (data: Events[K]) => void): () => void {\n    const set = (this.#listeners[name] ??= new Set());\n    set.add(listener);\n    return () => {\n      set.delete(listener);\n    };\n  }\n\n  emit<K extends keyof Events>(name: K, data: Events[K]): void {\n    this.#listeners[name]?.forEach((listener) => listener(data));\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Za svaki događaj čuvamo skup funkcija. Ključ `K` povezuje ime i podatke: kad je ime `login`, `Events[K]` je baš tip podataka za `login`.",
+            "en": "For every event we keep a set of functions. The key `K` connects the name and the data: when the name is `login`, `Events[K]` is exactly the data type of `login`."
+          }
+        },
+        {
+          "lines": [
+            12,
+            15
+          ],
+          "text": {
+            "sr": "`?.` preskače događaj za koji se niko nije prijavio.",
+            "en": "`?.` skips an event nobody has registered for."
+          }
+        }
+      ]
+    }
+  ]
+}

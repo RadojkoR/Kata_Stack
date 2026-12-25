@@ -1,0 +1,63 @@
+{
+  "id": "deep-equal-01",
+  "title": {
+    "sr": "Duboko poređenje",
+    "en": "Deep comparison"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "recursion",
+    "objects"
+  ],
+  "description": {
+    "sr": "Operator `===` za dva objekta kaže samo da li su to **isti** objekat. Napiši funkciju `deepEqual(a, b)` koja poredi njihov sadržaj.\n\nPravila:\n- objekti su jednaki ako imaju iste ključeve sa jednakim vrednostima; redosled ključeva nije bitan\n- nizovi su jednaki ako imaju iste članove istim redom\n- niz nikad nije jednak objektu\n- `null` je jednak samo `null`\n- `NaN` je jednak `NaN`\n- vrednosti su brojevi, tekst, `true`, `false`, `null`, `undefined`, nizovi i obični objekti\n\nPrimeri:\n- `deepEqual({ a: 1, b: [2] }, { b: [2], a: 1 })` → `true`\n- `deepEqual([1, 2], [2, 1])` → `false`\n- `deepEqual({ a: 1 }, { a: 1, b: 2 })` → `false`\n- `deepEqual({ a: undefined }, { b: undefined })` → `false`, jer ključevi nisu isti\n- `deepEqual([], {})` → `false`\n- `deepEqual(null, {})` → `false`\n- `deepEqual(NaN, NaN)` → `true`",
+    "en": "For two objects the operator `===` only says whether they are the **same** object. Write a function `deepEqual(a, b)` that compares their content.\n\nRules:\n- objects are equal if they have the same keys with equal values; the order of keys does not matter\n- arrays are equal if they have the same members in the same order\n- an array is never equal to an object\n- `null` is only equal to `null`\n- `NaN` is equal to `NaN`\n- the values are numbers, text, `true`, `false`, `null`, `undefined`, arrays and plain objects\n\nExamples:\n- `deepEqual({ a: 1, b: [2] }, { b: [2], a: 1 })` → `true`\n- `deepEqual([1, 2], [2, 1])` → `false`\n- `deepEqual({ a: 1 }, { a: 1, b: 2 })` → `false`\n- `deepEqual({ a: undefined }, { b: undefined })` → `false`, because the keys differ\n- `deepEqual([], {})` → `false`\n- `deepEqual(null, {})` → `false`\n- `deepEqual(NaN, NaN)` → `true`"
+  },
+  "starterCode": "function deepEqual(a, b) {\n  // your code\n}",
+  "tests": "test({ sr: \"jednaki objekti\", en: \"equal objects\" }, async () => {\n  expect(deepEqual({ a: 1, b: [2] }, { b: [2], a: 1 })).toBe(true);\n  expect(deepEqual({ a: { b: { c: 1 } } }, { a: { b: { c: 1 } } })).toBe(true);\n});\ntest({ sr: \"različiti sadržaji\", en: \"different contents\" }, async () => {\n  expect(deepEqual([1, 2], [2, 1])).toBe(false);\n  expect(deepEqual({ a: 1 }, { a: 1, b: 2 })).toBe(false);\n  expect(deepEqual({ a: { b: 1 } }, { a: { b: 2 } })).toBe(false);\n});",
+  "hiddenTests": "test(\"null, NaN, arrays and objects\", async () => {\n  expect(deepEqual(null, {})).toBe(false);\n  expect(deepEqual({}, null)).toBe(false);\n  expect(deepEqual(null, null)).toBe(true);\n  expect(deepEqual(null, undefined)).toBe(false);\n  expect(deepEqual(NaN, NaN)).toBe(true);\n  expect(deepEqual([], {})).toBe(false);\n  expect(deepEqual({}, [])).toBe(false);\n  expect(deepEqual(1, '1')).toBe(false);\n});\ntest(\"keys with undefined, extra keys on either side\", async () => {\n  expect(deepEqual({ a: undefined }, { b: undefined })).toBe(false);\n  expect(deepEqual({ a: 1, b: 2 }, { a: 1 })).toBe(false);\n  expect(deepEqual([1], [1, 2])).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rekurzija",
+        "en": "Recursion"
+      },
+      "code": "function deepEqual(a, b) {\n  if (Object.is(a, b)) return true;\n  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;\n  if (Array.isArray(a) !== Array.isArray(b)) return false;\n  const keys = Object.keys(a);\n  return (\n    keys.length === Object.keys(b).length &&\n    keys.every((key) => Object.hasOwn(b, key) && deepEqual(a[key], b[key]))\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`Object.is` radi kao `===`, ali za `NaN` i `NaN` daje `true`. Ovde se rešavaju i isti objekat i sve jednostavne vrednosti koje su jednake.",
+            "en": "`Object.is` works like `===`, but gives `true` for `NaN` and `NaN`. This covers both the same object and all equal simple values."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Od ovog mesta ima smisla porediti samo dva objekta. `null` mora da se izdvoji, jer je `typeof null` jednako `'object'`.",
+            "en": "From here on it only makes sense to compare two objects. `null` must be ruled out, because `typeof null` is `'object'`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            10
+          ],
+          "text": {
+            "sr": "Isti broj ključeva i svaki ključ iz `a` postoji u `b` sa jednakom vrednošću. `Object.hasOwn` razlikuje ključ koji ne postoji od ključa sa vrednošću `undefined`.",
+            "en": "The same number of keys, and each key of `a` exists in `b` with an equal value. `Object.hasOwn` tells a missing key from a key with the value `undefined`."
+          }
+        }
+      ]
+    }
+  ]
+}

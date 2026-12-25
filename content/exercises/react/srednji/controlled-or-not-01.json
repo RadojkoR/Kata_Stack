@@ -1,0 +1,55 @@
+{
+  "id": "controlled-or-not-01",
+  "title": {
+    "sr": "Kontrolisana ili samostalna",
+    "en": "Controlled or on its own"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "props",
+    "state"
+  ],
+  "description": {
+    "sr": "Ugrađeni `<input>` radi na dva načina: sa `value` njime upravlja roditelj, a sa `defaultValue` pamti sam. Napravi isto za svoj prekidač.\n\nNapiši `Switch({ label, checked, defaultChecked, onChange })`:\n- dugme sa `role=\"switch\"`, tekstom `label` i `aria-checked`\n- ako je `checked` prosleđen (`true` ili `false`), prikazuje samo njega: klik poziva `onChange(novo)`, a izgled se menja tek kad roditelj pošalje novu vrednost\n- ako nije, sam pamti stanje; početno je `defaultChecked`, podrazumevano `false`, a `onChange(novo)` se i tada poziva\n- `onChange` nije obavezan\n\nPrimer: `<Switch label=\"Wifi\" checked={false} />` ostaje isključen i posle klika, a `<Switch label=\"Wifi\" />` se uključuje.",
+    "en": "The built-in `<input>` works in two ways: with `value` the parent controls it, and with `defaultValue` it remembers by itself. Make the same for your own switch.\n\nWrite `Switch({ label, checked, defaultChecked, onChange })`:\n- a button with `role=\"switch\"`, the text `label` and `aria-checked`\n- if `checked` is passed (`true` or `false`), it shows only that: a click calls `onChange(next)`, and the look changes only when the parent sends a new value\n- if not, it remembers the state itself; the initial one is `defaultChecked`, `false` by default, and `onChange(next)` is called then too\n- `onChange` is not required\n\nExample: `<Switch label=\"Wifi\" checked={false} />` stays off even after a click, and `<Switch label=\"Wifi\" />` turns on."
+  },
+  "preview": "<div><Switch label=\"On its own\" /><Switch label=\"Always off\" checked={false} /></div>",
+  "starterCode": "import { useState } from 'react';\n\nfunction Switch({ label, checked, defaultChecked = false, onChange }) {\n  return (\n    <button role=\"switch\" aria-checked={defaultChecked}>\n      {label}\n    </button>\n  );\n}",
+  "tests": "const isOn = (name) => screen.getByRole('switch', { name }).getAttribute('aria-checked') === 'true';\nconst click = (name) => user.click(screen.getByRole('switch', { name }));\ntest({ sr: \"samostalna\", en: \"on its own\" }, async () => {\n  const calls = [];\n  await render(<div><Switch label=\"A\" onChange={(v) => calls.push(v)} /><Switch label=\"B\" defaultChecked /></div>);\n  expect([isOn('A'), isOn('B')]).toEqual([false, true]);\n  await click('A'); await click('A'); await click('B');\n  expect([isOn('A'), isOn('B'), calls]).toEqual([false, false, [true, false]]);\n});\ntest({ sr: \"kontrolisana\", en: \"controlled\" }, async () => {\n  const calls = [];\n  const { rerender } = await render(<Switch label=\"A\" checked={false} onChange={(v) => calls.push(v)} />);\n  await click('A'); await click('A');\n  expect([isOn('A'), calls]).toEqual([false, [true, true]]);\n  await rerender(<Switch label=\"A\" checked={true} onChange={(v) => calls.push(v)} />);\n  expect(isOn('A')).toBe(true);\n  await click('A');\n  expect(calls.at(-1)).toBe(false);\n});",
+  "hiddenTests": "test(\"a parent with state, without onChange, a changed default is ignored\", async () => {\n  function Parent() { const [on, setOn] = React.useState(true); return <div><Switch label=\"A\" checked={on} onChange={setOn} /><p>{on ? 'on' : 'off'}</p></div>; }\n  await render(<Parent />);\n  await click('A');\n  expect(isOn('A')).toBe(false);\n  screen.getByText('off');\n  const { rerender } = await render(<Switch label=\"C\" />);\n  await click('C');\n  await rerender(<Switch label=\"C\" defaultChecked={false} />);\n  expect(isOn('C')).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedna vrednost za prikaz",
+        "en": "One value for the display"
+      },
+      "code": "import { useState } from 'react';\n\nfunction Switch({ label, checked, defaultChecked = false, onChange }) {\n  const [own, setOwn] = useState(defaultChecked);\n  const isControlled = checked !== undefined;\n  const isOn = isControlled ? checked : own;\n\n  function toggle() {\n    if (!isControlled) setOwn(!isOn);\n    onChange?.(!isOn);\n  }\n\n  return (\n    <button role=\"switch\" aria-checked={isOn} onClick={toggle}>\n      {label}\n    </button>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`useState` se poziva uvek, jer hook ne sme da bude u uslovu. Kad roditelj upravlja, ta vrednost se samo ne koristi.",
+            "en": "`useState` is always called, because a hook must not be inside a condition. When the parent is in control, that value is just not used."
+          }
+        },
+        {
+          "lines": [
+            5,
+            18
+          ],
+          "text": {
+            "sr": "Pitamo da li je `checked` prosleđen, a ne da li je tačan: `false` je ispravna vrednost od roditelja.",
+            "en": "We ask whether `checked` was passed, not whether it is true: `false` is a proper value from the parent."
+          }
+        }
+      ]
+    }
+  ]
+}

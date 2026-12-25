@@ -1,0 +1,54 @@
+{
+  "id": "form-errors-type-01",
+  "title": {
+    "sr": "Provera forme po pravilima",
+    "en": "Validating a form by rules"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "mapped-types",
+    "validation",
+    "generics"
+  ],
+  "description": {
+    "sr": "Pravila forme su objekat: za svako polje jedna funkcija, koja vraća poruku o grešci ili `null` ako je sve u redu.\n\nNapiši funkciju `validate(values, rules)` koja vraća objekat sa porukama, samo za polja koja nisu ispravna.\n\nPravila:\n- polje za koje nema pravila je uvek ispravno\n- funkcija dobija vrednost baš svog polja\n- kad je sve ispravno, rezultat je `{}`\n\nPrimer:\n```ts\nconst rules = {\n  name: (v: string) => (v === '' ? 'Name is required' : null),\n  age: (v: number) => (v < 18 ? 'Too young' : null),\n};\nvalidate({ name: '', age: 20 }, rules);  // { name: 'Name is required' }\nvalidate({ name: 'Ana', age: 5 }, rules); // { age: 'Too young' }\nvalidate({ name: 'Ana', age: 20 }, rules); // {}\n```",
+    "en": "The rules of a form are an object: one function for every field, which returns an error message or `null` if everything is fine.\n\nWrite a function `validate(values, rules)` that returns an object with the messages, only for fields that are not valid.\n\nRules:\n- a field without a rule is always valid\n- the function gets the value of its own field\n- when everything is valid, the result is `{}`\n\nExample:\n```ts\nconst rules = {\n  name: (v: string) => (v === '' ? 'Name is required' : null),\n  age: (v: number) => (v < 18 ? 'Too young' : null),\n};\nvalidate({ name: '', age: 20 }, rules);  // { name: 'Name is required' }\nvalidate({ name: 'Ana', age: 5 }, rules); // { age: 'Too young' }\nvalidate({ name: 'Ana', age: 20 }, rules); // {}\n```"
+  },
+  "starterCode": "type Rules<T> = { [K in keyof T]?: (value: T[K]) => string | null };\ntype Errors<T> = { [K in keyof T]?: string };\n\nfunction validate<T extends object>(values: T, rules: Rules<T>): Errors<T> {\n  // your code\n  return {};\n}",
+  "tests": "const RULES = { name: (v: string) => (v === '' ? 'Name is required' : null), age: (v: number) => (v < 18 ? 'Too young' : null) };\ntest({ sr: \"jedna greška\", en: \"one error\" }, async () => {\n  expect(validate({ name: '', age: 20 }, RULES)).toEqual({ name: 'Name is required' });\n  expect(validate({ name: 'Ana', age: 5 }, RULES)).toEqual({ age: 'Too young' });\n});\ntest({ sr: \"više grešaka i nijedna\", en: \"several errors and none\" }, async () => {\n  expect(validate({ name: '', age: 5 }, RULES)).toEqual({ name: 'Name is required', age: 'Too young' });\n  expect(Object.keys(validate({ name: 'Ana', age: 20 }, RULES))).toEqual([]);\n});",
+  "hiddenTests": "test(\"a field without a rule\", async () => {\n  expect(Object.keys(validate({ name: 'Ana', note: '' }, { name: RULES.name }))).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Mapirani tipovi i petlja",
+        "en": "Mapped types and a loop"
+      },
+      "code": "type Rules<T> = { [K in keyof T]?: (value: T[K]) => string | null };\ntype Errors<T> = { [K in keyof T]?: string };\n\nfunction validate<T extends object>(values: T, rules: Rules<T>): Errors<T> {\n  const errors: Errors<T> = {};\n  for (const key of Object.keys(values) as (keyof T)[]) {\n    const message = rules[key]?.(values[key]) ?? null;\n    if (message !== null) errors[key] = message;\n  }\n  return errors;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`Rules<T>` povezuje svako polje sa funkcijom koja prima baš njegov tip. `Errors<T>` ima ista imena, ali sve vrednosti su poruke.",
+            "en": "`Rules<T>` connects every field with a function that accepts exactly its type. `Errors<T>` has the same names, but all the values are messages."
+          }
+        },
+        {
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "`Object.keys` po tipu vraća `string[]`, jer objekat može da ima i više polja nego što tip kaže. Mi znamo da su to polja forme, pa koristimo `as`.",
+            "en": "By its type `Object.keys` returns `string[]`, because an object can have more fields than the type says. We know these are the fields of the form, so we use `as`."
+          }
+        }
+      ]
+    }
+  ]
+}

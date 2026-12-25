@@ -1,0 +1,84 @@
+{
+  "id": "crud-memory-01",
+  "title": {
+    "sr": "API za zadatke u memoriji",
+    "en": "An in-memory API for tasks"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "crud",
+    "http",
+    "json"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `createTodoApi()` koja vraća handler `(request) => Promise<Response>`. Zadatak je `{ id, title, done }`, a `id` kreće od 1 i raste.\n\n- `GET /todos` → 200 i niz svih zadataka\n- `POST /todos` sa telom `{ title }` → 201 i nov zadatak, sa `done: false`\n- `PUT /todos/:id` sa telom `{ title?, done? }` → 200 i izmenjen zadatak\n- `DELETE /todos/:id` → 204 bez tela\n\nGreške:\n- `title` koji nije tekst, ili je prazan kad se skinu razmaci → 400 i `{ error: 'Title is required' }`; kod `PUT` samo ako je `title` poslat\n- zadatak koji ne postoji → 404 i `{ error: 'Not found' }`\n\n`title` se čuva bez razmaka na krajevima. Obrisan `id` se ne koristi ponovo. Telo je uvek ispravan JSON objekat, a druge adrese i metode se ne šalju.\n\nPrimer: posle `POST` sa `{ \"title\": \" Buy milk \" }`, `GET /todos` vraća `[{ id: 1, title: 'Buy milk', done: false }]`.",
+    "en": "Write a function `createTodoApi()` that returns a handler `(request) => Promise<Response>`. A task is `{ id, title, done }`, and `id` starts from 1 and grows.\n\n- `GET /todos` → 200 and an array of all tasks\n- `POST /todos` with the body `{ title }` → 201 and the new task, with `done: false`\n- `PUT /todos/:id` with the body `{ title?, done? }` → 200 and the changed task\n- `DELETE /todos/:id` → 204 without a body\n\nErrors:\n- a `title` that is not text, or is empty once spaces are removed → 400 and `{ error: 'Title is required' }`; for `PUT` only if `title` was sent\n- a task that does not exist → 404 and `{ error: 'Not found' }`\n\n`title` is stored without spaces at the ends. A deleted `id` is not used again. The body is always a valid JSON object, and other addresses and methods are not sent.\n\nExample: after a `POST` with `{ \"title\": \" Buy milk \" }`, `GET /todos` returns `[{ id: 1, title: 'Buy milk', done: false }]`."
+  },
+  "starterCode": "type Todo = { id: number; title: string; done: boolean };\n\nfunction createTodoApi(): (request: Request) => Promise<Response> {\n  // your code\n  return async () => new Response(null, { status: 500 });\n}",
+  "tests": "type Api = (request: Request) => Promise<Response>;\nconst call = async (api: Api, method: string, path: string, body?: unknown) => {\n  const res = await api(new Request('http://x' + path, { method, body: body === undefined ? undefined : JSON.stringify(body) }));\n  const text = await res.text();\n  return [res.status, text ? JSON.parse(text) : null];\n};\ntest({ sr: \"dodavanje i čitanje\", en: \"adding and reading\" }, async () => {\n  const api = createTodoApi();\n  expect(await call(api, 'GET', '/todos')).toEqual([200, []]);\n  expect(await call(api, 'POST', '/todos', { title: ' Buy milk ' })).toEqual([201, { id: 1, title: 'Buy milk', done: false }]);\n  expect(await call(api, 'GET', '/todos')).toEqual([200, [{ id: 1, title: 'Buy milk', done: false }]]);\n});\ntest({ sr: \"izmena i brisanje\", en: \"changing and deleting\" }, async () => {\n  const api = createTodoApi();\n  await call(api, 'POST', '/todos', { title: 'A' });\n  expect(await call(api, 'PUT', '/todos/1', { done: true })).toEqual([200, { id: 1, title: 'A', done: true }]);\n  expect(await call(api, 'DELETE', '/todos/1')).toEqual([204, null]);\n  expect(await call(api, 'GET', '/todos')).toEqual([200, []]);\n});\ntest({ sr: \"greške\", en: \"errors\" }, async () => {\n  const api = createTodoApi();\n  expect(await call(api, 'POST', '/todos', { title: '  ' })).toEqual([400, { error: 'Title is required' }]);\n  expect(await call(api, 'PUT', '/todos/9', { done: true })).toEqual([404, { error: 'Not found' }]);\n});",
+  "hiddenTests": "test(\"ids are not reused, separate stores, bad titles\", async () => {\n  const api = createTodoApi();\n  await call(api, 'POST', '/todos', { title: 'A' });\n  await call(api, 'DELETE', '/todos/1');\n  expect((await call(api, 'POST', '/todos', { title: 'B' }))[1]).toEqual({ id: 2, title: 'B', done: false });\n  expect((await call(api, 'POST', '/todos', { title: 5 }))[0]).toBe(400);\n  expect((await call(api, 'POST', '/todos', {}))[0]).toBe(400);\n  expect((await call(api, 'PUT', '/todos/2', { title: '' }))[0]).toBe(400);\n  expect(await call(api, 'PUT', '/todos/2', { title: ' C ' })).toEqual([200, { id: 2, title: 'C', done: false }]);\n  expect((await call(api, 'DELETE', '/todos/1'))[0]).toBe(404);\n  expect(await call(createTodoApi(), 'GET', '/todos')).toEqual([200, []]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map i grananje po metodi",
+        "en": "A Map and branching by method"
+      },
+      "code": "type Todo = { id: number; title: string; done: boolean };\n\nfunction cleanTitle(value: unknown): string | null {\n  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;\n}\n\nfunction createTodoApi(): (request: Request) => Promise<Response> {\n  const todos = new Map<number, Todo>();\n  let nextId = 1;\n  const badTitle = () => Response.json({ error: 'Title is required' }, { status: 400 });\n\n  return async (request) => {\n    if (request.method === 'GET') return Response.json([...todos.values()]);\n\n    if (request.method === 'POST') {\n      const title = cleanTitle((await request.json()).title);\n      if (title === null) return badTitle();\n      const todo: Todo = { id: nextId++, title, done: false };\n      todos.set(todo.id, todo);\n      return Response.json(todo, { status: 201 });\n    }\n\n    const id = Number(new URL(request.url).pathname.split('/')[2]);\n    const todo = todos.get(id);\n    if (!todo) return Response.json({ error: 'Not found' }, { status: 404 });\n\n    if (request.method === 'DELETE') {\n      todos.delete(id);\n      return new Response(null, { status: 204 });\n    }\n\n    const body = await request.json();\n    const title = body.title === undefined ? todo.title : cleanTitle(body.title);\n    if (title === null) return badTitle();\n    const updated: Todo = { ...todo, title, done: body.done ?? todo.done };\n    todos.set(id, updated);\n    return Response.json(updated);\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Oblik jednog zadatka.",
+            "en": "The shape of one task."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "Provera naslova je na jednom mestu, jer je koriste i `POST` i `PUT`. `null` znači da nije ispravan.",
+            "en": "The title check is in one place, because both `POST` and `PUT` use it. `null` means it is not valid."
+          }
+        },
+        {
+          "lines": [
+            8,
+            21
+          ],
+          "text": {
+            "sr": "Podaci su unutar funkcije, pa svaki API ima svoje. `nextId` samo raste, zato se obrisan broj ne vraća.",
+            "en": "The data is inside the function, so every API has its own. `nextId` only grows, so a deleted number does not come back."
+          }
+        },
+        {
+          "lines": [
+            23,
+            30
+          ],
+          "text": {
+            "sr": "Ostale su `PUT` i `DELETE`, a obe rade sa jednim zadatkom, pa 404 rešavamo jednom za obe.",
+            "en": "What is left is `PUT` and `DELETE`, and both work with one task, so we handle 404 once for both."
+          }
+        },
+        {
+          "lines": [
+            32,
+            39
+          ],
+          "text": {
+            "sr": "Polje koje nije poslato zadržava staru vrednost.",
+            "en": "A field that was not sent keeps its old value."
+          }
+        }
+      ]
+    }
+  ]
+}

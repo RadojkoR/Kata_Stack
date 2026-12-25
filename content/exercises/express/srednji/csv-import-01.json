@@ -1,0 +1,64 @@
+{
+  "id": "csv-import-01",
+  "title": {
+    "sr": "Uvoz proizvoda iz CSV-a",
+    "en": "Importing products from CSV"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "parsing",
+    "validation",
+    "data-changes"
+  ],
+  "description": {
+    "sr": "Menadžer šalje cenovnik kao CSV tekst (tip `text/csv`), sa redovima `id,name,category,price,stock`; prvi red su imena kolona.\n\nNapiši `POST /products/import`:\n- proizvod čiji `id` već postoji dobija nove vrednosti, a ostali se dodaju\n- pre upisa se proveravaju **svi** redovi. Red je loš ako nema tačno 5 vrednosti, ako su `name` ili `category` prazni, ili ako `id`, `price` i `stock` nisu celi brojevi od 0 naviše\n- ako ima loših redova: 400 i `{ error: 'Invalid rows', rows: [<brojevi redova>] }`, i ništa se ne upisuje. Redovi se broje od 1, zajedno sa prvim\n- uspeh: 200 i `{ added, updated }`\n\nRazmaci oko vrednosti se uklanjaju, a prazni redovi preskaču, ali se broje. Vrednosti ne sadrže zareze, a isti `id` se ne ponavlja.\n\nPrimer:\n\n```\nid,name,category,price,stock\n1,Laptop,computers,850,9\n20,Lamp,home,30,4\n```\n\n→ `{ \"added\": 1, \"updated\": 1 }`",
+    "en": "A manager sends a price list as CSV text (type `text/csv`), with the lines `id,name,category,price,stock`; the first line has the column names.\n\nWrite `POST /products/import`:\n- a product whose `id` already exists gets the new values, and the others are added\n- **all** lines are checked before writing. A line is bad if it does not have exactly 5 values, if `name` or `category` is empty, or if `id`, `price` and `stock` are not whole numbers from 0 up\n- if there are bad lines: 400 and `{ error: 'Invalid rows', rows: [<line numbers>] }`, and nothing is written. The lines are counted from 1, including the first\n- success: 200 and `{ added, updated }`\n\nSpaces around values are removed, and empty lines are skipped but counted. Values do not contain commas, and the same `id` does not repeat.\n\nExample:\n\n```\nid,name,category,price,stock\n1,Laptop,computers,850,9\n20,Lamp,home,30,4\n```\n\n→ `{ \"added\": 1, \"updated\": 1 }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.text({ type: 'text/csv' })); // req.body is a string\n\napp.post('/products/import', async (req, res) => {\n  // your code\n  res.json({ added: 0, updated: 0 });\n});",
+  "tests": "const HEAD = 'id,name,category,price,stock\\n';\nconst send = async (text) => { const res = await request(app).post('/products/import').set('Content-Type', 'text/csv').send(HEAD + text); return [res.status, res.body]; };\nconst product = async (id) => (await db.query('SELECT * FROM products WHERE id = $1', [id])).rows[0];\ntest({ sr: \"izmena i dodavanje\", en: \"changing and adding\" }, async () => {\n  expect(await send('1,Laptop,computers,850,9\\n20,Lamp,home,30,4')).toEqual([200, { added: 1, updated: 1 }]);\n  expect(await product(1)).toEqual({ id: 1, name: 'Laptop', category: 'computers', price: 850, stock: 9 });\n  expect(await product(20)).toEqual({ id: 20, name: 'Lamp', category: 'home', price: 30, stock: 4 });\n});\ntest({ sr: \"loši redovi\", en: \"bad lines\" }, async () => {\n  expect(await send('20,Lamp,home,30,4\\n21,,home,30,4\\n22,Cup,home,abc,4')).toEqual([400, { error: 'Invalid rows', rows: [3, 4] }]);\n  expect(await product(20)).toBe(undefined);\n});",
+  "hiddenTests": "test(\"Windows line ends, spaces, empty lines, other bad values, untouched products\", async () => {\n  expect(await send('30, Desk lamp , home ,30,4\\r\\n\\r\\n31,Cup,home,5,0\\r\\n')).toEqual([200, { added: 2, updated: 0 }]);\n  expect((await product(30)).name).toBe('Desk lamp');\n  expect((await send('\\n1,a,b,1\\n1,a,b,1,1,1\\n1,a,b,-1,1\\n1,a,b,1.5,1\\n1,a,b,,1\\n1,a, ,1,1'))[1].rows).toEqual([3, 4, 5, 6, 7, 8]);\n  expect(await product(1)).toEqual({ id: 1, name: 'Laptop', category: 'computers', price: 900, stock: 5 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo sve proveri, pa upiši",
+        "en": "Check everything first, then write"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.text({ type: 'text/csv' })); // req.body is a string\n\nconst isCount = (text) => /^\\d{1,9}$/.test(text);\n\nfunction parseRow(line) {\n  const cells = line.split(',').map((cell) => cell.trim());\n  const [id, name, category, price, stock] = cells;\n  const isValid = cells.length === 5 && name && category && [id, price, stock].every(isCount);\n  return isValid ? { id: Number(id), name, category, price: Number(price), stock: Number(stock) } : null;\n}\n\napp.post('/products/import', async (req, res) => {\n  const products = [];\n  const badRows = [];\n  req.body.split(/\\r?\\n/).forEach((line, i) => {\n    if (i === 0 || line.trim() === '') return;\n    const product = parseRow(line);\n    if (product) products.push(product);\n    else badRows.push(i + 1);\n  });\n  if (badRows.length > 0) return res.status(400).json({ error: 'Invalid rows', rows: badRows });\n\n  const existing = await pool.query('SELECT id FROM products WHERE id = ANY($1::int[])', [products.map((p) => p.id)]);\n  await pool.query(\n    `INSERT INTO products (id, name, category, price, stock)\n     SELECT * FROM jsonb_to_recordset($1::jsonb) AS p (id int, name text, category text, price int, stock int)\n     ON CONFLICT (id) DO UPDATE SET\n       name = EXCLUDED.name, category = EXCLUDED.category, price = EXCLUDED.price, stock = EXCLUDED.stock`,\n    [JSON.stringify(products)]\n  );\n  const updated = existing.rows.length;\n  res.json({ added: products.length - updated, updated });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            18
+          ],
+          "text": {
+            "sr": "`express.text` ostavlja telo kao tekst.",
+            "en": "`express.text` leaves the body as text."
+          }
+        },
+        {
+          "lines": [
+            19,
+            25
+          ],
+          "text": {
+            "sr": "Preskačemo naslov, a broj reda računamo od njega. Skupljamo sve loše redove, da menadžer ne ispravlja fajl jedan po jedan.",
+            "en": "We skip the header but count the line number from it. We collect all bad lines, so that the manager does not fix the file one by one."
+          }
+        },
+        {
+          "lines": [
+            27,
+            37
+          ],
+          "text": {
+            "sr": "Koji već postoje pitamo pre upisa. Posle upisa bi postojali svi. `jsonb_to_recordset` pravi redove od JSON niza, pa je ceo uvoz jedan upit: ili prođe ceo, ili ništa.",
+            "en": "We ask which ones already exist before writing. After writing, all of them would exist. `jsonb_to_recordset` makes rows from a JSON array, so the whole import is one query: either all of it passes or none."
+          }
+        }
+      ]
+    }
+  ]
+}

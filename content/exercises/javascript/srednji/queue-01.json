@@ -1,0 +1,92 @@
+{
+  "id": "queue-01",
+  "title": {
+    "sr": "Red čekanja",
+    "en": "A queue"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "classes",
+    "data-structures"
+  ],
+  "description": {
+    "sr": "U redu čekanja (queue) prvi koji dođe prvi i odlazi. Napiši klasu `Queue`:\n\n- `enqueue(item)` dodaje na kraj reda\n- `dequeue()` uklanja prvog i vraća ga\n- `peek()` vraća prvog, ali ga ne uklanja\n- `size` je broj članova; čita se bez zagrada\n\nPravila:\n- na praznom redu `dequeue` i `peek` vraćaju `undefined`\n- svaki red ima svoje članove\n\nPrimer:\n```\nconst q = new Queue();\nq.enqueue('Ana');\nq.enqueue('Marko');\nq.size;      // 2\nq.peek();    // 'Ana'\nq.dequeue(); // 'Ana'\nq.dequeue(); // 'Marko'\nq.dequeue(); // undefined\n```",
+    "en": "In a queue the first one to come is the first one to leave. Write a class `Queue`:\n\n- `enqueue(item)` adds to the end of the queue\n- `dequeue()` removes the first one and returns it\n- `peek()` returns the first one without removing it\n- `size` is the number of members; it is read without parentheses\n\nRules:\n- on an empty queue `dequeue` and `peek` return `undefined`\n- every queue has its own members\n\nExample:\n```\nconst q = new Queue();\nq.enqueue('Ana');\nq.enqueue('Marko');\nq.size;      // 2\nq.peek();    // 'Ana'\nq.dequeue(); // 'Ana'\nq.dequeue(); // 'Marko'\nq.dequeue(); // undefined\n```"
+  },
+  "starterCode": "class Queue {\n  // your code\n}",
+  "tests": "test({ sr: \"prvi ulazi, prvi izlazi\", en: \"first in, first out\" }, async () => {\n  const q = new Queue();\n  q.enqueue('Ana');\n  q.enqueue('Marko');\n  expect(q.size).toBe(2);\n  expect(q.peek()).toBe('Ana');\n  expect(q.dequeue()).toBe('Ana');\n  expect(q.dequeue()).toBe('Marko');\n  expect(q.size).toBe(0);\n});\ntest({ sr: \"prazan red\", en: \"an empty queue\" }, async () => {\n  const q = new Queue();\n  expect(q.dequeue()).toBe(undefined);\n  expect(q.peek()).toBe(undefined);\n  expect(q.size).toBe(0);\n});",
+  "hiddenTests": "test(\"mixed work and two queues\", async () => {\n  const a = new Queue();\n  const b = new Queue();\n  a.enqueue(1); a.enqueue(2);\n  expect(a.dequeue()).toBe(1);\n  a.enqueue(3);\n  b.enqueue(9);\n  a.dequeue(); a.dequeue(); a.dequeue();\n  expect(a.size).toBe(0);\n  a.enqueue(4);\n  expect([a.peek(), a.size, b.size, b.peek()]).toEqual([4, 1, 1, 9]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Niz",
+        "en": "An array"
+      },
+      "code": "class Queue {\n  #items = [];\n\n  get size() {\n    return this.#items.length;\n  }\n\n  enqueue(item) {\n    this.#items.push(item);\n  }\n\n  dequeue() {\n    return this.#items.shift();\n  }\n\n  peek() {\n    return this.#items[0];\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`#items` je privatno polje: spolja mu se ne može prići, pa niko ne može da preskoči red.",
+            "en": "`#items` is a private field: it cannot be reached from outside, so nobody can jump the queue."
+          }
+        },
+        {
+          "lines": [
+            4,
+            10
+          ],
+          "text": {
+            "sr": "`get` pravi svojstvo koje se računa pri svakom čitanju, pa je `size` uvek tačan.",
+            "en": "`get` makes a property that is calculated on every read, so `size` is always right."
+          }
+        },
+        {
+          "lines": [
+            12,
+            19
+          ],
+          "text": {
+            "sr": "`shift` skida prvi član, a na praznom nizu vraća `undefined`, baš kako pravilo traži.",
+            "en": "`shift` takes off the first member, and returns `undefined` on an empty array, just as the rule asks."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Map sa brojevima mesta",
+        "en": "A Map with position numbers"
+      },
+      "code": "class Queue {\n  #items = new Map();\n  #first = 0;\n  #next = 0;\n\n  get size() {\n    return this.#items.size;\n  }\n\n  enqueue(item) {\n    this.#items.set(this.#next++, item);\n  }\n\n  dequeue() {\n    if (this.size === 0) return undefined;\n    const item = this.peek();\n    this.#items.delete(this.#first++);\n    return item;\n  }\n\n  peek() {\n    return this.#items.get(this.#first);\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            12
+          ],
+          "text": {
+            "sr": "`shift` pomera sve ostale članove, što je sporo za vrlo dugačak red. Ovde ništa ne pomeramo: pamtimo broj prvog i broj sledećeg slobodnog mesta.",
+            "en": "`shift` moves all the other members, which is slow for a very long queue. Here we move nothing: we remember the number of the first position and of the next free one."
+          }
+        },
+        {
+          "lines": [
+            14,
+            24
+          ],
+          "text": {
+            "sr": "Prazan red ne sme da pomeri `#first`, jer bi sledeći član onda bio preskočen.",
+            "en": "An empty queue must not move `#first`, because the next member would then be skipped."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "get-path-01",
+  "title": {
+    "sr": "Čitanje po putanji",
+    "en": "Reading by a path"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "objects",
+    "strings",
+    "loops"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `getPath(obj, path, fallback)` koja iz ugnježdenog objekta čita vrednost na putanji zapisanoj kao tekst, npr. `'user.address.city'`. Broj u putanji je indeks niza.\n\nPravila:\n- ako neki deo putanje ne postoji, vraća se `fallback`\n- vrednosti `0`, `false`, `''` i `null` na kraju putanje su obične vrednosti i vraćaju se\n- ako je vrednost na kraju `undefined`, vraća se `fallback`\n\nPrimeri, za `obj = { user: { tags: ['a', 'b'], age: 0, car: null } }`:\n- `getPath(obj, 'user.tags.1', '-')` → `'b'`\n- `getPath(obj, 'user.age', '-')` → `0`\n- `getPath(obj, 'user.car', '-')` → `null`\n- `getPath(obj, 'user.car.color', '-')` → `'-'`\n- `getPath(obj, 'shop.name', '-')` → `'-'`",
+    "en": "Write a function `getPath(obj, path, fallback)` that reads a value from a nested object at a path written as text, such as `'user.address.city'`. A number in the path is an array index.\n\nRules:\n- if some part of the path does not exist, `fallback` is returned\n- the values `0`, `false`, `''` and `null` at the end of the path are ordinary values and are returned\n- if the value at the end is `undefined`, `fallback` is returned\n\nExamples, for `obj = { user: { tags: ['a', 'b'], age: 0, car: null } }`:\n- `getPath(obj, 'user.tags.1', '-')` → `'b'`\n- `getPath(obj, 'user.age', '-')` → `0`\n- `getPath(obj, 'user.car', '-')` → `null`\n- `getPath(obj, 'user.car.color', '-')` → `'-'`\n- `getPath(obj, 'shop.name', '-')` → `'-'`"
+  },
+  "starterCode": "function getPath(obj, path, fallback) {\n  // your code\n}",
+  "tests": "const OBJ = { user: { tags: ['a', 'b'], age: 0, car: null, nick: '', ok: false, x: undefined } };\ntest({ sr: \"čita ugnježdenu vrednost\", en: \"reads a nested value\" }, async () => {\n  expect(getPath(OBJ, 'user.tags.1', '-')).toBe('b');\n});\ntest({ sr: \"nepostojeća putanja\", en: \"a missing path\" }, async () => {\n  expect(getPath(OBJ, 'shop.name', '-')).toBe('-');\n});",
+  "hiddenTests": "test(\"falsy values are kept\", async () => {\n  expect(getPath(OBJ, 'user.age', '-')).toBe(0);\n  expect(getPath(OBJ, 'user.car', '-')).toBe(null);\n  expect(getPath(OBJ, 'user.nick', '-')).toBe('');\n  expect(getPath(OBJ, 'user.ok', '-')).toBe(false);\n});\ntest(\"through null, and undefined at the end\", async () => {\n  expect(getPath(OBJ, 'user.car.color', '-')).toBe('-');\n  expect(getPath(OBJ, 'user.x', '-')).toBe('-');\n  expect(getPath(OBJ, 'user', '-')).toBe(OBJ.user);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja sa ?.",
+        "en": "A loop with ?."
+      },
+      "code": "function getPath(obj, path, fallback) {\n  let value = obj;\n  for (const key of path.split('.')) {\n    value = value?.[key];\n  }\n  return value === undefined ? fallback : value;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Krećemo od celog objekta i sa svakim delom putanje silazimo jedan nivo.",
+            "en": "We start from the whole object and go one level down with each part of the path."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "`?.` zaustavlja čitanje kad je trenutna vrednost `null` ili `undefined`, pa se ne javlja greška.",
+            "en": "`?.` stops the reading when the current value is `null` or `undefined`, so there is no error."
+          }
+        },
+        {
+          "lines": [
+            6,
+            7
+          ],
+          "text": {
+            "sr": "Poredimo baš sa `undefined`. Operator `??` bi zamenio i `null`, a on je ovde ispravna vrednost.",
+            "en": "We compare with `undefined` exactly. The operator `??` would also replace `null`, which is a valid value here."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "reduce",
+        "en": "reduce"
+      },
+      "code": "function getPath(obj, path, fallback) {\n  const value = path.split('.').reduce((current, key) => current?.[key], obj);\n  return value === undefined ? fallback : value;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Isti postupak bez promenljive: `reduce` prenosi trenutnu vrednost iz koraka u korak.",
+            "en": "The same without a variable: `reduce` carries the current value from step to step."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "sha256-hex-01",
+  "title": {
+    "sr": "Otisak teksta",
+    "en": "A fingerprint of a text"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "security",
+    "binary",
+    "async"
+  ],
+  "description": {
+    "sr": "Heš je otisak podatka: isti sadržaj uvek daje isti otisak, a i najmanja izmena daje potpuno drugi. Pravi ga `crypto.subtle.digest('SHA-256', bajtovi)`, koji vraća promise sa `ArrayBuffer`.\n\nNapiši dve funkcije:\n- `sha256(text)`: vraća otisak teksta kao 64 heksadecimalna znaka, malim slovima\n- `isUnchanged(text, expected)`: proverava da li tekst i dalje ima dati otisak; velika i mala slova u `expected` su ista\n\nTekst se u bajtove pretvara po UTF-8 pravilu, što radi `TextEncoder`.\n\nPrimeri:\n- `await sha256('abc')` → `'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'`\n- `await isUnchanged('abc', 'BA7816BF…15AD')` → `true`\n- `await isUnchanged('abd', 'ba7816bf…15ad')` → `false`",
+    "en": "A hash is a fingerprint of data: the same content always gives the same fingerprint, and even the smallest change gives a completely different one. It is made by `crypto.subtle.digest('SHA-256', bytes)`, which returns a promise with an `ArrayBuffer`.\n\nWrite two functions:\n- `sha256(text)`: returns the fingerprint of a text as 64 hexadecimal characters, in lower case\n- `isUnchanged(text, expected)`: checks whether a text still has the given fingerprint; upper and lower case in `expected` are the same\n\nThe text is turned into bytes by the UTF-8 rule, which `TextEncoder` does.\n\nExamples:\n- `await sha256('abc')` → `'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'`\n- `await isUnchanged('abc', 'BA7816BF…15AD')` → `true`\n- `await isUnchanged('abd', 'ba7816bf…15ad')` → `false`"
+  },
+  "starterCode": "async function sha256(text: string): Promise<string> {\n  // your code\n  return '';\n}\n\nasync function isUnchanged(text: string, expected: string): Promise<boolean> {\n  // your code\n  return false;\n}",
+  "tests": "const ABC = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';\ntest({ sr: \"otisak\", en: \"a fingerprint\" }, async () => {\n  expect(await sha256('abc')).toBe(ABC);\n});\ntest({ sr: \"provera\", en: \"checking\" }, async () => {\n  expect(await isUnchanged('abc', ABC.toUpperCase())).toBe(true);\n  expect(await isUnchanged('abd', ABC)).toBe(false);\n});",
+  "hiddenTests": "test(\"an empty text and letters outside ASCII\", async () => {\n  expect(await sha256('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');\n  expect((await sha256('čaša')).length).toBe(64);\n  expect(await sha256('č') === await sha256('c')).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "digest pa heksadecimalno",
+        "en": "digest, then hexadecimal"
+      },
+      "code": "async function sha256(text: string): Promise<string> {\n  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));\n  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');\n}\n\nasync function isUnchanged(text: string, expected: string): Promise<boolean> {\n  return (await sha256(text)) === expected.toLowerCase();\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`digest` prima bajtove, a ne tekst. Rezultat je `ArrayBuffer`, čije bajtove čitamo preko `Uint8Array`.",
+            "en": "`digest` accepts bytes, not text. The result is an `ArrayBuffer`, and we read its bytes through a `Uint8Array`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            8
+          ],
+          "text": {
+            "sr": "Svaki bajt su tačno dva heksadecimalna znaka. Bez `padStart` bi bajt 5 bio `5` umesto `05`, pa bi otisak bio kraći i pogrešan.",
+            "en": "Every byte is exactly two hexadecimal characters. Without `padStart` the byte 5 would be `5` instead of `05`, so the fingerprint would be shorter and wrong."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -22,6 +22,8 @@ Opis zato uvek navodi kolone redom i kaže da li je redosled redova bitan. Ostal
 
 ## Stanje
 
-Početnik: 50 zadataka, redom iz `content/order/sql.json`: SELECT i računanje, WHERE, NULL, ORDER BY i LIMIT, funkcije i CASE, agregacija, GROUP BY i HAVING, JOIN, podupit, INSERT/UPDATE/DELETE, CREATE TABLE. Srednji i expert još nemaju zadataka.
+Početnik: 50 zadataka, redom iz `content/order/sql.json`: SELECT i računanje, WHERE, NULL, ORDER BY i LIMIT, funkcije i CASE, agregacija, GROUP BY i HAVING, JOIN, podupit, INSERT/UPDATE/DELETE, CREATE TABLE.
 
-Sledeće: srednji nivo (složeniji podupiti, CTE, prozorske funkcije, UPSERT, transakcije, indeksi).
+Srednji: 50 zadataka: složeniji podupiti, CTE, prozorske funkcije, UPSERT, datumi, JSON i pravila u tabelama.
+
+Expert još nema zadataka.

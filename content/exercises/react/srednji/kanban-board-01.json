@@ -1,0 +1,65 @@
+{
+  "id": "kanban-board-01",
+  "title": {
+    "sr": "Tabla sa zadacima",
+    "en": "A task board"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "reducer",
+    "state",
+    "objects"
+  ],
+  "description": {
+    "sr": "Napiši `Board({ initial })` sa tri kolone: `todo`, `doing` i `done`.\n\n`initial` je `{ cards: { [id]: { title } }, columns: { todo: [id], doing: [id], done: [id] } }`: sadržaj kartica je odvojen od njihovog rasporeda.\n\n- kolona je `<section aria-label=\"todo\">` sa `<h2>` u obliku `todo (2)` i karticama redom iz `columns`\n- kartica ima dugmad `Move <naslov> left` i `Move <naslov> right` (preko `aria-label`), koja je prebacuju na **vrh** susedne kolone; na ivicama su isključena\n- u koloni `doing` mogu da budu najviše 2 kartice: dok je puna, dugmad koja vode u nju su isključena\n- u `todo` je polje `New card` i dugme `Add`, koje dodaje karticu na dno; prazan naslov se ne dodaje. Novi `id` je `card-1`, `card-2`... po redu dodavanja\n\n`initial` se ne menja.\n\nPrimer: `Write tests` u `todo`, `Move Write tests right` → prva je u `doing`.",
+    "en": "Write `Board({ initial })` with three columns: `todo`, `doing` and `done`.\n\n`initial` is `{ cards: { [id]: { title } }, columns: { todo: [id], doing: [id], done: [id] } }`: the content of the cards is separate from their arrangement.\n\n- a column is a `<section aria-label=\"todo\">` with an `<h2>` in the form `todo (2)` and the cards in the order from `columns`\n- a card has the buttons `Move <title> left` and `Move <title> right` (through `aria-label`), which move it to the **top** of the neighbouring column; at the edges they are disabled\n- the column `doing` can have at most 2 cards: while it is full, the buttons that lead into it are disabled\n- `todo` has a field `New card` and a button `Add`, which adds a card at the bottom; an empty title is not added. The new `id` is `card-1`, `card-2`... in the order of adding\n\n`initial` is not changed.\n\nExample: `Write tests` in `todo`, `Move Write tests right` → it is first in `doing`."
+  },
+  "preview": "<Board initial={{ cards: { a: { title: 'Write tests' }, b: { title: 'Fix login' }, c: { title: 'Deploy' } }, columns: { todo: ['a', 'b'], doing: ['c'], done: [] } }} />",
+  "starterCode": "import { useReducer, useState } from 'react';\n\nconst COLUMNS = ['todo', 'doing', 'done'];\n\nfunction Board({ initial }) {\n  return (\n    <div>\n      {COLUMNS.map((name) => (\n        <section key={name} aria-label={name}>\n          <h2>{name}</h2>\n        </section>\n      ))}\n    </div>\n  );\n}",
+  "tests": "const make = () => ({ cards: { a: { title: 'A' }, b: { title: 'B' }, c: { title: 'C' }, d: { title: 'D' } }, columns: { todo: ['a', 'b'], doing: ['c'], done: ['d'] } });\nconst button = (name) => screen.getByRole('button', { name });\nconst view = (container) => Object.fromEntries([...container.querySelectorAll('section')].map((s) => [s.getAttribute('aria-label'), [...s.querySelectorAll('[aria-label$=\" right\"]')].map((b) => b.getAttribute('aria-label').slice(5, -6)).join('')]));\ntest({ sr: \"premeštanje\", en: \"moving\" }, async () => {\n  const { container } = await render(<Board initial={make()} />);\n  screen.getByRole('heading', { name: 'todo (2)' });\n  await user.click(button('Move B right'));\n  expect(view(container)).toEqual({ todo: 'A', doing: 'BC', done: 'D' });\n  screen.getByRole('heading', { name: 'doing (2)' });\n  await user.click(button('Move C right'));\n  expect(view(container)).toEqual({ todo: 'A', doing: 'B', done: 'CD' });\n});\ntest({ sr: \"ivice i puna kolona\", en: \"the edges and a full column\" }, async () => {\n  await render(<Board initial={make()} />);\n  expect([button('Move A left').disabled, button('Move D right').disabled, button('Move A right').disabled]).toEqual([true, true, false]);\n  await user.click(button('Move A right'));\n  expect([button('Move B right').disabled, button('Move D left').disabled, button('Move C left').disabled]).toEqual([true, true, false]);\n  await user.click(button('Move C left'));\n  expect(button('Move B right').disabled).toBe(false);\n});",
+  "hiddenTests": "test(\"adding, empty titles, the data is not changed\", async () => {\n  const initial = make();\n  const { container } = await render(<Board initial={initial} />);\n  const field = () => screen.getByLabelText('New card');\n  await user.type(field(), '  '); await user.click(button('Add'));\n  await user.clear(field()); await user.type(field(), ' X '); await user.click(button('Add'));\n  await user.type(field(), 'X'); await user.click(button('Add'));\n  expect([view(container).todo, field().value]).toEqual(['ABXX', '']);\n  screen.getByRole('heading', { name: 'todo (4)' });\n  await user.click(screen.getAllByRole('button', { name: 'Move X right' })[0]);\n  expect(view(container)).toEqual({ todo: 'ABX', doing: 'XC', done: 'D' });\n  expect(initial).toEqual(make());\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Raspored u reducer-u",
+        "en": "The arrangement in a reducer"
+      },
+      "code": "import { useReducer, useState } from 'react';\n\nconst COLUMNS = ['todo', 'doing', 'done'];\nconst LIMITS = { doing: 2 };\n\nfunction boardReducer(state, action) {\n  const { cards, columns } = state;\n  if (action.type === 'moved') {\n    const { id, from, to } = action;\n    return {\n      ...state,\n      columns: { ...columns, [from]: columns[from].filter((x) => x !== id), [to]: [id, ...columns[to]] },\n    };\n  }\n  if (action.type === 'added') {\n    const id = `card-${state.nextNumber}`;\n    return {\n      nextNumber: state.nextNumber + 1,\n      cards: { ...cards, [id]: { title: action.title } },\n      columns: { ...columns, todo: [...columns.todo, id] },\n    };\n  }\n  return state;\n}\n\nfunction Board({ initial }) {\n  const [{ cards, columns }, dispatch] = useReducer(boardReducer, { ...initial, nextNumber: 1 });\n  const [title, setTitle] = useState('');\n\n  function add(event) {\n    event.preventDefault();\n    if (title.trim() === '') return;\n    dispatch({ type: 'added', title: title.trim() });\n    setTitle('');\n  }\n\n  const moveButton = (id, from, to, direction) => (\n    <button\n      aria-label={`Move ${cards[id].title} ${direction}`}\n      disabled={!to || columns[to].length >= (LIMITS[to] ?? Infinity)}\n      onClick={() => dispatch({ type: 'moved', id, from, to })}\n    >\n      {direction === 'left' ? '←' : '→'}\n    </button>\n  );\n\n  return (\n    <div>\n      {COLUMNS.map((name, i) => (\n        <section key={name} aria-label={name}>\n          <h2>\n            {name} ({columns[name].length})\n          </h2>\n          {columns[name].map((id) => (\n            <p key={id}>\n              {moveButton(id, name, COLUMNS[i - 1], 'left')} {cards[id].title}{' '}\n              {moveButton(id, name, COLUMNS[i + 1], 'right')}\n            </p>\n          ))}\n          {name === 'todo' && (\n            <form onSubmit={add}>\n              <input aria-label=\"New card\" value={title} onChange={(e) => setTitle(e.target.value)} />\n              <button>Add</button>\n            </form>\n          )}\n        </section>\n      ))}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            14
+          ],
+          "text": {
+            "sr": "Kartica se premešta tako što se njen `id` izbaci iz jedne kolone i stavi u drugu. Njen sadržaj se ne dira.",
+            "en": "A card is moved by taking its `id` out of one column and putting it into another. Its content is not touched."
+          }
+        },
+        {
+          "lines": [
+            15,
+            35
+          ],
+          "text": {
+            "sr": "Redni broj nove kartice je u stanju, pa reducer za isti ulaz uvek daje isti rezultat.",
+            "en": "The number of the new card is in the state, so the reducer always gives the same result for the same input."
+          }
+        },
+        {
+          "lines": [
+            37,
+            70
+          ],
+          "text": {
+            "sr": "Isto pravilo za oba smera: dugme je isključeno ako kolone nema ili je puna. `COLUMNS[-1]` je `undefined`.",
+            "en": "The same rule for both directions: a button is disabled if there is no column or it is full. `COLUMNS[-1]` is `undefined`."
+          }
+        }
+      ]
+    }
+  ]
+}

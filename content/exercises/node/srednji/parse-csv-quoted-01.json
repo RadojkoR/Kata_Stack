@@ -1,0 +1,74 @@
+{
+  "id": "parse-csv-quoted-01",
+  "title": {
+    "sr": "CSV sa navodnicima",
+    "en": "CSV with quotation marks"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "parsing",
+    "strings",
+    "files"
+  ],
+  "description": {
+    "sr": "Polje u CSV-u koje sadrži zarez, navodnik ili nov red stavlja se u navodnike: `\"Nis, Serbia\"`. Navodnik unutar takvog polja se piše dvaput: `\"5\"\" pipe\"` je `5\" pipe`.\n\nNapiši funkciju `parseCsv(text)` koja vraća niz redova, a svaki red je niz polja (tekstova).\n\nPravila:\n- redovi se završavaju sa `\\n` ili `\\r\\n`\n- u navodnicima su zarez i nov red običan deo polja\n- prazna polja ostaju kao prazan tekst\n- nov red na samom kraju ne pravi dodatni red, a prazan tekst daje prazan niz\n\nPrimeri:\n- `parseCsv('id,city\\n1,\"Nis, Serbia\"')` → `[['id', 'city'], ['1', 'Nis, Serbia']]`\n- `parseCsv('\"5\"\" pipe\",,x\\n')` → `[['5\" pipe', '', 'x']]`",
+    "en": "A CSV field that contains a comma, a quotation mark or a line break is put in quotation marks: `\"Nis, Serbia\"`. A quotation mark inside such a field is written twice: `\"5\"\" pipe\"` is `5\" pipe`.\n\nWrite a function `parseCsv(text)` that returns an array of rows, and every row is an array of fields (texts).\n\nRules:\n- rows end with `\\n` or `\\r\\n`\n- inside quotation marks a comma and a line break are an ordinary part of the field\n- empty fields stay as an empty text\n- a line break at the very end does not make an extra row, and an empty text gives an empty array\n\nExamples:\n- `parseCsv('id,city\\n1,\"Nis, Serbia\"')` → `[['id', 'city'], ['1', 'Nis, Serbia']]`\n- `parseCsv('\"5\"\" pipe\",,x\\n')` → `[['5\" pipe', '', 'x']]`"
+  },
+  "starterCode": "function parseCsv(text: string): string[][] {\n  // your code\n  return [];\n}",
+  "tests": "test({ sr: \"zarez u navodnicima\", en: \"a comma in quotation marks\" }, async () => {\n  expect(parseCsv('id,city\\n1,\"Nis, Serbia\"')).toEqual([['id', 'city'], ['1', 'Nis, Serbia']]);\n});\ntest({ sr: \"navodnik i prazno polje\", en: \"a quotation mark and an empty field\" }, async () => {\n  expect(parseCsv('\"5\"\" pipe\",,x\\n')).toEqual([['5\" pipe', '', 'x']]);\n});",
+  "hiddenTests": "test(\"line breaks inside, Windows, edges\", async () => {\n  expect(parseCsv('a,\"b\\nc\"\\r\\nd,e\\r\\n')).toEqual([['a', 'b\\nc'], ['d', 'e']]);\n  expect(parseCsv('a,')).toEqual([['a', '']]);\n  expect(parseCsv('')).toEqual([]);\n  expect(parseCsv('\"\"')).toEqual([['']]);\n  expect(parseCsv('\"\"\"x\"\"\"')).toEqual([['\"x\"']]);\n  expect(parseCsv('a\\nb')).toEqual([['a'], ['b']]);\n  expect(parseCsv('\"a\\r\\nb\"')).toEqual([['a\\r\\nb']]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Znak po znak",
+        "en": "Character by character"
+      },
+      "code": "function parseCsv(text: string): string[][] {\n  const rows: string[][] = [];\n  let row: string[] = [];\n  let field = '';\n  let quoted = false;\n\n  for (let i = 0; i < text.length; i++) {\n    const char = text[i];\n    if (quoted) {\n      if (char !== '\"') field += char;\n      else if (text[i + 1] === '\"') {\n        field += '\"';\n        i++;\n      } else quoted = false;\n    } else if (char === '\"') quoted = true;\n    else if (char === ',') {\n      row.push(field);\n      field = '';\n    } else if (char === '\\n') {\n      rows.push([...row, field]);\n      row = [];\n      field = '';\n    } else if (!(char === '\\r' && text[i + 1] === '\\n')) field += char;\n  }\n\n  if (text !== '' && !text.endsWith('\\n')) rows.push([...row, field]);\n  return rows;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "`split` ne može da reši ovo, jer zarez nekad deli polja, a nekad ne. Zato čitamo redom i pamtimo da li smo unutar navodnika.",
+            "en": "`split` cannot solve this, because a comma sometimes separates fields and sometimes does not. So we read in order and remember whether we are inside quotation marks."
+          }
+        },
+        {
+          "lines": [
+            9,
+            18
+          ],
+          "text": {
+            "sr": "U navodnicima samo navodnik ima posebno značenje: dva zaredom su jedan navodnik u polju, a jedan sam zatvara.",
+            "en": "Inside quotation marks only a quotation mark has a special meaning: two in a row are one quotation mark in the field, and a single one closes."
+          }
+        },
+        {
+          "lines": [
+            19,
+            24
+          ],
+          "text": {
+            "sr": "Kraj reda: završavamo i polje i red. `\\r` ispred `\\n` samo preskačemo.",
+            "en": "The end of a row: we finish both the field and the row. We just skip a `\\r` before `\\n`."
+          }
+        },
+        {
+          "lines": [
+            26,
+            28
+          ],
+          "text": {
+            "sr": "Ako tekst nije završen novim redom, poslednji red je još u promenljivama.",
+            "en": "If the text does not end with a line break, the last row is still in the variables."
+          }
+        }
+      ]
+    }
+  ]
+}

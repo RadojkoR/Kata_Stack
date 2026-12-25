@@ -1,0 +1,75 @@
+{
+  "id": "month-calendar-01",
+  "title": {
+    "sr": "Kalendar za mesec",
+    "en": "A calendar for a month"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "dates",
+    "lists",
+    "components"
+  ],
+  "description": {
+    "sr": "Napiši `Calendar({ year, month, min, onPick })`; `month` je od 1 do 12.\n\n- naslov je `<h2>` u obliku `2025-03`, a dugmad `Previous` i `Next` menjaju mesec, i preko granice godine\n- tabela ima zaglavlje `Mon Tue Wed Thu Fri Sat Sun`, a svaki red je jedna nedelja, od ponedeljka; ćelije van meseca su prazne\n- dan je dugme sa brojem; klik poziva `onPick('2025-03-05')`, a izabrani dan ima `aria-pressed=\"true\"`, i kad se posle promene meseca vratiš na njega\n- `min` je neobavezan datum u istom obliku: raniji dani su isključeni\n\nRačunaj sa `Date.UTC` i metodama `getUTC...`, da rezultat ne zavisi od vremenske zone.\n\nPrimer: mart 2025. počinje u subotu, pa prvi red ima pet praznih ćelija, a zatim 1 i 2.",
+    "en": "Write `Calendar({ year, month, min, onPick })`; `month` is from 1 to 12.\n\n- the title is an `<h2>` in the form `2025-03`, and the buttons `Previous` and `Next` change the month, across the end of a year too\n- the table has the header `Mon Tue Wed Thu Fri Sat Sun`, and every row is one week, starting on Monday; cells outside the month are empty\n- a day is a button with a number; a click calls `onPick('2025-03-05')`, and the chosen day has `aria-pressed=\"true\"`, even when you change the month and come back to it\n- `min` is an optional date in the same form: earlier days are disabled\n\nCalculate with `Date.UTC` and the `getUTC...` methods, so that the result does not depend on the time zone.\n\nExample: March 2025 starts on a Saturday, so the first row has five empty cells, and then 1 and 2."
+  },
+  "preview": "<Calendar year={2025} month={3} min=\"2025-03-04\" onPick={() => {}} />",
+  "starterCode": "import { useState } from 'react';\n\nconst WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];\n\nfunction Calendar({ year, month, min = '', onPick }) {\n  return (\n    <div>\n      <h2>\n        {year}-{month}\n      </h2>\n      <table>\n        <thead>\n          <tr>\n            {WEEKDAYS.map((name) => (\n              <th key={name}>{name}</th>\n            ))}\n          </tr>\n        </thead>\n        <tbody></tbody>\n      </table>\n    </div>\n  );\n}",
+  "tests": "const setup = async (year, month, min) => { const picked = []; const view = await render(<Calendar year={year} month={month} min={min} onPick={(d) => picked.push(d)} />); const weeks = () => [...view.container.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent || '.').join(' ')); return { picked, weeks, ...view }; };\nconst click = (name) => user.click(screen.getByRole('button', { name }));\nconst title = () => screen.getByRole('heading').textContent;\ntest({ sr: \"mart 2025.\", en: \"March 2025\" }, async () => {\n  const { weeks, picked } = await setup(2025, 3);\n  expect(title()).toBe('2025-03');\n  expect(weeks()).toEqual(['. . . . . 1 2', '3 4 5 6 7 8 9', '10 11 12 13 14 15 16', '17 18 19 20 21 22 23', '24 25 26 27 28 29 30', '31 . . . . . .']);\n  await click('5');\n  expect(picked).toEqual(['2025-03-05']);\n  expect(screen.getByRole('button', { name: '5' }).getAttribute('aria-pressed')).toBe('true');\n});\ntest({ sr: \"promena meseca i najraniji dan\", en: \"changing the month and the earliest day\" }, async () => {\n  await setup(2025, 1, '2025-01-10');\n  expect([screen.getByRole('button', { name: '9' }).disabled, screen.getByRole('button', { name: '10' }).disabled]).toEqual([true, false]);\n  await click('Previous');\n  expect([title(), screen.getByRole('button', { name: '31' }).disabled]).toEqual(['2024-12', true]);\n  await click('Next'); await click('Next');\n  expect([title(), screen.getByRole('button', { name: '1' }).disabled]).toEqual(['2025-02', false]);\n});",
+  "hiddenTests": "test(\"February, a month from Monday to Sunday, coming back to the chosen day\", async () => {\n  const leap = await setup(2024, 2);\n  expect(leap.weeks()[0]).toBe('. . . 1 2 3 4');\n  expect(leap.weeks().at(-1)).toBe('26 27 28 29 . . .');\n  await leap.unmount();\n  const exact = await setup(2021, 2);\n  expect(exact.weeks()).toHaveLength(4);\n  expect(exact.weeks()[0]).toBe('1 2 3 4 5 6 7');\n  await click('14'); await click('Next');\n  expect(screen.getByRole('button', { name: '14' }).getAttribute('aria-pressed') === 'true').toBe(false);\n  await click('Previous');\n  expect(screen.getByRole('button', { name: '14' }).getAttribute('aria-pressed')).toBe('true');\n  await click('28');\n  expect(exact.picked).toEqual(['2021-02-14', '2021-02-28']);\n  await exact.unmount();\n  const sunday = await setup(2025, 6);\n  expect(sunday.weeks()[0]).toBe('. . . . . . 1');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ćelije, pa nedelje",
+        "en": "Cells, then weeks"
+      },
+      "code": "import { useState } from 'react';\n\nconst WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];\nconst pad = (n) => String(n).padStart(2, '0');\n\nfunction weeksOf(year, month) {\n  const emptyBefore = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;\n  const length = new Date(Date.UTC(year, month, 0)).getUTCDate();\n  const rowCount = Math.ceil((emptyBefore + length) / 7);\n  return Array.from({ length: rowCount }, (_, row) =>\n    Array.from({ length: 7 }, (_, column) => {\n      const day = row * 7 + column - emptyBefore + 1;\n      return day >= 1 && day <= length ? day : null;\n    })\n  );\n}\n\nfunction Calendar({ year, month, min = '', onPick }) {\n  const [index, setIndex] = useState(year * 12 + month - 1);\n  const [picked, setPicked] = useState(null);\n  const shownYear = Math.floor(index / 12);\n  const shownMonth = (index % 12) + 1;\n  const title = `${shownYear}-${pad(shownMonth)}`;\n\n  function pick(date) {\n    setPicked(date);\n    onPick(date);\n  }\n\n  return (\n    <div>\n      <h2>{title}</h2>\n      <button onClick={() => setIndex(index - 1)}>Previous</button>\n      <button onClick={() => setIndex(index + 1)}>Next</button>\n      <table>\n        <thead>\n          <tr>\n            {WEEKDAYS.map((name) => (\n              <th key={name}>{name}</th>\n            ))}\n          </tr>\n        </thead>\n        <tbody>\n          {weeksOf(shownYear, shownMonth).map((week, row) => (\n            <tr key={row}>\n              {week.map((day, column) => {\n                const date = `${title}-${pad(day)}`;\n                return (\n                  <td key={column}>\n                    {day && (\n                      <button aria-pressed={date === picked} disabled={date < min} onClick={() => pick(date)}>\n                        {day}\n                      </button>\n                    )}\n                  </td>\n                );\n              })}\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`getUTCDay` broji od nedelje (0), pa pomeramo tako da ponedeljak bude 0.",
+            "en": "`getUTCDay` counts from Sunday (0), so we shift it to make Monday 0."
+          }
+        },
+        {
+          "lines": [
+            6,
+            18
+          ],
+          "text": {
+            "sr": "Dan 0 sledećeg meseca je poslednji dan ovog, pa `Date` sam zna i za prestupne godine.",
+            "en": "Day 0 of the next month is the last day of this one, so `Date` knows about leap years by itself."
+          }
+        },
+        {
+          "lines": [
+            19,
+            28
+          ],
+          "text": {
+            "sr": "Mesec pamtimo kao jedan broj od početka godine 0. Tako prelazak u drugu godinu ne traži poseban uslov.",
+            "en": "We keep the month as one number counted from the start of year 0. That way moving into another year needs no special condition."
+          }
+        },
+        {
+          "lines": [
+            30,
+            64
+          ],
+          "text": {
+            "sr": "Datumi u obliku `YYYY-MM-DD` se kao tekst porede isto kao datumi.",
+            "en": "Dates in the form `YYYY-MM-DD` compare as text the same way as dates."
+          }
+        }
+      ]
+    }
+  ]
+}

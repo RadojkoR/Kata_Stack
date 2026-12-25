@@ -1,0 +1,68 @@
+{
+  "id": "access-stats-01",
+  "title": {
+    "sr": "Najsporije adrese iz dnevnika",
+    "en": "The slowest addresses from the log"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "logging",
+    "group-by",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Red dnevnika je oblika `GET /users/5 200 35ms`: metoda, putanja, status i trajanje.\n\nNapiši funkciju `accessStats(log)` koja za svaku adresu vraća `{ route, count, errors, p95 }`.\n\n- `route` je metoda i putanja, gde su delovi od samih cifara zamenjeni sa `:id`: `GET /users/:id`\n- `count` je broj zahteva, a `errors` broj onih sa statusom 500 ili većim\n- `p95` je trajanje ispod kog ili na kom je 95% zahteva: trajanja se sortiraju rastuće i uzima se ono na rednom mestu `n * 0.95`, zaokruženom naviše, brojeći od 1\n- rezultat je sortiran po `p95`, od najvećeg, a jednaki po `route` po abecedi\n- redovi koji nisu tog oblika se preskaču\n\nPrimer: za `GET /users/5 200 30ms` i `GET /users/7 500 90ms` rezultat je `[{ route: 'GET /users/:id', count: 2, errors: 1, p95: 90 }]`.",
+    "en": "A log line has the form `GET /users/5 200 35ms`: the method, the path, the status and the duration.\n\nWrite a function `accessStats(log)` that returns `{ route, count, errors, p95 }` for every address.\n\n- `route` is the method and the path, where parts made only of digits are replaced with `:id`: `GET /users/:id`\n- `count` is the number of requests, and `errors` the number of those with the status 500 or greater\n- `p95` is the duration at or below which 95% of the requests are: the durations are sorted in ascending order and the one at position `n * 0.95`, rounded up, is taken, counting from 1\n- the result is sorted by `p95`, from the greatest, and equal ones by `route` in alphabetical order\n- lines that are not in that form are skipped\n\nExample: for `GET /users/5 200 30ms` and `GET /users/7 500 90ms` the result is `[{ route: 'GET /users/:id', count: 2, errors: 1, p95: 90 }]`."
+  },
+  "starterCode": "type RouteStats = { route: string; count: number; errors: number; p95: number };\n\nfunction accessStats(log: string): RouteStats[] {\n  // your code\n  return [];\n}",
+  "tests": "test({ sr: \"spajanje po adresi\", en: \"grouping by address\" }, async () => {\n  expect(accessStats('GET /users/5 200 30ms\\nGET /users/7 500 90ms')).toEqual([{ route: 'GET /users/:id', count: 2, errors: 1, p95: 90 }]);\n});\ntest({ sr: \"redosled\", en: \"the order\" }, async () => {\n  expect(accessStats('GET /b 200 10ms\\nPOST /a 404 50ms\\nGET /a 200 10ms').map((r) => r.route)).toEqual(['POST /a', 'GET /a', 'GET /b']);\n});",
+  "hiddenTests": "test(\"p95 leaves out the slowest, numbers are compared as numbers, odd lines\", async () => {\n  const lines = Array.from({ length: 40 }, (_, i) => `GET /x 200 ${i + 1}ms`).reverse().join('\\n');\n  expect(accessStats(lines)[0].p95).toBe(38);\n  expect(accessStats('GET /x 200 9ms\\nGET /x 200 100ms\\nGET /x 200 20ms')[0].p95).toBe(100);\n  expect(accessStats('server started\\n\\nGET /v2/items/10/x 503 5ms\\r\\n')).toEqual([{ route: 'GET /v2/items/:id/x', count: 1, errors: 1, p95: 5 }]);\n  expect(accessStats('')).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Grupisanje, pa račun",
+        "en": "Grouping, then calculating"
+      },
+      "code": "type RouteStats = { route: string; count: number; errors: number; p95: number };\n\nfunction accessStats(log: string): RouteStats[] {\n  const groups = new Map<string, { times: number[]; errors: number }>();\n  for (const [, method, path, status, ms] of log.matchAll(/^([A-Z]+) (\\S+) (\\d+) (\\d+)ms\\r?$/gm)) {\n    const route = `${method} ${path.replace(/\\/\\d+(?=\\/|$)/g, '/:id')}`;\n    const group = groups.get(route) ?? { times: [], errors: 0 };\n    group.times.push(Number(ms));\n    if (Number(status) >= 500) group.errors++;\n    groups.set(route, group);\n  }\n\n  return [...groups]\n    .map(([route, { times, errors }]) => {\n      const sorted = times.sort((a, b) => a - b);\n      return { route, count: times.length, errors, p95: sorted[Math.ceil(times.length * 0.95) - 1] };\n    })\n    .sort((a, b) => b.p95 - a.p95 || (a.route < b.route ? -1 : 1));\n}",
+      "note": {
+        "sr": "Prosek sakrije probleme: 95 brzih zahteva i 5 užasno sporih izgledaju dobro. Zato se u praksi gleda p95.",
+        "en": "An average hides problems: 95 fast requests and 5 terribly slow ones look fine. That is why p95 is used in practice."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Oblik jednog rezultata.",
+            "en": "The shape of one result."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "`matchAll` sa oznakom `m` nalazi samo redove tačnog oblika, pa se ostali preskaču sami od sebe.",
+            "en": "`matchAll` with the flag `m` finds only lines of the exact form, so the others are skipped by themselves."
+          }
+        },
+        {
+          "lines": [
+            6,
+            19
+          ],
+          "text": {
+            "sr": "Cifre menjamo samo kad su ceo deo putanje: iza njih je kosa crta ili kraj. Zato `v2` ostaje.",
+            "en": "We replace digits only when they are a whole part of the path: followed by a slash or the end. So `v2` stays."
+          }
+        }
+      ]
+    }
+  ]
+}

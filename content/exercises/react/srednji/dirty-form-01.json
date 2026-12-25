@@ -1,0 +1,55 @@
+{
+  "id": "dirty-form-01",
+  "title": {
+    "sr": "Da li ima izmena",
+    "en": "Are there any changes"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "state",
+    "objects"
+  ],
+  "description": {
+    "sr": "Dopuni `ProfileForm({ profile, save })`. `profile` je `{ name, city, newsletter }`, a `save(changes)` vraća promise.\n\n- dugmad `Save` i `Reset` su uključena samo kad se nešto razlikuje od sačuvanog\n- pored svakog izmenjenog polja stoji `*` u njegovoj oznaci, npr. `Name *`\n- `Save` šalje **samo izmenjena** polja; dok zahtev traje, oba dugmeta su isključena, a posle uspeha je to novo sačuvano stanje\n- `Reset` vraća poslednje sačuvane vrednosti\n- izmena vraćena ručno na staru vrednost se ne računa\n- ako čuvanje ne uspe, izmene ostaju, a piše `Could not save`\n\nPrimer: ime `Ana` → `Anna` → `save({ name: 'Anna' })`",
+    "en": "Extend `ProfileForm({ profile, save })`. `profile` is `{ name, city, newsletter }`, and `save(changes)` returns a promise.\n\n- the buttons `Save` and `Reset` are enabled only when something differs from what is saved\n- next to every changed field there is a `*` in its label, such as `Name *`\n- `Save` sends **only the changed** fields; while the request lasts, both buttons are disabled, and after success that is the new saved state\n- `Reset` returns the last saved values\n- a change put back by hand to the old value does not count\n- if saving fails, the changes stay, and it says `Could not save`\n\nExample: the name `Ana` → `Anna` → `save({ name: 'Anna' })`"
+  },
+  "preview": "<ProfileForm profile={{ name: 'Ana', city: 'Nis', newsletter: true }} save={() => new Promise((ok) => setTimeout(ok, 500))} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction ProfileForm({ profile, save }) {\n  const [values, setValues] = useState(profile);\n\n  return (\n    <form onSubmit={(e) => e.preventDefault()}>\n      <label>\n        Name <input value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} />\n      </label>\n      <label>\n        City <input value={values.city} onChange={(e) => setValues({ ...values, city: e.target.value })} />\n      </label>\n      <label>\n        Newsletter{' '}\n        <input\n          type=\"checkbox\"\n          checked={values.newsletter}\n          onChange={(e) => setValues({ ...values, newsletter: e.target.checked })}\n        />\n      </label>\n      <button>Save</button>\n      <button type=\"button\">Reset</button>\n    </form>\n  );\n}",
+  "tests": "const setup = async (fail = false) => { const calls = []; const state = { fail }; await render(<ProfileForm profile={{ name: 'Ana', city: 'Nis', newsletter: true }} save={async (changes) => { calls.push(changes); await new Promise((r) => setTimeout(r, 30)); if (state.fail) throw new Error('x'); }} />); return { calls, state }; };\nconst button = (name) => screen.getByRole('button', { name });\nconst off = () => [button('Save').disabled, button('Reset').disabled];\nconst idle = () => waitFor(() => { if (!off()[0]) throw new Error('not saved'); });\ntest({ sr: \"čuva samo izmenjeno\", en: \"saves only what changed\" }, async () => {\n  const { calls } = await setup();\n  expect(off()).toEqual([true, true]);\n  await user.type(screen.getByLabelText('Name'), 'x');\n  screen.getByLabelText('Name *'); screen.getByLabelText('City');\n  expect(off()).toEqual([false, false]);\n  await user.click(button('Save'));\n  expect(off()).toEqual([true, true]);\n  await wait(60);\n  expect(calls).toEqual([{ name: 'Anax' }]);\n  expect([off(), screen.getByLabelText('Name').value]).toEqual([[true, true], 'Anax']);\n});\ntest({ sr: \"vraćanje\", en: \"resetting\" }, async () => {\n  await setup();\n  await user.click(screen.getByLabelText('Newsletter'));\n  await user.clear(screen.getByLabelText('City'));\n  await user.click(button('Reset'));\n  expect([screen.getByLabelText('Newsletter').checked, screen.getByLabelText('City').value, off()]).toEqual([true, 'Nis', [true, true]]);\n});",
+  "hiddenTests": "test(\"back by hand, reset after saving, a failure\", async () => {\n  const { calls, state } = await setup();\n  await user.click(screen.getByLabelText('Newsletter')); await user.click(screen.getByLabelText('Newsletter *'));\n  expect(off()).toEqual([true, true]);\n  await user.click(screen.getByLabelText('Newsletter'));\n  await user.click(button('Save')); await wait(60);\n  await user.type(screen.getByLabelText('City'), '!');\n  await user.click(button('Reset'));\n  expect([screen.getByLabelText('Newsletter').checked, screen.getByLabelText('City').value]).toEqual([false, 'Nis']);\n  state.fail = true;\n  await user.type(screen.getByLabelText('City'), '!');\n  await user.click(button('Save'));\n  await waitFor(() => screen.getByText('Could not save'));\n  expect([screen.getByLabelText('City *').value, off()]).toEqual(['Nis!', [false, false]]);\n  state.fail = false;\n  await user.click(button('Save'));\n  await wait(60);\n  expect(screen.queryByText('Could not save')).toBe(null);\n  expect(calls).toEqual([{ newsletter: false }, { city: 'Nis!' }, { city: 'Nis!' }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Sačuvano i trenutno",
+        "en": "Saved and current"
+      },
+      "code": "import { useState } from 'react';\n\nfunction ProfileForm({ profile, save }) {\n  const [saved, setSaved] = useState(profile);\n  const [values, setValues] = useState(profile);\n  const [status, setStatus] = useState('idle');\n\n  const changes = Object.fromEntries(Object.entries(values).filter(([name, value]) => value !== saved[name]));\n  const isLocked = status === 'saving' || Object.keys(changes).length === 0;\n  const mark = (name) => (name in changes ? ' *' : '');\n  const change = (name, value) => setValues((old) => ({ ...old, [name]: value }));\n\n  async function submit(event) {\n    event.preventDefault();\n    setStatus('saving');\n    try {\n      await save(changes);\n      setSaved(values);\n      setStatus('idle');\n    } catch {\n      setStatus('failed');\n    }\n  }\n\n  return (\n    <form onSubmit={submit}>\n      <label>\n        Name{mark('name')} <input value={values.name} onChange={(e) => change('name', e.target.value)} />\n      </label>\n      <label>\n        City{mark('city')} <input value={values.city} onChange={(e) => change('city', e.target.value)} />\n      </label>\n      <label>\n        Newsletter{mark('newsletter')}{' '}\n        <input type=\"checkbox\" checked={values.newsletter} onChange={(e) => change('newsletter', e.target.checked)} />\n      </label>\n      <button disabled={isLocked}>Save</button>\n      <button type=\"button\" disabled={isLocked} onClick={() => setValues(saved)}>\n        Reset\n      </button>\n      {status === 'failed' && <p>Could not save</p>}\n    </form>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "Dva stanja: ono što server ima i ono što je u poljima. Sve ostalo je njihova razlika.",
+            "en": "Two states: what the server has and what is in the fields. Everything else is their difference."
+          }
+        },
+        {
+          "lines": [
+            13,
+            44
+          ],
+          "text": {
+            "sr": "`values` je iz trenutka klika, isto ono što je poslato. Ako korisnik u međuvremenu nastavi da kuca, to ostaje nova izmena.",
+            "en": "`values` is from the moment of the click, the same that was sent. If the user goes on typing in the meantime, that stays a new change."
+          }
+        }
+      ]
+    }
+  ]
+}

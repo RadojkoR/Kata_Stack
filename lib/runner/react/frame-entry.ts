@@ -37,6 +37,27 @@ function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, value);
 }
 
+let hasTakenFocus = false;
+/**
+ * Prelazak fokusa u okvir ide preko drugog procesa i kasni, a kad stigne, ume da poništi `el.focus()`. Zato se pre prve
+ * radnje korisnika fokusira probno dugme i čeka da fokus na njemu ostane, ali ne duže od pola sekunde.
+ */
+async function takeFocus() {
+  if (hasTakenFocus) return;
+  hasTakenFocus = true;
+  const probe = document.body.appendChild(document.createElement("button"));
+  const end = performance.now() + 500;
+  let steady = 0;
+  await act(async () => {
+    while (steady < 3 && performance.now() < end) {
+      probe.focus();
+      await wait(15);
+      steady = document.activeElement === probe ? steady + 1 : 0;
+    }
+  });
+  probe.remove();
+}
+
 const reactGlobals: ExtraGlobals = ({ console, isHidden }) => {
   let mounted: { root: Root; container: HTMLElement }[] = [];
   const shown = new Set<string>();
@@ -54,6 +75,7 @@ const reactGlobals: ExtraGlobals = ({ console, isHidden }) => {
 
   const user = {
     async click(el: HTMLElement) {
+      await takeFocus();
       await act(async () => {
         if ("focus" in el) el.focus();
         el.click();
@@ -61,6 +83,7 @@ const reactGlobals: ExtraGlobals = ({ console, isHidden }) => {
     },
     /** Dodaje tekst znak po znak, kao kucanje. */
     async type(el: HTMLInputElement, text: string) {
+      await takeFocus();
       await act(async () => el.focus());
       for (const char of text) {
         await act(async () => {
@@ -150,9 +173,19 @@ function preview(code: string, element: string) {
   }
 }
 
-window.addEventListener("message", (e: MessageEvent<FrameMessage>) => {
+/**
+ * Okvir u posebnom procesu dobije svoju veličinu tek pošto ga stranica nacrta. Dok je nema, nema ni rasporeda:
+ * `focus()` ne radi, a sve visine su 0. Zato testovi čekaju, ali ne duže od pola sekunde.
+ */
+async function hasLayout() {
+  const end = performance.now() + 500;
+  while (document.documentElement.clientWidth === 0 && performance.now() < end) await wait(5);
+}
+
+window.addEventListener("message", async (e: MessageEvent<FrameMessage>) => {
   if (e.source !== window.parent) return;
   if (e.data.type === "run") {
+    await hasLayout();
     setActEnvironment(true);
     post({ type: "started" });
     void executeTests(e.data.input, post, reactGlobals);

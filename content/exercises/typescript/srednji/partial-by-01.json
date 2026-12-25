@@ -1,0 +1,54 @@
+{
+  "id": "partial-by-01",
+  "title": {
+    "sr": "Samo neka polja neobavezna",
+    "en": "Only some fields optional"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "utility-types",
+    "intersections",
+    "mapped-types"
+  ],
+  "description": {
+    "sr": "Kad se pravi nov proizvod, `id` još ne postoji, a ostala polja su obavezna. `Partial` bi sva polja učinio neobaveznim.\n\nNapiši tip `PartialBy<T, K>` u kome su neobavezna samo polja iz `K`, a ostala ostaju kakva su bila. Rezultat treba da bude **jedan** objekat, a ne presek (`A & B`), da se lepo vidi u editoru.\n\nPrimeri:\n```ts\ntype Product = { id: number; name: string; price: number };\n\nPartialBy<Product, 'id'>; // { name: string; price: number; id?: number }\nPartialBy<Product, 'id' | 'price'>; // { name: string; id?: number; price?: number }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "When a new product is created, the `id` does not exist yet, and the other fields are required. `Partial` would make all fields optional.\n\nWrite a type `PartialBy<T, K>` in which only the fields from `K` are optional, and the others stay as they were. The result should be **one** object, not an intersection (`A & B`), so that it reads well in the editor.\n\nExamples:\n```ts\ntype Product = { id: number; name: string; price: number };\n\nPartialBy<Product, 'id'>; // { name: string; price: number; id?: number }\nPartialBy<Product, 'id' | 'price'>; // { name: string; id?: number; price?: number }\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type PartialBy<T, K extends keyof T> = unknown;",
+  "tests": "type Product = { id: number; name: string; price: number };\ntype Case1 = Expect<Equal<PartialBy<Product, 'id'>, { name: string; price: number; id?: number }>>;\ntype Case2 = Expect<Equal<PartialBy<Product, 'id' | 'price'>, { name: string; id?: number; price?: number }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<PartialBy<{ a: 1; b?: 2; readonly c: 3 }, 'a'>, { b?: 2; readonly c: 3; a?: 1 }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spajanje i spljoštavanje",
+        "en": "Joining and flattening"
+      },
+      "code": "type Flatten<T> = { [K in keyof T]: T[K] };\ntype PartialBy<T, K extends keyof T> = Flatten<Omit<T, K> & Partial<Pick<T, K>>>;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`Flatten` prolazi kroz sva polja preseka i prepisuje ih u jedan objekat.",
+            "en": "`Flatten` goes through all the fields of an intersection and rewrites them into one object."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Prvi deo su ostala polja, neizmenjena, a drugi izabrana polja, neobavezna.",
+            "en": "The first part is the other fields, unchanged, and the second the chosen fields, optional."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "shop-145-product-gallery",
+  "title": {
+    "sr": "Galerija slika proizvoda",
+    "en": "A gallery of product images"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "events",
+    "lists",
+    "components"
+  ],
+  "type": "ticket",
+  "key": "SHOP-145",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Kupci hoće da vide proizvod sa svih strana. Imamo slike, ali prikazujemo samo prvu. Neka radi i sa tastature, tražila je gospođa koja ne koristi miša.“\n\nGalerija je u `components/Gallery.jsx`. `images` je niz `{ src, alt }`.\n\nGotovo je kad:\n- velika slika ima `alt` iz podataka, a ispod piše `Image 2 of 3`\n- dugmad `Previous` i `Next` idu ukrug: posle poslednje dolazi prva i obrnuto\n- strelice levo i desno rade isto, kad je fokus bilo gde u galeriji\n- ispod su male slike kao dugmad sa `aria-label` `Show image 1`, `Show image 2`...; prikazana ima `aria-current=\"true\"`\n- ako velika slika ne može da se učita, umesto nje piše `Image not available`; ostale slike rade i dalje\n- kad se izabere drugi proizvod, kreće od njegove prve slike\n- za jednu sliku nema dugmadi ni teksta `Image 1 of 1`\n\nPrimer: 3 slike, `Previous` na početku → `Image 3 of 3`.",
+    "en": "**Requested by: Nina, product owner**\n\n\"Customers want to see a product from all sides. We have the images, but we show only the first. Let it work from the keyboard too, a customer who does not use a mouse asked for it.\"\n\nThe gallery is in `components/Gallery.jsx`. `images` is an array of `{ src, alt }`.\n\nDone when:\n- the big image has the `alt` from the data, and below it says `Image 2 of 3`\n- the buttons `Previous` and `Next` go around: after the last comes the first and the other way round\n- the left and right arrows do the same, when the focus is anywhere in the gallery\n- below are small images as buttons with the `aria-label` `Show image 1`, `Show image 2`...; the shown one has `aria-current=\"true\"`\n- if the big image cannot be loaded, it says `Image not available` instead; the other images still work\n- when another product is chosen, it starts from its first image\n- for a single image there are no buttons and no text `Image 1 of 1`\n\nExample: 3 images, `Previous` at the start → `Image 3 of 3`."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport Gallery from './components/Gallery';\n\nexport default function App({ products }) {\n  const [product, setProduct] = useState(products[0]);\n\n  return (\n    <main>\n      {products.map((p) => (\n        <button key={p.id} onClick={() => setProduct(p)}>\n          {p.name}\n        </button>\n      ))}\n      <h1>{product.name}</h1>\n      <Gallery images={product.images} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Gallery.jsx",
+      "code": "export default function Gallery({ images }) {\n  return (\n    <section aria-label=\"Gallery\">\n      <img src={images[0].src} alt={images[0].alt} width=\"200\" height=\"120\" />\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';\nconst PRODUCTS = [\n  { id: 4, name: 'Mouse', images: ['Front', 'Side', 'Back'].map((alt, i) => ({ alt, src: PIXEL + '#' + i })) },\n  { id: 3, name: 'Keyboard', images: ['Top', 'Bottom'].map((alt, i) => ({ alt, src: PIXEL + '#k' + i })) },\n  { id: 7, name: 'Cable', images: [{ alt: 'Coiled', src: PIXEL + '#c' }] },\n];\nconst open = () => render(<App products={PRODUCTS} />);\nconst press = (name) => user.click(screen.getByRole('button', { name }));\nconst big = (alt) => document.querySelector(`img[alt=\"${alt}\"]`);\nconst isShown = (alt, text) => { expect(Boolean(big(alt))).toBe(true); screen.getByText(text); };\ntest({ sr: 'dugmad idu ukrug', en: 'the buttons go around' }, async () => {\n  await open();\n  isShown('Front', 'Image 1 of 3');\n  await press('Previous');\n  isShown('Back', 'Image 3 of 3');\n  await press('Next');\n  isShown('Front', 'Image 1 of 3');\n});\ntest({ sr: 'male slike i strelice', en: 'small images and arrows' }, async () => {\n  await open();\n  await press('Show image 2');\n  isShown('Side', 'Image 2 of 3');\n  expect(screen.getByRole('button', { name: 'Show image 2' }).getAttribute('aria-current')).toBe('true');\n  expect(screen.getByRole('button', { name: 'Show image 1' }).getAttribute('aria-current') === 'true').toBe(false);\n  await user.keyboard(screen.getByRole('button', { name: 'Show image 2' }), 'ArrowRight');\n  isShown('Back', 'Image 3 of 3');\n  await user.keyboard(screen.getByRole('button', { name: 'Next' }), 'ArrowLeft');\n  isShown('Side', 'Image 2 of 3');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan broj za sve načine",
+        "en": "One number for all the ways"
+      },
+      "files": [
+        {
+          "name": "App.jsx",
+          "code": "import { useState } from 'react';\nimport Gallery from './components/Gallery';\n\nexport default function App({ products }) {\n  const [product, setProduct] = useState(products[0]);\n\n  return (\n    <main>\n      {products.map((p) => (\n        <button key={p.id} onClick={() => setProduct(p)}>\n          {p.name}\n        </button>\n      ))}\n      <h1>{product.name}</h1>\n      <Gallery key={product.id} images={product.images} />\n    </main>\n  );\n}"
+        },
+        {
+          "name": "components/Gallery.jsx",
+          "code": "import { useState } from 'react';\n\nexport default function Gallery({ images }) {\n  const [index, setIndex] = useState(0);\n  const [failed, setFailed] = useState([]);\n  const { src, alt } = images[index];\n\n  const move = (step) => setIndex((index + step + images.length) % images.length);\n  function onKeyDown(event) {\n    if (event.key === 'ArrowLeft') move(-1);\n    if (event.key === 'ArrowRight') move(1);\n  }\n\n  return (\n    <section aria-label=\"Gallery\" onKeyDown={onKeyDown}>\n      {failed.includes(src) ? (\n        <p>Image not available</p>\n      ) : (\n        <img src={src} alt={alt} width=\"200\" height=\"120\" onError={() => setFailed([...failed, src])} />\n      )}\n      {images.length > 1 && (\n        <>\n          <p>\n            Image {index + 1} of {images.length}\n          </p>\n          <button onClick={() => move(-1)}>Previous</button>\n          <button onClick={() => move(1)}>Next</button>\n          <div>\n            {images.map((image, i) => (\n              <button\n                key={image.src}\n                aria-label={`Show image ${i + 1}`}\n                aria-current={i === index}\n                onClick={() => setIndex(i)}\n              >\n                <img src={image.src} alt=\"\" width=\"40\" height=\"24\" />\n              </button>\n            ))}\n          </div>\n        </>\n      )}\n    </section>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "App.jsx",
+          "lines": [
+            15,
+            15
+          ],
+          "text": {
+            "sr": "Drugi `key` znači novu galeriju, sa stanjem ispočetka. Bez njega bi treća slika prvog proizvoda ostala izabrana i kod proizvoda koji ima dve.",
+            "en": "A different `key` means a new gallery, with a fresh state. Without it the third image of the first product would stay chosen for a product that has two."
+          }
+        },
+        {
+          "file": "components/Gallery.jsx",
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Slike koje nisu uspele pamtimo po `src`, pa jedna ne utiče na ostale.",
+            "en": "We remember the images that failed by their `src`, so one does not affect the others."
+          }
+        },
+        {
+          "file": "components/Gallery.jsx",
+          "lines": [
+            8,
+            12
+          ],
+          "text": {
+            "sr": "Dodavanje dužine pre ostatka pri deljenju čuva od negativnog broja, pa sa prve slike unazad stiže na poslednju.",
+            "en": "Adding the length before the remainder keeps the number from being negative, so going back from the first image leads to the last."
+          }
+        },
+        {
+          "file": "components/Gallery.jsx",
+          "lines": [
+            14,
+            20
+          ],
+          "text": {
+            "sr": "Pritisak na tastaturi se penje od dugmeta do `section`, pa je dovoljan jedan slušalac za celu galeriju.",
+            "en": "A key press goes up from the button to the `section`, so one listener is enough for the whole gallery."
+          }
+        },
+        {
+          "file": "components/Gallery.jsx",
+          "lines": [
+            21,
+            41
+          ],
+          "text": {
+            "sr": "Mala slika ima prazan `alt`, jer dugme već ima svoje ime u `aria-label`.",
+            "en": "The small image has an empty `alt`, because the button already has its name in `aria-label`."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  products={[\n    {\n      id: 4,\n      name: 'Mouse',\n      images: ['tomato', 'gold', 'skyblue'].map((color, i) => ({\n        alt: ['Front', 'Side', 'Back'][i],\n        src: `data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 6\"><rect width=\"10\" height=\"6\" fill=\"${color}\"/></svg>`,\n      })),\n    },\n    { id: 7, name: 'Cable', images: [{ alt: 'Cable', src: 'data:image/png;base64,broken' }] },\n  ]}\n/>",
+  "hiddenTests": "test('an image that cannot be loaded', async () => {\n  await open();\n  await press('Next');\n  await React.act(async () => { big('Side').dispatchEvent(new Event('error')); });\n  screen.getByText('Image not available');\n  expect(big('Side')).toBe(null);\n  await press('Next');\n  isShown('Back', 'Image 3 of 3');\n  expect(screen.queryByText('Image not available')).toBe(null);\n  await press('Previous');\n  screen.getByText('Image not available');\n});\ntest('another product and a single image', async () => {\n  await open();\n  await press('Previous');\n  await press('Keyboard');\n  isShown('Top', 'Image 1 of 2');\n  await press('Cable');\n  expect(Boolean(big('Coiled'))).toBe(true);\n  expect(screen.queryByText(/^Image/)).toBe(null);\n  expect(screen.queryByRole('button', { name: 'Next' })).toBe(null);\n  expect(screen.queryByRole('button', { name: 'Show image 1' })).toBe(null);\n});"
+}

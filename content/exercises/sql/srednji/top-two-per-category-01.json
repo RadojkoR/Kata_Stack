@@ -1,0 +1,54 @@
+{
+  "id": "top-two-per-category-01",
+  "title": {
+    "sr": "Dva najskuplja iz svake kategorije",
+    "en": "The two most expensive in every category"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "sorting",
+    "limit",
+    "subqueries"
+  ],
+  "description": {
+    "sr": "Za svaku kategoriju prikaži dva najskuplja proizvoda.\n\nKolone, ovim redom: `category`, `name`, `price`.\n\nAko dva proizvoda imaju istu cenu, prednost ima onaj sa manjim `id`. Kategorija sa jednim proizvodom daje jedan red.\n\nRedovi idu po kategoriji po abecedi, a unutar nje istim redom kojim su birani: skuplji prvi.\n\n`LIMIT` ovde ne pomaže, jer važi za ceo rezultat. Funkcija `ROW_NUMBER() OVER (PARTITION BY a ORDER BY b)` daje redne brojeve koji za svaku vrednost kolone `a` kreću od 1, redom po `b`.\n\nRezultat:\n```\ncategory | name | price\naccessories | Keyboard | 50\naccessories | Mouse | 20\naudio | Speaker | 120\naudio | Headphones | 80\ncomputers | Laptop | 900\ncomputers | Tablet | 300\n```",
+    "en": "For every category show the two most expensive products.\n\nThe columns, in this order: `category`, `name`, `price`.\n\nIf two products have the same price, the one with the smaller `id` goes first. A category with one product gives one row.\n\nThe rows go by category in alphabetical order, and within it in the same order they were chosen: the more expensive one first.\n\n`LIMIT` does not help here, because it applies to the whole result. The function `ROW_NUMBER() OVER (PARTITION BY a ORDER BY b)` gives numbers that start from 1 for every value of the column `a`, in the order of `b`.\n\nThe result:\n```\ncategory | name | price\naccessories | Keyboard | 50\naccessories | Mouse | 20\naudio | Speaker | 120\naudio | Headphones | 80\ncomputers | Laptop | 900\ncomputers | Tablet | 300\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"po dva proizvoda\",\"en\":\"two products each\"},\"columns\":[\"category\",\"name\",\"price\"],\"rows\":[[\"accessories\",\"Keyboard\",50],[\"accessories\",\"Mouse\",20],[\"audio\",\"Speaker\",120],[\"audio\",\"Headphones\",80],[\"computers\",\"Laptop\",900],[\"computers\",\"Tablet\",300]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"the same prices and a category with one product\",\"setup\":\"UPDATE products SET price = 50 WHERE id IN (4, 7); INSERT INTO products VALUES (9, 'Desk', 'furniture', 400, 1);\",\"columns\":[\"category\",\"name\",\"price\"],\"rows\":[[\"accessories\",\"Keyboard\",50],[\"accessories\",\"Mouse\",50],[\"audio\",\"Speaker\",120],[\"audio\",\"Headphones\",80],[\"computers\",\"Laptop\",900],[\"computers\",\"Tablet\",300],[\"furniture\",\"Desk\",400]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Redni broj u kategoriji",
+        "en": "A number within the category"
+      },
+      "code": "SELECT category, name, price\nFROM (\n  SELECT category, name, price,\n    ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC, id) AS place\n  FROM products\n) ranked\nWHERE place <= 2\nORDER BY category, place;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Unutrašnji upit svakom proizvodu daje mesto u njegovoj kategoriji.",
+            "en": "The inner query gives every product a place in its category."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Rezultat prozorske funkcije ne može u `WHERE` istog upita, jer se `WHERE` izvršava pre nje. Zato filtriramo spolja.",
+            "en": "The result of a window function cannot be used in the `WHERE` of the same query, because `WHERE` runs before it. So we filter outside."
+          }
+        }
+      ]
+    }
+  ]
+}

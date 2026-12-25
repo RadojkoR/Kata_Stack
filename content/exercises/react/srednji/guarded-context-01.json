@@ -1,0 +1,79 @@
+{
+  "id": "guarded-context-01",
+  "title": {
+    "sr": "Prijavljen korisnik svuda",
+    "en": "The signed-in user everywhere"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "context",
+    "errors",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Napiši deo aplikacije za prijavu:\n\n- `AuthProvider({ children, signIn })`: čuva korisnika; `signIn(name)` je funkcija sa servera i vraća promise sa `{ name, role }`\n- `useAuth()` → `{ user, login(name), logout() }`; `user` je `null` dok niko nije prijavljen. Pozvan van `AuthProvider`-a baca grešku `useAuth must be used inside AuthProvider`\n- `RequireRole({ role, children, fallback })`: prikazuje `children` samo korisniku sa tom ulogom ili sa ulogom `admin`; ostalima `fallback`, podrazumevano ništa\n\n`login` vraća promise koji se završi kad je korisnik upisan. Ako se korisnik odjavi dok prijava još traje, kasni odgovor ga ne sme prijaviti.\n\nPrimer: korisnik sa ulogom `editor` vidi deo za `editor`, ali ne i za `admin`.",
+    "en": "Write the sign-in part of an application:\n\n- `AuthProvider({ children, signIn })`: keeps the user; `signIn(name)` is a function from the server and returns a promise with `{ name, role }`\n- `useAuth()` → `{ user, login(name), logout() }`; `user` is `null` while nobody is signed in. Called outside `AuthProvider` it throws the error `useAuth must be used inside AuthProvider`\n- `RequireRole({ role, children, fallback })`: shows `children` only to a user with that role or with the role `admin`; to others `fallback`, by default nothing\n\n`login` returns a promise that ends when the user is stored. If the user signs out while the sign-in is still in progress, the late response must not sign them in.\n\nExample: a user with the role `editor` sees the part for `editor`, but not the one for `admin`."
+  },
+  "preview": "<AuthProvider signIn={async (name) => ({ name, role: 'editor' })}><Header /><RequireRole role=\"editor\" fallback={<p>Editors only</p>}><p>Edit articles</p></RequireRole></AuthProvider>",
+  "starterCode": "import { createContext, useContext, useRef, useState } from 'react';\n\nfunction AuthProvider({ children, signIn }) {\n  // your code\n  return children;\n}\n\nfunction useAuth() {\n  // your code\n  return { user: null, login: async (name) => {}, logout() {} };\n}\n\nfunction RequireRole({ role, children, fallback = null }) {\n  // your code\n  return children;\n}\n\nfunction Header() {\n  const { user, login, logout } = useAuth();\n  if (!user) return <button onClick={() => login('Ana')}>Sign in</button>;\n  return (\n    <p>\n      Hello, {user.name} <button onClick={logout}>Sign out</button>\n    </p>\n  );\n}",
+  "tests": "const setup = async (role = 'editor', ms = 5) => { let auth; function Probe() { auth = useAuth(); return null; } await render(<AuthProvider signIn={async (name) => { await new Promise((r) => setTimeout(r, ms)); return { name, role }; }}><Probe /><Header /><RequireRole role=\"editor\" fallback={<p>Editors only</p>}><p>Edit articles</p></RequireRole><RequireRole role=\"admin\"><p>Delete users</p></RequireRole></AuthProvider>); return () => auth; };\nconst click = (name) => user.click(screen.getByRole('button', { name }));\nconst quiet = async (work) => { const { error } = window.console; window.console.error = () => {}; try { await work(); } finally { window.console.error = error; } };\ntest({ sr: \"prijava i odjava\", en: \"signing in and out\" }, async () => {\n  await setup();\n  screen.getByText('Editors only');\n  await click('Sign in');\n  await waitFor(() => screen.getByText('Hello, Ana'));\n  screen.getByText('Edit articles');\n  expect([screen.queryByText('Editors only'), screen.queryByText('Delete users')]).toEqual([null, null]);\n  await click('Sign out');\n  screen.getByText('Editors only');\n});\ntest({ sr: \"van provajdera\", en: \"outside the provider\" }, async () => {\n  let message;\n  function Probe() { try { useAuth(); } catch (error) { message = error.message; } return null; }\n  await quiet(() => render(<Probe />));\n  expect(message).toBe('useAuth must be used inside AuthProvider');\n});",
+  "hiddenTests": "test(\"an admin sees all, signing out during a sign-in, login can be awaited\", async () => {\n  const auth = await setup('admin', 40);\n  let finished = false;\n  await React.act(async () => { await auth().login('Iva'); finished = true; });\n  expect([finished, auth().user]).toEqual([true, { name: 'Iva', role: 'admin' }]);\n  screen.getByText('Edit articles'); screen.getByText('Delete users');\n  await React.act(async () => auth().logout());\n  await React.act(async () => { auth().login('Late'); });\n  await React.act(async () => auth().logout());\n  await wait(80);\n  expect(auth().user).toBe(null);\n  await React.act(async () => auth().login('Again'));\n  expect(auth().user.name).toBe('Again');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Kontekst sa proverom",
+        "en": "A context with a check"
+      },
+      "code": "import { createContext, useContext, useRef, useState } from 'react';\n\nconst AuthContext = createContext(null);\n\nfunction AuthProvider({ children, signIn }) {\n  const [user, setUser] = useState(null);\n  const lastAction = useRef(0);\n\n  async function login(name) {\n    const action = ++lastAction.current;\n    const next = await signIn(name);\n    if (action === lastAction.current) setUser(next);\n  }\n  function logout() {\n    lastAction.current++;\n    setUser(null);\n  }\n\n  return <AuthContext value={{ user, login, logout }}>{children}</AuthContext>;\n}\n\nfunction useAuth() {\n  const auth = useContext(AuthContext);\n  if (!auth) throw new Error('useAuth must be used inside AuthProvider');\n  return auth;\n}\n\nfunction RequireRole({ role, children, fallback = null }) {\n  const { user } = useAuth();\n  const isAllowed = user?.role === role || user?.role === 'admin';\n  return isAllowed ? children : fallback;\n}\n\nfunction Header() {\n  const { user, login, logout } = useAuth();\n  if (!user) return <button onClick={() => login('Ana')}>Sign in</button>;\n  return (\n    <p>\n      Hello, {user.name} <button onClick={logout}>Sign out</button>\n    </p>\n  );\n}",
+      "note": {
+        "sr": "Ovo samo krije delove ekrana. Prava zaštita je na serveru, jer korisnik može da pošalje zahtev i bez tvoje strane.",
+        "en": "This only hides parts of the screen. The real protection is on the server, because a user can send a request without your page."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`null` kao podrazumevana vrednost znači „nema provajdera“.",
+            "en": "`null` as the default value means \"there is no provider\"."
+          }
+        },
+        {
+          "lines": [
+            7,
+            20
+          ],
+          "text": {
+            "sr": "Broj poslednje radnje. Odjava ga poveća, pa prijava koja je krenula pre nje više nije poslednja.",
+            "en": "The number of the last action. Signing out increases it, so a sign-in that started before it is no longer the last one."
+          }
+        },
+        {
+          "lines": [
+            22,
+            32
+          ],
+          "text": {
+            "sr": "Jasna poruka odmah kaže šta je zaboravljeno. Bez nje bi greška bila „Cannot destructure property 'user' of null“.",
+            "en": "A clear message says right away what was forgotten. Without it the error would be \"Cannot destructure property 'user' of null\"."
+          }
+        },
+        {
+          "lines": [
+            34,
+            42
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

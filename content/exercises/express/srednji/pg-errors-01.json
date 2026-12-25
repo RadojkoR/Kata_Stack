@@ -1,0 +1,68 @@
+{
+  "id": "pg-errors-01",
+  "title": {
+    "sr": "Greška baze u jasan odgovor",
+    "en": "A database error into a clear response"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "errors",
+    "middleware",
+    "validation"
+  ],
+  "description": {
+    "sr": "Baza sama čuva pravila tabele, a kad se neko prekrši, `pg` baca grešku sa poljem `code`. Bez obrade korisnik vidi samo 500.\n\nU testovima postoji tabela:\n\n```sql\nCREATE TABLE coupons (\n  code text PRIMARY KEY,\n  customer_id integer NOT NULL REFERENCES customers (id),\n  percent integer NOT NULL CHECK (percent BETWEEN 1 AND 100)\n)\n```\n\nRuta `POST /coupons` je data. Napiši middleware za greške koji prevodi:\n- `23505` (već postoji) → 409, `{ error: 'Already exists' }`\n- `23503` (red na koji se poziva ne postoji) → 409, `{ error: 'Related record not found' }`\n- `23502` (obavezna vrednost nije poslata) → 400, `{ error: 'Missing <kolona>' }`; ime kolone je u `err.column`\n- `23514` (prekršen `CHECK`) i `22P02` (pogrešan tip) → 400, `{ error: 'Invalid value' }`\n- sve ostalo → 500, `{ error: 'Something went wrong' }`\n\nPrimer: `POST /coupons` sa `{ \"code\": \"A\", \"customerId\": 99, \"percent\": 10 }` → 409, `Related record not found`",
+    "en": "The database itself guards the rules of a table, and when one is broken, `pg` throws an error with the field `code`. Without handling, the user sees only 500.\n\nIn the tests there is a table:\n\n```sql\nCREATE TABLE coupons (\n  code text PRIMARY KEY,\n  customer_id integer NOT NULL REFERENCES customers (id),\n  percent integer NOT NULL CHECK (percent BETWEEN 1 AND 100)\n)\n```\n\nThe route `POST /coupons` is given. Write an error middleware that translates:\n- `23505` (already exists) → 409, `{ error: 'Already exists' }`\n- `23503` (the row it refers to does not exist) → 409, `{ error: 'Related record not found' }`\n- `23502` (a required value was not sent) → 400, `{ error: 'Missing <column>' }`; the column name is in `err.column`\n- `23514` (a broken `CHECK`) and `22P02` (a wrong type) → 400, `{ error: 'Invalid value' }`\n- everything else → 500, `{ error: 'Something went wrong' }`\n\nExample: `POST /coupons` with `{ \"code\": \"A\", \"customerId\": 99, \"percent\": 10 }` → 409, `Related record not found`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.post('/coupons', async (req, res) => {\n  const { code, customerId, percent } = req.body;\n  await pool.query('INSERT INTO coupons VALUES ($1, $2, $3)', [code, customerId, percent]);\n  res.status(201).json({ code });\n});\n\n// your code",
+  "tests": "const setup = () => db.query('CREATE TABLE coupons (code text PRIMARY KEY, customer_id integer NOT NULL REFERENCES customers (id), percent integer NOT NULL CHECK (percent BETWEEN 1 AND 100))');\nconst add = async (code, customerId, percent) => { const res = await request(app).post('/coupons').send({ code, customerId, percent }); return [res.status, res.body.error ?? res.body.code]; };\ntest({ sr: \"uspeh i duplikat\", en: \"success and a duplicate\" }, async () => {\n  await setup();\n  expect(await add('A', 1, 10)).toEqual([201, 'A']);\n  expect(await add('A', 2, 20)).toEqual([409, 'Already exists']);\n});\ntest({ sr: \"nepostojeći kupac i prazna vrednost\", en: \"a missing customer and an empty value\" }, async () => {\n  await setup();\n  expect(await add('A', 99, 10)).toEqual([409, 'Related record not found']);\n  expect(await add('A', 1)).toEqual([400, 'Missing percent']);\n});",
+  "hiddenTests": "test(\"check, wrong type, other columns, other errors\", async () => {\n  await setup();\n  expect(await add('A', 1, 101)).toEqual([400, 'Invalid value']);\n  expect(await add('A', 1, 'ten')).toEqual([400, 'Invalid value']);\n  expect(await add(undefined, 1, 5)).toEqual([400, 'Missing code']);\n  expect(await add('A', undefined, 5)).toEqual([400, 'Missing customer_id']);\n  await db.query('DROP TABLE coupons');\n  expect(await add('A', 1, 5)).toEqual([500, 'Something went wrong']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tabela kodova",
+        "en": "A table of codes"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.post('/coupons', async (req, res) => {\n  const { code, customerId, percent } = req.body;\n  await pool.query('INSERT INTO coupons VALUES ($1, $2, $3)', [code, customerId, percent]);\n  res.status(201).json({ code });\n});\n\nconst invalid = [400, () => 'Invalid value'];\nconst PG_ERRORS = {\n  23505: [409, () => 'Already exists'],\n  23503: [409, () => 'Related record not found'],\n  23502: [400, (err) => `Missing ${err.column}`],\n  23514: invalid,\n  '22P02': invalid,\n};\n\napp.use((err, req, res, next) => {\n  const known = PG_ERRORS[err.code];\n  if (!known) {\n    console.error(err.message);\n    return res.status(500).json({ error: 'Something went wrong' });\n  }\n  const [status, message] = known;\n  res.status(status).json({ error: message(err) });\n});",
+      "note": {
+        "sr": "Zašto ne prvo `SELECT`, pa `INSERT`? Između ta dva upita drugi zahtev može da upiše isti kod. Pravilo u bazi važi uvek.",
+        "en": "Why not a `SELECT` first and then an `INSERT`? Between the two queries another request can insert the same code. A rule in the database always holds."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "Zadata ruta. Ona ne hvata grešku: Express 5 je iz `async` funkcije sam prosleđuje dalje.",
+            "en": "The given route. It does not catch the error: Express 5 passes it on from an `async` function by itself."
+          }
+        },
+        {
+          "lines": [
+            13,
+            20
+          ],
+          "text": {
+            "sr": "Svaki kod ima status i funkciju za poruku. Dva koda sa istim odgovorom dele isti zapis.",
+            "en": "Every code has a status and a function for the message. Two codes with the same response share one entry."
+          }
+        },
+        {
+          "lines": [
+            22,
+            30
+          ],
+          "text": {
+            "sr": "Obrada je na jednom mestu i važi za sve rute. Nepoznatu grešku ne opisujemo korisniku, ali je upisujemo u dnevnik.",
+            "en": "The handling is in one place and applies to all routes. We do not describe an unknown error to the user, but we write it to the log."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "api-error-format-01",
+  "title": {
+    "sr": "Sve greške u istom obliku",
+    "en": "All errors in the same form"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "errors",
+    "middleware",
+    "json"
+  ],
+  "description": {
+    "sr": "Frontend želi da svaka greška izgleda isto: `{ error: { code, message } }`.\n\nNapiši deo iza ruta tako da važi:\n- nepoznata adresa: 404, `NOT_FOUND`, `No route for GET /nope` (metoda i putanja bez dela iza `?`)\n- telo koje nije ispravan JSON: 400, `INVALID_JSON`, `Request body is not valid JSON`; Express tada pravi grešku čiji je `type` jednak `entity.parse.failed`\n- greška klase `AppError`: njen `status`, `code` i `message`\n- svaka druga greška: 500, `INTERNAL`, `Something went wrong`; prava poruka se ne šalje\n\nRute i klasa `AppError` su date i ne menjaju se.\n\nPrimer: `GET /products/9` → 404, `{ \"error\": { \"code\": \"PRODUCT_NOT_FOUND\", \"message\": \"Product 9 not found\" } }`",
+    "en": "The frontend wants every error to look the same: `{ error: { code, message } }`.\n\nWrite the part after the routes so that:\n- an unknown address: 404, `NOT_FOUND`, `No route for GET /nope` (the method and the path without the part after `?`)\n- a body that is not valid JSON: 400, `INVALID_JSON`, `Request body is not valid JSON`; Express then makes an error whose `type` is `entity.parse.failed`\n- an error of the class `AppError`: its `status`, `code` and `message`\n- any other error: 500, `INTERNAL`, `Something went wrong`; the real message is not sent\n\nThe routes and the class `AppError` are given and do not change.\n\nExample: `GET /products/9` → 404, `{ \"error\": { \"code\": \"PRODUCT_NOT_FOUND\", \"message\": \"Product 9 not found\" } }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\nclass AppError extends Error {\n  constructor(status, code, message) {\n    super(message);\n    this.status = status;\n    this.code = code;\n  }\n}\n\napp.get('/products/:id', async (req, res) => {\n  if (req.params.id === '0') throw new Error('password for db is 1234');\n  throw new AppError(404, 'PRODUCT_NOT_FOUND', `Product ${req.params.id} not found`);\n});\napp.post('/products', (req, res) => {\n  res.status(201).json(req.body);\n});\n\n// your code",
+  "tests": "const show = async (pending) => { const res = await pending; return [res.status, res.body]; };\ntest({ sr: \"poznata greška i nepoznata adresa\", en: \"a known error and an unknown address\" }, async () => {\n  expect(await show(request(app).get('/products/9'))).toEqual([404, { error: { code: 'PRODUCT_NOT_FOUND', message: 'Product 9 not found' } }]);\n  expect(await show(request(app).get('/nope?x=1'))).toEqual([404, { error: { code: 'NOT_FOUND', message: 'No route for GET /nope' } }]);\n});\ntest({ sr: \"loš JSON\", en: \"bad JSON\" }, async () => {\n  expect(await show(request(app).post('/products').set('Content-Type', 'application/json').send('{oops'))).toEqual([400, { error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' } }]);\n});",
+  "hiddenTests": "test(\"unexpected errors, another method, valid requests still work\", async () => {\n  expect(await show(request(app).get('/products/0'))).toEqual([500, { error: { code: 'INTERNAL', message: 'Something went wrong' } }]);\n  expect(await show(request(app).delete('/products/9'))).toEqual([404, { error: { code: 'NOT_FOUND', message: 'No route for DELETE /products/9' } }]);\n  expect(await show(request(app).post('/products').send({ a: 1 }))).toEqual([201, { a: 1 }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "404 pa middleware za greške",
+        "en": "404, then the error middleware"
+      },
+      "code": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\nclass AppError extends Error {\n  constructor(status, code, message) {\n    super(message);\n    this.status = status;\n    this.code = code;\n  }\n}\n\napp.get('/products/:id', async (req, res) => {\n  if (req.params.id === '0') throw new Error('password for db is 1234');\n  throw new AppError(404, 'PRODUCT_NOT_FOUND', `Product ${req.params.id} not found`);\n});\napp.post('/products', (req, res) => {\n  res.status(201).json(req.body);\n});\n\napp.use((req, res) => {\n  throw new AppError(404, 'NOT_FOUND', `No route for ${req.method} ${req.path}`);\n});\n\nfunction toAppError(err) {\n  if (err instanceof AppError) return err;\n  if (err.type === 'entity.parse.failed') {\n    return new AppError(400, 'INVALID_JSON', 'Request body is not valid JSON');\n  }\n  return new AppError(500, 'INTERNAL', 'Something went wrong');\n}\n\napp.use((err, req, res, next) => {\n  const { status, code, message } = toAppError(err);\n  res.status(status).json({ error: { code, message } });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            19
+          ],
+          "text": {
+            "sr": "Zadati deo: klasa i rute. Express 5 sam prosleđuje grešku iz `async` rute.",
+            "en": "The given part: the class and the routes. Express 5 passes on an error from an `async` route by itself."
+          }
+        },
+        {
+          "lines": [
+            21,
+            23
+          ],
+          "text": {
+            "sr": "Dovde stiže samo zahtev koji nijedna ruta nije obradila. I 404 je obična `AppError`, pa oblik odgovora pišemo na jednom mestu.",
+            "en": "Only a request no route has handled gets this far. The 404 is an ordinary `AppError` too, so we write the form of the response in one place."
+          }
+        },
+        {
+          "lines": [
+            25,
+            31
+          ],
+          "text": {
+            "sr": "Prevodi bilo koju grešku u našu. Ono što ne prepoznajemo postaje uopštena greška 500.",
+            "en": "Translates any error into ours. What we do not recognise becomes a general error 500."
+          }
+        },
+        {
+          "lines": [
+            33,
+            36
+          ],
+          "text": {
+            "sr": "Četiri parametra govore Express-u da je ovo middleware za greške, pa moraju da stoje sva četiri.",
+            "en": "Four parameters tell Express that this is an error middleware, so all four must be there."
+          }
+        }
+      ]
+    }
+  ]
+}

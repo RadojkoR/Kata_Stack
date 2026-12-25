@@ -1,0 +1,59 @@
+{
+  "id": "memo-row-01",
+  "title": {
+    "sr": "Prikazuje se samo promenjen red",
+    "en": "Only the changed row renders"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "hooks",
+    "reducer"
+  ],
+  "description": {
+    "sr": "U tabeli od 1000 redova klik na jedan ne sme ponovo da prikazuje svih 1000. `memo(Component)` preskače prikaz kad su sva svojstva ista kao prošli put. Poređenje je sa `Object.is`, pa nova funkcija ili nov objekat nisu isti.\n\nPopravi `TaskTable({ tasks, onRender })` tako da se:\n- pri kliku na kućicu ponovo prikaže samo taj red\n- pri kucanju u polje `Filter` ne prikaže nijedan red koji i dalje odgovara\n\n`Row` poziva `onRender(id)` pri svakom prikazu, da bi se to videlo. Ponašanje ostaje isto: kućica menja `done`, filter traži deo naslova, a piše `Done: 1`.\n\nPrimer: klik na red 2 → `onRender` se poziva samo sa `2`.",
+    "en": "In a table of 1000 rows a click on one must not render all 1000 again. `memo(Component)` skips rendering when all props are the same as last time. The comparison is done with `Object.is`, so a new function or a new object is not the same.\n\nFix `TaskTable({ tasks, onRender })` so that:\n- a click on a checkbox renders only that row again\n- typing in the field `Filter` does not render any row that still matches\n\n`Row` calls `onRender(id)` at every render, so that this can be seen. The behaviour stays the same: the checkbox changes `done`, the filter looks for a part of the title, and it says `Done: 1`.\n\nExample: a click on row 2 → `onRender` is called only with `2`."
+  },
+  "preview": "<TaskTable tasks={[{ id: 1, title: 'Buy milk', done: false }, { id: 2, title: 'Call Ana', done: true }]} onRender={() => {}} />",
+  "starterCode": "import { memo, useCallback, useState } from 'react';\n\nfunction Row({ task, onToggle, onRender }) {\n  onRender(task.id);\n  return (\n    <li>\n      <label>\n        <input type=\"checkbox\" checked={task.done} onChange={onToggle} /> {task.title}\n      </label>\n    </li>\n  );\n}\n\nfunction TaskTable({ tasks, onRender }) {\n  const [list, setList] = useState(tasks);\n  const [filter, setFilter] = useState('');\n\n  const toggle = (id) => {\n    setList(list.map((task) => ({ ...task, done: task.id === id ? !task.done : task.done })));\n  };\n\n  return (\n    <div>\n      <input aria-label=\"Filter\" value={filter} onChange={(e) => setFilter(e.target.value)} />\n      <ul>\n        {list\n          .filter((task) => task.title.toLowerCase().includes(filter.toLowerCase()))\n          .map((task) => (\n            <Row key={task.id} task={task} onToggle={() => toggle(task.id)} onRender={onRender} />\n          ))}\n      </ul>\n      <p>Done: {list.filter((task) => task.done).length}</p>\n    </div>\n  );\n}",
+  "tests": "const TASKS = ['Buy milk', 'Call Ana', 'Buy bread', 'Sleep'].map((title, i) => ({ id: i + 1, title, done: false }));\nconst setup = async () => { const log = []; const onRender = (id) => { log.push(id); }; await render(<TaskTable tasks={TASKS} onRender={onRender} />); const first = [...log]; log.length = 0; return { log, first }; };\ntest({ sr: \"klik\", en: \"a click\" }, async () => {\n  const { log, first } = await setup();\n  expect(first).toEqual([1, 2, 3, 4]);\n  await user.click(screen.getByLabelText('Call Ana'));\n  expect(log).toEqual([2]);\n  screen.getByText('Done: 1');\n  expect(screen.getByLabelText('Call Ana').checked).toBe(true);\n});\ntest({ sr: \"filter\", en: \"the filter\" }, async () => {\n  const { log } = await setup();\n  await user.type(screen.getByLabelText('Filter'), 'buy');\n  expect(screen.getAllByRole('listitem')).toHaveLength(2);\n  expect(log).toEqual([]);\n});",
+  "hiddenTests": "test(\"several clicks, a click while filtering, the data is not changed\", async () => {\n  const copy = structuredClone(TASKS);\n  const { log } = await setup();\n  await user.click(screen.getByLabelText('Buy milk')); await user.click(screen.getByLabelText('Sleep')); await user.click(screen.getByLabelText('Buy milk'));\n  expect(log).toEqual([1, 4, 1]);\n  screen.getByText('Done: 1');\n  log.length = 0;\n  await user.type(screen.getByLabelText('Filter'), 'BUY');\n  await user.click(screen.getByLabelText('Buy bread'));\n  expect(log).toEqual([3]);\n  await user.clear(screen.getByLabelText('Filter'));\n  expect(log).toEqual([3, 2, 4]);\n  expect(screen.getByLabelText('Buy bread').checked).toBe(true);\n  expect(TASKS).toEqual(copy);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "memo i stalna funkcija",
+        "en": "memo and a stable function"
+      },
+      "code": "import { memo, useCallback, useState } from 'react';\n\nconst Row = memo(function Row({ task, onToggle, onRender }) {\n  onRender(task.id);\n  return (\n    <li>\n      <label>\n        <input type=\"checkbox\" checked={task.done} onChange={() => onToggle(task.id)} /> {task.title}\n      </label>\n    </li>\n  );\n});\n\nfunction TaskTable({ tasks, onRender }) {\n  const [list, setList] = useState(tasks);\n  const [filter, setFilter] = useState('');\n\n  const toggle = useCallback((id) => {\n    setList((old) => old.map((task) => (task.id === id ? { ...task, done: !task.done } : task)));\n  }, []);\n\n  return (\n    <div>\n      <input aria-label=\"Filter\" value={filter} onChange={(e) => setFilter(e.target.value)} />\n      <ul>\n        {list\n          .filter((task) => task.title.toLowerCase().includes(filter.toLowerCase()))\n          .map((task) => (\n            <Row key={task.id} task={task} onToggle={toggle} onRender={onRender} />\n          ))}\n      </ul>\n      <p>Done: {list.filter((task) => task.done).length}</p>\n    </div>\n  );\n}",
+      "note": {
+        "sr": "Za male spiskove ovo nije potrebno. React Compiler, ako ga projekat koristi, ovakvo pamćenje dodaje sam.",
+        "en": "For small lists this is not needed. The React Compiler, if a project uses it, adds this kind of remembering by itself."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            16
+          ],
+          "text": {
+            "sr": "`memo` pomaže samo ako su svojstva zaista ista. Zato red dobija funkciju zajedničku za sve redove, a sam joj šalje svoj `id`.",
+            "en": "`memo` helps only if the props really are the same. So a row gets a function shared by all rows, and sends it its own `id`."
+          }
+        },
+        {
+          "lines": [
+            18,
+            35
+          ],
+          "text": {
+            "sr": "`useCallback` sa praznim nizom daje istu funkciju pri svakom prikazu. To sme jer ne čita `list`, nego dobija poslednje stanje od `setList`. Nov objekat pravimo samo za promenjen zadatak. Kopija svih zadataka bi za `memo` značila da su se svi promenili.",
+            "en": "`useCallback` with an empty array gives the same function at every render. That is allowed because it does not read `list`, but gets the last state from `setList`. We make a new object only for the changed task. A copy of all tasks would mean to `memo` that all of them have changed."
+          }
+        }
+      ]
+    }
+  ]
+}

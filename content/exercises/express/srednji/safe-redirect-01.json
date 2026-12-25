@@ -1,0 +1,64 @@
+{
+  "id": "safe-redirect-01",
+  "title": {
+    "sr": "Povratak posle prijave",
+    "en": "Going back after signing in"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "http",
+    "validation"
+  ],
+  "description": {
+    "sr": "Posle prijave korisnik se vraća tamo odakle je došao: `GET /login/done?next=/cart` → preusmerenje na `/cart`.\n\nNapadač može da pošalje link `https://nas-sajt.rs/login/done?next=https://zli-sajt.rs`. Korisnik vidi našu adresu, a završi na lažnom sajtu.\n\nPopravi rutu tako da preusmerava samo unutar našeg sajta:\n- `next` je dozvoljen ako, kad ga pročitamo kao adresu na našem sajtu, ostaje na našem sajtu\n- preusmerava se na putanju, zajedno sa delovima iza `?` i `#`\n- u svim ostalim slučajevima, i kad `next` ne postoji, preusmerava se na `/`\n\n`new URL(next, 'http://our-site.test')` čita adresu isto kao pregledač.\n\nPrimeri:\n- `/orders?page=2` → `/orders?page=2`\n- `https://evil.test` → `/`\n- `//evil.test` → `/`, jer pregledač ovo čita kao drugi sajt",
+    "en": "After signing in, the user goes back to where they came from: `GET /login/done?next=/cart` → a redirect to `/cart`.\n\nAn attacker can send the link `https://our-site.rs/login/done?next=https://evil-site.rs`. The user sees our address and ends up on a fake site.\n\nFix the route so that it redirects only within our site:\n- `next` is allowed if, when we read it as an address on our site, it stays on our site\n- the redirect goes to the path, together with the parts after `?` and `#`\n- in all other cases, and when `next` does not exist, the redirect goes to `/`\n\n`new URL(next, 'http://our-site.test')` reads an address the same way as a browser.\n\nExamples:\n- `/orders?page=2` → `/orders?page=2`\n- `https://evil.test` → `/`\n- `//evil.test` → `/`, because a browser reads this as another site"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\napp.get('/login/done', (req, res) => {\n  res.redirect(req.query.next);\n});",
+  "tests": "const go = async (next) => { const res = await request(app).get('/login/done' + (next === undefined ? '' : '?next=' + encodeURIComponent(next))); return [res.status, res.headers.location]; };\ntest({ sr: \"naš sajt\", en: \"our site\" }, async () => {\n  expect(await go('/cart')).toEqual([302, '/cart']);\n  expect(await go('/orders?page=2')).toEqual([302, '/orders?page=2']);\n});\ntest({ sr: \"drugi sajt\", en: \"another site\" }, async () => {\n  expect(await go('https://evil.test')).toEqual([302, '/']);\n  expect(await go('//evil.test')).toEqual([302, '/']);\n  expect(await go(undefined)).toEqual([302, '/']);\n});",
+  "hiddenTests": "test(\"tricks, a hash, an array of values\", async () => {\n  for (const bad of ['/\\\\evil.test', '\\\\\\\\evil.test', 'javascript:alert(1)', 'http://our-site.test.evil.test/x', '\\t//evil.test', 'http://', '/\\t/evil.test']) expect(await go(bad)).toEqual([302, '/']);\n  expect(await go('/help#contact')).toEqual([302, '/help#contact']);\n  expect(await go('cart')).toEqual([302, '/cart']);\n  expect((await request(app).get('/login/done?next=/a&next=//evil.test')).headers.location).toBe('/');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čitanje adrese kao pregledač",
+        "en": "Reading the address like a browser"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst SITE = 'http://our-site.test';\n\nfunction safePath(next) {\n  if (typeof next !== 'string' || !URL.canParse(next, SITE)) return '/';\n  const url = new URL(next, SITE);\n  if (url.origin !== SITE) return '/';\n  return url.pathname + url.search + url.hash;\n}\n\napp.get('/login/done', (req, res) => {\n  res.redirect(safePath(req.query.next));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Izmišljena adresa našeg sajta. Služi samo za poređenje.",
+            "en": "A made-up address of our site. It is used only for comparison."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Provera „počinje kosom crtom“ nije dovoljna: `//evil.test` i `/\\evil.test` je prolaze, a vode na drugi sajt. Zato adresu čita `URL`, po istim pravilima kao pregledač.",
+            "en": "Checking \"starts with a slash\" is not enough: `//evil.test` and `/\\evil.test` pass it but lead to another site. So `URL` reads the address, by the same rules as a browser."
+          }
+        },
+        {
+          "lines": [
+            10,
+            15
+          ],
+          "text": {
+            "sr": "Vraćamo samo putanju, nikad ceo ulaz.",
+            "en": "We return only the path, never the whole input."
+          }
+        }
+      ]
+    }
+  ]
+}

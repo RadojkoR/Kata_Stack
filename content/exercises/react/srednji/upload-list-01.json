@@ -1,0 +1,65 @@
+{
+  "id": "upload-list-01",
+  "title": {
+    "sr": "Otpremanje više fajlova",
+    "en": "Uploading several files"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "async",
+    "state",
+    "lists"
+  ],
+  "description": {
+    "sr": "Napiši `UploadList({ files, upload })`. `files` je niz imena, a `upload(name, onProgress)` otprema jedan fajl: poziva `onProgress(procenat)` više puta i vraća promise.\n\n- dugme `Upload` otprema sve odjednom i nestaje\n- uz svaki fajl u `<li>` piše njegovo stanje: `a.jpg: waiting`, `a.jpg: 40%`, `a.jpg: done` ili `a.jpg: failed`\n- uz neuspeo je dugme `Retry a.jpg` (preko `aria-label`), koje ponovo otprema samo njega\n- ispod piše ukupan napredak, `Total: 50%`: prosek svih fajlova, zaokružen; gotov je 100, a neuspeo i onaj koji čeka 0\n- kad su svi gotovi, piše `All done`\n\nJedan neuspeo fajl ne zaustavlja ostale.\n\nPrimer: dva fajla, jedan na 100, a drugi na 40 → `Total: 70%`",
+    "en": "Write `UploadList({ files, upload })`. `files` is an array of names, and `upload(name, onProgress)` uploads one file: it calls `onProgress(percent)` several times and returns a promise.\n\n- the button `Upload` uploads all of them at once and disappears\n- next to every file, in an `<li>`, is its state: `a.jpg: waiting`, `a.jpg: 40%`, `a.jpg: done` or `a.jpg: failed`\n- next to a failed one there is a button `Retry a.jpg` (through `aria-label`), which uploads only that one again\n- below it says the total progress, `Total: 50%`: the average of all files, rounded; a finished one is 100, and a failed or waiting one 0\n- when all are finished, it says `All done`\n\nOne failed file does not stop the others.\n\nExample: two files, one at 100 and the other at 40 → `Total: 70%`"
+  },
+  "preview": "<UploadList files={['cat.jpg', 'dog.jpg']} upload={async (name, onProgress) => { for (let p = 20; p <= 80; p += 20) { onProgress(p); await new Promise((r) => setTimeout(r, name === 'cat.jpg' ? 250 : 400)); } if (name === 'dog.jpg' && Math.random() < 0.5) throw new Error('x'); }} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction UploadList({ files, upload }) {\n  return (\n    <div>\n      <ul>\n        {files.map((name) => (\n          <li key={name}>\n            <span>{name}: waiting</span>\n          </li>\n        ))}\n      </ul>\n      <button>Upload</button>\n    </div>\n  );\n}",
+  "tests": "const setup = async (files = ['a', 'b']) => { const jobs = []; const upload = (name, onProgress) => new Promise((resolve, reject) => jobs.push({ name, progress: (p) => React.act(async () => onProgress(p)), ok: () => React.act(async () => resolve()), fail: () => React.act(async () => reject(new Error('x'))) })); await render(<UploadList files={files} upload={upload} />); return jobs; };\nconst states = () => screen.getAllByRole('listitem').map((li) => li.querySelector('span').textContent);\nconst start = () => user.click(screen.getByRole('button', { name: 'Upload' }));\ntest({ sr: \"napredak\", en: \"progress\" }, async () => {\n  const jobs = await setup();\n  expect(states()).toEqual(['a: waiting', 'b: waiting']);\n  await start();\n  expect([jobs.map((j) => j.name), screen.queryByRole('button', { name: 'Upload' })]).toEqual([['a', 'b'], null]);\n  await jobs[1].progress(40); await jobs[0].ok();\n  expect(states()).toEqual(['a: done', 'b: 40%']);\n  screen.getByText('Total: 70%');\n  await jobs[1].ok();\n  screen.getByText('All done');\n});\ntest({ sr: \"neuspeh i ponovni pokušaj\", en: \"a failure and another try\" }, async () => {\n  const jobs = await setup();\n  await start();\n  await jobs[0].progress(50); await jobs[0].fail(); await jobs[1].ok();\n  expect(states()).toEqual(['a: failed', 'b: done']);\n  screen.getByText('Total: 50%');\n  await user.click(screen.getByRole('button', { name: 'Retry a' }));\n  expect([jobs.length, jobs[2].name, screen.queryByRole('button', { name: 'Retry a' })]).toEqual([3, 'a', null]);\n  await jobs[2].progress(10);\n  expect(states()[0]).toBe('a: 10%');\n  await jobs[2].ok();\n  screen.getByText('All done');\n});",
+  "hiddenTests": "test(\"rounding, progress of several at once\", async () => {\n  const jobs = await setup(['a', 'b', 'c']);\n  screen.getByText('Total: 0%');\n  await start();\n  await React.act(async () => { jobs[0].progress(50); jobs[1].progress(50); });\n  screen.getByText('Total: 33%');\n  expect(states()).toEqual(['a: 50%', 'b: 50%', 'c: 0%']);\n  expect(screen.queryByText('All done')).toBe(null);\n  await jobs[0].ok(); await jobs[1].fail(); await jobs[2].ok();\n  expect(screen.queryByText('All done')).toBe(null);\n  screen.getByText('Total: 67%');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje po imenu",
+        "en": "State by name"
+      },
+      "code": "import { useState } from 'react';\n\nconst WAITING = { state: 'waiting', percent: 0 };\n\nfunction UploadList({ files, upload }) {\n  const [uploads, setUploads] = useState({});\n  const [started, setStarted] = useState(false);\n  const infoOf = (name) => uploads[name] ?? WAITING;\n\n  const update = (name, state, percent) => setUploads((old) => ({ ...old, [name]: { state, percent } }));\n\n  async function start(name) {\n    update(name, 'running', 0);\n    try {\n      await upload(name, (percent) => update(name, 'running', percent));\n      update(name, 'done', 100);\n    } catch {\n      update(name, 'failed', 0);\n    }\n  }\n  function startAll() {\n    setStarted(true);\n    files.forEach(start);\n  }\n\n  const total = files.reduce((sum, name) => sum + infoOf(name).percent, 0) / files.length;\n  return (\n    <div>\n      <ul>\n        {files.map((name) => {\n          const { state, percent } = infoOf(name);\n          return (\n            <li key={name}>\n              <span>\n                {name}: {state === 'running' ? `${percent}%` : state}\n              </span>\n              {state === 'failed' && (\n                <button aria-label={`Retry ${name}`} onClick={() => start(name)}>\n                  Retry\n                </button>\n              )}\n            </li>\n          );\n        })}\n      </ul>\n      <p>Total: {Math.round(total)}%</p>\n      {files.every((name) => infoOf(name).state === 'done') && <p>All done</p>}\n      {!started && <button onClick={startAll}>Upload</button>}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Za svaki fajl čuvamo stanje i procenat. Fajl bez zapisa još čeka.",
+            "en": "For every file we keep a state and a percentage. A file without an entry is still waiting."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "Više fajlova javlja napredak u isto vreme. Funkcija u `setUploads` svaki put polazi od poslednjeg stanja, pa jedan ne gazi drugog.",
+            "en": "Several files report progress at the same time. The function in `setUploads` starts from the last state every time, so one does not overwrite another."
+          }
+        },
+        {
+          "lines": [
+            12,
+            51
+          ],
+          "text": {
+            "sr": "`try/catch` je oko jednog fajla, pa njegov neuspeh ne dira ostale. Ponovni pokušaj je ista funkcija.",
+            "en": "The `try/catch` is around one file, so its failure does not touch the others. Another try is the same function."
+          }
+        }
+      ]
+    }
+  ]
+}

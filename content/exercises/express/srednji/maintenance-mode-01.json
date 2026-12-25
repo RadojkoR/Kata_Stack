@@ -1,0 +1,64 @@
+{
+  "id": "maintenance-mode-01",
+  "title": {
+    "sr": "Sajt je na održavanju",
+    "en": "The site is under maintenance"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "middleware",
+    "state",
+    "routing"
+  ],
+  "description": {
+    "sr": "Tokom prebacivanja baze sajt mora na kratko da stane, ali admin i dalje treba da radi.\n\nNapiši:\n- `PUT /admin/maintenance` sa `{ on: true, minutes: 10 }` ili `{ on: false }` → 204; traži zaglavlje `X-Admin: secret`, inače 403 i `{ error: 'Admins only' }`\n- middleware koji, dok je održavanje uključeno, na sve zahteve odgovara 503, `{ error: 'Back soon' }` i zaglavljem `Retry-After` sa brojem sekundi\n\nIzuzeci koji uvek prolaze:\n- `GET /health`\n- zahtevi sa ispravnim zaglavljem `X-Admin`\n\n`minutes` nije obavezan; podrazumevano je 5. Rute u početnom kodu ostaju iste.\n\nPrimer: posle `{ \"on\": true, \"minutes\": 10 }`, `GET /products` → 503 i `Retry-After: 600`.",
+    "en": "While the database is being moved, the site must stop for a short time, but the admin should still be able to work.\n\nWrite:\n- `PUT /admin/maintenance` with `{ on: true, minutes: 10 }` or `{ on: false }` → 204; it needs the header `X-Admin: secret`, otherwise 403 and `{ error: 'Admins only' }`\n- a middleware that, while maintenance is on, answers all requests with 503, `{ error: 'Back soon' }` and the header `Retry-After` with the number of seconds\n\nThe exceptions that always pass:\n- `GET /health`\n- requests with the right `X-Admin` header\n\n`minutes` is not required; 5 is the default. The routes in the starter code stay the same.\n\nExample: after `{ \"on\": true, \"minutes\": 10 }`, `GET /products` → 503 and `Retry-After: 600`."
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n\n  app.get('/health', (req, res) => res.json({ ok: true }));\n  app.get('/products', (req, res) => res.json(['Mouse']));\n  // your code\n\n  return app;\n}",
+  "tests": "const setup = () => { const app = createApp(); return { set: async (body, key = 'secret') => { const res = await request(app).put('/admin/maintenance').set('X-Admin', key).send(body); return res.status; }, get: async (path, key) => { let r = request(app).get(path); if (key) r = r.set('X-Admin', key); const res = await r; return [res.status, res.headers['retry-after'], res.body]; } }; };\ntest({ sr: \"uključeno i isključeno\", en: \"on and off\" }, async () => {\n  const { set, get } = setup();\n  expect((await get('/products'))[0]).toBe(200);\n  expect(await set({ on: true, minutes: 10 })).toBe(204);\n  expect(await get('/products')).toEqual([503, '600', { error: 'Back soon' }]);\n  expect(await set({ on: false })).toBe(204);\n  expect((await get('/products'))[0]).toBe(200);\n});\ntest({ sr: \"izuzeci\", en: \"the exceptions\" }, async () => {\n  const { set, get } = setup();\n  await set({ on: true });\n  expect((await get('/health'))[0]).toBe(200);\n  expect((await get('/products', 'secret'))[0]).toBe(200);\n});",
+  "hiddenTests": "test(\"a wrong key, the default, unknown addresses, separate applications\", async () => {\n  const { set, get } = setup();\n  expect(await set({ on: true }, 'guess')).toBe(403);\n  expect((await get('/products'))[0]).toBe(200);\n  await set({ on: true });\n  expect((await get('/products', 'guess')).slice(0, 2)).toEqual([503, '300']);\n  expect((await get('/nope'))[0]).toBe(503);\n  expect(await set({ on: true }, 'guess')).toBe(503);\n  expect((await setup().get('/products'))[0]).toBe(200);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Middleware pre ruta",
+        "en": "A middleware before the routes"
+      },
+      "code": "const express = require('express');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  let retryAfter = null;\n  const isAdmin = (req) => req.get('X-Admin') === 'secret';\n\n  app.get('/health', (req, res) => res.json({ ok: true }));\n\n  app.use((req, res, next) => {\n    if (retryAfter === null || isAdmin(req)) return next();\n    res.status(503).set('Retry-After', String(retryAfter)).json({ error: 'Back soon' });\n  });\n\n  app.put('/admin/maintenance', (req, res) => {\n    if (!isAdmin(req)) return res.status(403).json({ error: 'Admins only' });\n    const { on, minutes = 5 } = req.body;\n    retryAfter = on ? minutes * 60 : null;\n    res.status(204).end();\n  });\n\n  app.get('/products', (req, res) => res.json(['Mouse']));\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "`retryAfter` je `null` kad održavanje nije uključeno, a inače broj sekundi.",
+            "en": "`retryAfter` is `null` when maintenance is off, and otherwise a number of seconds."
+          }
+        },
+        {
+          "lines": [
+            9,
+            9
+          ],
+          "text": {
+            "sr": "`/health` stoji pre provere, pa za njega ne treba poseban uslov.",
+            "en": "`/health` stands before the check, so it needs no separate condition."
+          }
+        },
+        {
+          "lines": [
+            11,
+            26
+          ],
+          "text": {
+            "sr": "Sve ispod ovoga staje tokom održavanja.",
+            "en": "Everything below this stops during maintenance."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "safe-sort-sql-01",
+  "title": {
+    "sr": "Sortiranje iz adrese",
+    "en": "Sorting from the address"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "query-params",
+    "order-by",
+    "security"
+  ],
+  "description": {
+    "sr": "Dopuni `GET /products` parametrom `sort`, npr. `?sort=-price,name`:\n- polja su odvojena zarezom, a minus znači opadajuće\n- dozvoljena su samo polja `name`, `price` i `stock`; za bilo šta drugo, i za prazan `sort`, vrati 400 i `{ error: 'Cannot sort by <polje>' }`\n- bez parametra se sortira po `id`; `id` je i poslednje merilo kad su proizvodi po svemu ostalom isti\n\nIme kolone ne može da se pošalje kao `$1`, pa mora drugačije da se obezbedi.\n\nRezultat je niz `{ id, name, price, stock }`.\n\nPrimeri:\n- `?sort=-price` → prvi je Laptop\n- `?sort=stock` → Mouse (4), pa Speaker (6), jer je kod oba stanje 0\n- `?sort=password` → 400, `Cannot sort by password`",
+    "en": "Extend `GET /products` with the parameter `sort`, such as `?sort=-price,name`:\n- the fields are separated by a comma, and a minus means descending\n- only the fields `name`, `price` and `stock` are allowed; for anything else, and for an empty `sort`, return 400 and `{ error: 'Cannot sort by <field>' }`\n- without the parameter it is sorted by `id`; `id` is also the last criterion when products are the same in everything else\n\nA column name cannot be sent as `$1`, so it must be secured in another way.\n\nThe result is an array of `{ id, name, price, stock }`.\n\nExamples:\n- `?sort=-price` → Laptop is first\n- `?sort=stock` → Mouse (4), then Speaker (6), because the stock of both is 0\n- `?sort=password` → 400, `Cannot sort by password`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/products', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price, stock FROM products ORDER BY id');\n  res.json(rows);\n});",
+  "tests": "const get = async (query) => { const res = await request(app).get('/products' + query); return res.status === 200 ? res.body.map((p) => p.id) : [res.status, res.body.error]; };\ntest({ sr: \"rastuće i opadajuće\", en: \"ascending and descending\" }, async () => {\n  expect(await get('?sort=-price')).toEqual([1, 8, 2, 6, 5, 3, 4, 7]);\n  expect((await get('?sort=stock')).slice(0, 3)).toEqual([4, 6, 1]);\n  expect(await get('')).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);\n});\ntest({ sr: \"nepoznato polje\", en: \"an unknown field\" }, async () => {\n  expect(await get('?sort=password')).toEqual([400, 'Cannot sort by password']);\n  expect(await get('?sort=price,-id')).toEqual([400, 'Cannot sort by id']);\n});",
+  "hiddenTests": "test(\"several fields, injection, empty, ties\", async () => {\n  expect((await get('?sort=stock,-name')).slice(0, 2)).toEqual([6, 4]);\n  expect((await get('?sort=-stock')).slice(-2)).toEqual([4, 6]);\n  expect((await get('?sort=' + encodeURIComponent('price;DROP TABLE products')))[0]).toBe(400);\n  expect((await get('?sort='))[0]).toBe(400);\n  expect((await get('?sort=constructor'))[0]).toBe(400);\n  expect((await get('?sort=--price'))[0]).toBe(400);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spisak dozvoljenih kolona",
+        "en": "A list of allowed columns"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\nconst SORTABLE = ['name', 'price', 'stock'];\n\napp.get('/products', async (req, res) => {\n  const { sort } = req.query;\n  const order = [];\n  if (sort !== undefined) {\n    for (const part of String(sort).split(',')) {\n      const field = part.replace(/^-/, '');\n      if (!SORTABLE.includes(field)) return res.status(400).json({ error: `Cannot sort by ${field}` });\n      order.push(`${field} ${part.startsWith('-') ? 'DESC' : 'ASC'}`);\n    }\n  }\n  order.push('id');\n  const { rows } = await pool.query(`SELECT id, name, price, stock FROM products ORDER BY ${order.join(', ')}`);\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Kolone koje klijent sme da izabere.",
+            "en": "The columns a client may choose."
+          }
+        },
+        {
+          "lines": [
+            11,
+            17
+          ],
+          "text": {
+            "sr": "Tekst iz adrese se samo poredi sa spiskom. Kad je isti kao naše ime kolone, bezbedan je za upit.",
+            "en": "The text from the address is only compared with the list. When it is the same as our column name, it is safe for the query."
+          }
+        },
+        {
+          "lines": [
+            18,
+            21
+          ],
+          "text": {
+            "sr": "Bez poslednjeg merila baza sme da vrati iste redove svaki put drugačije, pa bi strane spiska preskakale proizvode.",
+            "en": "Without a last criterion the database may return equal rows differently every time, so the pages of a list would skip products."
+          }
+        }
+      ]
+    }
+  ]
+}

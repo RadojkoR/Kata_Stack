@@ -28,4 +28,7 @@ Rešenja koriste noviji JavaScript (`toSorted`, `at`, `?.`, `??`, `async/await`)
 
 ## Stanje
 
-Početnik: po 50 zadataka u obe oblasti, redom iz `content/order/`. Srednji i expert još nemaju zadataka.
+Početnik i srednji: po 50 zadataka u obe oblasti, redom iz `content/order/`. Expert još nema zadataka.
+
+- Express srednji: 25 zadataka bez baze (`express`) i 25 sa bazom (`express-pg`). Kod ovih drugih se pored koda vidi `schema.sql`; tabele koje test sam pravi moraju da budu u opisu.
+- React srednji: hookovi, forme, učitavanje i zakasneli odgovori, kontekst, pristupačnost, brzina prikaza.

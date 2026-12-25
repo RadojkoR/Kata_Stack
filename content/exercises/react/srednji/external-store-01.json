@@ -1,0 +1,69 @@
+{
+  "id": "external-store-01",
+  "title": {
+    "sr": "Stanje van React-a",
+    "en": "State outside React"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "state",
+    "closures"
+  ],
+  "description": {
+    "sr": "Biblioteke za stanje, kao Zustand, čuvaju podatke van komponenti. Za čitanje takvog stanja React ima hook `useSyncExternalStore(subscribe, getSnapshot)`:\n- `subscribe(listener)` prijavljuje funkciju koja se zove pri svakoj promeni i vraća funkciju za odjavu\n- `getSnapshot()` vraća trenutnu vrednost; komponenta se prikazuje ponovo samo ako je ona drugačija\n\nNapiši:\n- `createStore(initial)` → `{ getState, setState, subscribe }`; `setState(changes)` prima objekat ili funkciju `(state) => objekat` i dodaje ga preko starog stanja, praveći nov objekat\n- `useStore(store, select)` → vrednost `select(state)`; komponenta se prikazuje ponovo samo kad se ta vrednost promeni\n\nPrimer: `Name` čita `s.name`, a `Age` čita `s.age`. Posle `store.setState({ age: 31 })` ponovo se prikazuje samo `Age`.",
+    "en": "State libraries, such as Zustand, keep the data outside components. To read such state React has the hook `useSyncExternalStore(subscribe, getSnapshot)`:\n- `subscribe(listener)` registers a function called at every change and returns a function for unsubscribing\n- `getSnapshot()` returns the current value; the component renders again only if it is different\n\nWrite:\n- `createStore(initial)` → `{ getState, setState, subscribe }`; `setState(changes)` accepts an object or a function `(state) => object` and puts it over the old state, making a new object\n- `useStore(store, select)` → the value `select(state)`; the component renders again only when that value changes\n\nExample: `Name` reads `s.name`, and `Age` reads `s.age`. After `store.setState({ age: 31 })` only `Age` renders again."
+  },
+  "preview": "<Profile store={createStore({ name: 'Ana', age: 30 })} onRender={() => {}} />",
+  "starterCode": "import { useSyncExternalStore } from 'react';\n\nfunction createStore(initial) {\n  // your code\n  return { getState: () => initial, setState(changes) {}, subscribe(listener) {} };\n}\n\nfunction useStore(store, select) {\n  // your code\n  return select(store.getState());\n}\n\nfunction Name({ store, onRender }) {\n  onRender('name');\n  return <p>Name: {useStore(store, (s) => s.name)}</p>;\n}\n\nfunction Age({ store, onRender }) {\n  onRender('age');\n  return <p>Age: {useStore(store, (s) => s.age)}</p>;\n}\n\nfunction Profile({ store, onRender }) {\n  return (\n    <div>\n      <Name store={store} onRender={onRender} />\n      <Age store={store} onRender={onRender} />\n      <button onClick={() => store.setState((s) => ({ age: s.age + 1 }))}>Birthday</button>\n    </div>\n  );\n}",
+  "tests": "const setup = async () => { const store = createStore({ name: 'Ana', age: 30 }); const log = []; const view = await render(<Profile store={store} onRender={(x) => { log.push(x); }} />); log.length = 0; return { store, log, ...view }; };\ntest({ sr: \"klik i promena spolja\", en: \"a click and a change from outside\" }, async () => {\n  const { store } = await setup();\n  await user.click(screen.getByRole('button'));\n  screen.getByText('Age: 31');\n  await React.act(async () => store.setState({ name: 'Iva' }));\n  screen.getByText('Name: Iva');\n  expect(store.getState()).toEqual({ name: 'Iva', age: 31 });\n});\ntest({ sr: \"samo ko čita promenjeno\", en: \"only who reads the changed part\" }, async () => {\n  const { store, log } = await setup();\n  await React.act(async () => store.setState({ age: 31 }));\n  expect(log).toEqual(['age']);\n  await React.act(async () => store.setState({ age: 31 }));\n  expect(log).toEqual(['age']);\n});",
+  "hiddenTests": "test(\"the old object stays, unsubscribing, separate stores\", async () => {\n  const { store, unmount, log } = await setup();\n  const old = store.getState();\n  await React.act(async () => store.setState({ age: 1 }));\n  expect([old, old === store.getState()]).toEqual([{ name: 'Ana', age: 30 }, false]);\n  const heard = [];\n  const stop = store.subscribe(() => heard.push(store.getState().age));\n  await React.act(async () => store.setState((s) => ({ age: s.age + 1 })));\n  stop();\n  await React.act(async () => store.setState({ age: 9 }));\n  expect(heard).toEqual([2]);\n  await unmount();\n  log.length = 0;\n  await React.act(async () => store.setState({ age: 10 }));\n  expect(log).toEqual([]);\n  expect(createStore({ a: 1 }).getState()).toEqual({ a: 1 });\n  let removed = 0;\n  const fake = { getState: () => ({ v: 7 }), subscribe: () => () => { removed++; } };\n  function Probe() { return <p>{useStore(fake, (s) => s.v)}</p>; }\n  const probe = await render(<Probe />);\n  screen.getByText('7');\n  await probe.unmount();\n  expect(removed).toBe(1);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prodavnica i useSyncExternalStore",
+        "en": "A store and useSyncExternalStore"
+      },
+      "code": "import { useSyncExternalStore } from 'react';\n\nfunction createStore(initial) {\n  let state = initial;\n  const listeners = new Set();\n  return {\n    getState: () => state,\n    setState(changes) {\n      state = { ...state, ...(typeof changes === 'function' ? changes(state) : changes) };\n      listeners.forEach((listener) => listener());\n    },\n    subscribe(listener) {\n      listeners.add(listener);\n      return () => listeners.delete(listener);\n    },\n  };\n}\n\nfunction useStore(store, select) {\n  return useSyncExternalStore(store.subscribe, () => select(store.getState()));\n}\n\nfunction Name({ store, onRender }) {\n  onRender('name');\n  return <p>Name: {useStore(store, (s) => s.name)}</p>;\n}\n\nfunction Age({ store, onRender }) {\n  onRender('age');\n  return <p>Age: {useStore(store, (s) => s.age)}</p>;\n}\n\nfunction Profile({ store, onRender }) {\n  return (\n    <div>\n      <Name store={store} onRender={onRender} />\n      <Age store={store} onRender={onRender} />\n      <button onClick={() => store.setState((s) => ({ age: s.age + 1 }))}>Birthday</button>\n    </div>\n  );\n}",
+      "note": {
+        "sr": "`select` mora da vrati istu vrednost dok se stanje ne promeni. `(s) => ({ a: s.a })` pravi nov objekat svaki put, pa bi se prikaz ponavljao bez kraja.",
+        "en": "`select` must return the same value until the state changes. `(s) => ({ a: s.a })` makes a new object every time, so rendering would repeat endlessly."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            17
+          ],
+          "text": {
+            "sr": "Stanje i slušaoci su u funkciji `createStore`. Jedini način da se stanje promeni je `setState`, koji sve obavesti.",
+            "en": "The state and the listeners are inside the function `createStore`. The only way to change the state is `setState`, which tells everyone."
+          }
+        },
+        {
+          "lines": [
+            19,
+            21
+          ],
+          "text": {
+            "sr": "Svi slušaoci se pozovu pri svakoj promeni, ali React poredi samo izabranu vrednost. Kad je ista, prikaz se preskače.",
+            "en": "All listeners are called at every change, but React compares only the selected value. When it is the same, rendering is skipped."
+          }
+        },
+        {
+          "lines": [
+            23,
+            41
+          ],
+          "text": {
+            "sr": "Komponente iz početnog koda.",
+            "en": "The components from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

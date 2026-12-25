@@ -1,0 +1,94 @@
+{
+  "id": "optimistic-like-01",
+  "title": {
+    "sr": "Lajk bez čekanja",
+    "en": "A like without waiting"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "async",
+    "state",
+    "errors"
+  ],
+  "description": {
+    "sr": "Kad korisnik klikne na srce, broj se menja odmah, a server se obaveštava u pozadini. Ako server ne uspe, vraća se staro stanje.\n\nDopuni `LikeButton({ liked, count, save })`. `save(liked)` vraća promise.\n\n- klik odmah menja srce i broj, pa poziva `save` sa novim stanjem\n- dok zahtev traje, novi klikovi se ne primaju\n- ako zahtev ne uspe, vraćaju se staro srce i broj, a piše `Could not save`\n- sledeći klik uklanja tu poruku\n\nDugme ima `aria-label` sa vrednošću `Like` ili `Unlike`, a tekst mu je broj.\n\nPrimer: `liked={false} count={5}` → klik → odmah `6` i `Unlike`; server vrati grešku → `5` i `Like`.",
+    "en": "When the user clicks the heart, the number changes right away, and the server is told in the background. If the server fails, the old state returns.\n\nExtend `LikeButton({ liked, count, save })`. `save(liked)` returns a promise.\n\n- a click changes the heart and the number right away, then calls `save` with the new state\n- while the request lasts, new clicks are not accepted\n- if the request fails, the old heart and number return, and it says `Could not save`\n- the next click removes that message\n\nThe button has an `aria-label` with the value `Like` or `Unlike`, and its text is the number.\n\nExample: `liked={false} count={5}` → a click → right away `6` and `Unlike`; the server returns an error → `5` and `Like`."
+  },
+  "preview": "<LikeButton liked={false} count={5} save={() => new Promise((ok) => setTimeout(ok, 800))} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction LikeButton({ liked, count, save }) {\n  return (\n    <div>\n      <button aria-label={liked ? 'Unlike' : 'Like'}>{count}</button>\n    </div>\n  );\n}",
+  "tests": "const setup = async (props = { liked: false, count: 5 }) => { const calls = []; const save = (liked) => new Promise((resolve, reject) => calls.push({ liked, ok: () => React.act(async () => resolve()), fail: () => React.act(async () => reject(new Error('x'))) })); await render(<LikeButton {...props} save={save} />); return calls; };\nconst shows = (name, count) => expect(screen.getByRole('button', { name }).textContent).toBe(String(count));\ntest({ sr: \"odmah se vidi\", en: \"shown right away\" }, async () => {\n  const calls = await setup();\n  shows('Like', 5);\n  await user.click(screen.getByRole('button'));\n  shows('Unlike', 6);\n  expect(calls.map((c) => c.liked)).toEqual([true]);\n  await calls[0].ok();\n  shows('Unlike', 6);\n});\ntest({ sr: \"vraća se kad ne uspe\", en: \"returns when it fails\" }, async () => {\n  const calls = await setup();\n  await user.click(screen.getByRole('button'));\n  await calls[0].fail();\n  shows('Like', 5);\n  screen.getByText('Could not save');\n});",
+  "hiddenTests": "test(\"clicks while saving, unliking, the message disappears\", async () => {\n  const calls = await setup({ liked: true, count: 1 });\n  await user.click(screen.getByRole('button')); await user.click(screen.getByRole('button'));\n  shows('Like', 0);\n  expect(calls.map((c) => c.liked)).toEqual([false]);\n  await calls[0].ok();\n  await user.click(screen.getByRole('button'));\n  shows('Unlike', 1);\n  await calls[1].fail();\n  shows('Like', 0);\n  await user.click(screen.getByRole('button'));\n  expect(screen.queryByText('Could not save')).toBe(null);\n  shows('Unlike', 1);\n  await calls[2].ok();\n  shows('Unlike', 1);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zapamti i vrati",
+        "en": "Remember and restore"
+      },
+      "code": "import { useState } from 'react';\n\nfunction LikeButton({ liked, count, save }) {\n  const [like, setLike] = useState({ liked, count });\n  const [status, setStatus] = useState('idle');\n\n  async function toggle() {\n    if (status === 'saving') return;\n    const next = { liked: !like.liked, count: like.count + (like.liked ? -1 : 1) };\n    setLike(next);\n    setStatus('saving');\n    try {\n      await save(next.liked);\n      setStatus('idle');\n    } catch {\n      setLike(like);\n      setStatus('error');\n    }\n  }\n\n  return (\n    <div>\n      <button aria-label={like.liked ? 'Unlike' : 'Like'} onClick={toggle}>\n        {like.count}\n      </button>\n      {status === 'error' && <p>Could not save</p>}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Broj i srce su jedno stanje, pa ne mogu da se raziđu.",
+            "en": "The number and the heart are one state, so they cannot get out of step."
+          }
+        },
+        {
+          "lines": [
+            9,
+            29
+          ],
+          "text": {
+            "sr": "`like` je vrednost iz ovog prikaza i ne menja se dok čekamo. Zato je možemo vratiti ako server ne uspe.",
+            "en": "`like` is the value from this render and does not change while we wait. So we can put it back if the server fails."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "useOptimistic",
+        "en": "useOptimistic"
+      },
+      "code": "import { useOptimistic, useState, useTransition } from 'react';\n\nfunction LikeButton({ liked, count, save }) {\n  const [saved, setSaved] = useState({ liked, count });\n  const [shown, setShown] = useOptimistic(saved);\n  const [failed, setFailed] = useState(false);\n  const [isPending, startTransition] = useTransition();\n\n  function toggle() {\n    if (isPending) return;\n    setFailed(false);\n    startTransition(async () => {\n      const next = { liked: !saved.liked, count: saved.count + (saved.liked ? -1 : 1) };\n      setShown(next);\n      try {\n        await save(next.liked);\n        startTransition(() => setSaved(next));\n      } catch {\n        startTransition(() => setFailed(true));\n      }\n    });\n  }\n\n  return (\n    <div>\n      <button aria-label={shown.liked ? 'Unlike' : 'Like'} onClick={toggle}>\n        {shown.count}\n      </button>\n      {failed && <p>Could not save</p>}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "React 19 ima hook baš za ovo: privremena vrednost važi samo dok traje radnja.",
+            "en": "React 19 has a hook for exactly this: the temporary value is valid only while an action lasts."
+          }
+        },
+        {
+          "lines": [
+            9,
+            16
+          ],
+          "text": {
+            "sr": "Kad se radnja završi, prikazuje se ponovo `saved`. Ako server nije uspeo, `saved` se nije ni promenio, pa se staro stanje vrati samo od sebe.",
+            "en": "When the action ends, `saved` is shown again. If the server failed, `saved` never changed, so the old state returns by itself."
+          }
+        },
+        {
+          "lines": [
+            17,
+            32
+          ],
+          "text": {
+            "sr": "Posle `await` izmene stanja ponovo stavljamo u `startTransition`, da bi stigle u istom prikazu u kom nestaje privremena vrednost.",
+            "en": "After `await` we put the state changes into `startTransition` again, so that they arrive in the same render in which the temporary value disappears."
+          }
+        }
+      ]
+    }
+  ]
+}

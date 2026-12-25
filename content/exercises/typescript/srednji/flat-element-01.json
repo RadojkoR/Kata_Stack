@@ -1,0 +1,44 @@
+{
+  "id": "flat-element-01",
+  "title": {
+    "sr": "Tip člana u ugnježdenom nizu",
+    "en": "The member type of a nested array"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "recursion",
+    "conditional-types",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Napiši tip `DeepElement<T>` koji kaže koji je tip članova kad se svi nivoi niza spoje u jedan. Npr. za `number[][]` to je `number`.\n\nPravila:\n- niz može da ima bilo koliko nivoa\n- radi i za `readonly` nizove\n- tip koji nije niz ostaje isti\n\nPrimeri:\n```ts\nDeepElement<number[]>; // number\nDeepElement<string[][][]>; // string\nDeepElement<boolean>; // boolean\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write a type `DeepElement<T>` that says what type the members have when all levels of an array are joined into one. For example, for `number[][]` that is `number`.\n\nRules:\n- an array can have any number of levels\n- it works for `readonly` arrays too\n- a type that is not an array stays the same\n\nExamples:\n```ts\nDeepElement<number[]>; // number\nDeepElement<string[][][]>; // string\nDeepElement<boolean>; // boolean\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type DeepElement<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<DeepElement<number[]>, number>>;\ntype Case2 = Expect<Equal<DeepElement<string[][][]>, string>>;\ntype Case3 = Expect<Equal<DeepElement<boolean>, boolean>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<DeepElement<readonly (readonly 'a'[])[]>, 'a'>>;\ntype Case5 = Expect<Equal<DeepElement<(number | string[])[]>, number | string>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rekurzija",
+        "en": "Recursion"
+      },
+      "code": "type DeepElement<T> = T extends readonly (infer I)[] ? DeepElement<I> : T;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Oblik `readonly (infer I)[]` hvata i obične i `readonly` nizove, jer se običan niz može koristiti kao `readonly`, a obrnuto ne. Za član pozivamo isti tip, sve dok ima nizova.",
+            "en": "The shape `readonly (infer I)[]` catches both ordinary and `readonly` arrays, because an ordinary array can be used as `readonly`, but not the other way round. For the member we call the same type, as long as there are arrays."
+          }
+        }
+      ]
+    }
+  ]
+}

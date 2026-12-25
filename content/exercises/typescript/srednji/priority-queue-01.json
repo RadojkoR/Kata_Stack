@@ -1,0 +1,68 @@
+{
+  "id": "priority-queue-01",
+  "title": {
+    "sr": "Red sa prioritetom",
+    "en": "A priority queue"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "generics",
+    "classes",
+    "data-structures"
+  ],
+  "description": {
+    "sr": "U hitnoj pomoći ne ide prvi ko je prvi došao, nego onaj kome je najhitnije. Napiši klasu `PriorityQueue<T>`:\n\n- `add(item, priority)` dodaje član; manji broj znači hitnije\n- `next()` uklanja i vraća najhitniji član, ili `undefined` ako je red prazan\n- `size` je broj članova; čita se bez zagrada\n\nČlanovi sa istim prioritetom izlaze redom kojim su došli.\n\nPrimer:\n```ts\nconst queue = new PriorityQueue<string>();\nqueue.add('Ana', 3);\nqueue.add('Marko', 1);\nqueue.add('Iva', 3);\nqueue.next(); // 'Marko'\nqueue.next(); // 'Ana'\nqueue.size;   // 1\n```",
+    "en": "In an emergency room the first to go is not the first to come, but the most urgent one. Write a class `PriorityQueue<T>`:\n\n- `add(item, priority)` adds a member; a smaller number means more urgent\n- `next()` removes and returns the most urgent member, or `undefined` if the queue is empty\n- `size` is the number of members; it is read without parentheses\n\nMembers with the same priority leave in the order they came.\n\nExample:\n```ts\nconst queue = new PriorityQueue<string>();\nqueue.add('Ana', 3);\nqueue.add('Marko', 1);\nqueue.add('Iva', 3);\nqueue.next(); // 'Marko'\nqueue.next(); // 'Ana'\nqueue.size;   // 1\n```"
+  },
+  "starterCode": "class PriorityQueue<T> {\n  get size(): number {\n    // your code\n    return -1;\n  }\n\n  add(item: T, priority: number): void {\n    // your code\n  }\n\n  next(): T | undefined {\n    // your code\n    return undefined;\n  }\n}",
+  "tests": "test({ sr: \"najhitniji prvi\", en: \"the most urgent first\" }, async () => {\n  const queue = new PriorityQueue<string>();\n  queue.add('Ana', 3);\n  queue.add('Marko', 1);\n  queue.add('Iva', 3);\n  expect([queue.next(), queue.next(), queue.size]).toEqual(['Marko', 'Ana', 1]);\n});",
+  "hiddenTests": "test(\"empty, mixed adding, equal priorities\", async () => {\n  const queue = new PriorityQueue<number>();\n  expect([queue.next(), queue.size]).toEqual([undefined, 0]);\n  queue.add(1, 10); queue.add(2, 9); queue.add(3, 10); queue.add(4, 0);\n  expect(queue.next()).toBe(4);\n  queue.add(5, 9);\n  expect([queue.next(), queue.next(), queue.next(), queue.next(), queue.next()]).toEqual([2, 5, 1, 3, undefined]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ubacivanje na pravo mesto",
+        "en": "Inserting in the right place"
+      },
+      "code": "class PriorityQueue<T> {\n  #entries: { item: T; priority: number }[] = [];\n\n  get size(): number {\n    return this.#entries.length;\n  }\n\n  add(item: T, priority: number): void {\n    const index = this.#entries.findIndex((entry) => entry.priority > priority);\n    this.#entries.splice(index === -1 ? this.size : index, 0, { item, priority });\n  }\n\n  next(): T | undefined {\n    return this.#entries.shift()?.item;\n  }\n}",
+      "note": {
+        "sr": "Za hiljade članova se koristi struktura koja se zove heap, u kojoj je dodavanje brže.",
+        "en": "For thousands of members a structure called a heap is used, where adding is faster."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Uz svaki član čuvamo i prioritet, a niz držimo uvek sortiran.",
+            "en": "With every member we also keep its priority, and we keep the array sorted at all times."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "Tražimo prvog koji je **manje** hitan i staje ispred njega. Znak je `>`, a ne `>=`, pa novi član ide iza onih sa istim prioritetom.",
+            "en": "We look for the first one that is **less** urgent and go in front of it. The sign is `>`, not `>=`, so a new member goes behind those with the same priority."
+          }
+        },
+        {
+          "lines": [
+            10,
+            16
+          ],
+          "text": {
+            "sr": "`-1` znači da takvog nema, pa član ide na kraj.",
+            "en": "`-1` means there is none, so the member goes to the end."
+          }
+        }
+      ]
+    }
+  ]
+}

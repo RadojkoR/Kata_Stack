@@ -1,0 +1,54 @@
+{
+  "id": "above-average-order-01",
+  "title": {
+    "sr": "Porudžbine veće od prosečne",
+    "en": "Orders larger than average"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "subqueries",
+    "aggregation",
+    "joins"
+  ],
+  "description": {
+    "sr": "Izračunaj vrednost svake porudžbine, pa prikaži samo one koje su veće od prosečne vrednosti porudžbine.\n\nKolone, ovim redom: `order_id`, `total`. Status nije bitan.\n\n- `total` je zbir `price * quantity`\n- prosek se računa od vrednosti porudžbina, a ne od pojedinačnih stavki\n\nRedovi idu po `total`, od najvećeg, pa po `order_id`.\n\nIsti račun možeš da napišeš jednom, daš mu ime i koristiš ga više puta: `WITH ime AS (SELECT ...) SELECT ... FROM ime`.\n\nRezultat:\n```\norder_id | total\n1 | 940\n7 | 900\n```",
+    "en": "Calculate the value of every order, then show only those larger than the average value of an order.\n\nThe columns, in this order: `order_id`, `total`. The status does not matter.\n\n- `total` is the sum of `price * quantity`\n- the average is calculated from the values of the orders, not from single items\n\nThe rows go by `total`, from the greatest, then by `order_id`.\n\nYou can write the same calculation once, give it a name and use it several times: `WITH name AS (SELECT ...) SELECT ... FROM name`.\n\nThe result:\n```\norder_id | total\n1 | 940\n7 | 900\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"veće od prosečne\",\"en\":\"larger than average\"},\"columns\":[\"order_id\",\"total\"],\"rows\":[[1,940],[7,900]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other prices\",\"setup\":\"UPDATE products SET price = 100 WHERE id = 1; UPDATE order_items SET quantity = 10 WHERE order_id = 2 AND product_id = 7;\",\"columns\":[\"order_id\",\"total\"],\"rows\":[[5,300],[3,200]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan CTE, dve upotrebe",
+        "en": "One CTE, two uses"
+      },
+      "code": "WITH totals AS (\n  SELECT i.order_id, SUM(p.price * i.quantity) AS total\n  FROM order_items i\n  JOIN products p ON p.id = i.product_id\n  GROUP BY i.order_id\n)\nSELECT order_id, total\nFROM totals\nWHERE total > (SELECT AVG(total) FROM totals)\nORDER BY total DESC, order_id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`totals` je kao privremena tabela sa vrednošću svake porudžbine.",
+            "en": "`totals` is like a temporary table with the value of every order."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Koristimo je dvaput: za redove i za prosek.",
+            "en": "We use it twice: for the rows and for the average."
+          }
+        }
+      ]
+    }
+  ]
+}

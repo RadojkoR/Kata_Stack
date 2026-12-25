@@ -1,0 +1,101 @@
+{
+  "id": "shop-142-broken-cart",
+  "title": {
+    "sr": "Nekim kupcima se otvori prazna bela strana",
+    "en": "Some customers get a blank white page"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "json",
+    "errors",
+    "validation",
+    "state"
+  ],
+  "type": "ticket",
+  "key": "SHOP-142",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Nekoliko stalnih kupaca vidi samo belu stranu. Kad obrišu podatke pregledača, opet radi.“\n\nKorpa se čuva u pregledaču. Pre meseca je čuvana drugačije, pa stalnim kupcima tamo stoji stari oblik. Čitanje je u `lib/cartStorage.js`, a `storage` (kao `localStorage`) dolazi spolja.\n\nGotovo je kad:\n- novi oblik je niz: `[{ \"id\": 4, \"quantity\": 2 }]`\n- stari oblik, objekat sa brojem proizvoda i količinom, npr. `{ \"4\": 2, \"3\": 1 }`, pretvara se u novi: korpa se ne gubi\n- tekst koji nije ispravan JSON, ili je nešto treće, znači praznu korpu\n- stavka čiji `id` nije u `products.js` ili čija količina nije ceo broj od 1 naviše se izbacuje, a ostale ostaju\n- ako pregledač ne dozvoljava čitanje ili upis (`getItem` ili `setItem` baci grešku), sajt radi, samo ne pamti\n- `More` povećava količinu i čuva korpu u novom obliku\n\nPrimer: u `storage` piše `{\"4\":2}` → na strani je `Mouse: 2`, a posle klika na `More Mouse` čuva se `[{\"id\":4,\"quantity\":3}]`.",
+    "en": "**Reported by: Tea, support**\n\n\"A few regular customers see only a white page. When they delete the browser data, it works again.\"\n\nThe cart is stored in the browser. A month ago it was stored differently, so regular customers still have the old form there. The reading is in `lib/cartStorage.js`, and `storage` (like `localStorage`) comes from outside.\n\nDone when:\n- the new form is an array: `[{ \"id\": 4, \"quantity\": 2 }]`\n- the old form, an object with the product number and the quantity, such as `{ \"4\": 2, \"3\": 1 }`, is turned into the new one: the cart is not lost\n- a text that is not valid JSON, or is something else, means an empty cart\n- an item whose `id` is not in `products.js` or whose quantity is not a whole number from 1 up is dropped, and the others stay\n- if the browser does not allow reading or writing (`getItem` or `setItem` throws an error), the site works, it just does not remember\n- `More` increases the quantity and saves the cart in the new form\n\nExample: `storage` has `{\"4\":2}` → the page says `Mouse: 2`, and after a click on `More Mouse` it saves `[{\"id\":4,\"quantity\":3}]`."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport { loadCart, saveCart } from './lib/cartStorage';\nimport { PRODUCTS } from './products';\n\nexport default function App({ storage }) {\n  const [cart, setCart] = useState(() => loadCart(storage));\n\n  function more(id) {\n    const next = cart.map((item) => (item.id === id ? { ...item, quantity: item.quantity + 1 } : item));\n    setCart(next);\n    saveCart(storage, next);\n  }\n\n  return (\n    <main>\n      <h1>Your cart</h1>\n      {cart.length === 0 && <p>The cart is empty</p>}\n      <ul>\n        {cart.map(({ id, quantity }) => (\n          <li key={id}>\n            <span>\n              {PRODUCTS[id]}: {quantity}\n            </span>{' '}\n            <button aria-label={`More ${PRODUCTS[id]}`} onClick={() => more(id)}>\n              +\n            </button>\n          </li>\n        ))}\n      </ul>\n    </main>\n  );\n}"
+    },
+    {
+      "name": "lib/cartStorage.js",
+      "code": "import { PRODUCTS } from '../products';\n\nconst KEY = 'cart';\n\nexport function loadCart(storage) {\n  return JSON.parse(storage.getItem(KEY)) ?? [];\n}\n\nexport function saveCart(storage, cart) {\n  storage.setItem(KEY, JSON.stringify(cart));\n}"
+    },
+    {
+      "name": "products.js",
+      "code": "export const PRODUCTS = {\n  3: 'Keyboard',\n  4: 'Mouse',\n  7: 'USB cable',\n};"
+    }
+  ],
+  "tests": "const fake = (text = null) => ({ text, getItem() { return this.text; }, setItem(_key, value) { this.text = value; } });\nconst rows = () => screen.queryAllByRole('listitem').map((li) => li.querySelector('span').textContent);\nconst open = async (text) => { const storage = fake(text); const view = await render(<App storage={storage} />); return { storage, ...view }; };\ntest({ sr: 'novi oblik i prva poseta', en: 'the new form and a first visit' }, async () => {\n  const { unmount } = await open('[{\"id\":4,\"quantity\":2},{\"id\":7,\"quantity\":1}]');\n  expect(rows()).toEqual(['Mouse: 2', 'USB cable: 1']);\n  await unmount();\n  await open(null);\n  screen.getByText('The cart is empty');\n});\ntest({ sr: 'stari oblik se pretvara', en: 'the old form is converted' }, async () => {\n  const { storage } = await open('{\"4\":2}');\n  expect(rows()).toEqual(['Mouse: 2']);\n  await user.click(screen.getByRole('button', { name: 'More Mouse' }));\n  expect(JSON.parse(storage.text)).toEqual([{ id: 4, quantity: 3 }]);\n});\ntest({ sr: 'pokvaren tekst', en: 'a broken text' }, async () => {\n  await open('{\"4\":');\n  screen.getByText('The cart is empty');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Podacima iz pregledača se ne veruje",
+        "en": "Data from the browser is not trusted"
+      },
+      "files": [
+        {
+          "name": "lib/cartStorage.js",
+          "code": "import { PRODUCTS } from '../products';\n\nconst KEY = 'cart';\n\nconst isValid = (item) =>\n  Object.hasOwn(PRODUCTS, item?.id) && Number.isInteger(item.quantity) && item.quantity >= 1;\n\nfunction toItems(data) {\n  if (Array.isArray(data)) return data;\n  if (typeof data !== 'object' || data === null) return [];\n  return Object.entries(data).map(([id, quantity]) => ({ id: Number(id), quantity }));\n}\n\nexport function loadCart(storage) {\n  try {\n    return toItems(JSON.parse(storage.getItem(KEY))).filter(isValid);\n  } catch {\n    return [];\n  }\n}\n\nexport function saveCart(storage, cart) {\n  try {\n    storage.setItem(KEY, JSON.stringify(cart));\n  } catch {\n    // The cart just will not be remembered.\n  }\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "lib/cartStorage.js",
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Pravilo za jednu stavku. `item?.` podnosi i `null` u nizu, a `hasOwn` ne prihvata nasleđena imena kao `toString`.",
+            "en": "The rule for one item. `item?.` copes with a `null` in the array too, and `hasOwn` does not accept inherited names such as `toString`."
+          }
+        },
+        {
+          "file": "lib/cartStorage.js",
+          "lines": [
+            8,
+            12
+          ],
+          "text": {
+            "sr": "Oba oblika se svode na isti niz, pa ostatak aplikacije ne zna da je stari ikad postojao. Ključevi objekta su tekst, a `id` je broj.",
+            "en": "Both forms are reduced to the same array, so the rest of the application does not know that the old one ever existed. The keys of an object are text, and an `id` is a number."
+          }
+        },
+        {
+          "file": "lib/cartStorage.js",
+          "lines": [
+            14,
+            20
+          ],
+          "text": {
+            "sr": "`try` obuhvata i čitanje i `JSON.parse`, jer oba mogu da bace grešku. Kod je pozvan tokom prvog prikaza, pa je neuhvaćena greška rušila celu stranu.",
+            "en": "The `try` covers both the reading and `JSON.parse`, because both can throw. The code is called during the first render, so an uncaught error brought down the whole page."
+          }
+        },
+        {
+          "file": "lib/cartStorage.js",
+          "lines": [
+            23,
+            27
+          ],
+          "text": {
+            "sr": "Upis može da ne uspe kad je memorija puna ili zabranjena. Korpa na ekranu i dalje radi.",
+            "en": "Writing can fail when the storage is full or forbidden. The cart on the screen still works."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App storage={{ getItem: () => '{\"4\":2,\"3\":1}', setItem() {} }} />",
+  "hiddenTests": "test('something else entirely', async () => {\n  for (const text of ['5', '\"cart\"', 'true', 'null', '', '[]', '{}', '[null, 5, \"x\"]']) {\n    const { unmount } = await open(text);\n    screen.getByText('The cart is empty');\n    await unmount();\n  }\n});\ntest('invalid items are dropped, the others stay', async () => {\n  const { unmount } = await open('[{\"id\":99,\"quantity\":1},{\"id\":4,\"quantity\":0},{\"id\":3,\"quantity\":\"2\"},{\"id\":7,\"quantity\":4},{\"id\":\"toString\",\"quantity\":1}]');\n  expect(rows()).toEqual(['USB cable: 4']);\n  await unmount();\n  await open('{\"99\":1,\"4\":1.5,\"3\":6}');\n  expect(rows()).toEqual(['Keyboard: 6']);\n});\ntest('a browser that does not allow storage', async () => {\n  const refuse = () => { throw new Error('SecurityError'); };\n  const { unmount } = await render(<App storage={{ getItem: refuse, setItem: refuse }} />);\n  screen.getByText('The cart is empty');\n  await unmount();\n  await render(<App storage={{ getItem: () => '{\"3\":1}', setItem: refuse }} />);\n  let failed = false;\n  const onError = (event) => { failed = true; event.preventDefault(); };\n  window.addEventListener('error', onError);\n  await user.click(screen.getByRole('button', { name: 'More Keyboard' }));\n  window.removeEventListener('error', onError);\n  expect(failed).toBe(false);\n  expect(rows()).toEqual(['Keyboard: 2']);\n});"
+}

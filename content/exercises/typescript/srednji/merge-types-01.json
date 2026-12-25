@@ -1,0 +1,53 @@
+{
+  "id": "merge-types-01",
+  "title": {
+    "sr": "Spajanje dva tipa",
+    "en": "Merging two types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "conditional-types"
+  ],
+  "description": {
+    "sr": "Spread `{ ...a, ...b }` daje objekat u kome polja iz `b` zamenjuju istoimena polja iz `a`. Presek `A & B` nije isto: za isto polje sa različitim tipom daje `never`.\n\nNapiši tip `Merge<A, B>` koji opisuje rezultat spread-a. Sva polja su obavezna.\n\nPrimeri:\n```ts\nMerge<{ a: string; b: number }, { b: string }>; // { a: string; b: string }\nMerge<{ a: 1 }, { b: 2 }>; // { a: 1; b: 2 }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "The spread `{ ...a, ...b }` gives an object in which the fields of `b` replace the fields of `a` with the same name. The intersection `A & B` is not the same: for the same field with a different type it gives `never`.\n\nWrite a type `Merge<A, B>` that describes the result of the spread. All fields are required.\n\nExamples:\n```ts\nMerge<{ a: string; b: number }, { b: string }>; // { a: string; b: string }\nMerge<{ a: 1 }, { b: 2 }>; // { a: 1; b: 2 }\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type Merge<A, B> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Merge<{ a: string; b: number }, { b: string }>, { a: string; b: string }>>;\ntype Case2 = Expect<Equal<Merge<{ a: 1 }, { b: 2 }>, { a: 1; b: 2 }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<Merge<{}, { b: 2 }>, { b: 2 }>>;\ntype Case4 = Expect<Equal<Merge<{ a: 1; b: 1 }, {}>, { a: 1; b: 1 }>>;\ntype Case5 = Expect<Equal<Merge<{ a: { x: 1 } }, { a: { y: 2 } }>, { a: { y: 2 } }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prednost ima B",
+        "en": "B goes first"
+      },
+      "code": "type Merge<A, B> = {\n  [K in keyof A | keyof B]: K extends keyof B\n    ? B[K]\n    : K extends keyof A\n      ? A[K]\n      : never;\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Polja su sva imena iz oba tipa.",
+            "en": "The fields are all names from both types."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "Prvo gledamo `B`, jer on pobeđuje. Drugi uslov je potreban TypeScript-u, da bi znao da `K` sigurno postoji u `A`.",
+            "en": "We look at `B` first, because it wins. TypeScript needs the second condition to know that `K` surely exists in `A`."
+          }
+        }
+      ]
+    }
+  ]
+}

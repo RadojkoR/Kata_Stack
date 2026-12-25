@@ -1,0 +1,63 @@
+{
+  "id": "ready-to-ship-01",
+  "title": {
+    "sr": "Porudžbine spremne za slanje",
+    "en": "Orders ready to ship"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "group-by",
+    "having",
+    "joins"
+  ],
+  "description": {
+    "sr": "Porudžbina može da se pošalje samo ako **svake** njene stavke ima dovoljno na stanju.\n\nZa porudžbine koje nisu otkazane (`cancelled`) prikaži da li su spremne.\n\nKolone, ovim redom: `order_id`, `ready` (`true` ili `false`).\n\nStavke ima dovoljno ako je `stock` proizvoda bar koliko i `quantity`. Svaka porudžbina se gleda za sebe, kao da ostale ne troše zalihe. Redosled redova nije bitan.\n\nRezultat:\n```\norder_id | ready\n5 | true\n4 | true\n6 | true\n2 | true\n1 | false\n```",
+    "en": "An order can be sent only if there is enough of **every** item in stock.\n\nFor orders that are not cancelled (`cancelled`), show whether they are ready.\n\nThe columns, in this order: `order_id`, `ready` (`true` or `false`).\n\nThere is enough of an item if the `stock` of the product is at least the `quantity`. Every order is looked at on its own, as if the others did not use up the stock. The order of the rows does not matter.\n\nThe result:\n```\norder_id | ready\n5 | true\n4 | true\n6 | true\n2 | true\n1 | false\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"spremne i nespremne\",\"en\":\"ready and not ready\"},\"columns\":[\"order_id\",\"ready\"],\"rows\":[[5,true],[4,true],[6,true],[2,true],[1,false]]}]",
+  "hiddenTests": "[{\"name\":\"exactly enough and one short\",\"setup\":\"UPDATE products SET stock = 2 WHERE id IN (3, 4); UPDATE products SET stock = 1 WHERE id = 7;\",\"columns\":[\"order_id\",\"ready\"],\"rows\":[[5,true],[4,false],[6,true],[2,false],[1,true]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "BOOL_AND",
+        "en": "BOOL_AND"
+      },
+      "code": "SELECT o.id AS order_id, BOOL_AND(p.stock >= i.quantity) AS ready\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nJOIN products p ON p.id = i.product_id\nWHERE o.status <> 'cancelled'\nGROUP BY o.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`BOOL_AND` je tačno samo ako je uslov tačan u svim redovima grupe.",
+            "en": "`BOOL_AND` is true only if the condition is true in all rows of the group."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Broj stavki koje fale",
+        "en": "The number of missing items"
+      },
+      "code": "SELECT o.id AS order_id, COUNT(*) FILTER (WHERE p.stock < i.quantity) = 0 AS ready\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nJOIN products p ON p.id = i.product_id\nWHERE o.status <> 'cancelled'\nGROUP BY o.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Isto drugim rečima: spremna je ako nema nijedne stavke kojoj zaliha nije dovoljna.",
+            "en": "The same in other words: it is ready if there is no item whose stock is not enough."
+          }
+        }
+      ]
+    }
+  ]
+}

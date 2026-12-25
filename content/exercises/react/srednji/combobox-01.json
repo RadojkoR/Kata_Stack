@@ -1,0 +1,65 @@
+{
+  "id": "combobox-01",
+  "title": {
+    "sr": "Predlozi uz strelice",
+    "en": "Suggestions with the arrow keys"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "events",
+    "lists",
+    "filter"
+  ],
+  "description": {
+    "sr": "Napiši `CityPicker({ cities, onPick })`: polje sa predlozima.\n\n- predlozi su gradovi koji sadrže uneti tekst, bez razlike velikih i malih slova, najviše 5; za prazno polje ih nema\n- predlog je `<li role=\"option\">`, a označen ima `aria-selected=\"true\"`; na početku nije označen nijedan\n- `ArrowDown` i `ArrowUp` pomeraju oznaku, u krug; `ArrowUp` bez oznake ide na poslednji\n- `Enter` bira označeni: polje dobija njegovo ime, predlozi nestaju, a `onPick(city)` se poziva; bez oznake ne radi ništa\n- klik na predlog radi isto što i `Enter` na njemu\n- `Escape` zatvara predloge, a tekst ostaje\n- novo kucanje ponovo prikazuje predloge i skida oznaku\n\nPrimer: `be`, `ArrowDown`, `ArrowDown`, `Enter` → drugi predlog.",
+    "en": "Write `CityPicker({ cities, onPick })`: a field with suggestions.\n\n- the suggestions are cities that contain the entered text, without a difference between upper and lower case, at most 5; an empty field has none\n- a suggestion is an `<li role=\"option\">`, and the highlighted one has `aria-selected=\"true\"`; at the start none is highlighted\n- `ArrowDown` and `ArrowUp` move the highlight, in a circle; `ArrowUp` without a highlight goes to the last one\n- `Enter` picks the highlighted one: the field gets its name, the suggestions disappear, and `onPick(city)` is called; without a highlight it does nothing\n- a click on a suggestion does the same as `Enter` on it\n- `Escape` closes the suggestions, and the text stays\n- typing again shows the suggestions again and removes the highlight\n\nExample: `be`, `ArrowDown`, `ArrowDown`, `Enter` → the second suggestion."
+  },
+  "preview": "<CityPicker cities={['Belgrade', 'Berlin', 'Bern', 'Nis', 'Novi Sad']} onPick={() => {}} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction CityPicker({ cities, onPick }) {\n  const [text, setText] = useState('');\n\n  return (\n    <div>\n      <label>\n        City <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      {/* your code */}\n    </div>\n  );\n}",
+  "tests": "const CITIES = ['Belgrade', 'Berlin', 'Bern', 'Zabern', 'Nis', 'Aberdeen', 'Bergen'];\nconst setup = async (text) => { const picked = []; await render(<CityPicker cities={CITIES} onPick={(city) => picked.push(city)} />); if (text) await user.type(input(), text); return picked; };\nconst input = () => screen.getByLabelText('City');\nconst options = () => screen.queryAllByRole('option').map((o) => o.textContent + (o.getAttribute('aria-selected') === 'true' ? '*' : ''));\nconst press = async (...keys) => { for (const key of keys) await user.keyboard(input(), key); };\ntest({ sr: \"predlozi i izbor tastaturom\", en: \"suggestions and picking with the keyboard\" }, async () => {\n  const picked = await setup('BE');\n  expect(options()).toEqual(['Belgrade', 'Berlin', 'Bern', 'Zabern', 'Aberdeen']);\n  await press('ArrowDown', 'ArrowDown');\n  expect(options()[1]).toBe('Berlin*');\n  await press('Enter');\n  expect([picked, input().value, options()]).toEqual([['Berlin'], 'Berlin', []]);\n});\ntest({ sr: \"klik i Escape\", en: \"a click and Escape\" }, async () => {\n  const picked = await setup('ni');\n  await user.click(screen.getByText('Nis'));\n  expect([picked, input().value, options()]).toEqual([['Nis'], 'Nis', []]);\n  await user.clear(input()); await user.type(input(), 'be');\n  await press('Escape');\n  expect([options(), input().value]).toEqual([[], 'be']);\n});",
+  "hiddenTests": "test(\"in a circle, Enter without a highlight, typing removes the highlight, keys when closed\", async () => {\n  const picked = await setup('ber');\n  await press('Enter');\n  expect([picked, options().length]).toEqual([[], 5]);\n  await press('ArrowUp');\n  expect(options().at(-1)).toBe('Bergen*');\n  await press('ArrowDown');\n  expect(options()[0]).toBe('Berlin*');\n  await press('ArrowUp');\n  expect(options().at(-1)).toBe('Bergen*');\n  await user.type(input(), 'l');\n  expect(options()).toEqual(['Berlin']);\n  await press('Enter');\n  expect(picked).toEqual([]);\n  await user.type(input(), 'zz');\n  await press('ArrowDown', 'Enter', 'Escape');\n  expect([picked, options()]).toEqual([[], []]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Indeks označenog",
+        "en": "The index of the highlight"
+      },
+      "code": "import { useState } from 'react';\n\nfunction CityPicker({ cities, onPick }) {\n  const [text, setText] = useState('');\n  const [open, setOpen] = useState(false);\n  const [active, setActive] = useState(-1);\n\n  const matching =\n    open && text !== '' ? cities.filter((city) => city.toLowerCase().includes(text.toLowerCase())).slice(0, 5) : [];\n\n  function change(next) {\n    setText(next);\n    setOpen(true);\n    setActive(-1);\n  }\n  function pick(city) {\n    setText(city);\n    setOpen(false);\n    onPick(city);\n  }\n\n  function onKeyDown(event) {\n    if (event.key === 'Escape') return setOpen(false);\n    if (matching.length === 0) return;\n    if (event.key === 'ArrowDown') {\n      event.preventDefault();\n      setActive((active + 1) % matching.length);\n    } else if (event.key === 'ArrowUp') {\n      event.preventDefault();\n      setActive(active <= 0 ? matching.length - 1 : active - 1);\n    } else if (event.key === 'Enter' && active >= 0) {\n      event.preventDefault();\n      pick(matching[active]);\n    }\n  }\n\n  return (\n    <div>\n      <label>\n        City <input value={text} onChange={(e) => change(e.target.value)} onKeyDown={onKeyDown} />\n      </label>\n      {matching.length > 0 && (\n        <ul role=\"listbox\">\n          {matching.map((city, i) => (\n            <li key={city} role=\"option\" aria-selected={i === active} onClick={() => pick(city)}>\n              {city}\n            </li>\n          ))}\n        </ul>\n      )}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "U stanju su samo tekst, da li je otvoreno i broj označenog; -1 znači nijedan.",
+            "en": "The state has only the text, whether it is open and the number of the highlighted one; -1 means none."
+          }
+        },
+        {
+          "lines": [
+            8,
+            24
+          ],
+          "text": {
+            "sr": "Predlozi se računaju iz teksta, pa nikad ne mogu da zaostanu za njim.",
+            "en": "The suggestions are calculated from the text, so they can never fall behind it."
+          }
+        },
+        {
+          "lines": [
+            25,
+            53
+          ],
+          "text": {
+            "sr": "Bez `preventDefault` strelice bi pomerale i kursor u polju, a `Enter` bi poslao formu.",
+            "en": "Without `preventDefault` the arrows would also move the cursor in the field, and `Enter` would submit a form."
+          }
+        }
+      ]
+    }
+  ]
+}

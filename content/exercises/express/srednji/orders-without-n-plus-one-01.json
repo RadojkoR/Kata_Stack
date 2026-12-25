@@ -1,0 +1,93 @@
+{
+  "id": "orders-without-n-plus-one-01",
+  "title": {
+    "sr": "Jedan upit umesto stotinu",
+    "en": "One query instead of a hundred"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "joins",
+    "json",
+    "map"
+  ],
+  "description": {
+    "sr": "Ova ruta radi tačno, ali za svaku porudžbinu šalje još jedan upit. Za 500 porudžbina to je 501 upit.\n\nPrepravi `GET /orders` da vraća isti rezultat sa najviše 2 upita, bez obzira na broj porudžbina.\n\nRezultat: niz porudžbina od najnovijeg broja, `{ id, status, items: [{ productId, quantity }] }`, gde su stavke redom po `productId`. Porudžbina bez stavki ima `items: []`.\n\nPrimer jednog člana: `{ \"id\": 4, \"status\": \"paid\", \"items\": [{ \"productId\": 5, \"quantity\": 1 }, { \"productId\": 7, \"quantity\": 2 }] }`",
+    "en": "This route works correctly, but it sends one more query for every order. For 500 orders that is 501 queries.\n\nChange `GET /orders` to return the same result with at most 2 queries, no matter how many orders there are.\n\nThe result: an array of orders from the newest number, `{ id, status, items: [{ productId, quantity }] }`, where the items are in order by `productId`. An order without items has `items: []`.\n\nAn example of one member: `{ \"id\": 4, \"status\": \"paid\", \"items\": [{ \"productId\": 5, \"quantity\": 1 }, { \"productId\": 7, \"quantity\": 2 }] }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/orders', async (req, res) => {\n  const { rows: orders } = await pool.query('SELECT id, status FROM orders ORDER BY id DESC');\n  for (const order of orders) {\n    const { rows } = await pool.query(\n      'SELECT product_id AS \"productId\", quantity FROM order_items WHERE order_id = $1 ORDER BY product_id',\n      [order.id]\n    );\n    order.items = rows;\n  }\n  res.json(orders);\n});",
+  "tests": "test({ sr: \"isti rezultat\", en: \"the same result\" }, async () => {\n  const { body } = await request(app).get('/orders');\n  expect(body.map((o) => o.id)).toEqual([7, 6, 5, 4, 3, 2, 1]);\n  expect(body[3]).toEqual({ id: 4, status: 'paid', items: [{ productId: 5, quantity: 1 }, { productId: 7, quantity: 2 }] });\n});\ntest({ sr: \"najviše dva upita\", en: \"at most two queries\" }, async () => {\n  db.queries.length = 0;\n  await request(app).get('/orders');\n  expect(db.queries.length <= 2).toBe(true);\n});",
+  "hiddenTests": "test(\"an order without items, no orders\", async () => {\n  await db.query(\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'new')\");\n  expect((await request(app).get('/orders')).body[0]).toEqual({ id: 8, status: 'new', items: [] });\n  await db.query('DELETE FROM order_items');\n  await db.query('DELETE FROM orders');\n  expect((await request(app).get('/orders')).body).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Sve stavke odjednom",
+        "en": "All items at once"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/orders', async (req, res) => {\n  const { rows: orders } = await pool.query('SELECT id, status FROM orders ORDER BY id DESC');\n  const { rows } = await pool.query(\n    'SELECT order_id, product_id, quantity FROM order_items WHERE order_id = ANY($1) ORDER BY product_id',\n    [orders.map((order) => order.id)]\n  );\n\n  const itemsOf = new Map(orders.map((order) => [order.id, []]));\n  for (const { order_id, product_id, quantity } of rows) {\n    itemsOf.get(order_id).push({ productId: product_id, quantity });\n  }\n  res.json(orders.map((order) => ({ ...order, items: itemsOf.get(order.id) })));\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Drugi upit traži stavke za sve porudžbine odjednom: `ANY($1)` prima niz brojeva.",
+            "en": "The second query asks for the items of all orders at once: `ANY($1)` accepts an array of numbers."
+          }
+        },
+        {
+          "lines": [
+            13,
+            18
+          ],
+          "text": {
+            "sr": "Mapa od broja porudžbine do njenih stavki. Svaka porudžbina prvo dobija prazan niz, pa su pokrivene i one bez stavki.",
+            "en": "A map from the order number to its items. Every order first gets an empty array, so those without items are covered too."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "json_agg",
+        "en": "json_agg"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/orders', async (req, res) => {\n  const { rows } = await pool.query(`\n    SELECT o.id, o.status,\n           (SELECT coalesce(json_agg(json_build_object('productId', product_id, 'quantity', quantity) ORDER BY product_id), '[]')\n            FROM order_items WHERE order_id = o.id) AS items\n    FROM orders o\n    ORDER BY o.id DESC`);\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            6,
+            14
+          ],
+          "text": {
+            "sr": "Podupit pravi gotov JSON niz stavki za svaki red, a sve je i dalje jedan upit. Kad stavki nema, `json_agg` daje `NULL`, pa `coalesce` vraća prazan niz.",
+            "en": "The subquery makes a ready JSON array of items for every row, and it is all still one query. When there are no items, `json_agg` gives `NULL`, so `coalesce` returns an empty array."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "shop-118-restock",
+  "title": {
+    "sr": "Šta i koliko da naručimo za sezonu",
+    "en": "What and how much to order for the season"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "group-by",
+    "having",
+    "math"
+  ],
+  "type": "ticket",
+  "key": "SHOP-118",
+  "kind": "feature",
+  "priority": "high",
+  "description": {
+    "sr": "**Traži: Goran, magacin**\n\n„Dosadašnja prodaja je bila probni period. U sezoni očekujemo šest puta više. Treba mi spisak proizvoda kojih nemamo dovoljno, sa brojem komada koje treba naručiti.“\n\nU `restock.sql` je za sada samo spisak svih proizvoda.\n\nGotovo je kad upit vraća kolone `name`, `stock`, `sold` i `to_order`, uz ova pravila:\n- `sold` je ukupan broj prodatih komada; otkazane porudžbine (`cancelled`) se ne računaju\n- `to_order` je `sold` puta 6, minus ono što je na stanju\n- na spisku su samo proizvodi kod kojih je `to_order` veći od 0\n- proizvod koji se nije prodavao nije na spisku, ni kad ga nema na stanju\n- prvo ide najveći `to_order`; ako je isto, po imenu\n\nPrimeri:\n- miša su prodata 2 komada, a na stanju je 0 → `to_order` je 12\n- tastatura je prodata 3 puta, a na stanju ih je 30 → nije na spisku, jer je dovoljno 18",
+    "en": "**Requested by: Goran, warehouse**\n\n\"The sales so far were a trial period. In the season we expect six times more. I need a list of the products we do not have enough of, with the number of pieces to order.\"\n\nFor now `restock.sql` is just a list of all products.\n\nDone when the query returns the columns `name`, `stock`, `sold` and `to_order`, with these rules:\n- `sold` is the total number of pieces sold; cancelled orders (`cancelled`) do not count\n- `to_order` is `sold` times 6, minus what is in stock\n- the list has only products whose `to_order` is greater than 0\n- a product that has not been sold is not on the list, even when it is out of stock\n- the greatest `to_order` comes first; if equal, by name\n\nExamples:\n- 2 mice were sold and 0 are in stock → `to_order` is 12\n- 3 keyboards were sold and 30 are in stock → not on the list, because 18 are enough"
+  },
+  "files": [
+    {
+      "name": "restock.sql",
+      "code": "-- What to order for the season\nSELECT name, stock\nFROM products\nORDER BY name;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"proizvodi kojih nema dovoljno\",\"en\":\"products we do not have enough of\"},\"ordered\":true,\"columns\":[\"name\",\"stock\",\"sold\",\"to_order\"],\"rows\":[[\"Mouse\",0,2,12],[\"Laptop\",5,1,1]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "JOIN, grupa i HAVING",
+        "en": "JOIN, a group and HAVING"
+      },
+      "files": [
+        {
+          "name": "restock.sql",
+          "code": "-- What to order for the season\nSELECT p.name, p.stock, sum(oi.quantity) AS sold, sum(oi.quantity) * 6 - p.stock AS to_order\nFROM products p\nJOIN order_items oi ON oi.product_id = p.id\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status <> 'cancelled'\nGROUP BY p.id\nHAVING sum(oi.quantity) * 6 > p.stock\nORDER BY to_order DESC, p.name;"
+        }
+      ],
+      "note": {
+        "sr": "Broj 6 je procena koja će se menjati. Vredi pitati da li će ga Goran birati sam, jer bi onda postao parametar upita.",
+        "en": "The number 6 is an estimate that will change. It is worth asking whether Goran will choose it himself, because then it would become a parameter of the query."
+      },
+      "walkthrough": [
+        {
+          "file": "restock.sql",
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "`sum` sabira komade iz svih porudžbina proizvoda. Grupa je jedan proizvod, pa njegovo stanje može da stoji pored zbira.",
+            "en": "`sum` adds up the pieces from all orders of a product. One group is one product, so its stock can stand next to the sum."
+          }
+        },
+        {
+          "file": "restock.sql",
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Običan `JOIN` je ovde baš ono što treba: neprodat proizvod nema nijedan red, pa sam ispadne.",
+            "en": "A plain `JOIN` is just what is needed here: a product that was not sold has no rows, so it drops out by itself."
+          }
+        },
+        {
+          "file": "restock.sql",
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "Uslov zavisi od zbira, pa ide u `HAVING`. Ime `to_order` tu još ne postoji, nego tek u `ORDER BY`.",
+            "en": "The condition depends on the sum, so it goes into `HAVING`. The name `to_order` does not exist there yet, only in `ORDER BY`."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"more orders\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-20', 'new'), (9, 5, '2025-03-21', 'cancelled'); INSERT INTO order_items VALUES (8, 2, 4), (8, 6, 1), (9, 8, 50)\",\"ordered\":true,\"columns\":[\"name\",\"stock\",\"sold\",\"to_order\"],\"rows\":[[\"Monitor\",12,4,12],[\"Mouse\",0,2,12],[\"Speaker\",0,1,6],[\"Laptop\",5,1,1]]},{\"name\":\"exactly enough\",\"setup\":\"UPDATE products SET stock = 12 WHERE id = 4; UPDATE products SET stock = 17 WHERE id = 3\",\"ordered\":true,\"columns\":[\"name\",\"stock\",\"sold\",\"to_order\"],\"rows\":[[\"Keyboard\",17,3,1],[\"Laptop\",5,1,1]]}]"
+}

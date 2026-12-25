@@ -1,0 +1,64 @@
+{
+  "id": "audit-log-01",
+  "title": {
+    "sr": "Ko je šta promenio",
+    "en": "Who changed what"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "logging",
+    "middleware",
+    "objects"
+  ],
+  "description": {
+    "sr": "Za podešavanja prodavnice mora da se zna ko je šta i kada promenio. Dopuni `PATCH /settings` i napiši `GET /audit`.\n\n`PATCH /settings` sa jednim ili više polja menja podešavanja i vraća ih cela. Za svako polje čija se vrednost **zaista** promenila upisuje zapis:\n\n`{ user, field, from, to, at }`\n\n- `user` je iz zaglavlja `X-User`, a `at` je `now()`, isto za sve izmene jednog zahteva\n- polje koje ne postoji u podešavanjima → 400 i `{ error: 'Unknown setting: <polje>' }`, i ništa iz tog zahteva se ne menja\n\n`GET /audit` vraća zapise od najnovijeg, a `GET /audit?field=currency` samo za to polje. Zapisi iz istog zahteva idu obrnutim redom od onog u telu.\n\nPrimer: `PATCH /settings` sa `{ \"currency\": \"RSD\" }` od korisnika `Ana` → zapis `{ \"user\": \"Ana\", \"field\": \"currency\", \"from\": \"EUR\", \"to\": \"RSD\", \"at\": 100 }`",
+    "en": "For the shop's settings it must be known who changed what and when. Extend `PATCH /settings` and write `GET /audit`.\n\n`PATCH /settings` with one or more fields changes the settings and returns all of them. For every field whose value **really** changed it writes an entry:\n\n`{ user, field, from, to, at }`\n\n- `user` is from the header `X-User`, and `at` is `now()`, the same for all changes of one request\n- a field that does not exist in the settings → 400 and `{ error: 'Unknown setting: <field>' }`, and nothing from that request is changed\n\n`GET /audit` returns the entries from the newest, and `GET /audit?field=currency` only for that field. Entries from the same request go in the reverse of the order in the body.\n\nExample: `PATCH /settings` with `{ \"currency\": \"RSD\" }` by the user `Ana` → the entry `{ \"user\": \"Ana\", \"field\": \"currency\", \"from\": \"EUR\", \"to\": \"RSD\", \"at\": 100 }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp(now) {\n  const app = express();\n  app.use(express.json());\n  const settings = { currency: 'EUR', freeShippingFrom: 100, open: true };\n\n  app.patch('/settings', (req, res) => {\n    Object.assign(settings, req.body);\n    res.json(settings);\n  });\n  // add GET /audit\n\n  return app;\n}",
+  "tests": "const setup = () => { let time = 0; const app = createApp(() => (time += 100)); return { patch: async (body, user = 'Ana') => { const res = await request(app).patch('/settings').set('X-User', user).send(body); return [res.status, res.body]; }, audit: async (q = '') => (await request(app).get('/audit' + q)).body }; };\ntest({ sr: \"izmena i zapis\", en: \"a change and an entry\" }, async () => {\n  const { patch, audit } = setup();\n  expect(await patch({ currency: 'RSD' })).toEqual([200, { currency: 'RSD', freeShippingFrom: 100, open: true }]);\n  expect(await audit()).toEqual([{ user: 'Ana', field: 'currency', from: 'EUR', to: 'RSD', at: 100 }]);\n});\ntest({ sr: \"nepoznato polje ne menja ništa\", en: \"an unknown field changes nothing\" }, async () => {\n  const { patch, audit } = setup();\n  expect(await patch({ open: false, color: 'red' })).toEqual([400, { error: 'Unknown setting: color' }]);\n  expect(await audit()).toEqual([]);\n  expect((await patch({}))[1].open).toBe(true);\n});",
+  "hiddenTests": "test(\"the same value, several fields, the filter, false and zero\", async () => {\n  const { patch, audit } = setup();\n  await patch({ currency: 'EUR', open: false, freeShippingFrom: 0 });\n  await patch({ open: true }, 'Marko');\n  const entries = await audit();\n  expect(entries.map((e) => [e.user, e.field, e.from, e.to])).toEqual([['Marko', 'open', false, true], ['Ana', 'freeShippingFrom', 100, 0], ['Ana', 'open', true, false]]);\n  expect(entries[1].at).toBe(entries[2].at);\n  expect((await audit('?field=open')).map((e) => e.user)).toEqual(['Marko', 'Ana']);\n  expect(await audit('?field=currency')).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo provera, pa izmene",
+        "en": "First the check, then the changes"
+      },
+      "code": "const express = require('express');\n\nfunction createApp(now) {\n  const app = express();\n  app.use(express.json());\n  const settings = { currency: 'EUR', freeShippingFrom: 100, open: true };\n  const audit = [];\n\n  app.patch('/settings', (req, res) => {\n    const unknown = Object.keys(req.body).find((field) => !Object.hasOwn(settings, field));\n    if (unknown) return res.status(400).json({ error: `Unknown setting: ${unknown}` });\n\n    const at = now();\n    for (const [field, to] of Object.entries(req.body)) {\n      const from = settings[field];\n      if (from === to) continue;\n      settings[field] = to;\n      audit.unshift({ user: req.get('X-User'), field, from, to, at });\n    }\n    res.json(settings);\n  });\n\n  app.get('/audit', (req, res) => {\n    const { field } = req.query;\n    res.json(field ? audit.filter((entry) => entry.field === field) : audit);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Podešavanja i dnevnik.",
+            "en": "The settings and the log."
+          }
+        },
+        {
+          "lines": [
+            10,
+            17
+          ],
+          "text": {
+            "sr": "Sva imena se proveravaju pre prve izmene. Inače bi zahtev sa jednim lošim poljem ostao urađen dopola.",
+            "en": "All names are checked before the first change. Otherwise a request with one bad field would be left half done."
+          }
+        },
+        {
+          "lines": [
+            18,
+            29
+          ],
+          "text": {
+            "sr": "`unshift` dodaje na početak, pa je dnevnik uvek od najnovijeg.",
+            "en": "`unshift` adds to the start, so the log always goes from the newest."
+          }
+        }
+      ]
+    }
+  ]
+}

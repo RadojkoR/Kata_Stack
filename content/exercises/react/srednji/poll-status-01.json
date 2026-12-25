@@ -1,0 +1,75 @@
+{
+  "id": "poll-status-01",
+  "title": {
+    "sr": "Provera dok posao ne bude gotov",
+    "en": "Checking until the job is done"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "timers",
+    "async"
+  ],
+  "description": {
+    "sr": "Pravljenje izveštaja traje, pa strana povremeno pita server dokle je stigao.\n\nNapiši `ReportStatus({ check, interval })`. `check()` vraća promise sa `{ state, progress }`, gde je `state` `'running'`, `'done'` ili `'failed'`.\n\n- prva provera ide odmah, a sledeća `interval` milisekundi **pošto prethodna stigne**: dve provere nikad ne traju u isto vreme\n- prikaz: `Progress: 40%`, `Report is ready` ili `Report failed`; pre prvog odgovora `Checking...`\n- posle `done` i `failed` provere prestaju\n- ako sama provera ne uspe (promise odbijen), prikaz ostaje, a pokušava se ponovo\n- kad komponenta nestane, provere prestaju\n\nPrimer: odgovori `running 40`, `running 80`, `done` → tri provere i `Report is ready`.",
+    "en": "Making a report takes time, so the page asks the server now and then how far it has got.\n\nWrite `ReportStatus({ check, interval })`. `check()` returns a promise with `{ state, progress }`, where `state` is `'running'`, `'done'` or `'failed'`.\n\n- the first check goes right away, and the next one `interval` milliseconds **after the previous one arrives**: two checks never run at the same time\n- the display: `Progress: 40%`, `Report is ready` or `Report failed`; before the first response `Checking...`\n- after `done` and `failed` the checks stop\n- if the check itself fails (a rejected promise), the display stays, and it tries again\n- when the component is removed, the checks stop\n\nExample: the responses `running 40`, `running 80`, `done` → three checks and `Report is ready`."
+  },
+  "preview": "<ReportStatus interval={600} check={(() => { let p = 0; return async () => ({ state: (p += 25) >= 100 ? 'done' : 'running', progress: p }); })()} />",
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction ReportStatus({ check, interval = 1000 }) {\n  const [report, setReport] = useState(null);\n\n  useEffect(() => {\n    // your code\n  }, [check, interval]);\n\n  if (!report) return <p>Checking...</p>;\n  return <p>Progress: {report.progress}%</p>;\n}",
+  "tests": "const server = (answers, ms = 5) => { const log = { calls: 0, running: 0, most: 0 }; log.check = async () => { const answer = answers[Math.min(log.calls++, answers.length - 1)]; log.most = Math.max(log.most, ++log.running); await new Promise((r) => setTimeout(r, ms)); log.running--; if (answer === 'error') throw new Error('x'); return answer; }; return log; };\nconst run = (progress) => ({ state: 'running', progress });\ntest({ sr: \"do kraja\", en: \"to the end\" }, async () => {\n  const log = server([run(40), run(80), { state: 'done', progress: 100 }]);\n  await render(<ReportStatus check={log.check} interval={40} />);\n  screen.getByText('Checking...');\n  await waitFor(() => screen.getByText('Progress: 40%'));\n  await waitFor(() => screen.getByText('Report is ready'));\n  await wait(150);\n  expect(log.calls).toBe(3);\n});\ntest({ sr: \"neuspeo izveštaj\", en: \"a failed report\" }, async () => {\n  const log = server([{ state: 'failed', progress: 10 }]);\n  await render(<ReportStatus check={log.check} interval={15} />);\n  await waitFor(() => screen.getByText('Report failed'));\n  await wait(80);\n  expect(log.calls).toBe(1);\n});",
+  "hiddenTests": "test(\"slow checks do not overlap, a failed check, removal\", async () => {\n  const slow = server([run(1)], 60);\n  const { unmount } = await render(<ReportStatus check={slow.check} interval={10} />);\n  await wait(250);\n  expect(slow.most).toBe(1);\n  expect(slow.calls > 1).toBe(true);\n  await unmount();\n  const calls = slow.calls;\n  await wait(120);\n  expect(slow.calls).toBe(calls);\n  const flaky = server([run(30), 'error', run(60)]);\n  await render(<ReportStatus check={flaky.check} interval={30} />);\n  await waitFor(() => screen.getByText('Progress: 30%'));\n  await waitFor(() => screen.getByText('Progress: 60%'));\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "setTimeout posle odgovora",
+        "en": "setTimeout after the response"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction ReportStatus({ check, interval = 1000 }) {\n  const [report, setReport] = useState(null);\n\n  useEffect(() => {\n    let active = true;\n    let timer;\n    async function poll() {\n      let finished = false;\n      try {\n        const next = await check();\n        if (!active) return;\n        setReport(next);\n        finished = next.state !== 'running';\n      } catch {\n      }\n      if (active && !finished) timer = setTimeout(poll, interval);\n    }\n    poll();\n    return () => {\n      active = false;\n      clearTimeout(timer);\n    };\n  }, [check, interval]);\n\n  if (!report) return <p>Checking...</p>;\n  if (report.state === 'done') return <p>Report is ready</p>;\n  if (report.state === 'failed') return <p>Report failed</p>;\n  return <p>Progress: {report.progress}%</p>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            16
+          ],
+          "text": {
+            "sr": "Stanje je `null` dok ne stigne prvi odgovor.",
+            "en": "The state is `null` until the first response arrives."
+          }
+        },
+        {
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "Jedna neuspela provera ne znači da je izveštaj propao, pa samo nastavljamo.",
+            "en": "One failed check does not mean that the report failed, so we just go on."
+          }
+        },
+        {
+          "lines": [
+            18,
+            20
+          ],
+          "text": {
+            "sr": "Sledeća provera se zakazuje tek sada. `setInterval` ne čeka odgovor, pa bi se sa sporim serverom zahtevi gomilali.",
+            "en": "The next check is scheduled only now. `setInterval` does not wait for a response, so with a slow server the requests would pile up."
+          }
+        },
+        {
+          "lines": [
+            21,
+            31
+          ],
+          "text": {
+            "sr": "`active` zaustavlja i proveru koja je u toku, jer nju tajmer više ne kontroliše.",
+            "en": "`active` also stops a check in progress, because the timer no longer controls it."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -137,7 +137,7 @@ export function createTsChecker(): TypeChecker {
     strict: true,
     noEmit: true,
     target: ts.ScriptTarget.ES2022,
-    lib: ["lib.es2022.d.ts"],
+    lib: ["lib.esnext.d.ts"],
     types: [],
     skipLibCheck: true,
   };

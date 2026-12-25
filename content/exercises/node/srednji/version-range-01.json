@@ -1,0 +1,64 @@
+{
+  "id": "version-range-01",
+  "title": {
+    "sr": "Da li verzija odgovara opsegu",
+    "en": "Does a version fit a range"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "parsing",
+    "conditionals",
+    "config"
+  ],
+  "description": {
+    "sr": "U `package.json` stoji npr. `^1.2.3`. Napiši funkciju `satisfiesRange(version, range)` koja kaže da li verzija odgovara.\n\nVerzija je `glavna.sporedna.ispravka`, npr. `1.4.0`. Opseg može da bude:\n- `1.2.3`: tačno ta verzija\n- `~1.2.3`: od `1.2.3`, a ispod `1.3.0`\n- `^1.2.3`: od `1.2.3`, a ispod `2.0.0`\n- `^0.2.3`: kad je glavna 0, ispod `0.3.0`; dok je glavna 0, sporedna može da donese izmene koje kvare stari kod\n- `>=1.2.3`: ta ili bilo koja novija\n\nDelovi se porede kao brojevi.\n\nPrimeri:\n- `satisfiesRange('1.10.0', '^1.2.3')` → `true`\n- `satisfiesRange('2.0.0', '^1.2.3')` → `false`\n- `satisfiesRange('1.3.0', '~1.2.3')` → `false`",
+    "en": "In `package.json` there is, for example, `^1.2.3`. Write a function `satisfiesRange(version, range)` that says whether a version fits.\n\nA version is `major.minor.patch`, such as `1.4.0`. A range can be:\n- `1.2.3`: exactly that version\n- `~1.2.3`: from `1.2.3`, and below `1.3.0`\n- `^1.2.3`: from `1.2.3`, and below `2.0.0`\n- `^0.2.3`: when the major is 0, below `0.3.0`; while the major is 0, the minor can bring changes that break old code\n- `>=1.2.3`: that one or any newer\n\nThe parts are compared as numbers.\n\nExamples:\n- `satisfiesRange('1.10.0', '^1.2.3')` → `true`\n- `satisfiesRange('2.0.0', '^1.2.3')` → `false`\n- `satisfiesRange('1.3.0', '~1.2.3')` → `false`"
+  },
+  "starterCode": "function satisfiesRange(version: string, range: string): boolean {\n  // your code\n  return undefined as never;\n}",
+  "tests": "test({ sr: \"kapica i talasić\", en: \"caret and tilde\" }, async () => {\n  expect(satisfiesRange('1.10.0', '^1.2.3')).toBe(true);\n  expect(satisfiesRange('2.0.0', '^1.2.3')).toBe(false);\n  expect(satisfiesRange('1.2.9', '~1.2.3')).toBe(true);\n  expect(satisfiesRange('1.3.0', '~1.2.3')).toBe(false);\n});\ntest({ sr: \"tačno i najmanje\", en: \"exact and at least\" }, async () => {\n  expect(satisfiesRange('1.2.3', '1.2.3')).toBe(true);\n  expect(satisfiesRange('1.2.4', '1.2.3')).toBe(false);\n  expect(satisfiesRange('10.0.0', '>=9.1.0')).toBe(true);\n});",
+  "hiddenTests": "test(\"below the start, major zero, numbers not texts\", async () => {\n  expect(satisfiesRange('1.2.2', '^1.2.3')).toBe(false);\n  expect(satisfiesRange('1.2.2', '~1.2.3')).toBe(false);\n  expect(satisfiesRange('0.2.9', '^0.2.3')).toBe(true);\n  expect(satisfiesRange('0.3.0', '^0.2.3')).toBe(false);\n  expect(satisfiesRange('1.0.0', '^0.2.3')).toBe(false);\n  expect(satisfiesRange('9.0.9', '>=9.1.0')).toBe(false);\n  expect(satisfiesRange('2.2.5', '~1.2.3')).toBe(false);\n  expect(satisfiesRange('1.2.10', '~1.2.9')).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Poredi, pa ograniči",
+        "en": "Compare, then limit"
+      },
+      "code": "function compare(a: number[], b: number[]): number {\n  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];\n}\n\nfunction satisfiesRange(version: string, range: string): boolean {\n  const [, sign, base] = /^(\\^|~|>=|)(.+)$/.exec(range) ?? [];\n  const actual = version.split('.').map(Number);\n  const start = base.split('.').map(Number);\n  const difference = compare(actual, start);\n\n  if (sign === '') return difference === 0;\n  if (difference < 0) return false;\n  if (sign === '>=') return true;\n  const minorIsFixed = sign === '~' || start[0] === 0;\n  return actual[0] === start[0] && (!minorIsFixed || actual[1] === start[1]);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Vraća negativan broj, nulu ili pozitivan, kao kod sortiranja. Odlučuje prvi deo koji se razlikuje.",
+            "en": "Returns a negative number, zero or a positive one, as in sorting. The first part that differs decides."
+          }
+        },
+        {
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "Izraz deli opseg na znak i verziju. Kad znaka nema, prvi deo je prazan tekst.",
+            "en": "The expression splits the range into a sign and a version. When there is no sign, the first part is an empty text."
+          }
+        },
+        {
+          "lines": [
+            12,
+            16
+          ],
+          "text": {
+            "sr": "Svim ostalim opsezima je donja granica ista, a razlikuju se samo po gornjoj.",
+            "en": "All the other ranges have the same lower limit and differ only in the upper one."
+          }
+        }
+      ]
+    }
+  ]
+}

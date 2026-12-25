@@ -1,0 +1,53 @@
+{
+  "id": "trim-type-01",
+  "title": {
+    "sr": "Skidanje razmaka u tipu",
+    "en": "Trimming spaces in a type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "template-literals",
+    "recursion"
+  ],
+  "description": {
+    "sr": "Tip može da bude i tačno određen tekst, npr. `' ana '`. Napiši dva tipa:\n\n- `TrimStart<S>`: skida sve razmake sa početka\n- `Trim<S>`: skida ih sa oba kraja\n\nRazmaci u sredini ostaju.\n\nPrimeri:\n```ts\nTrimStart<'  ana'>; // 'ana'\nTrim<' ana '>; // 'ana'\nTrim<'  ana marija   '>; // 'ana marija'\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A type can also be an exact text, such as `' ana '`. Write two types:\n\n- `TrimStart<S>`: removes all spaces from the start\n- `Trim<S>`: removes them from both ends\n\nSpaces in the middle stay.\n\nExamples:\n```ts\nTrimStart<'  ana'>; // 'ana'\nTrim<' ana '>; // 'ana'\nTrim<'  ana marija   '>; // 'ana marija'\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type TrimStart<S extends string> = unknown;\ntype Trim<S extends string> = unknown;",
+  "tests": "type Case1 = Expect<Equal<TrimStart<'  ana'>, 'ana'>>;\ntype Case2 = Expect<Equal<Trim<' ana '>, 'ana'>>;\ntype Case3 = Expect<Equal<Trim<'  ana marija   '>, 'ana marija'>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<Trim<'ana'>, 'ana'>>;\ntype Case5 = Expect<Equal<Trim<'   '>, ''>>;\ntype Case6 = Expect<Equal<TrimStart<'a '>, 'a '>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan po jedan razmak",
+        "en": "One space at a time"
+      },
+      "code": "type TrimStart<S extends string> = S extends ` ${infer Rest}` ? TrimStart<Rest> : S;\ntype Trim<S extends string> = S extends `${infer Rest} ` ? Trim<Rest> : TrimStart<S>;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ako tekst počinje razmakom, `Rest` je sve posle njega, i isti tip se poziva ponovo. Kad razmaka više nema, vraćamo tekst.",
+            "en": "If the text starts with a space, `Rest` is everything after it, and the same type is called again. When there are no more spaces, we return the text."
+          }
+        },
+        {
+          "lines": [
+            2,
+            2
+          ],
+          "text": {
+            "sr": "Isto za kraj, a zatim i za početak.",
+            "en": "The same for the end, and then for the start."
+          }
+        }
+      ]
+    }
+  ]
+}

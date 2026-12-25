@@ -1,0 +1,75 @@
+{
+  "id": "dropdown-outside-01",
+  "title": {
+    "sr": "Meni se zatvara klikom sa strane",
+    "en": "A menu closes on an outside click"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "refs",
+    "effects",
+    "events"
+  ],
+  "description": {
+    "sr": "Napiši komponentu `Dropdown({ label, items, onSelect })`:\n- dugme sa tekstom `label` otvara i zatvara spisak dugmadi, po jedno za svaki tekst iz `items`\n- izbor stavke poziva `onSelect(item)` i zatvara spisak\n- klik bilo gde van komponente zatvara spisak, a klik unutar nje, npr. na prazan prostor između stavki, ne\n- taster `Escape` ga zatvara\n- dugme ima `aria-expanded` sa vrednošću `true` ili `false`\n\nDok je spisak zatvoren, na `document` ne sme da ostane nijedan slušalac.\n\nPreporuka: `ref` na spoljnom elementu i `contains`. Testovi proveravaju samo ponašanje.\n\nPrimer: otvoren meni `Sort` i klik na naslov strane → meni je zatvoren, a `onSelect` nije pozvan.",
+    "en": "Write a component `Dropdown({ label, items, onSelect })`:\n- a button with the text `label` opens and closes a list of buttons, one for each text in `items`\n- choosing an item calls `onSelect(item)` and closes the list\n- a click anywhere outside the component closes the list, and a click inside it, for example on the empty space between items, does not\n- the `Escape` key closes it\n- the button has `aria-expanded` with the value `true` or `false`\n\nWhile the list is closed, no listener may stay on `document`.\n\nRecommendation: a `ref` on the outer element and `contains`. The tests check only the behaviour.\n\nExample: the open menu `Sort` and a click on the page title → the menu is closed, and `onSelect` was not called."
+  },
+  "preview": "<div><h2>Click here to close</h2><Dropdown label=\"Sort\" items={['Price', 'Name']} onSelect={() => {}} /></div>",
+  "starterCode": "import { useEffect, useRef, useState } from 'react';\n\nfunction Dropdown({ label, items, onSelect }) {\n  const [open, setOpen] = useState(false);\n\n  return (\n    <div>\n      <button aria-expanded={open} onClick={() => setOpen(!open)}>\n        {label}\n      </button>\n      {/* your code */}\n    </div>\n  );\n}",
+  "tests": "const show = async () => { const picked = []; const { container } = await render(<div><h2>Title</h2><Dropdown label=\"Sort\" items={['Price', 'Name']} onSelect={(item) => picked.push(item)} /></div>); await user.click(screen.getByRole('button', { name: 'Sort' })); return { picked, container }; };\nconst isOpen = () => screen.queryByRole('button', { name: 'Price' }) !== null;\nconst down = (el) => React.act(async () => { for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) el.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, { bubbles: true, cancelable: true })); });\ntest({ sr: \"izbor\", en: \"choosing\" }, async () => {\n  const { picked } = await show();\n  expect(screen.getByRole('button', { name: 'Sort' }).getAttribute('aria-expanded')).toBe('true');\n  await down(screen.getByRole('button', { name: 'Name' }));\n  expect(picked).toEqual(['Name']);\n  expect(isOpen()).toBe(false);\n});\ntest({ sr: \"klik sa strane i Escape\", en: \"an outside click and Escape\" }, async () => {\n  const { picked } = await show();\n  await down(screen.getByText('Title'));\n  expect([isOpen(), picked]).toEqual([false, []]);\n  await user.click(screen.getByRole('button', { name: 'Sort' }));\n  expect(isOpen()).toBe(true);\n  await user.keyboard(document.body, 'Escape');\n  expect(isOpen()).toBe(false);\n});",
+  "hiddenTests": "test(\"a click inside, the button closes too, other keys, listeners are removed\", async () => {\n  const added = [];\n  const { addEventListener, removeEventListener } = document;\n  document.addEventListener = function (type, fn, ...rest) { added.push([type, fn]); return addEventListener.call(document, type, fn, ...rest); };\n  document.removeEventListener = function (type, fn, ...rest) { const i = added.findIndex((a) => a[0] === type && a[1] === fn); if (i >= 0) added.splice(i, 1); return removeEventListener.call(document, type, fn, ...rest); };\n  try {\n    await show();\n    const item = screen.getByRole('button', { name: 'Price' });\n    if (item.parentElement !== item.closest('div')) await down(item.parentElement);\n    await user.keyboard(document.body, 'a');\n    expect(isOpen()).toBe(true);\n    await down(screen.getByRole('button', { name: 'Sort' }));\n    expect(isOpen()).toBe(false);\n    expect(added.filter(([type]) => /down|click|key|up$/.test(type))).toEqual([]);\n  } finally { delete document.addEventListener; delete document.removeEventListener; }\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Slušalac samo dok je otvoreno",
+        "en": "A listener only while it is open"
+      },
+      "code": "import { useEffect, useRef, useState } from 'react';\n\nfunction Dropdown({ label, items, onSelect }) {\n  const [open, setOpen] = useState(false);\n  const rootRef = useRef(null);\n\n  useEffect(() => {\n    if (!open) return;\n    const onPointerDown = (event) => {\n      if (!rootRef.current.contains(event.target)) setOpen(false);\n    };\n    const onKeyDown = (event) => {\n      if (event.key === 'Escape') setOpen(false);\n    };\n    document.addEventListener('pointerdown', onPointerDown);\n    document.addEventListener('keydown', onKeyDown);\n    return () => {\n      document.removeEventListener('pointerdown', onPointerDown);\n      document.removeEventListener('keydown', onKeyDown);\n    };\n  }, [open]);\n\n  function choose(item) {\n    onSelect(item);\n    setOpen(false);\n  }\n\n  return (\n    <div ref={rootRef}>\n      <button aria-expanded={open} onClick={() => setOpen(!open)}>\n        {label}\n      </button>\n      {open && (\n        <ul>\n          {items.map((item) => (\n            <li key={item}>\n              <button onClick={() => choose(item)}>{item}</button>\n            </li>\n          ))}\n        </ul>\n      )}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`rootRef` pokazuje na ceo meni u stranici.",
+            "en": "`rootRef` points to the whole menu on the page."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Klik van komponente ne prolazi kroz nju, pa ga hvatamo na `document`. Čišćenje uklanja slušaoce čim se meni zatvori.",
+            "en": "A click outside the component does not pass through it, so we catch it on `document`. The cleanup removes the listeners as soon as the menu closes."
+          }
+        },
+        {
+          "lines": [
+            10,
+            26
+          ],
+          "text": {
+            "sr": "`contains` je tačno i za sam element i za sve u njemu.",
+            "en": "`contains` is true both for the element itself and for everything in it."
+          }
+        },
+        {
+          "lines": [
+            28,
+            44
+          ],
+          "text": {
+            "sr": "Spisak postoji u stranici samo dok je otvoren.",
+            "en": "The list exists on the page only while it is open."
+          }
+        }
+      ]
+    }
+  ]
+}

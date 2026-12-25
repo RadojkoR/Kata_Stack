@@ -1,0 +1,54 @@
+{
+  "id": "sort-by-key-01",
+  "title": {
+    "sr": "Sortiranje po imenu polja",
+    "en": "Sorting by a field name"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "generics",
+    "keyof",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `sortByKey(items, key, direction)` koja vraća **nov** niz sortiran po polju `key`.\n\n`key` mora da bude ime polja koje postoji, pa pogrešno ime prijavljuje editor. `direction` je `'asc'` (rastuće) ili `'desc'` (opadajuće), a ako se ne navede, važi `'asc'`.\n\nPravila:\n- polja su brojevi ili tekst; brojevi se porede kao brojevi, a tekst znakovima `<` i `>`\n- elementi sa istom vrednošću zadržavaju redosled, i kod `'desc'`\n- originalni niz se ne menja\n\nPrimeri, za `items = [{ n: 'b', p: 10 }, { n: 'a', p: 9 }]`:\n- `sortByKey(items, 'p')` → prvo `9`, pa `10`\n- `sortByKey(items, 'n', 'desc')` → prvo `'b'`, pa `'a'`",
+    "en": "Write a function `sortByKey(items, key, direction)` that returns a **new** array sorted by the field `key`.\n\n`key` must be the name of a field that exists, so the editor reports a wrong name. `direction` is `'asc'` (ascending) or `'desc'` (descending), and if it is not given, `'asc'` applies.\n\nRules:\n- the fields are numbers or text; numbers are compared as numbers, and text with `<` and `>`\n- elements with the same value keep their order, with `'desc'` too\n- the original array is not changed\n\nExamples, for `items = [{ n: 'b', p: 10 }, { n: 'a', p: 9 }]`:\n- `sortByKey(items, 'p')` → first `9`, then `10`\n- `sortByKey(items, 'n', 'desc')` → first `'b'`, then `'a'`"
+  },
+  "starterCode": "function sortByKey<T, K extends keyof T>(items: T[], key: K, direction: 'asc' | 'desc' = 'asc'): T[] {\n  // your code\n  return [];\n}",
+  "tests": "const ITEMS = [{ n: 'b', p: 10 }, { n: 'a', p: 9 }, { n: 'c', p: 10 }];\ntest({ sr: \"brojevi rastuće\", en: \"numbers ascending\" }, async () => {\n  expect(sortByKey(ITEMS, 'p').map((x) => x.n)).toEqual(['a', 'b', 'c']);\n});\ntest({ sr: \"tekst opadajuće\", en: \"text descending\" }, async () => {\n  expect(sortByKey(ITEMS, 'n', 'desc').map((x) => x.n)).toEqual(['c', 'b', 'a']);\n});",
+  "hiddenTests": "test(\"equal values keep their order, the original stays\", async () => {\n  expect(sortByKey(ITEMS, 'p', 'desc').map((x) => x.n)).toEqual(['b', 'c', 'a']);\n  expect(ITEMS.map((x) => x.n)).toEqual(['b', 'a', 'c']);\n  expect(sortByKey(ITEMS, 'n', 'asc').map((x) => x.n)).toEqual(['a', 'b', 'c']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Znak zavisi od smera",
+        "en": "The sign depends on the direction"
+      },
+      "code": "function sortByKey<T, K extends keyof T>(items: T[], key: K, direction: 'asc' | 'desc' = 'asc'): T[] {\n  const sign = direction === 'asc' ? 1 : -1;\n  return [...items].sort((a, b) => {\n    if (a[key] < b[key]) return -sign;\n    if (a[key] > b[key]) return sign;\n    return 0;\n  });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`K extends keyof T` dozvoljava samo postojeća imena polja.",
+            "en": "`K extends keyof T` only allows names of existing fields."
+          }
+        },
+        {
+          "lines": [
+            2,
+            8
+          ],
+          "text": {
+            "sr": "Za opadajući redosled samo se okreće znak poređenja. Okretanje celog niza (`reverse`) bi okrenulo i elemente sa istom vrednošću.",
+            "en": "For descending order only the sign of the comparison is flipped. Reversing the whole array (`reverse`) would also reverse the elements with the same value."
+          }
+        }
+      ]
+    }
+  ]
+}

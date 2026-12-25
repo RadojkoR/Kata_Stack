@@ -1,0 +1,64 @@
+{
+  "id": "paginate-01",
+  "title": {
+    "sr": "Straničenje sa ukupnim brojem",
+    "en": "Pagination with a total"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "query-params",
+    "arrays",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `paginate(items, options)` koja vraća `{ data, total, page, pages }`: jednu stranicu, ukupan broj članova, broj te stranice i broj svih stranica.\n\n`options`:\n- `page`: broj stranice od 1; podrazumevano 1\n- `perPage`: broj članova po stranici; podrazumevano 10, a veći od 100 se računa kao 100\n- `sort`: ime polja po kome se sortira; ako nije zadato, redosled ostaje\n- `order`: `'asc'` ili `'desc'`; podrazumevano `'asc'`\n\nPravila:\n- stranica posle poslednje ima prazan `data`, a ostali podaci su tačni\n- prazan niz ima 0 stranica\n- originalni niz se ne menja\n\nPrimer:\n```ts\nconst items = [{ id: 1, price: 30 }, { id: 2, price: 10 }, { id: 3, price: 20 }];\npaginate(items, { perPage: 2, sort: 'price' });\n// { data: [{ id: 2, price: 10 }, { id: 3, price: 20 }], total: 3, page: 1, pages: 2 }\npaginate(items, { perPage: 2, page: 5 }); // { data: [], total: 3, page: 5, pages: 2 }\n```",
+    "en": "Write a function `paginate(items, options)` that returns `{ data, total, page, pages }`: one page, the total number of members, the number of that page and the number of all pages.\n\n`options`:\n- `page`: the page number from 1; 1 by default\n- `perPage`: the number of members per page; 10 by default, and more than 100 counts as 100\n- `sort`: the name of the field to sort by; if not given, the order stays\n- `order`: `'asc'` or `'desc'`; `'asc'` by default\n\nRules:\n- a page after the last one has empty `data`, and the other values are correct\n- an empty array has 0 pages\n- the original array is not changed\n\nExample:\n```ts\nconst items = [{ id: 1, price: 30 }, { id: 2, price: 10 }, { id: 3, price: 20 }];\npaginate(items, { perPage: 2, sort: 'price' });\n// { data: [{ id: 2, price: 10 }, { id: 3, price: 20 }], total: 3, page: 1, pages: 2 }\npaginate(items, { perPage: 2, page: 5 }); // { data: [], total: 3, page: 5, pages: 2 }\n```"
+  },
+  "starterCode": "type Options<T> = { page?: number; perPage?: number; sort?: keyof T; order?: 'asc' | 'desc' };\ntype Page<T> = { data: T[]; total: number; page: number; pages: number };\n\nfunction paginate<T>(items: T[], options: Options<T> = {}): Page<T> {\n  // your code\n  return { data: [], total: -1, page: -1, pages: -1 };\n}",
+  "tests": "const ITEMS = [{ id: 1, price: 30 }, { id: 2, price: 10 }, { id: 3, price: 20 }];\ntest({ sr: \"sortirana stranica\", en: \"a sorted page\" }, async () => {\n  expect(paginate(ITEMS, { perPage: 2, sort: 'price' })).toEqual({ data: [{ id: 2, price: 10 }, { id: 3, price: 20 }], total: 3, page: 1, pages: 2 });\n});\ntest({ sr: \"druga i nepostojeća stranica\", en: \"the second page and one that does not exist\" }, async () => {\n  expect(paginate(ITEMS, { perPage: 2, page: 2 }).data).toEqual([{ id: 3, price: 20 }]);\n  expect(paginate(ITEMS, { perPage: 2, page: 5 })).toEqual({ data: [], total: 3, page: 5, pages: 2 });\n});",
+  "hiddenTests": "test(\"defaults, limit 100, desc, the original stays\", async () => {\n  const many = Array.from({ length: 250 }, (_, id) => ({ id }));\n  expect(paginate(many).data.length).toBe(10);\n  expect(paginate(many).pages).toBe(25);\n  const big = paginate(many, { perPage: 1000 });\n  expect([big.data.length, big.pages]).toEqual([100, 3]);\n  expect(paginate(ITEMS, { sort: 'price', order: 'desc' }).data.map((x) => x.price)).toEqual([30, 20, 10]);\n  expect(ITEMS.map((x) => x.id)).toEqual([1, 2, 3]);\n  expect(paginate([])).toEqual({ data: [], total: 0, page: 1, pages: 0 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Sortiraj pa iseci",
+        "en": "Sort, then slice"
+      },
+      "code": "type Options<T> = { page?: number; perPage?: number; sort?: keyof T; order?: 'asc' | 'desc' };\ntype Page<T> = { data: T[]; total: number; page: number; pages: number };\n\nfunction paginate<T>(items: T[], options: Options<T> = {}): Page<T> {\n  const { page = 1, sort, order = 'asc' } = options;\n  const perPage = Math.min(options.perPage ?? 10, 100);\n  const sorted = [...items];\n  if (sort !== undefined) {\n    const sign = order === 'asc' ? 1 : -1;\n    sorted.sort((a, b) => (a[sort] < b[sort] ? -sign : a[sort] > b[sort] ? sign : 0));\n  }\n  const start = (page - 1) * perPage;\n  return {\n    data: sorted.slice(start, start + perPage),\n    total: items.length,\n    page,\n    pages: Math.ceil(items.length / perPage),\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda. `keyof T` dozvoljava samo polja koja postoje.",
+            "en": "The types from the starter code. `keyof T` only allows fields that exist."
+          }
+        },
+        {
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "Gornja granica štiti server: bez nje bi neko mogao da zatraži milion redova odjednom.",
+            "en": "The upper limit protects the server: without it someone could ask for a million rows at once."
+          }
+        },
+        {
+          "lines": [
+            12,
+            19
+          ],
+          "text": {
+            "sr": "Sortiranje mora pre sečenja. Obrnuto bi sortiralo samo članove te jedne stranice.",
+            "en": "Sorting must come before slicing. The other way round would sort only the members of that one page."
+          }
+        }
+      ]
+    }
+  ]
+}

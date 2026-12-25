@@ -1,0 +1,68 @@
+{
+  "id": "parse-range-01",
+  "title": {
+    "sr": "Deo fajla po zahtevu",
+    "en": "A part of a file on request"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "parsing",
+    "regex"
+  ],
+  "description": {
+    "sr": "Video plejer ne traži ceo fajl, nego deo, zaglavljem kao `Range: bytes=0-499`. Oba broja su redni brojevi bajtova, i **oba su uključena**.\n\nNapiši funkciju `parseRange(header, size)` koja vraća `{ start, end }`, takođe uključivo, ili `null` ako zahtev nije ispravan.\n\n- `bytes=0-499` → prvih 500 bajtova\n- `bytes=500-` → od 500 do kraja\n- `bytes=-100` → poslednjih 100 bajtova\n- `end` veći od poslednjeg bajta se smanjuje na poslednji\n- `null` se vraća ako je početak iza kraja fajla, ako je početak veći od kraja, za `bytes=-0`, i za sve što nije u ovim oblicima\n\n`size` je veličina fajla, veća od 0.\n\nPrimeri, za `size` 1000:\n- `parseRange('bytes=0-499', 1000)` → `{ start: 0, end: 499 }`\n- `parseRange('bytes=-100', 1000)` → `{ start: 900, end: 999 }`\n- `parseRange('bytes=1000-', 1000)` → `null`",
+    "en": "A video player does not ask for a whole file but for a part, with a header such as `Range: bytes=0-499`. Both numbers are positions of bytes, and **both are included**.\n\nWrite a function `parseRange(header, size)` that returns `{ start, end }`, also inclusive, or `null` if the request is not valid.\n\n- `bytes=0-499` → the first 500 bytes\n- `bytes=500-` → from 500 to the end\n- `bytes=-100` → the last 100 bytes\n- an `end` greater than the last byte is lowered to the last one\n- `null` is returned if the start is past the end of the file, if the start is greater than the end, for `bytes=-0`, and for everything that is not in these forms\n\n`size` is the size of the file, greater than 0.\n\nExamples, for `size` 1000:\n- `parseRange('bytes=0-499', 1000)` → `{ start: 0, end: 499 }`\n- `parseRange('bytes=-100', 1000)` → `{ start: 900, end: 999 }`\n- `parseRange('bytes=1000-', 1000)` → `null`"
+  },
+  "starterCode": "function parseRange(header: string, size: number): { start: number; end: number } | null {\n  // your code\n  return { start: -1, end: -1 };\n}",
+  "tests": "test({ sr: \"tri oblika\", en: \"three forms\" }, async () => {\n  expect(parseRange('bytes=0-499', 1000)).toEqual({ start: 0, end: 499 });\n  expect(parseRange('bytes=500-', 1000)).toEqual({ start: 500, end: 999 });\n  expect(parseRange('bytes=-100', 1000)).toEqual({ start: 900, end: 999 });\n});\ntest({ sr: \"neispravan zahtev\", en: \"an invalid request\" }, async () => {\n  expect(parseRange('bytes=1000-', 1000)).toBe(null);\n  expect(parseRange('hello', 1000)).toBe(null);\n});",
+  "hiddenTests": "test(\"limits\", async () => {\n  expect(parseRange('bytes=900-5000', 1000)).toEqual({ start: 900, end: 999 });\n  expect(parseRange('bytes=-5000', 1000)).toEqual({ start: 0, end: 999 });\n  expect(parseRange('bytes=0-0', 1000)).toEqual({ start: 0, end: 0 });\n  for (const bad of ['bytes=-', 'bytes=5-2', 'bytes=-0', 'items=0-5', 'bytes=a-b', 'bytes=0-5,7-9', '']) expect(parseRange(bad, 1000)).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Regularni izraz sa dva dela",
+        "en": "A regular expression with two parts"
+      },
+      "code": "function parseRange(header: string, size: number): { start: number; end: number } | null {\n  const match = /^bytes=(\\d*)-(\\d*)$/.exec(header);\n  if (!match) return null;\n  const [, first, last] = match;\n  if (first === '' && last === '') return null;\n  if (first === '') {\n    const count = Number(last);\n    return count === 0 ? null : { start: Math.max(size - count, 0), end: size - 1 };\n  }\n  const start = Number(first);\n  const end = last === '' ? size - 1 : Math.min(Number(last), size - 1);\n  return start > end ? null : { start, end };\n}",
+      "note": {
+        "sr": "Uz takav deo server vraća status 206 i zaglavlje `Content-Range`, a za neispravan zahtev 416.",
+        "en": "With such a part a server returns the status 206 and the header `Content-Range`, and for an invalid request 416."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Oba broja mogu da nedostaju, ali ne istovremeno.",
+            "en": "Either number can be missing, but not both at the same time."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Bez prvog broja, drugi ne znači „kraj“ nego „koliko bajtova sa kraja“.",
+            "en": "Without the first number, the second does not mean \"the end\" but \"how many bytes from the end\"."
+          }
+        },
+        {
+          "lines": [
+            10,
+            13
+          ],
+          "text": {
+            "sr": "Poslednji bajt ima broj `size - 1`, jer brojanje kreće od nule.",
+            "en": "The last byte has the number `size - 1`, because counting starts from zero."
+          }
+        }
+      ]
+    }
+  ]
+}

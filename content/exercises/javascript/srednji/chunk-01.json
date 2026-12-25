@@ -1,0 +1,72 @@
+{
+  "id": "chunk-01",
+  "title": {
+    "sr": "Podela niza na delove",
+    "en": "Splitting an array into chunks"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "loops"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `chunk(items, size)` koja niz deli na delove dužine `size` i vraća niz tih delova.\n\n`size` je ceo broj, 1 ili veći.\n\nPravila:\n- poslednji deo je kraći ako se niz ne deli tačno\n- za prazan niz rezultat je prazan niz\n- originalni niz se ne menja\n\nPrimeri:\n- `chunk([1, 2, 3, 4], 2)` → `[[1, 2], [3, 4]]`\n- `chunk([1, 2, 3, 4, 5], 2)` → `[[1, 2], [3, 4], [5]]`\n- `chunk([1, 2], 10)` → `[[1, 2]]`\n- `chunk([], 3)` → `[]`",
+    "en": "Write a function `chunk(items, size)` that splits an array into parts of length `size` and returns an array of those parts.\n\n`size` is a whole number, 1 or greater.\n\nRules:\n- the last part is shorter if the array does not divide evenly\n- for an empty array the result is an empty array\n- the original array is not changed\n\nExamples:\n- `chunk([1, 2, 3, 4], 2)` → `[[1, 2], [3, 4]]`\n- `chunk([1, 2, 3, 4, 5], 2)` → `[[1, 2], [3, 4], [5]]`\n- `chunk([1, 2], 10)` → `[[1, 2]]`\n- `chunk([], 3)` → `[]`"
+  },
+  "starterCode": "function chunk(items, size) {\n  // your code\n}",
+  "tests": "test({ sr: \"deli tačno\", en: \"divides evenly\" }, async () => {\n  expect(chunk([1, 2, 3, 4], 2)).toEqual([[1, 2], [3, 4]]);\n});\ntest({ sr: \"poslednji deo je kraći\", en: \"the last part is shorter\" }, async () => {\n  expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);\n});",
+  "hiddenTests": "test(\"edges and the original\", async () => {\n  expect(chunk([1, 2], 10)).toEqual([[1, 2]]);\n  expect(chunk([], 3)).toEqual([]);\n  expect(chunk([1, 2], 1)).toEqual([[1], [2]]);\n  const items = [1, 2, 3];\n  chunk(items, 2);\n  expect(items).toEqual([1, 2, 3]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja sa korakom",
+        "en": "A loop with a step"
+      },
+      "code": "function chunk(items, size) {\n  const parts = [];\n  for (let i = 0; i < items.length; i += size) {\n    parts.push(items.slice(i, i + size));\n  }\n  return parts;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Brojač ne ide za 1, nego za `size`, pa `i` uvek pokazuje na početak sledećeg dela.",
+            "en": "The counter does not go up by 1 but by `size`, so `i` always points to the start of the next part."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "`slice` pravi kopiju i sam staje na kraju niza, pa kraći poslednji deo ne traži poseban uslov.",
+            "en": "`slice` makes a copy and stops at the end of the array by itself, so the shorter last part needs no special condition."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Array.from",
+        "en": "Array.from"
+      },
+      "code": "function chunk(items, size) {\n  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Broj delova je poznat unapred: `Math.ceil` zaokružuje naviše zbog kraćeg poslednjeg dela. `Array.from` pravi toliko članova, a `i` je redni broj dela.",
+            "en": "The number of parts is known in advance: `Math.ceil` rounds up because of the shorter last part. `Array.from` creates that many members, and `i` is the position of the part."
+          }
+        }
+      ]
+    }
+  ]
+}

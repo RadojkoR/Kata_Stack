@@ -1,0 +1,119 @@
+{
+  "id": "shop-148-lost-favorite",
+  "title": {
+    "sr": "Jedan neuspeh poništi i drugi proizvod",
+    "en": "One failure undoes another product too"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "async",
+    "errors",
+    "sets"
+  ],
+  "type": "ticket",
+  "key": "SHOP-148",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kupac je označio miša i odmah zatim tastaturu. Za miša je pisalo da nije uspelo, u redu, ali je nestala i tastatura, a ona je sačuvana!“\n\nKod je u `components/Favorites.jsx`. Srce se menja odmah, pre odgovora servera, i to treba da ostane.\n\nGotovo je kad:\n- klik odmah menja srce (`aria-pressed`) i broj, npr. `Favorites: 2`\n- ako čuvanje ne uspe, vraća se samo taj proizvod, a piše `Could not save Mouse`; ostale izmene ostaju\n- dok se proizvod čuva, njegovo dugme je isključeno, a ostala rade\n- poruka nestaje pri sledećem kliku na bilo koje srce\n\nPrimer: klik na `Mouse` (neće uspeti) i na `Keyboard` (uspe) → na kraju je označena samo tastatura.",
+    "en": "**Reported by: Tea, support**\n\n\"A customer marked the mouse and right after it the keyboard. For the mouse it said it failed, fine, but the keyboard disappeared too, and that one was saved!\"\n\nThe code is in `components/Favorites.jsx`. The heart changes right away, before the server responds, and that should stay.\n\nDone when:\n- a click changes the heart (`aria-pressed`) and the number right away, such as `Favorites: 2`\n- if saving fails, only that product goes back, and it says `Could not save Mouse`; other changes stay\n- while a product is being saved, its button is disabled, and the others work\n- the message disappears at the next click on any heart\n\nExample: a click on `Mouse` (will fail) and on `Keyboard` (succeeds) → in the end only the keyboard is marked."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import Favorites from './components/Favorites';\n\nconst PRODUCTS = ['Mouse', 'Keyboard', 'Speaker'];\n\nexport default function App({ saveFavorite }) {\n  return (\n    <main>\n      <h1>Products</h1>\n      <Favorites products={PRODUCTS} saveFavorite={saveFavorite} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/Favorites.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function Favorites({ products, saveFavorite }) {\n  const [favorites, setFavorites] = useState(['Speaker']);\n  const [message, setMessage] = useState('');\n\n  async function toggle(name) {\n    const before = favorites;\n    const isOn = !favorites.includes(name);\n    setFavorites(isOn ? [...favorites, name] : favorites.filter((f) => f !== name));\n    try {\n      await saveFavorite(name, isOn);\n    } catch {\n      setFavorites(before);\n      setMessage(`Could not save ${name}`);\n    }\n  }\n\n  return (\n    <section>\n      <p>Favorites: {favorites.length}</p>\n      {products.map((name) => (\n        <button key={name} aria-pressed={favorites.includes(name)} onClick={() => toggle(name)}>\n          {name}\n        </button>\n      ))}\n      {message && <p>{message}</p>}\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const fake = () => { const calls = []; const saveFavorite = (name, isOn) => new Promise((resolve, reject) => { calls.push({ name, isOn, ok: () => React.act(async () => resolve()), fail: () => React.act(async () => reject(new Error('x'))) }); }); return { calls, saveFavorite }; };\nconst heart = (name) => screen.getByRole('button', { name });\nconst marked = () => ['Mouse', 'Keyboard', 'Speaker'].filter((name) => heart(name).getAttribute('aria-pressed') === 'true');\ntest({ sr: 'neuspeh vraća samo svoj proizvod', en: 'a failure takes back only its product' }, async () => {\n  const { calls, saveFavorite } = fake();\n  await render(<App saveFavorite={saveFavorite} />);\n  await user.click(heart('Mouse'));\n  await user.click(heart('Keyboard'));\n  expect(marked()).toEqual(['Mouse', 'Keyboard', 'Speaker']);\n  screen.getByText('Favorites: 3');\n  await calls[1].ok();\n  await calls[0].fail();\n  expect(marked()).toEqual(['Keyboard', 'Speaker']);\n  screen.getByText('Could not save Mouse');\n  screen.getByText('Favorites: 2');\n});\ntest({ sr: 'isključeno samo dugme koje čuva', en: 'only the saving button is disabled' }, async () => {\n  const { calls, saveFavorite } = fake();\n  await render(<App saveFavorite={saveFavorite} />);\n  await user.click(heart('Speaker'));\n  expect([heart('Speaker').disabled, heart('Mouse').disabled]).toEqual([true, false]);\n  expect([calls[0].name, calls[0].isOn]).toEqual(['Speaker', false]);\n  await calls[0].ok();\n  expect([heart('Speaker').disabled, marked()]).toEqual([false, []]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Vraća se jedna izmena, a ne ceo spisak",
+        "en": "One change goes back, not the whole list"
+      },
+      "files": [
+        {
+          "name": "components/Favorites.jsx",
+          "code": "import { useState } from 'react';\n\nconst withMark = (favorites, name, isOn) => (isOn ? [...favorites, name] : favorites.filter((f) => f !== name));\n\nexport default function Favorites({ products, saveFavorite }) {\n  const [favorites, setFavorites] = useState(['Speaker']);\n  const [saving, setSaving] = useState([]);\n  const [message, setMessage] = useState('');\n\n  async function toggle(name) {\n    const isOn = !favorites.includes(name);\n    setMessage('');\n    setSaving((names) => [...names, name]);\n    setFavorites((current) => withMark(current, name, isOn));\n    try {\n      await saveFavorite(name, isOn);\n    } catch {\n      setFavorites((current) => withMark(current, name, !isOn));\n      setMessage(`Could not save ${name}`);\n    } finally {\n      setSaving((names) => names.filter((n) => n !== name));\n    }\n  }\n\n  return (\n    <section>\n      <p>Favorites: {favorites.length}</p>\n      {products.map((name) => (\n        <button\n          key={name}\n          aria-pressed={favorites.includes(name)}\n          disabled={saving.includes(name)}\n          onClick={() => toggle(name)}\n        >\n          {name}\n        </button>\n      ))}\n      {message && <p>{message}</p>}\n    </section>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "components/Favorites.jsx",
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Jedno pravilo za označavanje i vraćanje: isti poziv sa suprotnom vrednošću.",
+            "en": "One rule for marking and going back: the same call with the opposite value."
+          }
+        },
+        {
+          "file": "components/Favorites.jsx",
+          "lines": [
+            7,
+            7
+          ],
+          "text": {
+            "sr": "Više proizvoda može da se čuva u isto vreme, pa pamtimo njihova imena, a ne samo „čuva se“.",
+            "en": "Several products can be saving at the same time, so we remember their names, not just \"saving\"."
+          }
+        },
+        {
+          "file": "components/Favorites.jsx",
+          "lines": [
+            11,
+            14
+          ],
+          "text": {
+            "sr": "Stari kod je sačuvao ceo spisak pre klika i vratio ga kasnije, zajedno sa svim što se u međuvremenu promenilo. Funkcija u `setFavorites` polazi od trenutnog spiska i dira samo jedno ime.",
+            "en": "The old code stored the whole list from before the click and returned it later, along with everything that had changed in the meantime. The function in `setFavorites` starts from the current list and touches only one name."
+          }
+        },
+        {
+          "file": "components/Favorites.jsx",
+          "lines": [
+            18,
+            18
+          ],
+          "text": {
+            "sr": "Vraćanje je ista izmena u suprotnom smeru.",
+            "en": "Going back is the same change in the opposite direction."
+          }
+        },
+        {
+          "file": "components/Favorites.jsx",
+          "lines": [
+            20,
+            22
+          ],
+          "text": {
+            "sr": "`finally` uključuje dugme i posle uspeha i posle greške.",
+            "en": "`finally` enables the button both after success and after an error."
+          }
+        },
+        {
+          "file": "components/Favorites.jsx",
+          "lines": [
+            29,
+            34
+          ],
+          "text": {
+            "sr": "Isključeno dugme sprečava dva zahteva za isti proizvod, čiji bi odgovori mogli da stignu obrnutim redom.",
+            "en": "The disabled button prevents two requests for the same product, whose responses could arrive in the opposite order."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  saveFavorite={(name) =>\n    // Saving the mouse fails after a second and a half.\n    new Promise((resolve, reject) => setTimeout(() => (name === 'Mouse' ? reject(new Error('down')) : resolve()), 1500))\n  }\n/>",
+  "hiddenTests": "test('a failed removal, the message, another try', async () => {\n  const { calls, saveFavorite } = fake();\n  await render(<App saveFavorite={saveFavorite} />);\n  await user.click(heart('Speaker'));\n  await user.click(heart('Mouse'));\n  await user.click(heart('Keyboard'));\n  await calls[0].fail();\n  expect(marked()).toEqual(['Mouse', 'Keyboard', 'Speaker']);\n  await calls[2].fail();\n  await calls[1].ok();\n  expect(marked()).toEqual(['Mouse', 'Speaker']);\n  screen.getByText('Could not save Keyboard');\n  await user.click(heart('Keyboard'));\n  expect(screen.queryByText(/^Could not save/)).toBe(null);\n  await calls[3].ok();\n  expect(marked()).toEqual(['Mouse', 'Keyboard', 'Speaker']);\n  expect(heart('Keyboard').disabled).toBe(false);\n});"
+}

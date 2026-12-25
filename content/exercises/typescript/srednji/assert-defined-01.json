@@ -1,0 +1,64 @@
+{
+  "id": "assert-defined-01",
+  "title": {
+    "sr": "Funkcija koja potvrđuje tip",
+    "en": "A function that confirms a type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "type-guards",
+    "functions",
+    "errors"
+  ],
+  "description": {
+    "sr": "Potpis `asserts value is T` znači: ako funkcija ne baci grešku, posle nje je `value` sigurno tipa `T`. TypeScript to onda koristi u redovima ispod poziva.\n\nNapiši:\n- `assertDefined(value, name)`: baca grešku `<name> is missing` ako je vrednost `null` ili `undefined`\n- `fullAddress(order)`: vraća `'<grad>, <ulica>'` za porudžbinu čiji `address` možda ne postoji; koristi `assertDefined` sa imenom `address`\n\nPrimeri:\n- `assertDefined(0, 'count')` → ne radi ništa, jer nula postoji\n- `assertDefined(null, 'user')` → greška `user is missing`\n- `fullAddress({ address: { city: 'Nis', street: 'Main 1' } })` → `'Nis, Main 1'`\n- `fullAddress({})` → greška `address is missing`",
+    "en": "The signature `asserts value is T` means: if the function does not throw, `value` is surely of type `T` after it. TypeScript then uses that in the lines below the call.\n\nWrite:\n- `assertDefined(value, name)`: throws the error `<name> is missing` if the value is `null` or `undefined`\n- `fullAddress(order)`: returns `'<city>, <street>'` for an order whose `address` may not exist; it uses `assertDefined` with the name `address`\n\nExamples:\n- `assertDefined(0, 'count')` → does nothing, because zero exists\n- `assertDefined(null, 'user')` → the error `user is missing`\n- `fullAddress({ address: { city: 'Nis', street: 'Main 1' } })` → `'Nis, Main 1'`\n- `fullAddress({})` → the error `address is missing`"
+  },
+  "starterCode": "type Order = { address?: { city: string; street: string } | null };\n\nfunction assertDefined<T>(value: T, name: string): asserts value is NonNullable<T> {\n  // your code\n}\n\nfunction fullAddress(order: Order): string {\n  // your code\n  return '';\n}",
+  "tests": "const messageOf = (fn: () => unknown): string => { try { fn(); return 'no error'; } catch (e) { return (e as Error).message; } };\ntest({ sr: \"assertDefined\", en: \"assertDefined\" }, async () => {\n  expect(messageOf(() => assertDefined(null, 'user'))).toBe('user is missing');\n  expect(messageOf(() => assertDefined('x', 'user'))).toBe('no error');\n});\ntest({ sr: \"fullAddress\", en: \"fullAddress\" }, async () => {\n  expect(fullAddress({ address: { city: 'Nis', street: 'Main 1' } })).toBe('Nis, Main 1');\n  expect(messageOf(() => fullAddress({}))).toBe('address is missing');\n});",
+  "hiddenTests": "test(\"falsy values exist\", async () => {\n  for (const v of [0, '', false, NaN]) expect(messageOf(() => assertDefined(v, 'v'))).toBe('no error');\n  expect(messageOf(() => assertDefined(undefined, 'v'))).toBe('v is missing');\n  expect(messageOf(() => fullAddress({ address: null }))).toBe('address is missing');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "asserts",
+        "en": "asserts"
+      },
+      "code": "type Order = { address?: { city: string; street: string } | null };\n\nfunction assertDefined<T>(value: T, name: string): asserts value is NonNullable<T> {\n  if (value == null) throw new Error(`${name} is missing`);\n}\n\nfunction fullAddress(order: Order): string {\n  const { address } = order;\n  assertDefined(address, 'address');\n  return `${address.city}, ${address.street}`;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Tip `Order` je zadat: adresa može da nedostaje ili da bude `null`.",
+            "en": "The type `Order` is given: the address may be missing or `null`."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`== null` je tačno samo za `null` i `undefined`. To je jedino mesto gde se `==` često koristi namerno.",
+            "en": "`== null` is true only for `null` and `undefined`. It is the one place where `==` is often used on purpose."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Posle poziva TypeScript zna da `address` postoji, pa ne traži ni `?.` ni `!`.",
+            "en": "After the call TypeScript knows that `address` exists, so it asks for neither `?.` nor `!`."
+          }
+        }
+      ]
+    }
+  ]
+}

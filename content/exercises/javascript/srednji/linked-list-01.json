@@ -1,0 +1,74 @@
+{
+  "id": "linked-list-01",
+  "title": {
+    "sr": "Povezana lista",
+    "en": "A linked list"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "classes",
+    "data-structures",
+    "loops"
+  ],
+  "description": {
+    "sr": "Povezana lista je lanac čvorova. Svaki čvor čuva vrednost i vezu ka sledećem čvoru: `{ value, next }`. Kod poslednjeg je `next` jednako `null`.\n\nNapiši klasu `LinkedList`:\n- `head` je prvi čvor, ili `null` kad je lista prazna\n- `prepend(value)` dodaje na početak\n- `append(value)` dodaje na kraj\n- `remove(value)` uklanja prvi čvor sa tom vrednošću i vraća `true`, a ako ga nema vraća `false`\n- `toArray()` vraća niz vrednosti, redom\n\nPrimer:\n```\nconst list = new LinkedList();\nlist.append('b');\nlist.append('c');\nlist.prepend('a');\nlist.toArray();    // ['a', 'b', 'c']\nlist.head.next;    // { value: 'b', next: { value: 'c', next: null } }\nlist.remove('b');  // true\nlist.remove('x');  // false\nlist.toArray();    // ['a', 'c']\n```",
+    "en": "A linked list is a chain of nodes. Every node keeps a value and a link to the next node: `{ value, next }`. In the last one `next` is `null`.\n\nWrite a class `LinkedList`:\n- `head` is the first node, or `null` when the list is empty\n- `prepend(value)` adds to the start\n- `append(value)` adds to the end\n- `remove(value)` removes the first node with that value and returns `true`, or `false` if there is none\n- `toArray()` returns an array of the values, in order\n\nExample:\n```\nconst list = new LinkedList();\nlist.append('b');\nlist.append('c');\nlist.prepend('a');\nlist.toArray();    // ['a', 'b', 'c']\nlist.head.next;    // { value: 'b', next: { value: 'c', next: null } }\nlist.remove('b');  // true\nlist.remove('x');  // false\nlist.toArray();    // ['a', 'c']\n```"
+  },
+  "starterCode": "class LinkedList {\n  // your code\n}",
+  "tests": "const listOf = (...values) => { const list = new LinkedList(); for (const v of values) list.append(v); return list; };\ntest({ sr: \"dodavanje\", en: \"adding\" }, async () => {\n  const list = listOf('b', 'c');\n  list.prepend('a');\n  expect(list.toArray()).toEqual(['a', 'b', 'c']);\n  expect(list.head).toEqual({ value: 'a', next: { value: 'b', next: { value: 'c', next: null } } });\n});\ntest({ sr: \"uklanjanje\", en: \"removing\" }, async () => {\n  const list = listOf(1, 2, 3);\n  expect(list.remove(2)).toBe(true);\n  expect(list.remove(9)).toBe(false);\n  expect(list.toArray()).toEqual([1, 3]);\n});",
+  "hiddenTests": "test(\"empty list\", async () => {\n  const list = new LinkedList();\n  expect(list.head).toBe(null);\n  expect(list.toArray()).toEqual([]);\n  expect(list.remove(1)).toBe(false);\n  list.prepend(1);\n  expect(list.toArray()).toEqual([1]);\n});\ntest(\"removing the first, the last and only the first of equals\", async () => {\n  const list = listOf(1, 2, 1, 3);\n  list.remove(1);\n  expect(list.toArray()).toEqual([2, 1, 3]);\n  list.remove(3);\n  list.append(4);\n  expect(list.toArray()).toEqual([2, 1, 4]);\n  for (const v of [2, 1, 4]) list.remove(v);\n  expect(list.head).toBe(null);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prolaz kroz čvorove",
+        "en": "Walking through the nodes"
+      },
+      "code": "class LinkedList {\n  head = null;\n\n  prepend(value) {\n    this.head = { value, next: this.head };\n  }\n\n  append(value) {\n    if (!this.head) return this.prepend(value);\n    let node = this.head;\n    while (node.next) node = node.next;\n    node.next = { value, next: null };\n  }\n\n  remove(value) {\n    const before = { next: this.head };\n    let node = before;\n    while (node.next && node.next.value !== value) node = node.next;\n    if (!node.next) return false;\n    node.next = node.next.next;\n    this.head = before.next;\n    return true;\n  }\n\n  toArray() {\n    const values = [];\n    for (let node = this.head; node; node = node.next) values.push(node.value);\n    return values;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Novi prvi čvor pokazuje na dotadašnji prvi. Ništa se ne pomera, i u tome je prednost liste.",
+            "en": "The new first node points to the old first one. Nothing is moved, and that is the advantage of a list."
+          }
+        },
+        {
+          "lines": [
+            8,
+            13
+          ],
+          "text": {
+            "sr": "Za dodavanje na kraj treba prvo stići do poslednjeg čvora, onog čiji je `next` jednak `null`. Prazna lista nema poslednji, pa je tu dodavanje isto što i na početak.",
+            "en": "To add at the end we first have to reach the last node, the one whose `next` is `null`. An empty list has no last node, so there adding is the same as at the start."
+          }
+        },
+        {
+          "lines": [
+            15,
+            19
+          ],
+          "text": {
+            "sr": "`before` je pomoćni čvor ispred prvog. Zahvaljujući njemu i prvi čvor ima nekog ispred sebe, pa se uklanja kao svaki drugi.",
+            "en": "`before` is a helper node in front of the first one. Thanks to it even the first node has someone before it, so it is removed like any other."
+          }
+        },
+        {
+          "lines": [
+            20,
+            30
+          ],
+          "text": {
+            "sr": "Čvor se uklanja tako što ga lanac preskoči.",
+            "en": "A node is removed by letting the chain skip it."
+          }
+        }
+      ]
+    }
+  ]
+}

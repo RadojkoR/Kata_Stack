@@ -1,0 +1,54 @@
+{
+  "id": "dashboard-parts-01",
+  "title": {
+    "sr": "Strana sa više izvora",
+    "en": "A page with several sources"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "async",
+    "promises",
+    "errors"
+  ],
+  "description": {
+    "sr": "Početna strana admina uzima podatke iz tri servisa. Ako jedan ne radi, ostatak strane ipak treba da se vidi.\n\nNapiši `GET /dashboard`. `services` je objekat sa funkcijama `orders`, `visits` i `messages`, i svaka vraća promise.\n\nOdgovor je `{ orders, visits, messages, failed }`:\n- vrednost je rezultat funkcije, ili `null` ako nije uspela\n- `failed` je niz imena servisa koji nisu uspeli, redom `orders`, `visits`, `messages`\n- status je 200, a 503 ako nije uspeo nijedan\n\nSvi servisi se pozivaju istovremeno: strana čeka samo najsporiji.\n\nPrimer: ako `visits` ne radi → `{ \"orders\": 5, \"visits\": null, \"messages\": 2, \"failed\": [\"visits\"] }`",
+    "en": "The admin's home page takes data from three services. If one is down, the rest of the page should still be shown.\n\nWrite `GET /dashboard`. `services` is an object with the functions `orders`, `visits` and `messages`, and each returns a promise.\n\nThe response is `{ orders, visits, messages, failed }`:\n- a value is the result of the function, or `null` if it did not succeed\n- `failed` is an array of the names of the services that failed, in the order `orders`, `visits`, `messages`\n- the status is 200, and 503 if none succeeded\n\nAll services are called at the same time: the page waits only for the slowest.\n\nExample: if `visits` is down → `{ \"orders\": 5, \"visits\": null, \"messages\": 2, \"failed\": [\"visits\"] }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp(services) {\n  const app = express();\n\n  app.get('/dashboard', async (req, res) => {\n    const orders = await services.orders();\n    const visits = await services.visits();\n    const messages = await services.messages();\n    res.json({ orders, visits, messages });\n  });\n\n  return app;\n}",
+  "tests": "const fail = async () => { throw new Error('down'); };\nconst ask = async (services) => { const res = await request(createApp(services)).get('/dashboard'); return [res.status, res.body]; };\ntest({ sr: \"sve radi\", en: \"everything works\" }, async () => {\n  expect(await ask({ orders: async () => 5, visits: async () => 90, messages: async () => 2 })).toEqual([200, { orders: 5, visits: 90, messages: 2, failed: [] }]);\n});\ntest({ sr: \"jedan ne radi\", en: \"one is down\" }, async () => {\n  expect(await ask({ orders: async () => 5, visits: fail, messages: async () => 2 })).toEqual([200, { orders: 5, visits: null, messages: 2, failed: ['visits'] }]);\n});",
+  "hiddenTests": "test(\"all down, zero is a result, started at the same time\", async () => {\n  expect(await ask({ orders: fail, visits: fail, messages: fail })).toEqual([503, { orders: null, visits: null, messages: null, failed: ['orders', 'visits', 'messages'] }]);\n  expect((await ask({ orders: async () => 0, visits: fail, messages: fail }))[1]).toEqual({ orders: 0, visits: null, messages: null, failed: ['visits', 'messages'] });\n  const log = [];\n  const slow = (name) => async () => { log.push('start ' + name); await new Promise((r) => setTimeout(r, 5)); log.push('end ' + name); return 1; };\n  await ask({ orders: slow('o'), visits: slow('v'), messages: slow('m') });\n  expect(log.slice(0, 3)).toEqual(['start o', 'start v', 'start m']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Promise.allSettled",
+        "en": "Promise.allSettled"
+      },
+      "code": "const express = require('express');\n\nconst PARTS = ['orders', 'visits', 'messages'];\n\nfunction createApp(services) {\n  const app = express();\n\n  app.get('/dashboard', async (req, res) => {\n    const results = await Promise.allSettled(PARTS.map((name) => services[name]()));\n    const body = {};\n    const failed = [];\n    results.forEach((result, i) => {\n      const ok = result.status === 'fulfilled';\n      body[PARTS[i]] = ok ? result.value : null;\n      if (!ok) failed.push(PARTS[i]);\n    });\n    res.status(failed.length === PARTS.length ? 503 : 200).json({ ...body, failed });\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Redosled imena određuje i redosled u `failed`.",
+            "en": "The order of the names also decides the order in `failed`."
+          }
+        },
+        {
+          "lines": [
+            9,
+            21
+          ],
+          "text": {
+            "sr": "`map` pokreće sve tri funkcije odmah. `Promise.all` bi pri prvoj grešci odbacio i uspešne rezultate, a `allSettled` čeka svaki ishod.",
+            "en": "`map` starts all three functions right away. `Promise.all` would throw away the successful results too at the first error, and `allSettled` waits for every outcome."
+          }
+        }
+      ]
+    }
+  ]
+}

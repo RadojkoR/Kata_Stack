@@ -1,0 +1,68 @@
+{
+  "id": "poll-until-01",
+  "title": {
+    "sr": "Provera dok ne bude gotovo",
+    "en": "Checking until it is done"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "async",
+    "loops",
+    "errors"
+  ],
+  "description": {
+    "sr": "Kad server pravi veliki izveštaj, stranica ga povremeno pita da li je gotov.\n\nNapiši `async` funkciju `pollUntil(check, { tries, wait })` koja poziva `check` sve dok ne dobije rezultat.\n\n- `check()` vraća promise: vrednost kad je gotovo, ili `null` ako još nije\n- `tries` je najveći broj poziva funkcije `check`\n- `wait()` vraća promise i poziva se između dva pokušaja\n\nPravila:\n- vraća se prva vrednost koja nije `null`; i `0` i `false` su rezultat\n- ako ni posle `tries` pokušaja nema rezultata, baca se greška sa porukom `Not ready`\n- `wait` se ne poziva pre prvog ni posle poslednjeg pokušaja\n\nPrimeri:\n- `check` daje `null`, `null`, `'done'`, a `tries` je 5 → `'done'`; `check` je pozvan 3 puta, a `wait` 2 puta\n- `check` uvek daje `null`, a `tries` je 3 → greška `Not ready`; `wait` je pozvan 2 puta",
+    "en": "When a server is making a big report, the page asks it from time to time whether it is ready.\n\nWrite an `async` function `pollUntil(check, { tries, wait })` that calls `check` until it gets a result.\n\n- `check()` returns a promise: a value when it is ready, or `null` if it is not yet\n- `tries` is the largest number of calls of the function `check`\n- `wait()` returns a promise and is called between two attempts\n\nRules:\n- the first value that is not `null` is returned; `0` and `false` are results too\n- if there is no result after `tries` attempts, an error with the message `Not ready` is thrown\n- `wait` is not called before the first or after the last attempt\n\nExamples:\n- `check` gives `null`, `null`, `'done'`, and `tries` is 5 → `'done'`; `check` is called 3 times, and `wait` 2 times\n- `check` always gives `null`, and `tries` is 3 → the error `Not ready`; `wait` is called 2 times"
+  },
+  "starterCode": "async function pollUntil(check, { tries, wait }) {\n  // your code\n}",
+  "tests": "function setup(...answers) {\n  const log = [];\n  return { log, check: async () => { log.push('check'); return answers.length ? answers.shift() : null; }, wait: async () => { log.push('wait'); } };\n}\ntest({ sr: \"čeka rezultat\", en: \"waits for the result\" }, async () => {\n  const { log, check, wait } = setup(null, null, 'done');\n  expect(await pollUntil(check, { tries: 5, wait })).toBe('done');\n  expect(log).toEqual(['check', 'wait', 'check', 'wait', 'check']);\n});\ntest({ sr: \"odustaje\", en: \"gives up\" }, async () => {\n  const { log, check, wait } = setup();\n  let message;\n  try { await pollUntil(check, { tries: 3, wait }); } catch (e) { message = e.message; }\n  expect(message).toBe('Not ready');\n  expect(log).toEqual(['check', 'wait', 'check', 'wait', 'check']);\n});",
+  "hiddenTests": "test(\"falsy results, the first and the last attempt\", async () => {\n  expect(await pollUntil(setup(0).check, { tries: 1, wait: async () => {} })).toBe(0);\n  expect(await pollUntil(setup(null, false).check, { tries: 2, wait: async () => {} })).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Petlja sa brojem pokušaja",
+        "en": "A loop with a number of attempts"
+      },
+      "code": "async function pollUntil(check, { tries, wait }) {\n  for (let attempt = 1; attempt <= tries; attempt++) {\n    const result = await check();\n    if (result !== null) return result;\n    if (attempt < tries) await wait();\n  }\n  throw new Error('Not ready');\n}",
+      "note": {
+        "sr": "`wait` stiže spolja, pa testovi ne moraju zaista da čekaju. U aplikaciji bi to bio `() => sleep(1000)`.",
+        "en": "`wait` comes from outside, so the tests do not have to really wait. In an application it would be `() => sleep(1000)`."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Broj pokušaja je poznat, pa je obična `for` petlja najjasnija.",
+            "en": "The number of attempts is known, so an ordinary `for` loop is the clearest."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Poredimo baš sa `null`, jer su i `0` i `false` ispravni rezultati. `return` prekida i petlju i funkciju.",
+            "en": "We compare with `null` exactly, because `0` and `false` are valid results too. `return` ends both the loop and the function."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "Posle poslednjeg pokušaja nema šta da se čeka.",
+            "en": "After the last attempt there is nothing to wait for."
+          }
+        }
+      ]
+    }
+  ]
+}

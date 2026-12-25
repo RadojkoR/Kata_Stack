@@ -1,0 +1,72 @@
+{
+  "id": "no-audio-01",
+  "title": {
+    "sr": "Ko nije kupio ništa od zvuka",
+    "en": "Who has not bought anything for sound"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "subqueries",
+    "joins"
+  ],
+  "description": {
+    "sr": "Pripremamo reklamu za slušalice i zvučnike. Nađi kupce koji nikad nisu poručili proizvod iz kategorije `audio`.\n\nKolone, ovim redom: `id`, `name`.\n\nPravila:\n- računaju se porudžbine sa bilo kojim statusom\n- kupci bez ijedne porudžbine takođe ulaze\n\nRedosled redova nije bitan.\n\nRezultat:\n```\nid | name\n2 | Marko\n5 | Sara\n6 | Petar\n4 | Ivan\n1 | Ana\n```",
+    "en": "We are preparing an ad for headphones and speakers. Find the customers who have never ordered a product from the category `audio`.\n\nThe columns, in this order: `id`, `name`.\n\nRules:\n- orders with any status count\n- customers without any orders are included too\n\nThe order of the rows does not matter.\n\nThe result:\n```\nid | name\n2 | Marko\n5 | Sara\n6 | Petar\n4 | Ivan\n1 | Ana\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"kupci bez audio proizvoda\",\"en\":\"customers without audio products\"},\"columns\":[\"id\",\"name\"],\"rows\":[[2,\"Marko\"],[5,\"Sara\"],[6,\"Petar\"],[4,\"Ivan\"],[1,\"Ana\"]]}]",
+  "hiddenTests": "[{\"name\":\"a customer with audio and other products\",\"setup\":\"INSERT INTO order_items VALUES (1, 6, 1), (7, 5, 2);\",\"columns\":[\"id\",\"name\"],\"rows\":[[5,\"Sara\"],[6,\"Petar\"],[4,\"Ivan\"]]},{\"name\":\"the category of a product changes\",\"setup\":\"UPDATE products SET category = 'audio' WHERE id = 8;\",\"columns\":[\"id\",\"name\"],\"rows\":[[2,\"Marko\"],[5,\"Sara\"],[6,\"Petar\"],[1,\"Ana\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "NOT EXISTS",
+        "en": "NOT EXISTS"
+      },
+      "code": "SELECT c.id, c.name\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  JOIN products p ON p.id = i.product_id\n  WHERE o.customer_id = c.id AND p.category = 'audio'\n);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Krećemo od svih kupaca, pa i onih bez porudžbina.",
+            "en": "We start from all customers, those without orders too."
+          }
+        },
+        {
+          "lines": [
+            3,
+            9
+          ],
+          "text": {
+            "sr": "Za svakog kupca pitamo da li postoji bar jedna njegova stavka iz kategorije `audio`. Nije bitno šta podupit bira, nego samo da li nađe neki red; zato `SELECT 1`.",
+            "en": "For every customer we ask whether there is at least one item of theirs from the category `audio`. It does not matter what the subquery selects, only whether it finds a row; hence `SELECT 1`."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "NOT IN",
+        "en": "NOT IN"
+      },
+      "code": "SELECT id, name\nFROM customers\nWHERE id NOT IN (\n  SELECT o.customer_id\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  JOIN products p ON p.id = i.product_id\n  WHERE p.category = 'audio'\n);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Podupit daje spisak kupaca koji jesu kupili, a mi uzimamo ostale. Oprez: kad bi u spisku bio `NULL`, `NOT IN` ne bi vratio nijedan red. Kolona `customer_id` ovde ne može da bude `NULL`.",
+            "en": "The subquery gives a list of customers who did buy, and we take the others. Careful: if there were a `NULL` in the list, `NOT IN` would return no rows. The column `customer_id` cannot be `NULL` here."
+          }
+        }
+      ]
+    }
+  ]
+}

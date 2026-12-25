@@ -1,0 +1,74 @@
+{
+  "id": "repository-interface-01",
+  "title": {
+    "sr": "Skladište iza interfejsa",
+    "en": "A repository behind an interface"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "interfaces",
+    "classes",
+    "generics"
+  ],
+  "description": {
+    "sr": "Interfejs kaže šta skladište podataka ume, a ne kako. Kod koji ga koristi tada radi i sa bazom i sa memorijom, npr. u testovima.\n\nDat je interfejs `Repository<T>`. Napiši klasu `MemoryRepository<T>` koja ga ispunjava i čuva podatke u memoriji:\n- `save(item)` dodaje, ili zamenjuje podatak sa istim `id`\n- `findById(id)` vraća podatak, ili `undefined`\n- `all()` vraća nov niz svih podataka, redom kojim su prvi put dodati\n- `remove(id)` briše i vraća da li je podatak postojao\n\nPrimer:\n```ts\nconst users = new MemoryRepository<{ id: number; name: string }>();\nusers.save({ id: 1, name: 'Ana' });\nusers.save({ id: 1, name: 'Mila' });\nusers.all();       // [{ id: 1, name: 'Mila' }]\nusers.findById(9); // undefined\nusers.remove(1);   // true\nusers.remove(1);   // false\n```",
+    "en": "An interface says what a data store can do, not how. The code that uses it then works both with a database and with memory, for example in tests.\n\nThe interface `Repository<T>` is given. Write a class `MemoryRepository<T>` that implements it and keeps the data in memory:\n- `save(item)` adds, or replaces the item with the same `id`\n- `findById(id)` returns the item, or `undefined`\n- `all()` returns a new array of all items, in the order they were first added\n- `remove(id)` deletes and returns whether the item existed\n\nExample:\n```ts\nconst users = new MemoryRepository<{ id: number; name: string }>();\nusers.save({ id: 1, name: 'Ana' });\nusers.save({ id: 1, name: 'Mila' });\nusers.all();       // [{ id: 1, name: 'Mila' }]\nusers.findById(9); // undefined\nusers.remove(1);   // true\nusers.remove(1);   // false\n```"
+  },
+  "starterCode": "interface Repository<T extends { id: number }> {\n  save(item: T): void;\n  findById(id: number): T | undefined;\n  all(): T[];\n  remove(id: number): boolean;\n}\n\nclass MemoryRepository<T extends { id: number }> implements Repository<T> {\n  save(item: T): void {\n    // your code\n  }\n\n  findById(id: number): T | undefined {\n    // your code\n    return undefined;\n  }\n\n  all(): T[] {\n    // your code\n    return [];\n  }\n\n  remove(id: number): boolean {\n    // your code\n    return false;\n  }\n}",
+  "tests": "test({ sr: \"čuvanje i zamena\", en: \"saving and replacing\" }, async () => {\n  const users = new MemoryRepository<{ id: number; name: string }>();\n  users.save({ id: 1, name: 'Ana' });\n  users.save({ id: 2, name: 'Marko' });\n  users.save({ id: 1, name: 'Mila' });\n  expect(users.all()).toEqual([{ id: 1, name: 'Mila' }, { id: 2, name: 'Marko' }]);\n  expect(users.findById(2)).toEqual({ id: 2, name: 'Marko' });\n});\ntest({ sr: \"brisanje\", en: \"removing\" }, async () => {\n  const users = new MemoryRepository<{ id: number }>();\n  users.save({ id: 1 });\n  expect(users.remove(1)).toBe(true);\n  expect(users.remove(1)).toBe(false);\n  expect(users.findById(1)).toBe(undefined);\n});",
+  "hiddenTests": "test(\"order by first adding, a new array\", async () => {\n  const store = new MemoryRepository<{ id: number }>();\n  store.save({ id: 5 });\n  store.save({ id: 2 });\n  store.all().push({ id: 9 });\n  expect(store.all()).toEqual([{ id: 5 }, { id: 2 }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Map po id-ju",
+        "en": "A Map by id"
+      },
+      "code": "interface Repository<T extends { id: number }> {\n  save(item: T): void;\n  findById(id: number): T | undefined;\n  all(): T[];\n  remove(id: number): boolean;\n}\n\nclass MemoryRepository<T extends { id: number }> implements Repository<T> {\n  #items = new Map<number, T>();\n\n  save(item: T): void {\n    this.#items.set(item.id, item);\n  }\n\n  findById(id: number): T | undefined {\n    return this.#items.get(id);\n  }\n\n  all(): T[] {\n    return [...this.#items.values()];\n  }\n\n  remove(id: number): boolean {\n    return this.#items.delete(id);\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Interfejs je zadat. `T extends { id: number }` dozvoljava samo podatke koji imaju brojčani `id`.",
+            "en": "The interface is given. `T extends { id: number }` only allows data that has a numeric `id`."
+          }
+        },
+        {
+          "lines": [
+            8,
+            9
+          ],
+          "text": {
+            "sr": "`implements` traži od TypeScript-a da proveri da li klasa ima sve što interfejs obećava.",
+            "en": "`implements` asks TypeScript to check that the class has everything the interface promises."
+          }
+        },
+        {
+          "lines": [
+            11,
+            21
+          ],
+          "text": {
+            "sr": "`Map` zamenjuje vrednost za isti ključ, a ključ ostaje na svom mestu. Zato je redosled po prvom dodavanju.",
+            "en": "A `Map` replaces the value for the same key, and the key stays in its place. So the order is by first adding."
+          }
+        },
+        {
+          "lines": [
+            23,
+            26
+          ],
+          "text": {
+            "sr": "`delete` sam vraća da li je ključ postojao.",
+            "en": "`delete` itself returns whether the key existed."
+          }
+        }
+      ]
+    }
+  ]
+}

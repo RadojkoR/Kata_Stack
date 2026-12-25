@@ -1,0 +1,78 @@
+{
+  "id": "shop-141-shortcut-adds-three",
+  "title": {
+    "sr": "Jedan pritisak na plus doda tri komada",
+    "en": "One press on plus adds three pieces"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "events",
+    "hooks"
+  ],
+  "type": "ticket",
+  "key": "SHOP-141",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Luka, marketing**\n\n„Otvorim korpu, pritisnem `+` i količina skoči za 1. Zatvorim je, opet otvorim, i sad skače za 2, pa za 3… A kad pišem napomenu i ukucam plus, opet se menja količina.“\n\nPrečica je u `components/CartPanel.jsx`.\n\nGotovo je kad:\n- dok je korpa otvorena, `+` povećava količinu za tačno 1, bez obzira na to koliko puta je otvarana\n- dok je zatvorena, `+` ne radi ništa\n- `+` otkucan u polju `Note` ne menja količinu\n- količina ostaje sačuvana kad se korpa zatvori i otvori\n\nPrimer: tri puta otvorena i zatvorena, pa otvorena, pa `+` → `Mouse: 2`.",
+    "en": "**Reported by: Luka, marketing**\n\n\"I open the cart, press `+` and the quantity goes up by 1. I close it, open it again, and now it goes up by 2, then by 3... And when I write a note and type a plus, the quantity changes too.\"\n\nThe shortcut is in `components/CartPanel.jsx`.\n\nDone when:\n- while the cart is open, `+` increases the quantity by exactly 1, no matter how many times it has been opened\n- while it is closed, `+` does nothing\n- a `+` typed in the field `Note` does not change the quantity\n- the quantity is kept when the cart is closed and opened\n\nExample: opened and closed three times, then opened, then `+` → `Mouse: 2`."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport CartPanel from './components/CartPanel';\n\nexport default function App() {\n  const [isOpen, setIsOpen] = useState(false);\n  const [quantity, setQuantity] = useState(1);\n\n  return (\n    <main>\n      <button onClick={() => setIsOpen(!isOpen)}>{isOpen ? 'Close cart' : 'Open cart'}</button>\n      <p>Mouse: {quantity}</p>\n      {isOpen && <CartPanel onMore={() => setQuantity((q) => q + 1)} />}\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/CartPanel.jsx",
+      "code": "import { useEffect } from 'react';\n\nexport default function CartPanel({ onMore }) {\n  useEffect(() => {\n    window.addEventListener('keydown', (event) => {\n      if (event.key === '+') onMore();\n    });\n  }, []);\n\n  return (\n    <section>\n      <h2>Your cart</h2>\n      <p>Press + to add one more.</p>\n      <label>\n        Note <textarea />\n      </label>\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const toggle = () => user.click(screen.getByRole('button'));\nconst plus = (el = document.body) => user.keyboard(el, '+');\ntest({ sr: 'uvek tačno jedan komad', en: 'always exactly one piece' }, async () => {\n  await render(<App />);\n  for (let i = 0; i < 7; i++) await toggle();\n  await plus();\n  screen.getByText('Mouse: 2');\n  await plus();\n  screen.getByText('Mouse: 3');\n});\ntest({ sr: 'zatvorena korpa ne sluša', en: 'a closed cart does not listen' }, async () => {\n  await render(<App />);\n  await plus();\n  await toggle();\n  await toggle();\n  await plus();\n  screen.getByText('Mouse: 1');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Čišćenje u efektu",
+        "en": "A cleanup in the effect"
+      },
+      "files": [
+        {
+          "name": "components/CartPanel.jsx",
+          "code": "import { useEffect } from 'react';\n\nexport default function CartPanel({ onMore }) {\n  useEffect(() => {\n    function onKeyDown(event) {\n      const isTyping = event.target.closest?.('input, textarea');\n      if (event.key === '+' && !isTyping) onMore();\n    }\n    window.addEventListener('keydown', onKeyDown);\n    return () => window.removeEventListener('keydown', onKeyDown);\n  }, [onMore]);\n\n  return (\n    <section>\n      <h2>Your cart</h2>\n      <p>Press + to add one more.</p>\n      <label>\n        Note <textarea />\n      </label>\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Dva puta otvori i zatvori ekran: ako se nešto udvostruči, traži efekat bez čišćenja. `StrictMode` u razvoju baš zato svaki efekat pokrene dvaput.",
+        "en": "Open and close a screen twice: if something doubles, look for an effect without a cleanup. That is exactly why `StrictMode` runs every effect twice during development."
+      },
+      "walkthrough": [
+        {
+          "file": "components/CartPanel.jsx",
+          "lines": [
+            4,
+            9
+          ],
+          "text": {
+            "sr": "Funkcija dobija ime, jer `removeEventListener` mora da dobije baš onu istu koja je prijavljena.",
+            "en": "The function gets a name, because `removeEventListener` must get exactly the one that was registered."
+          }
+        },
+        {
+          "file": "components/CartPanel.jsx",
+          "lines": [
+            10,
+            11
+          ],
+          "text": {
+            "sr": "`window` živi duže od komponente. Bez čišćenja bi svako otvaranje ostavilo još jednog slušaoca, i svi bi reagovali na isti pritisak.",
+            "en": "`window` lives longer than the component. Without the cleanup every opening would leave one more listener, and all of them would react to the same press."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('typing in the note', async () => {\n  await render(<App />);\n  await toggle();\n  await plus(screen.getByLabelText('Note'));\n  screen.getByText('Mouse: 1');\n  await user.keyboard(document.body, 'a');\n  screen.getByText('Mouse: 1');\n  await plus();\n  screen.getByText('Mouse: 2');\n});\ntest('nothing is left behind', async () => {\n  const { unmount } = await render(<App />);\n  await toggle();\n  let removed = 0;\n  const { removeEventListener } = window;\n  window.removeEventListener = (...args) => { if (args[0] === 'keydown') removed++; return removeEventListener.apply(window, args); };\n  try { await unmount(); } finally { window.removeEventListener = removeEventListener; }\n  expect(removed > 0).toBe(true);\n});"
+}

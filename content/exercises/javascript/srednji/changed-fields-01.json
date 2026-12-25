@@ -1,0 +1,43 @@
+{
+  "id": "changed-fields-01",
+  "title": {
+    "sr": "Šta je izmenjeno",
+    "en": "What has changed"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "objects",
+    "entries"
+  ],
+  "description": {
+    "sr": "Kad korisnik izmeni formu, serveru treba poslati samo polja koja su se promenila.\n\nNapiši funkciju `changedFields(before, after)` koja vraća objekat sa poljima iz `after` čija se vrednost razlikuje od one u `before`.\n\nPravila:\n- polje koje postoji samo u `after` je takođe promena\n- polje koje postoji samo u `before` se preskače\n- vrednosti se porede strogo: `1` i `'1'` su različite\n- vrednosti su brojevi, tekst, `true`, `false` ili `null`\n\nPrimeri:\n- `changedFields({ name: 'Ana', age: 30 }, { name: 'Ana', age: 31 })` → `{ age: 31 }`\n- `changedFields({ a: 1 }, { a: '1' })` → `{ a: '1' }`\n- `changedFields({ a: 1 }, { a: 1, b: 2 })` → `{ b: 2 }`\n- `changedFields({ a: 1, b: 2 }, { a: 1 })` → `{}`",
+    "en": "When a user edits a form, only the fields that changed should be sent to the server.\n\nWrite a function `changedFields(before, after)` that returns an object with the fields from `after` whose value differs from the one in `before`.\n\nRules:\n- a field that exists only in `after` is a change too\n- a field that exists only in `before` is skipped\n- values are compared strictly: `1` and `'1'` are different\n- the values are numbers, text, `true`, `false` or `null`\n\nExamples:\n- `changedFields({ name: 'Ana', age: 30 }, { name: 'Ana', age: 31 })` → `{ age: 31 }`\n- `changedFields({ a: 1 }, { a: '1' })` → `{ a: '1' }`\n- `changedFields({ a: 1 }, { a: 1, b: 2 })` → `{ b: 2 }`\n- `changedFields({ a: 1, b: 2 }, { a: 1 })` → `{}`"
+  },
+  "starterCode": "function changedFields(before, after) {\n  // your code\n}",
+  "tests": "test({ sr: \"izmenjeno polje\", en: \"a changed field\" }, async () => {\n  expect(changedFields({ name: 'Ana', age: 30 }, { name: 'Ana', age: 31 })).toEqual({ age: 31 });\n});\ntest({ sr: \"novo polje\", en: \"a new field\" }, async () => {\n  expect(changedFields({ a: 1 }, { a: 1, b: 2 })).toEqual({ b: 2 });\n});",
+  "hiddenTests": "test(\"types, removed fields and empty values\", async () => {\n  expect(changedFields({ a: 1 }, { a: '1' })).toEqual({ a: '1' });\n  expect(changedFields({ a: 1, b: 2 }, { a: 1 })).toEqual({});\n  expect(changedFields({ a: 'x', b: true, c: 1 }, { a: '', b: false, c: null })).toEqual({ a: '', b: false, c: null });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Filter nad parovima",
+        "en": "Filtering the pairs"
+      },
+      "code": "function changedFields(before, after) {\n  return Object.fromEntries(Object.entries(after).filter(([key, value]) => value !== before[key]));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Prolazimo samo kroz polja iz `after`, pa se obrisana polja sama preskaču. Za novo polje je `before[key]` `undefined`, što nije jednako nijednoj dozvoljenoj vrednosti.",
+            "en": "We only go through the fields of `after`, so removed fields are skipped by themselves. For a new field `before[key]` is `undefined`, which does not equal any allowed value."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "one-open-order-01",
+  "title": {
+    "sr": "Samo jedna otvorena porudžbina",
+    "en": "Only one open order"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "create-table",
+    "validation",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Kupac sme da ima najviše jednu porudžbinu sa statusom `new`. Ostalih statusa može da bude koliko god.\n\nNapiši naredbu posle koje sama baza odbija drugu takvu porudžbinu, u tabeli `orders`.\n\n`CREATE UNIQUE INDEX ime ON tabela (kolona) WHERE uslov` traži jedinstvenost samo među redovima koji ispunjavaju uslov.\n\nTest pokušava da upiše još jednu `new` porudžbinu za kupca 1, koji je već ima, pa broji njegove porudžbine:\n```\norders\n3\n```",
+    "en": "A customer may have at most one order with the status `new`. There can be any number with other statuses.\n\nWrite a statement after which the database itself refuses a second such order, in the table `orders`.\n\n`CREATE UNIQUE INDEX name ON table (column) WHERE condition` requires uniqueness only among the rows that meet the condition.\n\nThe test tries to write one more `new` order for customer 1, who already has one, then counts their orders:\n```\norders\n3\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"druga otvorena se odbija\",\"en\":\"a second open one is refused\"},\"query\":\"DO $$ BEGIN INSERT INTO orders VALUES (8, 1, '2025-04-01', 'new'); EXCEPTION WHEN unique_violation THEN NULL; END $$; SELECT COUNT(*) AS orders FROM orders WHERE customer_id = 1\",\"columns\":[\"orders\"],\"rows\":[[3]]}]",
+  "hiddenTests": "[{\"name\":\"other customers, other statuses, updating\",\"query\":\"INSERT INTO orders VALUES (8, 2, '2025-04-01', 'new'), (9, 1, '2025-04-01', 'paid'), (10, 1, '2025-04-02', 'paid'), (11, 5, '2025-04-02', 'new'); DO $$ BEGIN UPDATE orders SET status = 'new' WHERE id = 1; EXCEPTION WHEN unique_violation THEN NULL; END $$; SELECT id, status FROM orders ORDER BY id\",\"columns\":[\"id\",\"status\"],\"rows\":[[1,\"paid\"],[2,\"paid\"],[3,\"cancelled\"],[4,\"paid\"],[5,\"new\"],[6,\"new\"],[7,\"cancelled\"],[8,\"new\"],[9,\"paid\"],[10,\"paid\"],[11,\"new\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Delimični indeks",
+        "en": "A partial index"
+      },
+      "code": "CREATE UNIQUE INDEX one_new_order ON orders (customer_id) WHERE status = 'new';",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "U indeks ulaze samo redovi sa statusom `new`. Među njima isti kupac ne sme da se ponovi, a ostale redove indeks i ne vidi.",
+            "en": "Only rows with the status `new` go into the index. Among them the same customer must not repeat, and the index does not even see the other rows."
+          }
+        }
+      ]
+    }
+  ]
+}

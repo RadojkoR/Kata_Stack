@@ -1,0 +1,75 @@
+{
+  "id": "toast-provider-01",
+  "title": {
+    "sr": "Obaveštenja iz bilo koje komponente",
+    "en": "Notifications from any component"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "context",
+    "timers",
+    "hooks"
+  ],
+  "description": {
+    "sr": "Napiši `ToastProvider({ children, duration })` i hook `useToast()`.\n\n- `useToast()` vraća funkciju `showToast(text)`, koju može da pozove bilo koja komponenta ispod\n- obaveštenja se vide u elementu sa `role=\"status\"`, svako u svom `<p>`, najnovije na dnu\n- svako nestaje `duration` milisekundi pošto se pojavilo, bez obzira na ostala\n- pored svakog je dugme `Dismiss <tekst>` (preko `aria-label`), koje ga uklanja odmah\n- isti tekst može da se pojavi više puta\n- najviše 3 su vidljiva; kad dođe četvrto, nestaje najstarije\n- `showToast` je ista funkcija pri svakom prikazu\n\nPrimer: `showToast('Saved')` → vidi se `Saved`, pa posle `duration` nestaje.",
+    "en": "Write `ToastProvider({ children, duration })` and a hook `useToast()`.\n\n- `useToast()` returns a function `showToast(text)`, which any component below can call\n- the notifications are shown in an element with `role=\"status\"`, each in its own `<p>`, the newest at the bottom\n- each disappears `duration` milliseconds after it appeared, no matter what the others do\n- next to each is a button `Dismiss <text>` (through `aria-label`), which removes it right away\n- the same text can appear several times\n- at most 3 are visible; when a fourth comes, the oldest disappears\n- `showToast` is the same function at every render\n\nExample: `showToast('Saved')` → `Saved` is shown, and after `duration` it disappears."
+  },
+  "preview": "<ToastProvider duration={2000}><SaveButton /></ToastProvider>",
+  "starterCode": "import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';\n\nfunction ToastProvider({ children, duration = 3000 }) {\n  // your code\n  return children;\n}\n\nfunction useToast() {\n  // your code\n  return (text) => {};\n}\n\nfunction SaveButton() {\n  const showToast = useToast();\n  return <button onClick={() => showToast('Saved')}>Save</button>;\n}",
+  "tests": "let show; const seen = new Set();\nfunction Probe() { show = useToast(); seen.add(show); return null; }\nconst say = (...texts) => React.act(async () => texts.forEach((t) => show(t)));\nconst texts = () => [...screen.getByRole('status').querySelectorAll('p')].map((p) => p.firstChild.textContent.trim());\nconst setup = (duration) => render(<ToastProvider duration={duration}><Probe /><SaveButton /></ToastProvider>);\ntest({ sr: \"pojavljuje se i nestaje\", en: \"appears and disappears\" }, async () => {\n  await setup(80);\n  await user.click(screen.getByRole('button', { name: 'Save' }));\n  expect(texts()).toEqual(['Saved']);\n  await waitFor(() => { if (texts().length) throw new Error('still there'); });\n});\ntest({ sr: \"uklanjanje dugmetom i isti tekst\", en: \"removing with the button and the same text\" }, async () => {\n  await setup(5000);\n  await say('A', 'B', 'A');\n  expect(texts()).toEqual(['A', 'B', 'A']);\n  await user.click(screen.getByRole('button', { name: 'Dismiss B' }));\n  expect(texts()).toEqual(['A', 'A']);\n  await user.click(screen.getAllByRole('button', { name: 'Dismiss A' })[0]);\n  expect(texts()).toEqual(['A']);\n});",
+  "hiddenTests": "test(\"at most three, separate timers, a stable function\", async () => {\n  seen.clear();\n  await setup(5000);\n  await say('1', '2'); await say('3', '4', '5');\n  expect(texts()).toEqual(['3', '4', '5']);\n  expect(seen.size).toBe(1);\n  await render(<div />);\n  const own = [];\n  function Two() { show = useToast(); return null; }\n  const { container } = await render(<ToastProvider duration={300}><Two /></ToastProvider>);\n  const here = () => [...container.querySelectorAll('p')].map((p) => p.firstChild.textContent.trim());\n  await say('first'); await wait(180); await say('second');\n  expect(here()).toEqual(['first', 'second']);\n  await waitFor(() => expect(here()).toEqual(['second']));\n  await waitFor(() => expect(here()).toEqual([]));\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Svako obaveštenje ima svoj tajmer",
+        "en": "Every notification has its own timer"
+      },
+      "code": "import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';\n\nconst ToastContext = createContext(null);\n\nfunction Toast({ id, text, duration, onRemove }) {\n  useEffect(() => {\n    const timer = setTimeout(() => onRemove(id), duration);\n    return () => clearTimeout(timer);\n  }, [id, duration, onRemove]);\n  return (\n    <p>\n      {text}{' '}\n      <button aria-label={`Dismiss ${text}`} onClick={() => onRemove(id)}>\n        x\n      </button>\n    </p>\n  );\n}\n\nfunction ToastProvider({ children, duration = 3000 }) {\n  const [toasts, setToasts] = useState([]);\n  const nextId = useRef(1);\n  const showToast = useCallback((text) => {\n    const toast = { id: nextId.current++, text };\n    setToasts((old) => [...old, toast].slice(-3));\n  }, []);\n  const remove = useCallback((id) => setToasts((old) => old.filter((t) => t.id !== id)), []);\n\n  return (\n    <ToastContext value={showToast}>\n      {children}\n      <div role=\"status\">\n        {toasts.map((toast) => (\n          <Toast key={toast.id} {...toast} duration={duration} onRemove={remove} />\n        ))}\n      </div>\n    </ToastContext>\n  );\n}\n\nfunction useToast() {\n  return useContext(ToastContext);\n}\n\nfunction SaveButton() {\n  const showToast = useToast();\n  return <button onClick={() => showToast('Saved')}>Save</button>;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Kontekst nosi samo funkciju, a ne i spisak. Zato se komponente koje je koriste ne prikazuju ponovo pri svakom obaveštenju.",
+            "en": "The context carries only the function, not the list. So the components that use it do not render again with every notification."
+          }
+        },
+        {
+          "lines": [
+            5,
+            21
+          ],
+          "text": {
+            "sr": "Tajmer je u samoj komponenti obaveštenja: kreće kad se ono pojavi, a čišćenje ga gasi ako ga korisnik ukloni ranije.",
+            "en": "The timer is in the notification component itself: it starts when the notification appears, and the cleanup stops it if the user removes it earlier."
+          }
+        },
+        {
+          "lines": [
+            22,
+            43
+          ],
+          "text": {
+            "sr": "Tekst može da se ponovi, pa svako obaveštenje dobija svoj broj. `slice(-3)` ostavlja tri najnovija.",
+            "en": "A text can repeat, so every notification gets its own number. `slice(-3)` keeps the three newest."
+          }
+        },
+        {
+          "lines": [
+            45,
+            48
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

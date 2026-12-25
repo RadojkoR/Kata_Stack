@@ -1,0 +1,65 @@
+{
+  "id": "tree-view-01",
+  "title": {
+    "sr": "Fascikle koje se otvaraju",
+    "en": "Folders that open"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "recursion",
+    "components",
+    "state"
+  ],
+  "description": {
+    "sr": "Napiši `FileTree({ nodes })`. Čvor je `{ id, name, children }`; fajl nema `children`, a fascikla ima (može i prazan niz).\n\n- fascikla je dugme sa imenom i `aria-expanded`; klik je otvara i zatvara\n- na početku su sve zatvorene, a sadržaj zatvorene nije u stranici\n- fajl je običan tekst, bez dugmeta\n- u svakoj fascikli prvo idu fascikle, pa fajlovi, abecedno\n- prazna fascikla, kad je otvorena, prikazuje `Empty`\n- dugme `Collapse all` zatvara sve, na svim nivoima; ako posle toga otvoriš fasciklu, one u njoj su zatvorene\n\nDubina nije ograničena.\n\nPrimer: `src` sa `app.js` i fasciklom `lib` → posle otvaranja redom `lib`, `app.js`.",
+    "en": "Write `FileTree({ nodes })`. A node is `{ id, name, children }`; a file has no `children`, and a folder does (an empty array is possible).\n\n- a folder is a button with the name and `aria-expanded`; a click opens and closes it\n- at the start all are closed, and the content of a closed one is not on the page\n- a file is ordinary text, without a button\n- in every folder the folders go first, then the files, alphabetically\n- an empty folder, when open, shows `Empty`\n- the button `Collapse all` closes all of them, on all levels; if you open a folder after that, the ones in it are closed\n\nThe depth is not limited.\n\nExample: `src` with `app.js` and the folder `lib` → after opening, in order `lib`, `app.js`."
+  },
+  "preview": "<FileTree nodes={[{ id: 1, name: 'src', children: [{ id: 2, name: 'app.js' }, { id: 3, name: 'lib', children: [{ id: 4, name: 'math.js' }] }] }, { id: 5, name: 'README.md' }]} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction FileTree({ nodes }) {\n  return (\n    <div>\n      <button>Collapse all</button>\n      <ul>\n        {nodes.map((node) => (\n          <li key={node.id}>{node.name}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}",
+  "tests": "const NODES = [{ id: 1, name: 'readme.md' }, { id: 2, name: 'src', children: [{ id: 3, name: 'b.js' }, { id: 4, name: 'lib', children: [{ id: 5, name: 'math.js' }, { id: 6, name: 'deep', children: [] }] }, { id: 7, name: 'a.js' }] }, { id: 8, name: 'docs', children: [] }];\nconst click = (name) => user.click(screen.getByRole('button', { name }));\nconst names = () => ['readme.md', 'src', 'b.js', 'lib', 'math.js', 'deep', 'a.js', 'docs'].filter((n) => screen.queryByText(n)).map((n) => screen.getByText(n)).sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1)).map((el) => el.textContent);\ntest({ sr: \"otvaranje i redosled\", en: \"opening and the order\" }, async () => {\n  await render(<FileTree nodes={NODES} />);\n  expect(names()).toEqual(['docs', 'src', 'readme.md']);\n  await click('src');\n  expect(names()).toEqual(['docs', 'src', 'lib', 'a.js', 'b.js', 'readme.md']);\n  expect(screen.getByRole('button', { name: 'src' }).getAttribute('aria-expanded')).toBe('true');\n  await click('src');\n  expect(names()).toHaveLength(3);\n});\ntest({ sr: \"prazna i duboka\", en: \"empty and deep\" }, async () => {\n  await render(<FileTree nodes={NODES} />);\n  await click('docs');\n  screen.getByText('Empty');\n  await click('src'); await click('lib'); await click('deep');\n  expect(screen.getAllByText('Empty')).toHaveLength(2);\n  expect(screen.queryByRole('button', { name: 'math.js' })).toBe(null);\n});",
+  "hiddenTests": "test(\"collapse all, the data is not changed\", async () => {\n  const copy = structuredClone(NODES);\n  await render(<FileTree nodes={NODES} />);\n  await click('src'); await click('lib');\n  await click('Collapse all');\n  expect(names()).toEqual(['docs', 'src', 'readme.md']);\n  await click('src');\n  expect(names()).toEqual(['docs', 'src', 'lib', 'a.js', 'b.js', 'readme.md']);\n  expect(NODES).toEqual(copy);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Otvorene fascikle na vrhu",
+        "en": "Open folders at the top"
+      },
+      "code": "import { useState } from 'react';\n\nconst byKindAndName = (a, b) => !a.children - !b.children || a.name.localeCompare(b.name);\n\nfunction Nodes({ nodes, open, onToggle }) {\n  if (nodes.length === 0) return <p>Empty</p>;\n  return (\n    <ul>\n      {nodes.toSorted(byKindAndName).map(({ id, name, children }) => (\n        <li key={id}>\n          {children ? (\n            <button aria-expanded={open.has(id)} onClick={() => onToggle(id)}>\n              {name}\n            </button>\n          ) : (\n            <span>{name}</span>\n          )}\n          {children && open.has(id) && <Nodes nodes={children} open={open} onToggle={onToggle} />}\n        </li>\n      ))}\n    </ul>\n  );\n}\n\nfunction FileTree({ nodes }) {\n  const [open, setOpen] = useState(new Set());\n  const toggle = (id) => {\n    const next = new Set(open);\n    if (!next.delete(id)) next.add(id);\n    setOpen(next);\n  };\n  return (\n    <div>\n      <button onClick={() => setOpen(new Set())}>Collapse all</button>\n      <Nodes nodes={nodes} open={open} onToggle={toggle} />\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Prvo fascikle, pa fajlovi. Razlika dve logičke vrednosti daje -1, 0 ili 1.",
+            "en": "Folders first, then files. The difference of two boolean values gives -1, 0 or 1."
+          }
+        },
+        {
+          "lines": [
+            5,
+            23
+          ],
+          "text": {
+            "sr": "Komponenta prikazuje samu sebe za svaku fasciklu, pa dubina nije važna.",
+            "en": "The component renders itself for every folder, so the depth does not matter."
+          }
+        },
+        {
+          "lines": [
+            25,
+            38
+          ],
+          "text": {
+            "sr": "Stanje je na jednom mestu, u korenu. Da ga svaka fascikla čuva kod sebe, `Collapse all` ne bi imao kako da ih zatvori.",
+            "en": "The state is in one place, in the root. If every folder kept its own, `Collapse all` would have no way to close them."
+          }
+        }
+      ]
+    }
+  ]
+}

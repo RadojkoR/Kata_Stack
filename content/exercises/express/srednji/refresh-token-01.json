@@ -1,0 +1,74 @@
+{
+  "id": "refresh-token-01",
+  "title": {
+    "sr": "Token koji se menja",
+    "en": "A token that changes"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "state",
+    "middleware"
+  ],
+  "description": {
+    "sr": "Kratak token (`access`) služi za rad, a duži (`refresh`) samo da se dobije nov par. Svaki `refresh` važi **jednom**. Ako se isti pojavi drugi put, neko ga je ukrao, pa se gase svi tokeni te prijave.\n\nDopuni rute, `newToken()` vraća nov jedinstven tekst:\n- `POST /login` sa `{ user }` → `{ access, refresh }`; `newToken()` se poziva prvo za `access`, pa za `refresh`\n- `POST /refresh` sa `{ refresh }`:\n  - važeći: nov par `{ access, refresh }`, a stari par prestaje da važi\n  - već upotrebljen: 401, a prestaju da važe i svi tokeni nastali iz te prijave\n  - nepoznat: 401\n- `GET /me` sa `Authorization: Bearer <access>` → `{ user }`, ili 401\n\nSvaka greška 401 ima telo `{ error: 'Please sign in' }`. Druge prijave, i istog korisnika, ostaju.\n\nPrimer: prijava daje `t1`, `t2`; `refresh` sa `t2` daje `t3`, `t4`; ponovo `t2` → 401, a posle toga ni `t3` ni `t4` ne važe.",
+    "en": "A short token (`access`) is used for work, and a longer one (`refresh`) only to get a new pair. Every `refresh` is valid **once**. If the same one shows up a second time, someone has stolen it, so all tokens of that sign-in are shut down.\n\nExtend the routes; `newToken()` returns a new unique text:\n- `POST /login` with `{ user }` → `{ access, refresh }`; `newToken()` is called first for `access`, then for `refresh`\n- `POST /refresh` with `{ refresh }`:\n  - valid: a new pair `{ access, refresh }`, and the old pair stops being valid\n  - already used: 401, and all tokens that came from that sign-in stop being valid too\n  - unknown: 401\n- `GET /me` with `Authorization: Bearer <access>` → `{ user }`, or 401\n\nEvery 401 error has the body `{ error: 'Please sign in' }`. Other sign-ins, even of the same user, stay.\n\nExample: a sign-in gives `t1`, `t2`; a `refresh` with `t2` gives `t3`, `t4`; `t2` again → 401, and after that neither `t3` nor `t4` is valid."
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp(newToken) {\n  const app = express();\n  app.use(express.json());\n\n  app.post('/login', (req, res) => {\n    // your code\n    res.json({ access: newToken(), refresh: newToken() });\n  });\n  // add POST /refresh and GET /me\n\n  return app;\n}",
+  "tests": "const setup = () => { let n = 0; const app = createApp(() => 't' + ++n); return {\n  login: async (user) => (await request(app).post('/login').send({ user })).body,\n  refresh: async (token) => { const res = await request(app).post('/refresh').send({ refresh: token }); return res.status === 200 ? res.body : res.status; },\n  me: async (token) => { const res = await request(app).get('/me').set('Authorization', 'Bearer ' + token); return res.status === 200 ? res.body.user : res.status; },\n}; };\ntest({ sr: \"nov par\", en: \"a new pair\" }, async () => {\n  const { login, refresh, me } = setup();\n  expect(await login('Ana')).toEqual({ access: 't1', refresh: 't2' });\n  expect(await me('t1')).toBe('Ana');\n  expect(await refresh('t2')).toEqual({ access: 't3', refresh: 't4' });\n  expect([await me('t1'), await me('t3')]).toEqual([401, 'Ana']);\n});\ntest({ sr: \"ukraden token\", en: \"a stolen token\" }, async () => {\n  const { login, refresh, me } = setup();\n  await login('Ana');\n  await refresh('t2');\n  expect(await refresh('t2')).toBe(401);\n  expect([await me('t3'), await refresh('t4')]).toEqual([401, 401]);\n});",
+  "hiddenTests": "test(\"other sign-ins stay, unknown tokens, tokens are not interchangeable\", async () => {\n  const { login, refresh, me } = setup();\n  await login('Ana'); await login('Ana');\n  await refresh('t2'); await refresh('t2');\n  expect([await me('t3'), await refresh('nope'), await me('t4'), await refresh('t3')]).toEqual(['Ana', 401, 401, 401]);\n  expect(await refresh('t4')).toEqual({ access: 't7', refresh: 't8' });\n  expect(await refresh('t8')).toEqual({ access: 't9', refresh: 't10' });\n  expect(await refresh('t4')).toBe(401);\n  expect(await me('t9')).toBe(401);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prijava kao porodica tokena",
+        "en": "A sign-in as a family of tokens"
+      },
+      "code": "const express = require('express');\n\nfunction createApp(newToken) {\n  const app = express();\n  app.use(express.json());\n  const sessions = new Set();\n  const byRefresh = new Map();\n\n  function issue(session) {\n    session.access = newToken();\n    session.refresh = newToken();\n    byRefresh.set(session.refresh, session);\n    return { access: session.access, refresh: session.refresh };\n  }\n  const deny = (res) => res.status(401).json({ error: 'Please sign in' });\n\n  app.post('/login', (req, res) => {\n    const session = { user: req.body.user };\n    sessions.add(session);\n    res.json(issue(session));\n  });\n\n  app.post('/refresh', (req, res) => {\n    const session = byRefresh.get(req.body.refresh);\n    if (!session || !sessions.has(session)) return deny(res);\n    if (session.refresh !== req.body.refresh) {\n      sessions.delete(session);\n      return deny(res);\n    }\n    res.json(issue(session));\n  });\n\n  app.get('/me', (req, res) => {\n    const token = (req.get('Authorization') ?? '').replace('Bearer ', '');\n    const session = [...sessions].find((s) => s.access === token);\n    if (!session) return deny(res);\n    res.json({ user: session.user });\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            6,
+            25
+          ],
+          "text": {
+            "sr": "Svaka prijava je jedan objekat, koji pamti svoj trenutni par. Mapa vodi od svakog ikad izdatog `refresh`-a do njegove prijave, pa prepoznajemo i stare.",
+            "en": "Every sign-in is one object that remembers its current pair. The map leads from every `refresh` ever issued to its sign-in, so we recognise old ones too."
+          }
+        },
+        {
+          "lines": [
+            26,
+            31
+          ],
+          "text": {
+            "sr": "Token je naš, ali nije trenutni: već je upotrebljen. Ne znamo ko je kradljivac, a ko korisnik, pa gasimo celu prijavu.",
+            "en": "The token is ours but not the current one: it has already been used. We do not know who is the thief and who the user, so we shut down the whole sign-in."
+          }
+        },
+        {
+          "lines": [
+            33,
+            41
+          ],
+          "text": {
+            "sr": "Važi samo trenutni `access` neke prijave koja još traje.",
+            "en": "Only the current `access` of a sign-in that is still active is valid."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "valid-brackets-01",
+  "title": {
+    "sr": "Uparene zagrade",
+    "en": "Matching brackets"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "algorithms",
+    "data-structures",
+    "strings"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `isBalanced(text)` koja kaže da li su zagrade `()`, `[]` i `{}` u tekstu pravilno uparene.\n\nPravila:\n- svaka otvorena zagrada mora da se zatvori zagradom iste vrste\n- zagrada otvorena poslednja zatvara se prva\n- ostali znakovi se zanemaruju\n- tekst bez zagrada je ispravan\n\nPrimeri:\n- `isBalanced('(a + [b])')` → `true`\n- `isBalanced('(]')` → `false`\n- `isBalanced('([)]')` → `false`\n- `isBalanced('(()')` → `false`, jer jedna ostaje otvorena\n- `isBalanced(')(')` → `false`\n- `isBalanced('')` → `true`",
+    "en": "Write a function `isBalanced(text)` that says whether the brackets `()`, `[]` and `{}` in the text are matched correctly.\n\nRules:\n- every opened bracket must be closed by a bracket of the same kind\n- the bracket opened last is closed first\n- other characters are ignored\n- a text without brackets is valid\n\nExamples:\n- `isBalanced('(a + [b])')` → `true`\n- `isBalanced('(]')` → `false`\n- `isBalanced('([)]')` → `false`\n- `isBalanced('(()')` → `false`, because one stays open\n- `isBalanced(')(')` → `false`\n- `isBalanced('')` → `true`"
+  },
+  "starterCode": "function isBalanced(text) {\n  // your code\n}",
+  "tests": "test({ sr: \"ispravne zagrade\", en: \"valid brackets\" }, async () => {\n  expect(isBalanced('(a + [b])')).toBe(true);\n  expect(isBalanced('{[()]}()')).toBe(true);\n});\ntest({ sr: \"pogrešna vrsta\", en: \"the wrong kind\" }, async () => {\n  expect(isBalanced('(]')).toBe(false);\n  expect(isBalanced('([)]')).toBe(false);\n});",
+  "hiddenTests": "test(\"unclosed, reversed, empty\", async () => {\n  expect(isBalanced('(()')).toBe(false);\n  expect(isBalanced('())')).toBe(false);\n  expect(isBalanced(')(')).toBe(false);\n  expect(isBalanced('')).toBe(true);\n  expect(isBalanced('abc')).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stek",
+        "en": "A stack"
+      },
+      "code": "const PAIRS = { ')': '(', ']': '[', '}': '{' };\n\nfunction isBalanced(text) {\n  const open = [];\n  for (const char of text) {\n    if ('([{'.includes(char)) open.push(char);\n    else if (char in PAIRS && open.pop() !== PAIRS[char]) return false;\n  }\n  return open.length === 0;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Za svaku zatvorenu zagradu znamo njen par.",
+            "en": "For every closing bracket we know its pair."
+          }
+        },
+        {
+          "lines": [
+            3,
+            6
+          ],
+          "text": {
+            "sr": "Stek je niz u koji dodajemo na kraj i sa kraja uzimamo. Na kraju je zato uvek poslednja otvorena zagrada.",
+            "en": "A stack is an array we add to at the end and take from at the end. So the last opened bracket is always at the end."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Zatvorena zagrada mora da odgovara poslednjoj otvorenoj. Kad otvorenih nema, `pop` vraća `undefined`, pa se ni to ne poklapa.",
+            "en": "A closing bracket must match the last opened one. When none are open, `pop` returns `undefined`, so that does not match either."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Na kraju ne sme da ostane nijedna otvorena.",
+            "en": "No bracket may stay open at the end."
+          }
+        }
+      ]
+    }
+  ]
+}

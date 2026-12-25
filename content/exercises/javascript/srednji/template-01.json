@@ -1,0 +1,57 @@
+{
+  "id": "template-01",
+  "title": {
+    "sr": "Tekst sa poljima",
+    "en": "A text with fields"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "strings",
+    "regex"
+  ],
+  "description": {
+    "sr": "Poruke kupcima se pišu kao šablon sa poljima, npr. `Zdravo {{name}}`. Napiši funkciju `render(template, data)` koja svako polje zamenjuje vrednošću iz objekta `data`.\n\nPravila:\n- unutar zagrada sme da bude razmaka: `{{ name }}`\n- isto polje može da se javi više puta\n- polje koje ne postoji u `data` daje prazan tekst\n- vrednost `0` se ispisuje kao `0`\n- ime polja se sastoji od slova, cifara i donje crte\n\nPrimeri:\n- `render('Hi {{name}}!', { name: 'Ana' })` → `'Hi Ana!'`\n- `render('{{ a }}-{{a}}', { a: 1 })` → `'1-1'`\n- `render('Hi {{name}}!', {})` → `'Hi !'`\n- `render('{{count}} items', { count: 0 })` → `'0 items'`",
+    "en": "Messages to customers are written as a template with fields, such as `Hello {{name}}`. Write a function `render(template, data)` that replaces every field with a value from the object `data`.\n\nRules:\n- spaces are allowed inside the braces: `{{ name }}`\n- the same field can appear more than once\n- a field that does not exist in `data` gives an empty text\n- the value `0` is written as `0`\n- a field name consists of letters, digits and underscores\n\nExamples:\n- `render('Hi {{name}}!', { name: 'Ana' })` → `'Hi Ana!'`\n- `render('{{ a }}-{{a}}', { a: 1 })` → `'1-1'`\n- `render('Hi {{name}}!', {})` → `'Hi !'`\n- `render('{{count}} items', { count: 0 })` → `'0 items'`"
+  },
+  "starterCode": "function render(template, data) {\n  // your code\n}",
+  "tests": "test({ sr: \"jedno polje\", en: \"one field\" }, async () => {\n  expect(render('Hi {{name}}!', { name: 'Ana' })).toBe('Hi Ana!');\n});\ntest({ sr: \"razmaci i ponavljanje\", en: \"spaces and repetition\" }, async () => {\n  expect(render('{{ a }}-{{a}}', { a: 1 })).toBe('1-1');\n});",
+  "hiddenTests": "test(\"missing field and zero\", async () => {\n  expect(render('Hi {{name}}!', {})).toBe('Hi !');\n  expect(render('{{count}} items', { count: 0 })).toBe('0 items');\n  expect(render('no fields', { a: 1 })).toBe('no fields');\n});\ntest(\"special characters in a value stay as they are\", async () => {\n  expect(render('{{first_name}} {{n2}}', { first_name: '$& $1', n2: '{{n2}}' })).toBe('$& $1 {{n2}}');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "replace sa funkcijom",
+        "en": "replace with a function"
+      },
+      "code": "function render(template, data) {\n  return template.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (_, key) => String(data[key] ?? ''));\n}",
+      "note": {
+        "sr": "Zamena kao funkcija je i sigurnija: da je zamena tekst, znakovi kao `$&` bi u njoj imali posebno značenje.",
+        "en": "A function as the replacement is also safer: in a replacement text, characters such as `$&` would have a special meaning."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`\\w+` u zagradi hvata ime polja, a `\\s*` sa obe strane dozvoljava razmake. Zastavica `g` traži sva polja, ne samo prvo.",
+            "en": "`\\w+` in parentheses captures the field name, and `\\s*` on both sides allows spaces. The flag `g` looks for all fields, not just the first."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Funkcija dobija ceo pogodak i uhvaćeno ime, a vraća zamenu. `??` menja samo `undefined` i `null`, pa nula ostaje.",
+            "en": "The function gets the whole match and the captured name, and returns the replacement. `??` only replaces `undefined` and `null`, so zero stays."
+          }
+        }
+      ]
+    }
+  ]
+}

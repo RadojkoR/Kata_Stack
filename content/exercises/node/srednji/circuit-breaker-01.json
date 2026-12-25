@@ -1,0 +1,64 @@
+{
+  "id": "circuit-breaker-01",
+  "title": {
+    "sr": "Osigurač za servis koji ne radi",
+    "en": "A breaker for a service that is down"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "async",
+    "errors",
+    "closures"
+  ],
+  "description": {
+    "sr": "Kad drugi servis ne radi, nema smisla čekati ga pri svakom zahtevu. „Osigurač“ posle nekoliko neuspeha prekida pozive na neko vreme.\n\nNapiši funkciju `createBreaker(fn, { maxFailures, coolDownMs, now })` koja vraća novu asinhronu funkciju bez parametara.\n\n- uspešan poziv vraća rezultat i vraća brojač neuspeha na nulu\n- neuspeh prosleđuje grešku; posle `maxFailures` neuspeha **zaredom** osigurač se prekida\n- dok je prekinut, `fn` se ne poziva, a greška je `Service unavailable`\n- kad od prekida prođe `coolDownMs` ili više, sledeći poziv opet zove `fn`: uspeh zatvara osigurač, a neuspeh ga odmah ponovo prekida na `coolDownMs`\n\n`now()` vraća trenutno vreme u milisekundama. Pozivi idu jedan za drugim.\n\nPrimer, za `maxFailures: 2, coolDownMs: 1000`:\n- vreme 0 i 10: `fn` padne oba puta, stiže njena greška\n- vreme 20: `Service unavailable`, `fn` se ne poziva\n- vreme 1010: `fn` se poziva ponovo",
+    "en": "When another service is down, there is no point in waiting for it on every request. A \"breaker\" stops the calls for a while after a few failures.\n\nWrite a function `createBreaker(fn, { maxFailures, coolDownMs, now })` that returns a new async function without parameters.\n\n- a successful call returns the result and sets the failure counter back to zero\n- a failure passes the error on; after `maxFailures` failures **in a row** the breaker opens\n- while it is open, `fn` is not called, and the error is `Service unavailable`\n- when `coolDownMs` or more has passed since it opened, the next call runs `fn` again: a success closes the breaker, and a failure opens it again right away for `coolDownMs`\n\n`now()` returns the current time in milliseconds. The calls go one after another.\n\nExample, for `maxFailures: 2, coolDownMs: 1000`:\n- time 0 and 10: `fn` fails both times, its error arrives\n- time 20: `Service unavailable`, `fn` is not called\n- time 1010: `fn` is called again"
+  },
+  "starterCode": "type BreakerOptions = { maxFailures: number; coolDownMs: number; now: () => number };\n\nfunction createBreaker<T>(fn: () => Promise<T>, options: BreakerOptions): () => Promise<T> {\n  // your code\n  return fn;\n}",
+  "tests": "const setup = (maxFailures: number) => {\n  const s = { time: 0, works: false, calls: 0 };\n  const run = createBreaker(async () => { s.calls++; if (!s.works) throw new Error('down'); return 'ok'; }, { maxFailures, coolDownMs: 1000, now: () => s.time });\n  const at = async (time: number, works = false) => { s.time = time; s.works = works; try { return await run(); } catch (e) { return (e as Error).message; } };\n  return { s, at };\n};\ntest({ sr: \"prekid posle neuspeha\", en: \"opening after failures\" }, async () => {\n  const { s, at } = setup(2);\n  expect([await at(0), await at(10), await at(20)]).toEqual(['down', 'down', 'Service unavailable']);\n  expect(s.calls).toBe(2);\n});\ntest({ sr: \"novi pokušaj\", en: \"a new try\" }, async () => {\n  const { at } = setup(2);\n  await at(0); await at(10);\n  expect([await at(1009, true), await at(1010, true), await at(1011, true)]).toEqual(['Service unavailable', 'ok', 'ok']);\n});",
+  "hiddenTests": "test(\"only failures in a row, a failed new try opens again, after success all tries are back\", async () => {\n  const a = setup(2);\n  expect([await a.at(0), await a.at(1, true), await a.at(2), await a.at(3, true)]).toEqual(['down', 'ok', 'down', 'ok']);\n  const b = setup(2);\n  await b.at(0); await b.at(0);\n  expect([await b.at(1000), await b.at(1001, true), await b.at(1999, true), await b.at(2000, true), await b.at(2001), await b.at(2002, true)]).toEqual(['down', 'Service unavailable', 'Service unavailable', 'ok', 'down', 'ok']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Brojač i vreme prekida",
+        "en": "A counter and the opening time"
+      },
+      "code": "type BreakerOptions = { maxFailures: number; coolDownMs: number; now: () => number };\n\nfunction createBreaker<T>(fn: () => Promise<T>, options: BreakerOptions): () => Promise<T> {\n  const { maxFailures, coolDownMs, now } = options;\n  let failures = 0;\n  let openedAt = 0;\n\n  return async () => {\n    const isOpen = failures >= maxFailures;\n    if (isOpen && now() - openedAt < coolDownMs) throw new Error('Service unavailable');\n    try {\n      const result = await fn();\n      failures = 0;\n      return result;\n    } catch (error) {\n      failures++;\n      if (failures >= maxFailures) openedAt = now();\n      throw error;\n    }\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Opcije iz početnog koda.",
+            "en": "The options from the starter code."
+          }
+        },
+        {
+          "lines": [
+            5,
+            15
+          ],
+          "text": {
+            "sr": "Dve promenljive opisuju celo stanje: koliko neuspeha zaredom i kada je bio poslednji prekid.",
+            "en": "Two variables describe the whole state: how many failures in a row and when it last opened."
+          }
+        },
+        {
+          "lines": [
+            16,
+            21
+          ],
+          "text": {
+            "sr": "Posle pauze brojač i dalje stoji na granici. Zato već jedan neuspeh ponovo prekida, i vreme prekida se osvežava.",
+            "en": "After the pause the counter still stands at the limit. So a single failure opens it again, and the opening time is refreshed."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "id": "shop-137-stock-count",
+  "title": {
+    "sr": "Popis u magacinu",
+    "en": "The stock count in the warehouse"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "data-changes",
+    "validation",
+    "sets",
+    "arrays"
+  ],
+  "type": "ticket",
+  "key": "SHOP-137",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Goran, magacin**\n\n„Jednom mesečno prebrojimo sve i unosimo broj po broj, celo popodne. Skener može da pošalje ceo spisak odjednom.“\n\nDodaj `PUT /stock` u `routes/stock.js`. Telo je niz, npr. `[{ \"id\": 1, \"stock\": 4 }, { \"id\": 7, \"stock\": 90 }]`.\n\nGotovo je kad:\n- svim proizvodima iz spiska se upisuje novo stanje; ostali se ne menjaju\n- uspeh je 200 i `{ \"updated\": 2 }`, broj proizvoda kojima se stanje stvarno promenilo\n- `stock` koji nije ceo broj od 0 naviše → 400 i `{ \"error\": \"Invalid stock\" }`\n- isti `id` dva puta u spisku → 400 i `{ \"error\": \"Duplicate product\" }`\n- `id` koji ne postoji → 400 i `{ \"error\": \"Unknown products\", \"ids\": [50, 60] }`, od najmanjeg\n- greške se proveravaju tim redom, a posle bilo koje se ništa ne menja: ili se upiše ceo spisak, ili ništa\n- za ceo spisak se šalju najviše 3 upita, ne računajući `BEGIN` i `COMMIT`\n\nPrimer: laptopova već ima 5. Spisak `[{ \"id\": 1, \"stock\": 5 }, { \"id\": 2, \"stock\": 9 }]` → `{ \"updated\": 1 }`.",
+    "en": "**Requested by: Goran, warehouse**\n\n\"Once a month we count everything and enter number after number, all afternoon. The scanner can send the whole list at once.\"\n\nAdd `PUT /stock` in `routes/stock.js`. The body is an array, such as `[{ \"id\": 1, \"stock\": 4 }, { \"id\": 7, \"stock\": 90 }]`.\n\nDone when:\n- all products from the list get the new stock; the others do not change\n- success is 200 and `{ \"updated\": 2 }`, the number of products whose stock really changed\n- a `stock` that is not a whole number from 0 up → 400 and `{ \"error\": \"Invalid stock\" }`\n- the same `id` twice in the list → 400 and `{ \"error\": \"Duplicate product\" }`\n- an `id` that does not exist → 400 and `{ \"error\": \"Unknown products\", \"ids\": [50, 60] }`, from the smallest\n- the errors are checked in this order, and after any of them nothing changes: either the whole list is written, or nothing\n- at most 3 queries are sent for the whole list, not counting `BEGIN` and `COMMIT`\n\nExample: there are already 5 laptops. The list `[{ \"id\": 1, \"stock\": 5 }, { \"id\": 2, \"stock\": 9 }]` → `{ \"updated\": 1 }`."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst stock = require('./routes/stock');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/stock', stock);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/stock.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, stock FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst put = (list) => request(createApp()).put('/stock').send(list);\nconst stock = async () => (await db.query('SELECT stock FROM products ORDER BY id')).rows.map((r) => r.stock);\nconst START = [5, 12, 30, 0, 15, 0, 100, 7];\ntest({ sr: 'ceo spisak odjednom', en: 'the whole list at once' }, async () => {\n  const res = await put([{ id: 1, stock: 4 }, { id: 7, stock: 90 }, { id: 4, stock: 3 }]);\n  expect([res.status, res.body]).toEqual([200, { updated: 3 }]);\n  expect(await stock()).toEqual([4, 12, 30, 3, 15, 0, 90, 7]);\n});\ntest({ sr: 'broje se samo stvarne izmene', en: 'only real changes are counted' }, async () => {\n  expect((await put([{ id: 1, stock: 5 }, { id: 2, stock: 9 }])).body).toEqual({ updated: 1 });\n});\ntest({ sr: 'nepoznat proizvod zaustavlja sve', en: 'an unknown product stops everything' }, async () => {\n  const res = await put([{ id: 60, stock: 1 }, { id: 1, stock: 1 }, { id: 50, stock: 1 }]);\n  expect([res.status, res.body]).toEqual([400, { error: 'Unknown products', ids: [50, 60] }]);\n  expect(await stock()).toEqual(START);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ceo spisak u jednoj naredbi",
+        "en": "The whole list in one statement"
+      },
+      "files": [
+        {
+          "name": "routes/stock.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, stock FROM products ORDER BY id');\n  res.json(rows);\n});\n\nrouter.put('/', async (req, res) => {\n  const list = req.body;\n  if (list.some(({ stock }) => !Number.isInteger(stock) || stock < 0)) {\n    return res.status(400).json({ error: 'Invalid stock' });\n  }\n  const ids = list.map((item) => item.id);\n  if (new Set(ids).size < ids.length) return res.status(400).json({ error: 'Duplicate product' });\n\n  const known = await pool.query('SELECT id FROM products WHERE id = ANY($1::int[])', [ids]);\n  const knownIds = new Set(known.rows.map((row) => row.id));\n  const unknown = ids.filter((id) => !knownIds.has(id)).sort((a, b) => a - b);\n  if (unknown.length > 0) return res.status(400).json({ error: 'Unknown products', ids: unknown });\n\n  const { rowCount } = await pool.query(\n    `UPDATE products p SET stock = counted.stock\n     FROM unnest($1::int[], $2::int[]) AS counted(id, stock)\n     WHERE p.id = counted.id AND p.stock <> counted.stock`,\n    [ids, list.map((item) => item.stock)]\n  );\n  res.json({ updated: rowCount });\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "routes/stock.js",
+          "lines": [
+            11,
+            17
+          ],
+          "text": {
+            "sr": "Prvo provere koje ne traže bazu. `Set` izbacuje ponavljanja, pa manja veličina znači da je neki `id` bio dvaput.",
+            "en": "First the checks that do not need the database. A `Set` removes repeats, so a smaller size means that some `id` was there twice."
+          }
+        },
+        {
+          "file": "routes/stock.js",
+          "lines": [
+            19,
+            22
+          ],
+          "text": {
+            "sr": "Svi brojevi idu kao jedan parametar, niz. `ANY` proverava da li je `id` u njemu, pa je dovoljan jedan upit i za hiljadu proizvoda.",
+            "en": "All numbers go as one parameter, an array. `ANY` checks whether the `id` is in it, so one query is enough even for a thousand products."
+          }
+        },
+        {
+          "file": "routes/stock.js",
+          "lines": [
+            24,
+            31
+          ],
+          "text": {
+            "sr": "`unnest` od dva niza pravi privremenu tabelu sa dve kolone. Jedna naredba se izvrši cela ili nimalo, pa transakcija ne treba. Poslednji uslov preskače iste vrednosti, da `rowCount` broji samo prave izmene.",
+            "en": "`unnest` makes a temporary table with two columns from two arrays. One statement runs as a whole or not at all, so no transaction is needed. The last condition skips equal values, so that `rowCount` counts only real changes."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('invalid values and the order of checks', async () => {\n  for (const value of [-1, 1.5, '4', null]) expect((await put([{ id: 1, stock: 1 }, { id: 99, stock: value }])).body).toEqual({ error: 'Invalid stock' });\n  expect((await put([{ id: 1, stock: 1 }, { id: 1, stock: 2 }, { id: 99, stock: 2 }])).body).toEqual({ error: 'Duplicate product' });\n  expect(await stock()).toEqual(START);\n});\ntest('an empty list, zero, and the number of queries', async () => {\n  expect((await put([])).body).toEqual({ updated: 0 });\n  db.queries.length = 0;\n  const res = await put(START.map((_, i) => ({ id: i + 1, stock: 0 })));\n  expect(res.body).toEqual({ updated: 6 });\n  expect(db.queries.filter((q) => !/^\\s*(BEGIN|COMMIT)/i.test(q)).length <= 3).toBe(true);\n  expect((await request(createApp()).get('/stock')).body[0]).toEqual({ id: 1, stock: 0 });\n});"
+}

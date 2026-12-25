@@ -1,0 +1,78 @@
+{
+  "id": "sign-token-01",
+  "title": {
+    "sr": "Potpisan token",
+    "en": "A signed token"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "security",
+    "binary",
+    "json"
+  ],
+  "description": {
+    "sr": "Server korisniku daje token sa podacima i **potpisom**. Podatke svako može da pročita, ali bez tajnog ključa ne može da napravi ispravan potpis.\n\nDate su pomoćne funkcije `toBase64Url(bytes)`, `fromBase64Url(text)` i `hmac(text, secret)`, koja vraća bajtove potpisa.\n\nNapiši:\n- `sign(payload, secret)`: vraća `<telo>.<potpis>`. Telo je JSON podatka pretvoren u base64url, a potpis se računa nad telom i isto je u base64url\n- `verify(token, secret)`: vraća podatak ako je potpis ispravan, inače `null`\n\n`verify` nikad ne baca grešku, ni za tekst koji uopšte nije token.\n\nPrimer:\n```ts\nconst token = await sign({ userId: 5 }, 'secret');\nawait verify(token, 'secret');       // { userId: 5 }\nawait verify(token, 'other');        // null\nawait verify(token + 'x', 'secret'); // null\nawait verify('hello', 'secret');     // null\n```",
+    "en": "A server gives the user a token with data and a **signature**. Anyone can read the data, but without the secret key they cannot make a valid signature.\n\nThe helper functions `toBase64Url(bytes)`, `fromBase64Url(text)` and `hmac(text, secret)`, which returns the bytes of the signature, are given.\n\nWrite:\n- `sign(payload, secret)`: returns `<body>.<signature>`. The body is the JSON of the data turned into base64url, and the signature is calculated over the body and is also in base64url\n- `verify(token, secret)`: returns the data if the signature is valid, otherwise `null`\n\n`verify` never throws, not even for a text that is not a token at all.\n\nExample:\n```ts\nconst token = await sign({ userId: 5 }, 'secret');\nawait verify(token, 'secret');       // { userId: 5 }\nawait verify(token, 'other');        // null\nawait verify(token + 'x', 'secret'); // null\nawait verify('hello', 'secret');     // null\n```"
+  },
+  "starterCode": "const toBase64Url = (bytes: Uint8Array): string =>\n  btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');\n\nconst fromBase64Url = (text: string): Uint8Array =>\n  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (char) => char.charCodeAt(0));\n\nasync function hmac(text: string, secret: string): Promise<Uint8Array> {\n  const encoder = new TextEncoder();\n  const algorithm = { name: 'HMAC', hash: 'SHA-256' };\n  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, ['sign']);\n  return new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(text)));\n}\n\nasync function sign(payload: unknown, secret: string): Promise<string> {\n  // your code\n  return '';\n}\n\nasync function verify(token: string, secret: string): Promise<unknown> {\n  // your code\n  return undefined;\n}",
+  "tests": "test({ sr: \"ispravan token\", en: \"a valid token\" }, async () => {\n  const token = await sign({ userId: 5 }, 'secret');\n  expect(token.split('.').length).toBe(2);\n  expect(await verify(token, 'secret')).toEqual({ userId: 5 });\n});\ntest({ sr: \"pogrešan ključ i izmenjen token\", en: \"a wrong key and a changed token\" }, async () => {\n  const token = await sign({ userId: 5 }, 'secret');\n  expect(await verify(token, 'other')).toBe(null);\n  expect(await verify(token + 'x', 'secret')).toBe(null);\n  expect(await verify('hello', 'secret')).toBe(null);\n});",
+  "hiddenTests": "test(\"a changed body with the old signature, odd texts, non-ASCII data\", async () => {\n  const [, signature] = (await sign({ userId: 5 }, 'secret')).split('.');\n  const [adminBody] = (await sign({ userId: 1 }, 'attacker')).split('.');\n  expect(await verify(`${adminBody}.${signature}`, 'secret')).toBe(null);\n  for (const odd of ['', '.', 'a.b.c', '%.%', `${adminBody}.`]) expect(await verify(odd, 'secret')).toBe(null);\n  expect(await verify(await sign({ name: 'Žika 🙂' }, 's'), 's')).toEqual({ name: 'Žika 🙂' });\n  expect(await sign({ a: 1 }, 's')).toBe('eyJhIjoxfQ.' + toBase64Url(await hmac('eyJhIjoxfQ', 's')));\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ponovni račun potpisa",
+        "en": "Calculating the signature again"
+      },
+      "code": "const toBase64Url = (bytes: Uint8Array): string =>\n  btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');\n\nconst fromBase64Url = (text: string): Uint8Array =>\n  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (char) => char.charCodeAt(0));\n\nasync function hmac(text: string, secret: string): Promise<Uint8Array> {\n  const encoder = new TextEncoder();\n  const algorithm = { name: 'HMAC', hash: 'SHA-256' };\n  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, ['sign']);\n  return new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(text)));\n}\n\nasync function sign(payload: unknown, secret: string): Promise<string> {\n  const body = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));\n  return `${body}.${toBase64Url(await hmac(body, secret))}`;\n}\n\nasync function verify(token: string, secret: string): Promise<unknown> {\n  const [body, signature, ...extra] = token.split('.');\n  if (!body || !signature || extra.length > 0) return null;\n  if (signature !== toBase64Url(await hmac(body, secret))) return null;\n  return JSON.parse(new TextDecoder().decode(fromBase64Url(body)));\n}",
+      "note": {
+        "sr": "Na ovome počiva i JWT. Na pravom serveru se potpis proverava pomoću `crypto.subtle.verify`, koje poredi uvek istom brzinom, i dodaje se rok trajanja.",
+        "en": "JWT is based on this too. On a real server the signature is checked with `crypto.subtle.verify`, which always compares at the same speed, and an expiry time is added."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            12
+          ],
+          "text": {
+            "sr": "Pomoćne funkcije iz početnog koda.",
+            "en": "The helper functions from the starter code."
+          }
+        },
+        {
+          "lines": [
+            14,
+            17
+          ],
+          "text": {
+            "sr": "Potpisujemo tačno onaj tekst koji šaljemo (telo u base64url), a ne objekat. Tako druga strana potpis računa nad istim znakovima.",
+            "en": "We sign exactly the text we send (the body in base64url), not the object. That way the other side calculates the signature over the same characters."
+          }
+        },
+        {
+          "lines": [
+            19,
+            22
+          ],
+          "text": {
+            "sr": "Prvo proveravamo potpis, pa tek onda čitamo telo. Sadržaj bez ispravnog potpisa se ne sme koristiti ni za šta.",
+            "en": "We check the signature first and only then read the body. Content without a valid signature must not be used for anything."
+          }
+        },
+        {
+          "lines": [
+            23,
+            24
+          ],
+          "text": {
+            "sr": "Potpis je ispravan, pa je i telo naš JSON.",
+            "en": "The signature is valid, so the body is our JSON."
+          }
+        }
+      ]
+    }
+  ]
+}

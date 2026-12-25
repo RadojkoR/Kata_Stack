@@ -1,0 +1,75 @@
+{
+  "id": "keyboard-shortcuts-01",
+  "title": {
+    "sr": "Prečice na tastaturi",
+    "en": "Keyboard shortcuts"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "events",
+    "effects"
+  ],
+  "description": {
+    "sr": "Napiši hook `useShortcuts(shortcuts)`. `shortcuts` je objekat: prečica → funkcija, npr. `{ 'ctrl+s': save, '/': focusSearch }`.\n\n- sluša `keydown` na `document`\n- ime prečice je `ctrl+`, `shift+`, pa taster malim slovom; `ctrl` i `shift` se dodaju samo kad su pritisnuti, tim redom. Taster `Meta` (⌘ na Mac-u) se računa kao `ctrl`\n- kad prečica postoji, poziva funkciju i sprečava podrazumevanu radnju pregledača\n- dok korisnik kuca u polje (`input`, `textarea`, `select`), rade samo prečice sa `ctrl`\n- uvek se poziva funkcija iz poslednjeg prikaza\n\nPrimer: u komponenti `Notes`, `Ctrl+S` prikazuje `Saved: <tekst>`, a taster `n` briše tekst, ali ne dok se kuca u polje.",
+    "en": "Write a hook `useShortcuts(shortcuts)`. `shortcuts` is an object: shortcut → function, such as `{ 'ctrl+s': save, '/': focusSearch }`.\n\n- it listens to `keydown` on `document`\n- the name of a shortcut is `ctrl+`, `shift+`, then the key in lower case; `ctrl` and `shift` are added only when pressed, in that order. The `Meta` key (⌘ on a Mac) counts as `ctrl`\n- when the shortcut exists, it calls the function and prevents the browser's default action\n- while the user is typing in a field (`input`, `textarea`, `select`), only shortcuts with `ctrl` work\n- the function from the last render is always called\n\nExample: in the component `Notes`, `Ctrl+S` shows `Saved: <text>`, and the key `n` clears the text, but not while typing in the field."
+  },
+  "preview": "<Notes />",
+  "starterCode": "import { useEffect, useRef, useState } from 'react';\n\nfunction useShortcuts(shortcuts) {\n  // your code\n}\n\nfunction Notes() {\n  const [text, setText] = useState('');\n  const [saved, setSaved] = useState('');\n  useShortcuts({\n    'ctrl+s': () => setSaved(text),\n    n: () => setText(''),\n  });\n  return (\n    <div>\n      <label>\n        Note <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <p>Saved: {saved || '-'}</p>\n    </div>\n  );\n}",
+  "tests": "const press = async (key, mods = {}, el = document.body) => { const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods }); await React.act(async () => { el.dispatchEvent(event); }); return event.defaultPrevented; };\ntest({ sr: \"čuvanje poslednjeg teksta\", en: \"saving the last text\" }, async () => {\n  await render(<Notes />);\n  await user.type(screen.getByLabelText('Note'), 'milk');\n  expect(await press('s', { ctrlKey: true })).toBe(true);\n  screen.getByText('Saved: milk');\n});\ntest({ sr: \"dok se kuca\", en: \"while typing\" }, async () => {\n  await render(<Notes />);\n  const input = screen.getByLabelText('Note');\n  await user.type(input, 'milk');\n  expect(await press('n', {}, input)).toBe(false);\n  expect(input.value).toBe('milk');\n  await press('s', { ctrlKey: true }, input);\n  screen.getByText('Saved: milk');\n  expect(await press('n')).toBe(true);\n  expect(input.value).toBe('');\n});",
+  "hiddenTests": "test(\"names, unknown keys, Meta, cleanup\", async () => {\n  const calls = [];\n  function Probe() { useShortcuts({ 'ctrl+shift+z': () => calls.push('redo'), 'shift+a': () => calls.push('A'), escape: () => calls.push('esc') }); return <textarea aria-label=\"T\" />; }\n  const { unmount } = await render(<Probe />);\n  await press('Z', { ctrlKey: true, shiftKey: true });\n  await press('Z', { metaKey: true, shiftKey: true });\n  await press('A', { shiftKey: true });\n  await press('Escape');\n  await press('Escape', {}, screen.getByLabelText('T'));\n  expect(calls).toEqual(['redo', 'redo', 'A', 'esc']);\n  expect(await press('x')).toBe(false);\n  expect(await press('a')).toBe(false);\n  expect(await press('toString')).toBe(false);\n  await unmount();\n  await press('Escape');\n  expect(calls).toHaveLength(4);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan slušalac i ref",
+        "en": "One listener and a ref"
+      },
+      "code": "import { useEffect, useRef, useState } from 'react';\n\nfunction useShortcuts(shortcuts) {\n  const latest = useRef(shortcuts);\n  useEffect(() => {\n    latest.current = shortcuts;\n  });\n\n  useEffect(() => {\n    const onKeyDown = (event) => {\n      const isCtrl = event.ctrlKey || event.metaKey;\n      if (!isCtrl && event.target.matches('input, textarea, select')) return;\n      const name = `${isCtrl ? 'ctrl+' : ''}${event.shiftKey ? 'shift+' : ''}${event.key.toLowerCase()}`;\n      if (!Object.hasOwn(latest.current, name)) return;\n      event.preventDefault();\n      latest.current[name]();\n    };\n    document.addEventListener('keydown', onKeyDown);\n    return () => document.removeEventListener('keydown', onKeyDown);\n  }, []);\n}\n\nfunction Notes() {\n  const [text, setText] = useState('');\n  const [saved, setSaved] = useState('');\n  useShortcuts({\n    'ctrl+s': () => setSaved(text),\n    n: () => setText(''),\n  });\n  return (\n    <div>\n      <label>\n        Note <input value={text} onChange={(e) => setText(e.target.value)} />\n      </label>\n      <p>Saved: {saved || '-'}</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            11
+          ],
+          "text": {
+            "sr": "Objekat sa prečicama je nov pri svakom prikazu, pa ga čuvamo u `ref`. Tako slušalac ostaje isti, a funkcije su uvek poslednje.",
+            "en": "The object with shortcuts is new at every render, so we keep it in a `ref`. That way the listener stays the same, and the functions are always the last ones."
+          }
+        },
+        {
+          "lines": [
+            12,
+            14
+          ],
+          "text": {
+            "sr": "Dok neko kuca, slovo `n` je samo slovo.",
+            "en": "While someone is typing, the letter `n` is just a letter."
+          }
+        },
+        {
+          "lines": [
+            15,
+            21
+          ],
+          "text": {
+            "sr": "Bez ovoga bi `Ctrl+S` otvorio i prozor pregledača za čuvanje strane.",
+            "en": "Without this `Ctrl+S` would also open the browser's window for saving the page."
+          }
+        },
+        {
+          "lines": [
+            23,
+            38
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "tic-tac-toe-01",
+  "title": {
+    "sr": "Iks-oks sa vraćanjem poteza",
+    "en": "Tic-tac-toe with going back"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "state",
+    "arrays",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Napiši igru `TicTacToe()`:\n\n- 9 dugmadi sa `aria-label` od `Cell 1` do `Cell 9`; tekst je `X`, `O` ili prazan\n- prvi igra `X`, pa naizmenično; zauzeto polje i polja posle kraja igre su isključena\n- iznad piše `Next: X`, `Winner: O` ili `Draw`\n- za svaki odigran potez postoji dugme `Go to move 1`, `Go to move 2`..., a na početku `Go to start`; klik vraća igru na to stanje\n- ako se posle vraćanja odigra nov potez, kasniji potezi nestaju\n\nPolja su numerisana po redovima: 1–3 prvi red, 4–6 drugi, 7–9 treći.\n\nPrimer: potezi 1, 4, 2, 5, 3 → `Winner: X`",
+    "en": "Write a game `TicTacToe()`:\n\n- 9 buttons with the `aria-label` from `Cell 1` to `Cell 9`; the text is `X`, `O` or empty\n- `X` plays first, then they take turns; a taken cell and all cells after the end of the game are disabled\n- above it says `Next: X`, `Winner: O` or `Draw`\n- for every move played there is a button `Go to move 1`, `Go to move 2`..., and at the start `Go to start`; a click returns the game to that state\n- if a new move is played after going back, the later moves disappear\n\nThe cells are numbered by rows: 1–3 the first row, 4–6 the second, 7–9 the third.\n\nExample: the moves 1, 4, 2, 5, 3 → `Winner: X`"
+  },
+  "preview": "<TicTacToe />",
+  "starterCode": "import { useState } from 'react';\n\nfunction TicTacToe() {\n  return (\n    <div>\n      <p>Next: X</p>\n      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 40px)' }}>\n        {/* 9 buttons */}\n      </div>\n      <button>Go to start</button>\n    </div>\n  );\n}",
+  "tests": "const cell = (n) => screen.getByRole('button', { name: 'Cell ' + n });\nconst play = async (...cells) => { for (const n of cells) await user.click(cell(n)); };\nconst go = (name) => user.click(screen.getByRole('button', { name }));\nconst board = () => Array.from({ length: 9 }, (_, i) => cell(i + 1).textContent || '.').join('');\nconst moves = () => screen.queryAllByRole('button', { name: /^Go to move/ }).length;\ntest({ sr: \"pobeda\", en: \"a win\" }, async () => {\n  await render(<TicTacToe />);\n  screen.getByText('Next: X');\n  await play(1);\n  screen.getByText('Next: O');\n  await play(4, 2, 5, 3);\n  screen.getByText('Winner: X');\n  expect(board()).toBe('XXXOO....');\n  expect([cell(9).disabled, moves()]).toEqual([true, 5]);\n});\ntest({ sr: \"vraćanje i nov potez\", en: \"going back and a new move\" }, async () => {\n  await render(<TicTacToe />);\n  await play(1, 2, 3);\n  await go('Go to move 1');\n  expect([board(), moves()]).toEqual(['X........', 3]);\n  screen.getByText('Next: O');\n  await play(9);\n  expect([board(), moves()]).toEqual(['X.......O', 2]);\n  await go('Go to start');\n  expect(board()).toBe('.........');\n  screen.getByText('Next: X');\n});",
+  "hiddenTests": "test(\"all lines, a draw, a taken cell, a win with the last move\", async () => {\n  for (const [a, b, c] of [[1, 2, 3], [4, 5, 6], [7, 8, 9], [1, 4, 7], [2, 5, 8], [3, 6, 9], [1, 5, 9], [3, 5, 7]]) {\n    const { unmount } = await render(<TicTacToe />);\n    const others = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => ![a, b, c].includes(n));\n    await play(a, others[0], b, others[1], c);\n    screen.getByText('Winner: X');\n    await unmount();\n  }\n  const { unmount } = await render(<TicTacToe />);\n  await play(1, 2, 3, 5, 4, 6, 8, 7, 9);\n  screen.getByText('Draw');\n  await go('Go to move 2');\n  expect([cell(1).disabled, cell(9).disabled]).toEqual([true, false]);\n  await unmount();\n  await render(<TicTacToe />);\n  await play(1, 2, 3, 4, 5, 6, 8, 7, 9);\n  screen.getByText('Winner: X');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Pamti se samo redosled poteza",
+        "en": "Only the order of moves is remembered"
+      },
+      "code": "import { useState } from 'react';\n\nconst LINES = [\n  [0, 1, 2], [3, 4, 5], [6, 7, 8],\n  [0, 3, 6], [1, 4, 7], [2, 5, 8],\n  [0, 4, 8], [2, 4, 6],\n];\n\nconst winnerOf = (board) => {\n  const line = LINES.find(([a, b, c]) => board[a] && board[a] === board[b] && board[a] === board[c]);\n  return line && board[line[0]];\n};\n\nfunction TicTacToe() {\n  const [moves, setMoves] = useState([]);\n  const [step, setStep] = useState(0);\n\n  const board = Array(9).fill('');\n  moves.slice(0, step).forEach((cell, i) => {\n    board[cell] = i % 2 === 0 ? 'X' : 'O';\n  });\n  const winner = winnerOf(board);\n  const status = winner ? `Winner: ${winner}` : step === 9 ? 'Draw' : `Next: ${step % 2 === 0 ? 'X' : 'O'}`;\n\n  function play(cell) {\n    setMoves([...moves.slice(0, step), cell]);\n    setStep(step + 1);\n  }\n\n  return (\n    <div>\n      <p>{status}</p>\n      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 40px)' }}>\n        {board.map((mark, i) => (\n          <button\n            key={i}\n            style={{ height: 40 }}\n            aria-label={`Cell ${i + 1}`}\n            disabled={mark !== '' || Boolean(winner)}\n            onClick={() => play(i)}\n          >\n            {mark}\n          </button>\n        ))}\n      </div>\n      <button onClick={() => setStep(0)}>Go to start</button>\n      {moves.map((_, i) => (\n        <button key={i} onClick={() => setStep(i + 1)}>\n          Go to move {i + 1}\n        </button>\n      ))}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            12
+          ],
+          "text": {
+            "sr": "Svih osam linija, po brojevima polja.",
+            "en": "All eight lines, by cell numbers."
+          }
+        },
+        {
+          "lines": [
+            14,
+            16
+          ],
+          "text": {
+            "sr": "Stanje su odigrana polja redom i koliko ih je trenutno prikazano. Tabla, ko je na redu i pobednik se računaju iz toga.",
+            "en": "The state is the cells played in order and how many of them are shown now. The board, whose turn it is and the winner are calculated from that."
+          }
+        },
+        {
+          "lines": [
+            18,
+            23
+          ],
+          "text": {
+            "sr": "Parni potezi pripadaju igraču X, a neparni igraču O.",
+            "en": "The even moves belong to the player X, and the odd ones to the player O."
+          }
+        },
+        {
+          "lines": [
+            25,
+            54
+          ],
+          "text": {
+            "sr": "Skraćivanje na `step` briše poteze posle onog na koji smo se vratili.",
+            "en": "Cutting to `step` deletes the moves after the one we returned to."
+          }
+        }
+      ]
+    }
+  ]
+}

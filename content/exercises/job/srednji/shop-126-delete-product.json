@@ -1,0 +1,92 @@
+{
+  "id": "shop-126-delete-product",
+  "title": {
+    "sr": "Brisanje proizvoda ponekad vraća 500",
+    "en": "Deleting a product sometimes returns 500"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "errors",
+    "data-changes"
+  ],
+  "type": "ticket",
+  "key": "SHOP-126",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Goran, magacin**\n\n„Hteo sam da obrišem stari laptop iz ponude, a stranica kaže ’Internal Server Error’. Zvučnik se obrisao bez problema.“\n\nRuta je u `routes/products.js`. U logu piše: `update or delete on table \"products\" violates foreign key constraint`. Laptop je u nekoliko porudžbina, a one moraju da ostanu.\n\nGotovo je kad `DELETE /products/:id` vraća:\n- 204 bez sadržaja, kad je proizvod obrisan\n- 409 i `{ \"error\": \"Product has orders\" }`, kad je u bar jednoj porudžbini; proizvod ostaje\n- 404 i `{ \"error\": \"Product not found\" }`, kad ne postoji\n- 500, kad baza javi bilo koju drugu grešku; ona ne sme da se predstavi kao 409\n\nPrimeri:\n- zvučnik (6) nije ni u jednoj porudžbini → 204\n- laptop (1) → 409",
+    "en": "**Reported by: Goran, warehouse**\n\n\"I wanted to delete an old laptop from the offer, and the page says 'Internal Server Error'. The speaker was deleted without a problem.\"\n\nThe route is in `routes/products.js`. The log says: `update or delete on table \"products\" violates foreign key constraint`. The laptop is in several orders, and they have to stay.\n\nDone when `DELETE /products/:id` returns:\n- 204 without content, when the product is deleted\n- 409 and `{ \"error\": \"Product has orders\" }`, when it is in at least one order; the product stays\n- 404 and `{ \"error\": \"Product not found\" }`, when it does not exist\n- 500, when the database reports any other error; that must not be presented as 409\n\nExamples:\n- the speaker (6) is not in any order → 204\n- the laptop (1) → 409"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.delete('/:id', async (req, res) => {\n  await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]);\n  res.status(204).end();\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst remove = (id) => request(createApp()).delete('/products/' + id);\nconst exists = async (id) => (await db.query('SELECT id FROM products WHERE id = $1', [id])).rows.length === 1;\ntest({ sr: 'proizvod bez porudžbina', en: 'a product without orders' }, async () => {\n  expect((await remove(6)).status).toBe(204);\n  expect(await exists(6)).toBe(false);\n});\ntest({ sr: 'proizvod iz porudžbine ostaje', en: 'a product from an order stays' }, async () => {\n  const res = await remove(1);\n  expect(res.status).toBe(409);\n  expect(res.body).toEqual({ error: 'Product has orders' });\n  expect(await exists(1)).toBe(true);\n});\ntest({ sr: 'proizvod koji ne postoji', en: 'a product that does not exist' }, async () => {\n  const res = await remove(99);\n  expect(res.status).toBe(404);\n  expect(res.body).toEqual({ error: 'Product not found' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Šifra greške iz baze",
+        "en": "The error code from the database"
+      },
+      "files": [
+        {
+          "name": "routes/products.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst FOREIGN_KEY_VIOLATION = '23503';\n\nconst router = Router();\n\nrouter.delete('/:id', async (req, res) => {\n  try {\n    const { rowCount } = await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]);\n    if (rowCount === 0) return res.status(404).json({ error: 'Product not found' });\n    res.status(204).end();\n  } catch (err) {\n    if (err.code !== FOREIGN_KEY_VIOLATION) throw err;\n    res.status(409).json({ error: 'Product has orders' });\n  }\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Prethodni upit „da li proizvod ima porudžbine“ nije dovoljan sam: između njega i brisanja može da stigne nova porudžbina. Bazi se uvek može verovati.",
+        "en": "A query beforehand, \"does the product have orders\", is not enough by itself: a new order can arrive between it and the deletion. The database can always be trusted."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/products.js",
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "PostgreSQL uz svaku grešku šalje stalnu šifru. Tekst poruke se menja sa verzijom i jezikom, a šifra ne.",
+            "en": "PostgreSQL sends a permanent code with every error. The text of the message changes with the version and the language, the code does not."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            9,
+            12
+          ],
+          "text": {
+            "sr": "`rowCount` je broj obrisanih redova. Nula znači da takvog proizvoda nema.",
+            "en": "`rowCount` is the number of deleted rows. Zero means there is no such product."
+          }
+        },
+        {
+          "file": "routes/products.js",
+          "lines": [
+            13,
+            16
+          ],
+          "text": {
+            "sr": "Prevodimo samo grešku koju očekujemo. Ostale bacamo dalje, da ih Express prijavi kao 500, a neko ih vidi u logu.",
+            "en": "We translate only the error we expect. We throw the others on, so that Express reports them as 500 and somebody sees them in the log."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('deleting twice', async () => {\n  await remove(6);\n  expect((await remove(6)).status).toBe(404);\n});\ntest('another database error is not a conflict', async () => {\n  await db.query('ALTER TABLE order_items RENAME COLUMN product_id TO item_id');\n  await db.query('ALTER TABLE products RENAME COLUMN id TO code');\n  expect((await remove(6)).status).toBe(500);\n});"
+}

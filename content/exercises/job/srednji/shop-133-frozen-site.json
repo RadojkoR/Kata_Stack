@@ -1,0 +1,96 @@
+{
+  "id": "shop-133-frozen-site",
+  "title": {
+    "sr": "Posle jedne greške stane ceo sajt",
+    "en": "After one error the whole site stops"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "errors",
+    "data-changes",
+    "async"
+  ],
+  "type": "ticket",
+  "key": "SHOP-133",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Kad neko pokuša da plati porudžbinu koja ne postoji, posle toga ne radi ništa, ni spisak porudžbina. U logu piše da su sve veze sa bazom zauzete. Pomaže samo restart.“\n\nPlaćanje je u `services/payments.js`. Funkcija uzima vezu sa `pool.connect()`, a mora i da je vrati sa `client.release()`.\n\nGotovo je kad:\n- posle bilo kog odgovora na `POST /orders/:id/pay` veza je vraćena i ostali zahtevi rade\n- porudžbina sa statusom `new` postaje `paid` → 200 i `{ \"id\": 5, \"status\": \"paid\" }`\n- porudžbina ne postoji → 404 i `{ \"error\": \"Order not found\" }`\n- porudžbina nije `new` → 409 i `{ \"error\": \"Order cannot be paid\" }`\n- ako baza javi grešku usred plaćanja, odgovor je 500, ništa se ne menja, a sledeći zahtevi rade\n\nPrimer: `POST /orders/99/pay` → 404, a zatim `GET /orders` → 200.",
+    "en": "**Reported by: Dejan, operations**\n\n\"When someone tries to pay an order that does not exist, nothing works after that, not even the list of orders. The log says that all database connections are busy. Only a restart helps.\"\n\nThe payment is in `services/payments.js`. The function takes a connection with `pool.connect()`, and it also has to return it with `client.release()`.\n\nDone when:\n- after any response to `POST /orders/:id/pay` the connection is returned and other requests work\n- an order with the status `new` becomes `paid` → 200 and `{ \"id\": 5, \"status\": \"paid\" }`\n- the order does not exist → 404 and `{ \"error\": \"Order not found\" }`\n- the order is not `new` → 409 and `{ \"error\": \"Order cannot be paid\" }`\n- if the database reports an error in the middle of paying, the response is 500, nothing changes, and the next requests work\n\nExample: `POST /orders/99/pay` → 404, and then `GET /orders` → 200."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\nconst { payOrder } = require('../services/payments');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders ORDER BY id');\n  res.json(rows);\n});\n\nrouter.post('/:id/pay', async (req, res) => {\n  const { status, body } = await payOrder(req.params.id);\n  res.status(status).json(body);\n});\n\nmodule.exports = router;"
+    },
+    {
+      "name": "services/payments.js",
+      "code": "const { pool } = require('../db');\n\nasync function payOrder(id) {\n  const client = await pool.connect();\n  await client.query('BEGIN');\n\n  const { rows } = await client.query('SELECT status FROM orders WHERE id = $1 FOR UPDATE', [id]);\n  if (rows.length === 0) return { status: 404, body: { error: 'Order not found' } };\n  if (rows[0].status !== 'new') return { status: 409, body: { error: 'Order cannot be paid' } };\n\n  await client.query(\"UPDATE orders SET status = 'paid' WHERE id = $1\", [id]);\n  await client.query('COMMIT');\n  client.release();\n  return { status: 200, body: { id: Number(id), status: 'paid' } };\n}\n\nmodule.exports = { payOrder };"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst works = async (app) => { const res = await request(app).get('/orders'); return [res.status, res.body.length]; };\nconst status = async (id) => (await db.query('SELECT status FROM orders WHERE id = $1', [id])).rows[0].status;\ntest({ sr: 'plaćanje radi', en: 'paying works' }, async () => {\n  const app = createApp();\n  const res = await request(app).post('/orders/5/pay');\n  expect([res.status, res.body]).toEqual([200, { id: 5, status: 'paid' }]);\n  expect(await works(app)).toEqual([200, 7]);\n  expect(await status(5)).toBe('paid');\n});\ntest({ sr: 'sajt radi posle odbijenog plaćanja', en: 'the site works after a refused payment' }, async () => {\n  const app = createApp();\n  const missing = await request(app).post('/orders/99/pay');\n  expect([missing.status, missing.body]).toEqual([404, { error: 'Order not found' }]);\n  expect(await works(app)).toEqual([200, 7]);\n  const paid = await request(app).post('/orders/1/pay');\n  expect([paid.status, paid.body]).toEqual([409, { error: 'Order cannot be paid' }]);\n  expect(await works(app)).toEqual([200, 7]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "finally vraća vezu",
+        "en": "finally returns the connection"
+      },
+      "files": [
+        {
+          "name": "services/payments.js",
+          "code": "const { pool } = require('../db');\n\nasync function withTransaction(work) {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const result = await work(client);\n    await client.query('COMMIT');\n    return result;\n  } catch (err) {\n    await client.query('ROLLBACK');\n    throw err;\n  } finally {\n    client.release();\n  }\n}\n\nconst payOrder = (id) =>\n  withTransaction(async (client) => {\n    const { rows } = await client.query('SELECT status FROM orders WHERE id = $1 FOR UPDATE', [id]);\n    if (rows.length === 0) return { status: 404, body: { error: 'Order not found' } };\n    if (rows[0].status !== 'new') return { status: 409, body: { error: 'Order cannot be paid' } };\n\n    await client.query(\"UPDATE orders SET status = 'paid' WHERE id = $1\", [id]);\n    return { status: 200, body: { id: Number(id), status: 'paid' } };\n  });\n\nmodule.exports = { payOrder };"
+        }
+      ],
+      "note": {
+        "sr": "Baza dozvoljava ograničen broj veza (paket `pg` ih sam otvori najviše 10). U ovoj vežbi postoji samo jedna, pa se greška vidi odmah; na pravom serveru bi se pojavila tek posle desetog neuspešnog plaćanja.",
+        "en": "A database allows a limited number of connections (the package `pg` opens at most 10 by itself). In this exercise there is only one, so the mistake shows right away; on a real server it would appear only after the tenth failed payment."
+      },
+      "walkthrough": [
+        {
+          "file": "services/payments.js",
+          "lines": [
+            3,
+            10
+          ],
+          "text": {
+            "sr": "`finally` se izvrši uvek: posle uspeha, posle greške i posle svakog `return` iz `work`. Zato je `release` na jednom mestu i ne može da se preskoči.",
+            "en": "`finally` always runs: after success, after an error and after every `return` from `work`. That is why `release` is in one place and cannot be skipped."
+          }
+        },
+        {
+          "file": "services/payments.js",
+          "lines": [
+            11,
+            16
+          ],
+          "text": {
+            "sr": "Bez `ROLLBACK` bi se veza vratila sa otvorenom transakcijom, pa bi je nasledio sledeći zahtev.",
+            "en": "Without `ROLLBACK` the connection would be returned with an open transaction, and the next request would inherit it."
+          }
+        },
+        {
+          "file": "services/payments.js",
+          "lines": [
+            18,
+            26
+          ],
+          "text": {
+            "sr": "Plaćanje sada piše samo o plaćanju. Raniji `return` je izlazio iz funkcije pre `client.release()`.",
+            "en": "The payment is now only about paying. Before, the `return` left the function before `client.release()`."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('a database error in the middle', async () => {\n  const app = createApp();\n  await db.query(\"ALTER TABLE orders ADD CONSTRAINT no_pay CHECK (id <> 5 OR status = 'new')\");\n  expect((await request(app).post('/orders/5/pay')).status).toBe(500);\n  expect(await works(app)).toEqual([200, 7]);\n  expect((await request(app).post('/orders/6/pay')).status).toBe(200);\n  expect([await status(5), await status(6)]).toEqual(['new', 'paid']);\n});\ntest('a number that is not valid', async () => {\n  const app = createApp();\n  expect((await request(app).post('/orders/abc/pay')).status).toBe(500);\n  expect(await works(app)).toEqual([200, 7]);\n});"
+}

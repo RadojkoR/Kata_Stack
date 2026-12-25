@@ -1,0 +1,74 @@
+{
+  "id": "login-lockout-01",
+  "title": {
+    "sr": "Previše pogrešnih lozinki",
+    "en": "Too many wrong passwords"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "state",
+    "dates"
+  ],
+  "description": {
+    "sr": "Napadač može da pogađa lozinke bez kraja. Dopuni `POST /login`:\n\n- posle 3 pogrešna pokušaja **zaredom** za isti mejl, taj mejl je zaključan 15 minuta: svaki pokušaj dobija 429, `{ error: 'Too many attempts' }` i zaglavlje `Retry-After` sa brojem preostalih sekundi, zaokruženim naviše\n- dok je zaključan, ni tačna lozinka ne prolazi, a pokušaji ne produžavaju zaključavanje\n- uspešna prijava vraća brojač na nulu; posle isteka zaključavanja se takođe kreće od nule\n- mejl se poredi bez razlike velikih i malih slova\n- pogrešna lozinka i nepoznat mejl daju isti odgovor: 401 i `{ error: 'Wrong email or password' }`; i nepoznat mejl se zaključava, inače bi se videlo ko ima nalog\n\nUspeh: 200 i `{ ok: true }`. `now()` vraća vreme u milisekundama.\n\nPrimer: tri pogrešne lozinke → tri puta 401, četvrti pokušaj → 429 i `Retry-After: 900`.",
+    "en": "An attacker can guess passwords endlessly. Extend `POST /login`:\n\n- after 3 wrong attempts **in a row** for the same email, that email is locked for 15 minutes: every attempt gets 429, `{ error: 'Too many attempts' }` and the header `Retry-After` with the number of seconds left, rounded up\n- while it is locked, even the right password does not pass, and attempts do not extend the lock\n- a successful sign-in sets the counter back to zero; after the lock expires it also starts from zero\n- the email is compared without a difference between upper and lower case\n- a wrong password and an unknown email give the same response: 401 and `{ error: 'Wrong email or password' }`; an unknown email gets locked too, otherwise it would show who has an account\n\nSuccess: 200 and `{ ok: true }`. `now()` returns the time in milliseconds.\n\nExample: three wrong passwords → 401 three times, the fourth attempt → 429 and `Retry-After: 900`."
+  },
+  "starterCode": "const express = require('express');\n\nconst users = new Map([['ana@example.com', 'secret']]); // a real server stores a hash\n\nfunction createApp(now) {\n  const app = express();\n  app.use(express.json());\n\n  app.post('/login', (req, res) => {\n    const { email, password } = req.body;\n    if (users.get(email) !== password) {\n      return res.status(401).json({ error: 'Wrong email or password' });\n    }\n    res.json({ ok: true });\n  });\n\n  return app;\n}",
+  "tests": "const setup = () => { const clock = { time: 0 }; const app = createApp(() => clock.time); return { clock, login: async (password, email = 'ana@example.com') => { const res = await request(app).post('/login').send({ email, password }); return res.status === 429 ? [429, res.headers['retry-after'], res.body.error] : res.status; } }; };\nconst LOCKED = (s) => [429, s, 'Too many attempts'];\ntest({ sr: \"zaključavanje\", en: \"locking\" }, async () => {\n  const { login } = setup();\n  expect([await login('a'), await login('b'), await login('c'), await login('secret')]).toEqual([401, 401, 401, LOCKED('900')]);\n});\ntest({ sr: \"uspeh briše pokušaje\", en: \"a success clears the attempts\" }, async () => {\n  const { login } = setup();\n  expect([await login('a'), await login('b'), await login('secret'), await login('c'), await login('d'), await login('secret')]).toEqual([401, 401, 200, 401, 401, 200]);\n});",
+  "hiddenTests": "test(\"expiry, upper case, unknown emails, separate emails\", async () => {\n  const { login, clock } = setup();\n  await login('a'); await login('a', 'ANA@example.com'); await login('a');\n  clock.time = 899_500;\n  expect(await login('secret')).toEqual(LOCKED('1'));\n  clock.time = 900_000;\n  expect([await login('a'), await login('a'), await login('secret', 'Ana@Example.com')]).toEqual([401, 401, 200]);\n  expect([await login('a', 'x@y.rs'), await login('a', 'x@y.rs'), await login('a', 'x@y.rs')]).toEqual([401, 401, 401]);\n  expect(await login('a', 'x@y.rs')).toEqual(LOCKED('900'));\n  expect(await login('secret')).toBe(200);\n});\ntest(\"missing data is a wrong login\", async () => {\n  const { login } = setup();\n  expect(await login(undefined, 'nobody@example.com')).toBe(401);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zapis po mejlu",
+        "en": "A record per email"
+      },
+      "code": "const express = require('express');\n\nconst users = new Map([['ana@example.com', 'secret']]); // a real server stores a hash\n\nconst MAX_ATTEMPTS = 3;\nconst LOCK_MS = 15 * 60 * 1000;\n\nfunction createApp(now) {\n  const app = express();\n  app.use(express.json());\n  const attempts = new Map();\n\n  app.post('/login', (req, res) => {\n    const email = String(req.body.email).toLowerCase();\n    const record = attempts.get(email) ?? { failures: 0, lockedUntil: 0 };\n    const left = record.lockedUntil - now();\n    if (left > 0) {\n      return res.status(429).set('Retry-After', String(Math.ceil(left / 1000))).json({ error: 'Too many attempts' });\n    }\n\n    if (!users.has(email) || users.get(email) !== req.body.password) {\n      const failures = record.failures + 1;\n      const isLocked = failures >= MAX_ATTEMPTS;\n      attempts.set(email, isLocked ? { failures: 0, lockedUntil: now() + LOCK_MS } : { failures, lockedUntil: 0 });\n      return res.status(401).json({ error: 'Wrong email or password' });\n    }\n    attempts.delete(email);\n    res.json({ ok: true });\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Korisnici iz početnog koda.",
+            "en": "The users from the starter code."
+          }
+        },
+        {
+          "lines": [
+            11,
+            15
+          ],
+          "text": {
+            "sr": "Za svaki mejl: koliko promašaja zaredom i do kada je zaključan.",
+            "en": "For every email: how many misses in a row and until when it is locked."
+          }
+        },
+        {
+          "lines": [
+            16,
+            19
+          ],
+          "text": {
+            "sr": "Provera zaključavanja ide pre lozinke. Inače bi napadač i dalje mogao da sazna koja je tačna.",
+            "en": "The lock check goes before the password. Otherwise an attacker could still find out which one is right."
+          }
+        },
+        {
+          "lines": [
+            21,
+            32
+          ],
+          "text": {
+            "sr": "`has` je potreban: za nepoznat mejl `get` vraća `undefined`, a to bi bilo jednako lozinki koja nije poslata.",
+            "en": "`has` is needed: for an unknown email `get` returns `undefined`, and that would equal a password that was not sent."
+          }
+        }
+      ]
+    }
+  ]
+}

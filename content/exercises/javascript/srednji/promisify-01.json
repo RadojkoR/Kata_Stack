@@ -1,0 +1,58 @@
+{
+  "id": "promisify-01",
+  "title": {
+    "sr": "Od callback-a do promise-a",
+    "en": "From a callback to a promise"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "promises",
+    "callbacks",
+    "functional"
+  ],
+  "description": {
+    "sr": "Starije funkcije ne vraćaju promise, nego kao poslednji argument primaju callback oblika `(error, value)`. Ako je sve u redu, `error` je `null`.\n\nNapiši funkciju `promisify(fn)` koja od takve funkcije pravi novu, koja vraća promise.\n\nPravila:\n- argumenti se prosleđuju istim redom, a callback se dodaje na kraj\n- kad stigne greška, promise se odbija tom greškom\n- inače se ispunjava vrednošću, i kad je ona `undefined`\n\nPrimer:\n```\nfunction divide(a, b, callback) {\n  if (b === 0) callback(new Error('Division by zero'));\n  else callback(null, a / b);\n}\nconst divideAsync = promisify(divide);\nawait divideAsync(6, 3); // 2\nawait divideAsync(6, 0); // greška: Division by zero\n```",
+    "en": "Older functions do not return a promise but accept a callback of the form `(error, value)` as the last argument. If everything is fine, `error` is `null`.\n\nWrite a function `promisify(fn)` that makes a new function out of such a function, one that returns a promise.\n\nRules:\n- the arguments are passed in the same order, and the callback is added at the end\n- when an error arrives, the promise is rejected with that error\n- otherwise it is fulfilled with the value, even when that is `undefined`\n\nExample:\n```\nfunction divide(a, b, callback) {\n  if (b === 0) callback(new Error('Division by zero'));\n  else callback(null, a / b);\n}\nconst divideAsync = promisify(divide);\nawait divideAsync(6, 3); // 2\nawait divideAsync(6, 0); // error: Division by zero\n```"
+  },
+  "starterCode": "function promisify(fn) {\n  // your code\n}",
+  "tests": "const divide = (a, b, callback) => { if (b === 0) callback(new Error('Division by zero')); else setTimeout(() => callback(null, a / b), 5); };\ntest({ sr: \"vrednost\", en: \"a value\" }, async () => {\n  expect(await promisify(divide)(6, 3)).toBe(2);\n});\ntest({ sr: \"greška\", en: \"an error\" }, async () => {\n  let message;\n  try { await promisify(divide)(6, 0); } catch (e) { message = e.message; }\n  expect(message).toBe('Division by zero');\n});",
+  "hiddenTests": "test(\"undefined, no arguments, several calls\", async () => {\n  expect(await promisify((callback) => callback(null))()).toBe(undefined);\n  const divideAsync = promisify(divide);\n  expect(await Promise.all([divideAsync(4, 2), divideAsync(9, 3)])).toEqual([2, 3]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "new Promise",
+        "en": "new Promise"
+      },
+      "code": "function promisify(fn) {\n  return (...args) =>\n    new Promise((resolve, reject) => {\n      fn(...args, (error, value) => {\n        if (error) reject(error);\n        else resolve(value);\n      });\n    });\n}",
+      "note": {
+        "sr": "U Node-u ovo već postoji kao `util.promisify`.",
+        "en": "In Node this already exists as `util.promisify`."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Vraćamo novu funkciju. Ona prima bilo koliko argumenata i svaki put pravi nov promise.",
+            "en": "We return a new function. It accepts any number of arguments and creates a new promise every time."
+          }
+        },
+        {
+          "lines": [
+            4,
+            9
+          ],
+          "text": {
+            "sr": "Naš callback samo prevodi: greška ide u `reject`, a vrednost u `resolve`.",
+            "en": "Our callback only translates: an error goes to `reject`, and a value to `resolve`."
+          }
+        }
+      ]
+    }
+  ]
+}

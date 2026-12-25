@@ -1,0 +1,72 @@
+{
+  "id": "first-await-01",
+  "title": {
+    "sr": "Prvi await",
+    "en": "Your first await"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "async",
+    "promises"
+  ],
+  "description": {
+    "sr": "Funkcija koja čeka podatke, npr. sa servera, ne vraća ih odmah, nego vraća **promise**: obećanje da će stići. Unutar `async` funkcije se na njih čeka pomoću `await`.\n\nNapiši `async` funkciju `getUserName(fetchUser, id)` koja vraća ime korisnika.\n\n`fetchUser(id)` vraća promise sa korisnikom, npr. `{ id: 1, name: 'Ana' }`.\n\nPravila:\n- `fetchUser` se poziva tačno jednom, sa prosleđenim `id`\n- ako `fetchUser` ne uspe, i tvoja funkcija ne uspeva, sa istom greškom\n\nPrimeri:\n- `await getUserName(fetchUser, 1)` → `'Ana'`\n- `fetchUser` odbije sa greškom `Not found` → i `getUserName` odbija sa greškom `Not found`",
+    "en": "A function that waits for data, for example from a server, does not return it right away but returns a **promise**: a promise that it will arrive. Inside an `async` function you wait for it with `await`.\n\nWrite an `async` function `getUserName(fetchUser, id)` that returns the user's name.\n\n`fetchUser(id)` returns a promise with a user, for example `{ id: 1, name: 'Ana' }`.\n\nRules:\n- `fetchUser` is called exactly once, with the given `id`\n- if `fetchUser` fails, your function fails too, with the same error\n\nExamples:\n- `await getUserName(fetchUser, 1)` → `'Ana'`\n- `fetchUser` rejects with the error `Not found` → `getUserName` also rejects with the error `Not found`"
+  },
+  "starterCode": "async function getUserName(fetchUser, id) {\n  // your code\n}",
+  "tests": "test({ sr: \"vraća ime\", en: \"returns the name\" }, async () => {\n  const fetchUser = async (id) => ({ id, name: id === 1 ? 'Ana' : 'Marko' });\n  expect(await getUserName(fetchUser, 1)).toBe('Ana');\n  expect(await getUserName(fetchUser, 2)).toBe('Marko');\n});",
+  "hiddenTests": "test(\"one call, with the id\", async () => {\n  const calls = [];\n  await getUserName(async (id) => { calls.push(id); return { name: 'X' }; }, 7);\n  expect(calls).toEqual([7]);\n});\ntest(\"the error is passed on\", async () => {\n  const error = new Error('Not found');\n  let caught;\n  try { await getUserName(async () => { throw error; }, 1); } catch (e) { caught = e; }\n  expect(caught).toBe(error);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "await",
+        "en": "await"
+      },
+      "code": "async function getUserName(fetchUser, id) {\n  const user = await fetchUser(id);\n  return user.name;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`await` čeka da promise stigne i daje korisnika. Ako promise bude odbijen, `await` baca njegovu grešku, a pošto je ne hvatamo, ide dalje do onoga ko nas je pozvao.",
+            "en": "`await` waits for the promise and gives the user. If the promise is rejected, `await` throws its error, and since we do not catch it, it goes on to whoever called us."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "`user` je sada običan objekat. Pošto je funkcija `async`, ono što vratimo se samo upakuje u promise.",
+            "en": "`user` is now an ordinary object. Since the function is `async`, what we return is wrapped in a promise by itself."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Isto sa then",
+        "en": "The same with then"
+      },
+      "code": "function getUserName(fetchUser, id) {\n  return fetchUser(id).then((user) => user.name);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`then` prima funkciju koja se poziva kad podatak stigne. `await` je kraći zapis za isto.",
+            "en": "`then` takes a function that is called when the data arrives. `await` is a shorter way to write the same."
+          }
+        }
+      ]
+    }
+  ]
+}

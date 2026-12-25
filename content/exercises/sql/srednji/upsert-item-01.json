@@ -1,0 +1,57 @@
+{
+  "id": "upsert-item-01",
+  "title": {
+    "sr": "Dodaj ili povećaj",
+    "en": "Add or increase"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "crud"
+  ],
+  "description": {
+    "sr": "U porudžbinu 6 stižu dve stavke: 3 komada proizvoda 3 i 1 komad proizvoda 5.\n\nNapiši naredbu koja ih upisuje u `order_items`. Ako proizvod već postoji u toj porudžbini, količina se **sabira** sa postojećom.\n\nTabela ne dozvoljava dva reda sa istim parom `order_id` i `product_id`, pa bi običan `INSERT` pukao. Uz njega može da stoji: `ON CONFLICT (kolone) DO UPDATE SET kolona = ...`. Vrednost koja nije mogla da se upiše zove se tada `EXCLUDED.kolona`.\n\nPorudžbina 6 posle naredbe:\n```\nproduct_id | quantity\n3 | 5\n5 | 1\n```",
+    "en": "Two items arrive for order 6: 3 pieces of product 3 and 1 piece of product 5.\n\nWrite a statement that writes them into `order_items`. If the product already exists in that order, the quantity is **added** to the existing one.\n\nThe table does not allow two rows with the same pair of `order_id` and `product_id`, so a plain `INSERT` would fail. You can add to it: `ON CONFLICT (columns) DO UPDATE SET column = ...`. The value that could not be inserted is then called `EXCLUDED.column`.\n\nOrder 6 after the statement:\n```\nproduct_id | quantity\n3 | 5\n5 | 1\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"porudžbina 6\",\"en\":\"order 6\"},\"query\":\"SELECT product_id, quantity FROM order_items WHERE order_id = 6 ORDER BY product_id\",\"columns\":[\"product_id\",\"quantity\"],\"rows\":[[3,5],[5,1]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"both exist, the other orders stay\",\"setup\":\"INSERT INTO order_items VALUES (6, 5, 10); UPDATE order_items SET quantity = 7 WHERE order_id = 6 AND product_id = 3;\",\"query\":\"SELECT order_id, product_id, quantity FROM order_items WHERE product_id IN (3, 5) ORDER BY order_id, product_id\",\"columns\":[\"order_id\",\"product_id\",\"quantity\"],\"rows\":[[2,3,1],[4,5,1],[6,3,10],[6,5,11]],\"ordered\":true},{\"name\":\"neither exists\",\"setup\":\"DELETE FROM order_items WHERE order_id = 6;\",\"query\":\"SELECT product_id, quantity FROM order_items WHERE order_id = 6 ORDER BY product_id\",\"columns\":[\"product_id\",\"quantity\"],\"rows\":[[3,3],[5,1]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "ON CONFLICT DO UPDATE",
+        "en": "ON CONFLICT DO UPDATE"
+      },
+      "code": "INSERT INTO order_items (order_id, product_id, quantity)\nVALUES (6, 3, 3), (6, 5, 1)\nON CONFLICT (order_id, product_id)\nDO UPDATE SET quantity = order_items.quantity + EXCLUDED.quantity;",
+      "note": {
+        "sr": "Provera „postoji li, pa onda upiši“ u dva koraka nije sigurna: između njih neko drugi može da upiše isti red. Ovako sve radi jedna naredba.",
+        "en": "Checking \"does it exist, then write\" in two steps is not safe: someone else can write the same row in between. This way one statement does it all."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Oba reda idu u jednoj naredbi, a baza za svaki posebno odlučuje da li je nov.",
+            "en": "Both rows go in one statement, and the database decides for each separately whether it is new."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "U zagradi su kolone koje ne smeju da se ponove. `order_items.quantity` je stara količina, a `EXCLUDED.quantity` nova.",
+            "en": "In the parentheses are the columns that must not repeat. `order_items.quantity` is the old quantity, and `EXCLUDED.quantity` the new one."
+          }
+        }
+      ]
+    }
+  ]
+}

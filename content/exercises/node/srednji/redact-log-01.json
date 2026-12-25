@@ -1,0 +1,83 @@
+{
+  "id": "redact-log-01",
+  "title": {
+    "sr": "Dnevnik bez tajnih podataka",
+    "en": "A log without secrets"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "logging",
+    "security",
+    "recursion"
+  ],
+  "description": {
+    "sr": "Pre upisa u dnevnik treba sakriti lozinke i tokene, ma koliko duboko bili.\n\nNapiši funkciju `redact(value, secretKeys)` koja vraća kopiju u kojoj je vrednost svakog polja čije je ime u `secretKeys` zamenjena tekstom `'[hidden]'`.\n\nPravila:\n- radi kroz ugnježdene objekte i nizove\n- imena se porede bez razlike između velikih i malih slova\n- skriva se cela vrednost, i kad je objekat ili `null`\n- original se ne menja\n\nPodaci su kao iz JSON-a: objekti, nizovi, tekst, brojevi, `true`, `false` i `null`. U `secretKeys` su mala slova.\n\nPrimer:\n```ts\nredact({ user: 'Ana', auth: { Password: 'x', tries: [1, { token: 'abc' }] } }, ['password', 'token']);\n// { user: 'Ana', auth: { Password: '[hidden]', tries: [1, { token: '[hidden]' }] } }\n```",
+    "en": "Before writing to a log, passwords and tokens should be hidden, however deep they are.\n\nWrite a function `redact(value, secretKeys)` that returns a copy in which the value of every field whose name is in `secretKeys` is replaced with the text `'[hidden]'`.\n\nRules:\n- it works through nested objects and arrays\n- names are compared without a difference between upper and lower case\n- the whole value is hidden, even when it is an object or `null`\n- the original is not changed\n\nThe data is as from JSON: objects, arrays, text, numbers, `true`, `false` and `null`. `secretKeys` is in lower case.\n\nExample:\n```ts\nredact({ user: 'Ana', auth: { Password: 'x', tries: [1, { token: 'abc' }] } }, ['password', 'token']);\n// { user: 'Ana', auth: { Password: '[hidden]', tries: [1, { token: '[hidden]' }] } }\n```"
+  },
+  "starterCode": "function redact(value: unknown, secretKeys: string[]): unknown {\n  // your code\n  return value;\n}",
+  "tests": "test({ sr: \"ugnježdeni podaci\", en: \"nested data\" }, async () => {\n  expect(redact({ user: 'Ana', auth: { Password: 'x', tries: [1, { token: 'abc' }] } }, ['password', 'token'])).toEqual({ user: 'Ana', auth: { Password: '[hidden]', tries: [1, { token: '[hidden]' }] } });\n});\ntest({ sr: \"original ostaje\", en: \"the original stays\" }, async () => {\n  const input = { a: { token: 'x' } };\n  redact(input, ['token']);\n  expect(input).toEqual({ a: { token: 'x' } });\n});",
+  "hiddenTests": "test(\"whole values, plain values, null, similar names\", async () => {\n  expect(redact({ token: { a: 1 }, b: null }, ['token'])).toEqual({ token: '[hidden]', b: null });\n  expect(redact({ token: null }, ['token'])).toEqual({ token: '[hidden]' });\n  expect(redact([{ TOKEN: 1 }, 'token', null, 5, false], ['token'])).toEqual([{ TOKEN: '[hidden]' }, 'token', null, 5, false]);\n  expect(redact({ tokens: 3 }, ['token'])).toEqual({ tokens: 3 });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rekurzija po vrsti podatka",
+        "en": "Recursion by kind of data"
+      },
+      "code": "function redact(value: unknown, secretKeys: string[]): unknown {\n  if (Array.isArray(value)) return value.map((item) => redact(item, secretKeys));\n  if (typeof value !== 'object' || value === null) return value;\n  return Object.fromEntries(\n    Object.entries(value).map(([key, inner]) => [\n      key,\n      secretKeys.includes(key.toLowerCase()) ? '[hidden]' : redact(inner, secretKeys),\n    ]),\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Niz: isto uradimo sa svakim članom.",
+            "en": "An array: we do the same with every member."
+          }
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": {
+            "sr": "Sve što nije objekat vraćamo kako jeste. `typeof null` je `'object'`, pa ga posebno izdvajamo.",
+            "en": "We return everything that is not an object as it is. `typeof null` is `'object'`, so we handle it separately."
+          }
+        },
+        {
+          "lines": [
+            4,
+            10
+          ],
+          "text": {
+            "sr": "Ime odlučuje: za tajno polje se u vrednost i ne ulazi.",
+            "en": "The name decides: for a secret field we do not even go into the value."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Drugi parametar JSON.stringify",
+        "en": "The second parameter of JSON.stringify"
+      },
+      "code": "function redact(value: unknown, secretKeys: string[]): unknown {\n  const text = JSON.stringify(value, (key, inner) => (secretKeys.includes(key.toLowerCase()) ? '[hidden]' : inner));\n  return JSON.parse(text);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`JSON.stringify` može da primi funkciju koju poziva za svako polje, na svim nivoima. Pošto su podaci kao iz JSON-a, `JSON.parse` vraća vernu kopiju.",
+            "en": "`JSON.stringify` can accept a function that it calls for every field, on all levels. Since the data is as from JSON, `JSON.parse` returns an exact copy."
+          }
+        }
+      ]
+    }
+  ]
+}

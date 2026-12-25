@@ -1,0 +1,100 @@
+{
+  "id": "shop-147-request-storm",
+  "title": {
+    "sr": "Jedan posetilac pošalje hiljadu zahteva",
+    "en": "One visitor sends a thousand requests"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "effects",
+    "hooks",
+    "objects"
+  ],
+  "type": "ticket",
+  "key": "SHOP-147",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Čim neko otvori strane sa proizvodima, server dobije četrdeset istih zahteva u sekundi, dok god je strana otvorena. Sa deset posetilaca sajt stane.“\n\nUčitavanje je u `components/ProductList.jsx`.\n\nGotovo je kad:\n- otvaranje strane šalje tačno jedan zahtev\n- promena kategorije ili kućice `In stock` šalje po jedan novi, sa `{ category, inStock }`\n- izmena koja ne menja filtere (npr. dugme `Dark mode`) ne šalje ništa\n- ako stari odgovor stigne posle novog, ne prikazuje se\n\nPrimer: otvaranje, izbor `audio`, pa `Dark mode` → ukupno 2 zahteva.",
+    "en": "**Reported by: Dejan, operations**\n\n\"As soon as someone opens the products page, the server gets forty equal requests per second, for as long as the page is open. With ten visitors the site stops.\"\n\nThe loading is in `components/ProductList.jsx`.\n\nDone when:\n- opening the page sends exactly one request\n- changing the category or the checkbox `In stock` sends one new request each, with `{ category, inStock }`\n- a change that does not touch the filters (such as the button `Dark mode`) sends nothing\n- if an old response arrives after a new one, it is not shown\n\nExample: opening, choosing `audio`, then `Dark mode` → 2 requests in total."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport ProductList from './components/ProductList';\n\nexport default function App({ search }) {\n  const [category, setCategory] = useState('all');\n  const [inStock, setInStock] = useState(false);\n  const [dark, setDark] = useState(false);\n\n  return (\n    <main style={dark ? { background: '#222', color: '#eee' } : undefined}>\n      <button onClick={() => setDark(!dark)}>Dark mode</button>\n      <label>\n        Category{' '}\n        <select value={category} onChange={(e) => setCategory(e.target.value)}>\n          <option>all</option>\n          <option>audio</option>\n          <option>computers</option>\n        </select>\n      </label>\n      <label>\n        <input type=\"checkbox\" checked={inStock} onChange={(e) => setInStock(e.target.checked)} /> In stock\n      </label>\n      <ProductList search={search} filters={{ category, inStock }} />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/ProductList.jsx",
+      "code": "import { useEffect, useState } from 'react';\n\nexport default function ProductList({ search, filters }) {\n  const [products, setProducts] = useState([]);\n  const [updated, setUpdated] = useState(null);\n\n  useEffect(() => {\n    search(filters).then((found) => {\n      setProducts(found);\n      setUpdated({ count: found.length });\n    });\n  }, [search, filters, updated]);\n\n  return (\n    <section>\n      <ul>\n        {products.map((name) => (\n          <li key={name}>{name}</li>\n        ))}\n      </ul>\n      {updated && <p>Found: {updated.count}</p>}\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const fake = (delays = []) => { const calls = []; const search = (filters) => { calls.push({ ...filters }); const ms = delays[calls.length - 1] ?? 10; return new Promise((resolve) => setTimeout(() => resolve([`${filters.category} ${filters.inStock}`]), ms)); }; return { calls, search }; };\nconst row = (text) => waitFor(() => { if (screen.queryAllByRole('listitem').map((li) => li.textContent).join() !== text) throw new Error('not yet'); });\ntest({ sr: 'jedan zahtev po izmeni filtera', en: 'one request per change of a filter' }, async () => {\n  const { calls, search } = fake();\n  await render(<App search={search} />);\n  await row('all false');\n  await wait(80);\n  expect(calls.length).toBe(1);\n  await user.selectOptions(screen.getByLabelText('Category'), 'audio');\n  await row('audio false');\n  await user.click(screen.getByRole('button', { name: 'Dark mode' }));\n  await wait(80);\n  expect(calls).toEqual([{ category: 'all', inStock: false }, { category: 'audio', inStock: false }]);\n});\ntest({ sr: 'kućica In stock', en: 'the checkbox In stock' }, async () => {\n  const { calls, search } = fake();\n  await render(<App search={search} />);\n  await user.click(screen.getByLabelText('In stock'));\n  await row('all true');\n  screen.getByText('Found: 1');\n  expect(calls).toHaveLength(2);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zavisnosti su obične vrednosti",
+        "en": "The dependencies are plain values"
+      },
+      "files": [
+        {
+          "name": "components/ProductList.jsx",
+          "code": "import { useEffect, useState } from 'react';\n\nexport default function ProductList({ search, filters }) {\n  const { category, inStock } = filters;\n  const [products, setProducts] = useState(null);\n\n  useEffect(() => {\n    let active = true;\n    search({ category, inStock }).then((found) => {\n      if (active) setProducts(found);\n    });\n    return () => {\n      active = false;\n    };\n  }, [search, category, inStock]);\n\n  return (\n    <section>\n      <ul>\n        {products?.map((name) => (\n          <li key={name}>{name}</li>\n        ))}\n      </ul>\n      {products && <p>Found: {products.length}</p>}\n    </section>\n  );\n}"
+        }
+      ],
+      "note": {
+        "sr": "Mogao je i `useMemo` oko objekta u `App`. Ovako je sigurnije, jer komponenta radi ispravno ko god da je pozove.",
+        "en": "A `useMemo` around the object in `App` was possible too. This way is safer, because the component works correctly whoever calls it."
+      },
+      "walkthrough": [
+        {
+          "file": "components/ProductList.jsx",
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "`App` pri svakom prikazu pravi nov objekat `filters`, a zavisnosti se porede kao sa `Object.is`. Zato je efekat svaki put mislio da su filteri novi. Tekst i `true/false` se porede po vrednosti.",
+            "en": "`App` makes a new object `filters` at every render, and dependencies are compared as with `Object.is`. So the effect thought every time that the filters were new. Text and `true/false` are compared by value."
+          }
+        },
+        {
+          "file": "components/ProductList.jsx",
+          "lines": [
+            7,
+            15
+          ],
+          "text": {
+            "sr": "I `updated` je bio u zavisnostima, a efekat ga je sam menjao: krug bez kraja. Više nije potreban, jer se broj vidi iz samog spiska.",
+            "en": "`updated` was in the dependencies too, and the effect itself changed it: an endless circle. It is no longer needed, because the number can be seen from the list itself."
+          }
+        },
+        {
+          "file": "components/ProductList.jsx",
+          "lines": [
+            20,
+            20
+          ],
+          "text": {
+            "sr": "`null` znači da odgovor još nije stigao.",
+            "en": "`null` means that the response has not arrived yet."
+          }
+        },
+        {
+          "file": "components/ProductList.jsx",
+          "lines": [
+            24,
+            24
+          ],
+          "text": {
+            "sr": "Broj se računa iz spiska umesto da se čuva posebno.",
+            "en": "The number is calculated from the list instead of being kept separately."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  search={({ category, inStock }) =>\n    new Promise((resolve) => {\n      const all = [['Speaker', 'audio', 0], ['Headphones', 'audio', 15], ['Laptop', 'computers', 5]];\n      const found = all.filter(([, c, stock]) => (category === 'all' || c === category) && (!inStock || stock > 0));\n      setTimeout(() => resolve(found.map(([name]) => name)), 300);\n    })\n  }\n/>",
+  "hiddenTests": "test('a late response', async () => {\n  const { calls, search } = fake([150, 10]);\n  await render(<App search={search} />);\n  await user.selectOptions(screen.getByLabelText('Category'), 'audio');\n  await row('audio false');\n  await wait(200);\n  await row('audio false');\n  expect(calls).toHaveLength(2);\n});"
+}

@@ -1,0 +1,64 @@
+{
+  "id": "http-errors-01",
+  "title": {
+    "sr": "Klase grešaka i odgovori",
+    "en": "Error classes and responses"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "errors",
+    "http",
+    "classes"
+  ],
+  "description": {
+    "sr": "Napiši tri klase grešaka i funkciju koja od greške pravi odgovor.\n\n- `HttpError(status, message)` nasleđuje `Error` i ima polje `status`\n- `NotFoundError(what)` nasleđuje `HttpError`: status 404, poruka `<what> not found`\n- `ValidationError(fields)` nasleđuje `HttpError`: status 400, poruka `Validation failed` i polje `fields`\n\n`toResponse(error)` vraća `Response` sa JSON telom:\n- za `HttpError` i podklase: njen status i `{ error: <poruka> }`; za `ValidationError` i `fields`\n- za sve ostalo: status 500 i `{ error: 'Internal server error' }`; prava poruka ne sme da ode korisniku, jer može da otkrije nešto o serveru\n\nPrimeri:\n- `toResponse(new NotFoundError('User'))` → 404, `{ error: 'User not found' }`\n- `toResponse(new ValidationError({ email: 'Required' }))` → 400, `{ error: 'Validation failed', fields: { email: 'Required' } }`\n- `toResponse(new Error('db password wrong'))` → 500, `{ error: 'Internal server error' }`",
+    "en": "Write three error classes and a function that turns an error into a response.\n\n- `HttpError(status, message)` extends `Error` and has a field `status`\n- `NotFoundError(what)` extends `HttpError`: the status 404, the message `<what> not found`\n- `ValidationError(fields)` extends `HttpError`: the status 400, the message `Validation failed` and a field `fields`\n\n`toResponse(error)` returns a `Response` with a JSON body:\n- for `HttpError` and its subclasses: its status and `{ error: <message> }`; for `ValidationError` also `fields`\n- for everything else: the status 500 and `{ error: 'Internal server error' }`; the real message must not go to the user, because it can reveal something about the server\n\nExamples:\n- `toResponse(new NotFoundError('User'))` → 404, `{ error: 'User not found' }`\n- `toResponse(new ValidationError({ email: 'Required' }))` → 400, `{ error: 'Validation failed', fields: { email: 'Required' } }`\n- `toResponse(new Error('db password wrong'))` → 500, `{ error: 'Internal server error' }`"
+  },
+  "starterCode": "class HttpError extends Error {\n  status = 0;\n\n  constructor(status: number, message: string) {\n    super();\n    // your code\n  }\n}\n\nclass NotFoundError extends HttpError {\n  constructor(what: string) {\n    // your code\n    super(0, '');\n  }\n}\n\nclass ValidationError extends HttpError {\n  fields: Record<string, string> = {};\n\n  constructor(fields: Record<string, string>) {\n    // your code\n    super(0, '');\n  }\n}\n\nfunction toResponse(error: unknown): Response {\n  // your code\n  return new Response();\n}",
+  "tests": "const show = async (error: unknown) => { const r = toResponse(error); return [r.status, await r.json().catch(() => null)]; };\ntest({ sr: \"poznate greške\", en: \"known errors\" }, async () => {\n  expect(await show(new NotFoundError('User'))).toEqual([404, { error: 'User not found' }]);\n  expect(await show(new ValidationError({ email: 'Required' }))).toEqual([400, { error: 'Validation failed', fields: { email: 'Required' } }]);\n});\ntest({ sr: \"nepoznata greška\", en: \"an unknown error\" }, async () => {\n  expect(await show(new Error('db password wrong'))).toEqual([500, { error: 'Internal server error' }]);\n});",
+  "hiddenTests": "test(\"instanceof and things that are not errors\", async () => {\n  expect(await show(new HttpError(409, 'Email taken'))).toEqual([409, { error: 'Email taken' }]);\n  const e = new NotFoundError('X');\n  expect([e instanceof HttpError, e instanceof Error, e.status, e.message]).toEqual([true, true, 404, 'X not found']);\n  expect(new ValidationError({ a: 'b' }) instanceof NotFoundError).toBe(false);\n  for (const odd of ['text', null, undefined, { status: 404, message: 'fake' }]) expect((await show(odd))[0]).toBe(500);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Nasleđivanje i instanceof",
+        "en": "Inheritance and instanceof"
+      },
+      "code": "class HttpError extends Error {\n  status: number;\n\n  constructor(status: number, message: string) {\n    super(message);\n    this.status = status;\n  }\n}\n\nclass NotFoundError extends HttpError {\n  constructor(what: string) {\n    super(404, `${what} not found`);\n  }\n}\n\nclass ValidationError extends HttpError {\n  fields: Record<string, string>;\n\n  constructor(fields: Record<string, string>) {\n    super(400, 'Validation failed');\n    this.fields = fields;\n  }\n}\n\nfunction toResponse(error: unknown): Response {\n  if (!(error instanceof HttpError)) {\n    return Response.json({ error: 'Internal server error' }, { status: 500 });\n  }\n  const body = { error: error.message, ...(error instanceof ValidationError && { fields: error.fields }) };\n  return Response.json(body, { status: error.status });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "`super(message)` upisuje poruku u `Error`, a `status` je naš dodatak.",
+            "en": "`super(message)` stores the message in `Error`, and `status` is our addition."
+          }
+        },
+        {
+          "lines": [
+            10,
+            23
+          ],
+          "text": {
+            "sr": "Podklase samo popunjavaju status i poruku. Ostatak programa piše `throw new NotFoundError('User')` i ne razmišlja o brojevima.",
+            "en": "The subclasses just fill in the status and the message. The rest of the program writes `throw new NotFoundError('User')` and does not think about numbers."
+          }
+        },
+        {
+          "lines": [
+            25,
+            31
+          ],
+          "text": {
+            "sr": "U JavaScript-u može da se baci bilo šta, pa je parametar `unknown`. Sve što nije naša klasa dobija istu, neodređenu poruku.",
+            "en": "In JavaScript anything can be thrown, so the parameter is `unknown`. Everything that is not our class gets the same, general message."
+          }
+        }
+      ]
+    }
+  ]
+}

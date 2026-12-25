@@ -1,0 +1,87 @@
+{
+  "id": "latest-order-01",
+  "title": {
+    "sr": "Poslednja porudžbina svakog kupca",
+    "en": "The latest order of every customer"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "sorting",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Za svakog kupca koji ima porudžbine nađi poslednju.\n\nKolone, ovim redom: `name`, `order_id`, `order_date`, `status`.\n\nPravila:\n- poslednja je ona sa najvećim datumom, a ako ih je više istog dana, ona sa najvećim `id`\n- kupci bez porudžbina ne ulaze\n\nRedosled redova nije bitan.\n\nRezultat:\n```\nname | order_id | order_date | status\nAna | 6 | 2025-03-12 | new\nMarko | 7 | 2025-03-12 | cancelled\nJelena | 4 | 2025-02-20 | paid\nIvan | 5 | 2025-03-05 | new\n```",
+    "en": "For every customer who has orders, find the latest one.\n\nThe columns, in this order: `name`, `order_id`, `order_date`, `status`.\n\nRules:\n- the latest is the one with the greatest date, and if there are several on the same day, the one with the greatest `id`\n- customers without orders are not included\n\nThe order of the rows does not matter.\n\nThe result:\n```\nname | order_id | order_date | status\nAna | 6 | 2025-03-12 | new\nMarko | 7 | 2025-03-12 | cancelled\nJelena | 4 | 2025-02-20 | paid\nIvan | 5 | 2025-03-05 | new\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"po jedna porudžbina\",\"en\":\"one order each\"},\"columns\":[\"name\",\"order_id\",\"order_date\",\"status\"],\"rows\":[[\"Ana\",6,\"2025-03-12\",\"new\"],[\"Marko\",7,\"2025-03-12\",\"cancelled\"],[\"Jelena\",4,\"2025-02-20\",\"paid\"],[\"Ivan\",5,\"2025-03-05\",\"new\"]]}]",
+  "hiddenTests": "[{\"name\":\"the same day, and an older order with a greater id\",\"setup\":\"INSERT INTO orders VALUES (8, 4, '2025-03-05', 'paid'), (9, 3, '2024-12-01', 'paid');\",\"columns\":[\"name\",\"order_id\",\"order_date\",\"status\"],\"rows\":[[\"Ana\",6,\"2025-03-12\",\"new\"],[\"Marko\",7,\"2025-03-12\",\"cancelled\"],[\"Jelena\",4,\"2025-02-20\",\"paid\"],[\"Ivan\",8,\"2025-03-05\",\"paid\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "DISTINCT ON",
+        "en": "DISTINCT ON"
+      },
+      "code": "SELECT DISTINCT ON (c.id) c.name, o.id AS order_id, o.order_date, o.status\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nORDER BY c.id, o.order_date DESC, o.id DESC;",
+      "note": {
+        "sr": "`DISTINCT ON` postoji samo u PostgreSQL-u. U drugim bazama se isto piše sa `ROW_NUMBER()`.",
+        "en": "`DISTINCT ON` exists only in PostgreSQL. In other databases the same is written with `ROW_NUMBER()`."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`DISTINCT ON (c.id)` zadržava samo prvi red za svakog kupca.",
+            "en": "`DISTINCT ON (c.id)` keeps only the first row for every customer."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Koji je red prvi, određuje `ORDER BY`. Mora da počne istom kolonom kao `DISTINCT ON`.",
+            "en": "`ORDER BY` decides which row is first. It must start with the same column as `DISTINCT ON`."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "ROW_NUMBER",
+        "en": "ROW_NUMBER"
+      },
+      "code": "WITH numbered AS (\n  SELECT o.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC, id DESC) AS position\n  FROM orders o\n)\nSELECT c.name, n.id AS order_id, n.order_date, n.status\nFROM numbered n\nJOIN customers c ON c.id = n.customer_id\nWHERE n.position = 1;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Porudžbine svakog kupca dobijaju redne brojeve, od najnovije.",
+            "en": "The orders of every customer get numbers, starting from the newest."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "Broj 1 je poslednja porudžbina.",
+            "en": "Number 1 is the latest order."
+          }
+        }
+      ]
+    }
+  ]
+}

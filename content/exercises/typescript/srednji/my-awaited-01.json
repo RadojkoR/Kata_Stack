@@ -1,0 +1,44 @@
+{
+  "id": "my-awaited-01",
+  "title": {
+    "sr": "Šta je u promise-u",
+    "en": "What is inside a promise"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "conditional-types",
+    "promises",
+    "recursion"
+  ],
+  "description": {
+    "sr": "Napiši tip `MyAwaited<T>` koji kaže šta se dobije kad se na vrednost tipa `T` čeka pomoću `await`.\n\nPravila:\n- iz `Promise<X>` se dobija `X`\n- promise unutar promise-a se odmotava do kraja\n- tip koji nije promise ostaje isti\n\nReši bez ugrađenog `Awaited`.\n\nPrimeri:\n```ts\nMyAwaited<Promise<string>>; // string\nMyAwaited<Promise<Promise<number>>>; // number\nMyAwaited<boolean>; // boolean\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write a type `MyAwaited<T>` that says what you get when you `await` a value of type `T`.\n\nRules:\n- from `Promise<X>` you get `X`\n- a promise inside a promise is unwrapped all the way\n- a type that is not a promise stays the same\n\nSolve it without the built-in `Awaited`.\n\nExamples:\n```ts\nMyAwaited<Promise<string>>; // string\nMyAwaited<Promise<Promise<number>>>; // number\nMyAwaited<boolean>; // boolean\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type MyAwaited<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<MyAwaited<Promise<string>>, string>>;\ntype Case2 = Expect<Equal<MyAwaited<Promise<Promise<number>>>, number>>;\ntype Case3 = Expect<Equal<MyAwaited<boolean>, boolean>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<MyAwaited<Promise<Promise<Promise<string[]>>>>, string[]>>;\ntype Case5 = Expect<Equal<MyAwaited<Promise<string> | number>, string | number>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Rekurzivan tip",
+        "en": "A recursive type"
+      },
+      "code": "type MyAwaited<T> = T extends Promise<infer Inner> ? MyAwaited<Inner> : T;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Ako je `T` promise, `infer Inner` izvlači ono što je u njemu. To može opet da bude promise, pa tip poziva sam sebe. Kad više nije promise, stajemo.",
+            "en": "If `T` is a promise, `infer Inner` gets what is inside. That may be a promise again, so the type calls itself. When it is no longer a promise, we stop."
+          }
+        }
+      ]
+    }
+  ]
+}

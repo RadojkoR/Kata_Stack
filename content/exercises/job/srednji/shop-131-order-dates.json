@@ -1,0 +1,100 @@
+{
+  "id": "shop-131-order-dates",
+  "title": {
+    "sr": "Datum porudžbine ima i sat, a poslednji dan fali",
+    "en": "The order date has an hour, and the last day is missing"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "dates",
+    "query-params",
+    "validation",
+    "select"
+  ],
+  "type": "ticket",
+  "key": "SHOP-131",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kupcima piše `2025-01-10T00:00:00.000Z` umesto datuma. U Americi im neka porudžbina bude i dan ranije. A kad tražim porudžbine do 12. marta, one od 12. marta se ne vide.“\n\nRuta `GET /orders` je u `routes/orders.js`.\n\nGotovo je kad:\n- `date` je tekst u obliku `2025-01-10`, bez sata\n- `from` i `to` su neobavezni, u istom obliku; računaju se i porudžbine baš od tih dana\n- datum u pogrešnom obliku ili koji ne postoji u kalendaru → 400 i `{ \"error\": \"Invalid date\" }`\n- ako je `from` posle `to`, odgovor je prazan niz\n- porudžbine idu po `id`, sa poljima `id`, `date` i `status`\n\nPrimeri:\n- `?from=2025-03-01&to=2025-03-12` → porudžbine 5, 6 i 7\n- `?to=2025-02-30` i `?to=12.03.2025` → 400",
+    "en": "**Reported by: Tea, support**\n\n\"Customers see `2025-01-10T00:00:00.000Z` instead of a date. In America some orders even show up a day earlier. And when I look for orders up to 12 March, those from 12 March are not shown.\"\n\nThe route `GET /orders` is in `routes/orders.js`.\n\nDone when:\n- `date` is a text in the form `2025-01-10`, without an hour\n- `from` and `to` are optional, in the same form; orders from exactly those days count too\n- a date in a wrong form or one that does not exist in the calendar → 400 and `{ \"error\": \"Invalid date\" }`\n- if `from` is after `to`, the response is an empty array\n- orders go by `id`, with the fields `id`, `date` and `status`\n\nExamples:\n- `?from=2025-03-01&to=2025-03-12` → orders 5, 6 and 7\n- `?to=2025-02-30` and `?to=12.03.2025` → 400"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { from = '2000-01-01', to = '2100-01-01' } = req.query;\n  const { rows } = await pool.query(\n    `SELECT id, order_date AS date, status\n     FROM orders\n     WHERE order_date >= $1 AND order_date < $2\n     ORDER BY id`,\n    [from, to]\n  );\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst list = (params = {}) => request(createApp()).get('/orders?' + new URLSearchParams(params));\nconst ids = async (params) => (await list(params)).body.map((o) => o.id);\ntest({ sr: 'datum bez sata', en: 'a date without an hour' }, async () => {\n  const res = await list();\n  expect(res.body.length).toBe(7);\n  expect(res.body[0]).toEqual({ id: 1, date: '2025-01-10', status: 'paid' });\n});\ntest({ sr: 'granice se računaju', en: 'the limits count' }, async () => {\n  expect(await ids({ from: '2025-03-01', to: '2025-03-12' })).toEqual([5, 6, 7]);\n  expect(await ids({ from: '2025-03-12' })).toEqual([6, 7]);\n  expect(await ids({ to: '2025-01-10' })).toEqual([1]);\n});\ntest({ sr: 'neispravni datumi', en: 'invalid dates' }, async () => {\n  for (const to of ['2025-02-30', '12.03.2025', 'abc']) {\n    const res = await list({ to });\n    expect([res.status, res.body]).toEqual([400, { error: 'Invalid date' }]);\n  }\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Datum ostaje tekst",
+        "en": "The date stays a text"
+      },
+      "files": [
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nfunction isDate(text) {\n  const date = new Date(`${text}T00:00:00Z`);\n  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;\n}\n\nrouter.get('/', async (req, res) => {\n  const { from, to } = req.query;\n  if ([from, to].some((date) => date !== undefined && !isDate(date))) {\n    return res.status(400).json({ error: 'Invalid date' });\n  }\n  const { rows } = await pool.query(\n    `SELECT id, to_char(order_date, 'YYYY-MM-DD') AS date, status\n     FROM orders\n     WHERE ($1::date IS NULL OR order_date >= $1::date)\n       AND ($2::date IS NULL OR order_date <= $2::date)\n     ORDER BY id`,\n    [from, to]\n  );\n  res.json(rows);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "`Date` 30. februar tiho pretvori u 2. mart. Zato datum pretvaramo nazad u tekst: ako nije isti kao poslati, takav dan ne postoji.",
+            "en": "`Date` silently turns 30 February into 2 March. So we turn the date back into text: if it is not the same as the one sent, there is no such day."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            12,
+            15
+          ],
+          "text": {
+            "sr": "Granice koje nisu poslate su `undefined`, a baza ih dobija kao `NULL`. Tako nema izmišljenih datuma kao što je 2100.",
+            "en": "Limits that were not sent are `undefined`, and the database gets them as `NULL`. That way there are no made-up dates such as 2100."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            17,
+            17
+          ],
+          "text": {
+            "sr": "Paket `pg` od kolone `date` pravi `Date`, a JSON od njega tekst sa satom u UTC vremenu. `to_char` to zaobilazi: datum nikad ne postane trenutak, pa ne zavisi od vremenske zone.",
+            "en": "The package `pg` makes a `Date` from a `date` column, and JSON makes from it a text with an hour in UTC time. `to_char` avoids that: the date never becomes a moment, so it does not depend on the time zone."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            19,
+            20
+          ],
+          "text": {
+            "sr": "`<=` uključuje i poslednji dan. Uslov sa `IS NULL` preskače granicu koja nije poslata.",
+            "en": "`<=` includes the last day too. The condition with `IS NULL` skips a limit that was not sent."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('from after to, a leap year, other forms', async () => {\n  expect(await ids({ from: '2025-03-12', to: '2025-01-01' })).toEqual([]);\n  expect((await list({ to: '2024-02-29' })).status).toBe(200);\n  for (const from of ['2025-02-29', '2025-13-01', '2025-3-1', '2025', '2025-03-01T10:00', \"2025-01-01' --\"]) {\n    expect((await list({ from })).status).toBe(400);\n  }\n});\ntest('an old and a distant order', async () => {\n  await db.query(\"INSERT INTO orders VALUES (8, 1, '1999-12-31', 'paid'), (9, 1, '2100-01-01', 'new')\");\n  expect(await ids({})).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);\n  expect((await list({ from: '2100-01-01' })).body).toEqual([{ id: 9, date: '2100-01-01', status: 'new' }]);\n});"
+}

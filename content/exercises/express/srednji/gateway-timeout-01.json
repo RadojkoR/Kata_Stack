@@ -1,0 +1,74 @@
+{
+  "id": "gateway-timeout-01",
+  "title": {
+    "sr": "Kad drugi servis kasni",
+    "en": "When another service is late"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "async",
+    "timers",
+    "errors"
+  ],
+  "description": {
+    "sr": "Ruta `GET /weather/:city` pita drugi servis, preko funkcije `fetchWeather(city)` koja vraća promise. Taj servis nekad ne odgovori, a korisnik onda čeka zauvek.\n\nDopuni rutu:\n- odgovor servisa stigne na vreme → 200 i `{ city, weather }`\n- ne stigne za `timeoutMs` milisekundi → 504 i `{ error: 'Weather service is too slow' }`\n- servis vrati grešku → 502 i `{ error: 'Weather service failed' }`\n- grešku ili kašnjenje prikrij ako za taj grad postoji ranije dobijen podatak: tada 200 i `{ city, weather, stale: true }`\n\nPrimer: prvi zahtev za `nis` uspe sa `sunny`, a drugi put servis ne odgovara → `{ \"city\": \"nis\", \"weather\": \"sunny\", \"stale\": true }`",
+    "en": "The route `GET /weather/:city` asks another service, through the function `fetchWeather(city)`, which returns a promise. That service sometimes does not answer, and then the user waits forever.\n\nExtend the route:\n- the service answers in time → 200 and `{ city, weather }`\n- it does not answer in `timeoutMs` milliseconds → 504 and `{ error: 'Weather service is too slow' }`\n- the service returns an error → 502 and `{ error: 'Weather service failed' }`\n- hide the error or the delay if there is data received earlier for that city: then 200 and `{ city, weather, stale: true }`\n\nExample: the first request for `nis` succeeds with `sunny`, and the second time the service does not answer → `{ \"city\": \"nis\", \"weather\": \"sunny\", \"stale\": true }`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp(fetchWeather, timeoutMs) {\n  const app = express();\n\n  app.get('/weather/:city', async (req, res) => {\n    const { city } = req.params;\n    res.json({ city, weather: await fetchWeather(city) });\n  });\n\n  return app;\n}",
+  "tests": "const setup = () => { const service = { mode: 'ok' }; const app = createApp(async (city) => { if (service.mode === 'slow') return new Promise(() => {}); if (service.mode === 'error') throw new Error('secret'); return 'sunny in ' + city; }, 30); return { service, get: async (city) => { const res = await request(app).get('/weather/' + city); return [res.status, res.body]; } }; };\ntest({ sr: \"na vreme\", en: \"in time\" }, async () => {\n  const { get } = setup();\n  expect(await get('nis')).toEqual([200, { city: 'nis', weather: 'sunny in nis' }]);\n});\ntest({ sr: \"kasni i greška\", en: \"late and an error\" }, async () => {\n  const { get, service } = setup();\n  service.mode = 'slow';\n  expect(await get('nis')).toEqual([504, { error: 'Weather service is too slow' }]);\n  service.mode = 'error';\n  expect(await get('nis')).toEqual([502, { error: 'Weather service failed' }]);\n});",
+  "hiddenTests": "test(\"older data, only for the same city, fresh again\", async () => {\n  const { get, service } = setup();\n  await get('nis');\n  service.mode = 'slow';\n  expect(await get('nis')).toEqual([200, { city: 'nis', weather: 'sunny in nis', stale: true }]);\n  service.mode = 'error';\n  expect(await get('nis')).toEqual([200, { city: 'nis', weather: 'sunny in nis', stale: true }]);\n  expect((await get('uzice'))[0]).toBe(502);\n  service.mode = 'ok';\n  expect((await get('nis'))[1]).toEqual({ city: 'nis', weather: 'sunny in nis' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Promise.race i zapamćen podatak",
+        "en": "Promise.race and remembered data"
+      },
+      "code": "const express = require('express');\n\nclass TimeoutError extends Error {}\n\nfunction withTimeout(promise, ms) {\n  let timer;\n  const timeout = new Promise((_, reject) => {\n    timer = setTimeout(() => reject(new TimeoutError()), ms);\n  });\n  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));\n}\n\nfunction createApp(fetchWeather, timeoutMs) {\n  const app = express();\n  const lastKnown = new Map();\n\n  app.get('/weather/:city', async (req, res) => {\n    const { city } = req.params;\n    try {\n      const weather = await withTimeout(fetchWeather(city), timeoutMs);\n      lastKnown.set(city, weather);\n      res.json({ city, weather });\n    } catch (error) {\n      if (lastKnown.has(city)) return res.json({ city, weather: lastKnown.get(city), stale: true });\n      if (error instanceof TimeoutError) return res.status(504).json({ error: 'Weather service is too slow' });\n      res.status(502).json({ error: 'Weather service failed' });\n    }\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Posebna klasa razlikuje „kasni“ od svih drugih grešaka.",
+            "en": "A separate class tells \"late\" from all other errors."
+          }
+        },
+        {
+          "lines": [
+            5,
+            23
+          ],
+          "text": {
+            "sr": "Ko se prvi završi određuje ishod. `finally` gasi tajmer kad je odgovor stigao na vreme.",
+            "en": "Whoever finishes first decides the outcome. `finally` stops the timer when the answer came in time."
+          }
+        },
+        {
+          "lines": [
+            24,
+            24
+          ],
+          "text": {
+            "sr": "Star podatak je korisniku bolji od greške, ali mora da zna da je star.",
+            "en": "Old data is better for the user than an error, but they must know that it is old."
+          }
+        },
+        {
+          "lines": [
+            25,
+            31
+          ],
+          "text": {
+            "sr": "502 i 504 govore da problem nije kod nas, nego u servisu iza nas.",
+            "en": "502 and 504 say that the problem is not ours but in the service behind us."
+          }
+        }
+      ]
+    }
+  ]
+}

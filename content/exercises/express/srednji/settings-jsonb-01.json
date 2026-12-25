@@ -1,0 +1,64 @@
+{
+  "id": "settings-jsonb-01",
+  "title": {
+    "sr": "Podešavanja u jednoj koloni",
+    "en": "Settings in one column"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "json",
+    "data-changes",
+    "validation"
+  ],
+  "description": {
+    "sr": "Svaki kupac ima svoja podešavanja, a nova se često dodaju. Umesto kolone za svako, čuvaju se kao JSON:\n\n```sql\nCREATE TABLE settings (\n  customer_id integer PRIMARY KEY REFERENCES customers (id),\n  data jsonb NOT NULL\n)\n```\n\nPodrazumevane vrednosti su u `DEFAULTS`. Kupac je u zaglavlju `X-Customer`. Napiši:\n- `GET /settings` → sva podešavanja: podrazumevana, preko kojih idu sačuvana\n- `PATCH /settings` → menja samo poslata polja i vraća isto što i `GET`\n  - polje kojeg nema u `DEFAULTS`, ili vrednost drugog tipa → 400 i `{ error: 'Invalid setting: <polje>' }`\n  - vrednost `null` vraća podešavanje na podrazumevano\n\nU bazi se čuvaju samo polja koja je kupac menjao, da bi kasnija promena podrazumevanih važila za ostale. Dva istovremena zahteva za različita polja moraju oba da se sačuvaju; operator `||` spaja dva `jsonb` objekta u bazi.\n\nPrimer: `PATCH` sa `{ \"theme\": \"dark\" }` → `{ \"theme\": \"dark\", \"pageSize\": 20, \"emails\": true }`, a u bazi je samo `{ \"theme\": \"dark\" }`",
+    "en": "Every customer has their own settings, and new ones are often added. Instead of a column for each, they are stored as JSON:\n\n```sql\nCREATE TABLE settings (\n  customer_id integer PRIMARY KEY REFERENCES customers (id),\n  data jsonb NOT NULL\n)\n```\n\nThe default values are in `DEFAULTS`. The customer is in the header `X-Customer`. Write:\n- `GET /settings` → all settings: the defaults, with the saved ones over them\n- `PATCH /settings` → changes only the sent fields and returns the same as `GET`\n  - a field that is not in `DEFAULTS`, or a value of another type → 400 and `{ error: 'Invalid setting: <field>' }`\n  - the value `null` returns the setting to the default\n\nOnly the fields the customer has changed are stored in the database, so that a later change of the defaults applies to the others. Two requests at the same time for different fields must both be saved; the operator `||` joins two `jsonb` objects in the database.\n\nExample: a `PATCH` with `{ \"theme\": \"dark\" }` → `{ \"theme\": \"dark\", \"pageSize\": 20, \"emails\": true }`, and the database has only `{ \"theme\": \"dark\" }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\nconst DEFAULTS = { theme: 'light', pageSize: 20, emails: true };\n\napp.get('/settings', async (req, res) => {\n  // your code\n  res.json(DEFAULTS);\n});\n// add PATCH /settings",
+  "tests": "const setup = () => db.query('CREATE TABLE settings (customer_id integer PRIMARY KEY REFERENCES customers (id), data jsonb NOT NULL)');\nconst get = async (who = '1') => (await request(app).get('/settings').set('X-Customer', who)).body;\nconst patch = async (body, who = '1') => { const res = await request(app).patch('/settings').set('X-Customer', who).send(body); return res.status === 200 ? res.body : [res.status, res.body.error]; };\nconst saved = async (who = 1) => (await db.query('SELECT data FROM settings WHERE customer_id = $1', [who])).rows[0]?.data;\ntest({ sr: \"izmena jednog polja\", en: \"changing one field\" }, async () => {\n  await setup();\n  expect(await get()).toEqual({ theme: 'light', pageSize: 20, emails: true });\n  expect(await patch({ theme: 'dark' })).toEqual({ theme: 'dark', pageSize: 20, emails: true });\n  expect(await patch({ emails: false })).toEqual({ theme: 'dark', pageSize: 20, emails: false });\n  expect(await saved()).toEqual({ theme: 'dark', emails: false });\n});\ntest({ sr: \"loša podešavanja\", en: \"bad settings\" }, async () => {\n  await setup();\n  expect(await patch({ color: 'red' })).toEqual([400, 'Invalid setting: color']);\n  expect(await patch({ theme: 'dark', pageSize: '50' })).toEqual([400, 'Invalid setting: pageSize']);\n  expect(await get()).toEqual({ theme: 'light', pageSize: 20, emails: true });\n});",
+  "hiddenTests": "test(\"back to the default, at the same time, separate customers, odd names\", async () => {\n  await setup();\n  await patch({ theme: 'dark', pageSize: 50 });\n  expect(await patch({ theme: null })).toEqual({ theme: 'light', pageSize: 50, emails: true });\n  expect(await saved()).toEqual({ pageSize: 50 });\n  expect((await get('2')).pageSize).toBe(20);\n  await Promise.all([patch({ theme: 'dark' }, '3'), patch({ emails: false }, '3'), patch({ pageSize: 5 }, '3')]);\n  expect(await get('3')).toEqual({ theme: 'dark', pageSize: 5, emails: false });\n  expect((await patch({ toString: 'x' }))[0]).toBe(400);\n  expect(await patch({ theme: null }, '4')).toEqual({ theme: 'light', pageSize: 20, emails: true });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spajanje u bazi",
+        "en": "Joining in the database"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\nconst DEFAULTS = { theme: 'light', pageSize: 20, emails: true };\n\napp.get('/settings', async (req, res) => {\n  const { rows } = await pool.query('SELECT data FROM settings WHERE customer_id = $1', [req.get('X-Customer')]);\n  res.json({ ...DEFAULTS, ...rows[0]?.data });\n});\n\napp.patch('/settings', async (req, res) => {\n  const invalid = Object.entries(req.body).find(\n    ([field, value]) => !Object.hasOwn(DEFAULTS, field) || (value !== null && typeof value !== typeof DEFAULTS[field])\n  );\n  if (invalid) return res.status(400).json({ error: `Invalid setting: ${invalid[0]}` });\n\n  const { rows } = await pool.query(\n    `INSERT INTO settings VALUES ($1, jsonb_strip_nulls($2::jsonb))\n     ON CONFLICT (customer_id) DO UPDATE SET data = jsonb_strip_nulls(settings.data || $2::jsonb)\n     RETURNING data`,\n    [req.get('X-Customer'), JSON.stringify(req.body)]\n  );\n  res.json({ ...DEFAULTS, ...rows[0].data });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            14
+          ],
+          "text": {
+            "sr": "Podrazumevane vrednosti su u kodu, a ne u bazi.",
+            "en": "The default values are in the code, not in the database."
+          }
+        },
+        {
+          "lines": [
+            15,
+            18
+          ],
+          "text": {
+            "sr": "Tip nove vrednosti mora da bude isti kao kod podrazumevane, a `null` je uvek dozvoljen.",
+            "en": "The type of the new value must be the same as that of the default, and `null` is always allowed."
+          }
+        },
+        {
+          "lines": [
+            20,
+            27
+          ],
+          "text": {
+            "sr": "Spajanje radi baza, nad vrednošću koja je u njoj u tom trenutku. Da čitamo JSON, menjamo ga ovde i vraćamo ceo, dva zahteva bi gazila jedan drugom izmene. `jsonb_strip_nulls` briše polja sa `null`, pa za njih opet važi podrazumevano.",
+            "en": "The database does the joining, on the value that is in it at that moment. If we read the JSON, changed it here and wrote it all back, two requests would overwrite each other's changes. `jsonb_strip_nulls` deletes the fields with `null`, so the default applies to them again."
+          }
+        }
+      ]
+    }
+  ]
+}

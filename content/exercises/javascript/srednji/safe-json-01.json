@@ -1,0 +1,57 @@
+{
+  "id": "safe-json-01",
+  "title": {
+    "sr": "Bezbedno čitanje JSON-a",
+    "en": "Reading JSON safely"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "errors",
+    "json"
+  ],
+  "description": {
+    "sr": "`JSON.parse` baca grešku kad tekst nije ispravan JSON. Greška se hvata pomoću `try` i `catch`, pa program nastavlja da radi.\n\nNapiši funkciju `safeJsonParse(text, fallback)` koja vraća pročitanu vrednost, a za neispravan tekst vraća `fallback`.\n\nPravila:\n- funkcija nikad ne baca grešku\n- `fallback` se vraća samo kad tekst nije ispravan JSON\n- prazan tekst nije ispravan JSON\n\nPrimeri:\n- `safeJsonParse('{\"a\":1}', {})` → `{ a: 1 }`\n- `safeJsonParse('{a:1}', {})` → `{}`\n- `safeJsonParse('', 5)` → `5`\n- `safeJsonParse('null', 5)` → `null`, jer je `null` ispravan JSON\n- `safeJsonParse('0', 5)` → `0`, a `safeJsonParse('false', 5)` → `false`",
+    "en": "`JSON.parse` throws an error when the text is not valid JSON. An error is caught with `try` and `catch`, so the program keeps running.\n\nWrite a function `safeJsonParse(text, fallback)` that returns the parsed value, and for invalid text returns `fallback`.\n\nRules:\n- the function never throws\n- `fallback` is returned only when the text is not valid JSON\n- an empty text is not valid JSON\n\nExamples:\n- `safeJsonParse('{\"a\":1}', {})` → `{ a: 1 }`\n- `safeJsonParse('{a:1}', {})` → `{}`\n- `safeJsonParse('', 5)` → `5`\n- `safeJsonParse('null', 5)` → `null`, because `null` is valid JSON\n- `safeJsonParse('0', 5)` → `0`, and `safeJsonParse('false', 5)` → `false`"
+  },
+  "starterCode": "function safeJsonParse(text, fallback) {\n  // your code\n}",
+  "tests": "test({ sr: \"ispravan JSON\", en: \"valid JSON\" }, async () => {\n  expect(safeJsonParse('{\"a\":1}', {})).toEqual({ a: 1 });\n});\ntest({ sr: \"neispravan JSON vraća fallback\", en: \"invalid JSON returns the fallback\" }, async () => {\n  expect(safeJsonParse('{a:1}', {})).toEqual({});\n  expect(safeJsonParse('', 5)).toBe(5);\n});",
+  "hiddenTests": "test(\"falsy values are kept\", async () => {\n  expect(safeJsonParse('null', 5)).toBe(null);\n  expect(safeJsonParse('0', 5)).toBe(0);\n  expect(safeJsonParse('false', 5)).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "try i catch",
+        "en": "try and catch"
+      },
+      "code": "function safeJsonParse(text, fallback) {\n  try {\n    return JSON.parse(text);\n  } catch {\n    return fallback;\n  }\n}",
+      "note": {
+        "sr": "Izraz `JSON.parse(text) || fallback` bi pogrešno zamenio i `0`, `false` i `null`.",
+        "en": "The expression `JSON.parse(text) || fallback` would wrongly replace `0`, `false` and `null` too."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`return` je unutar `try`: ako `JSON.parse` uspe, funkcija se tu završava.",
+            "en": "The `return` is inside `try`: if `JSON.parse` succeeds, the function ends there."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "U `catch` stižemo samo ako je `JSON.parse` bacio grešku. Sama greška nam ne treba, pa posle `catch` nema zagrada.",
+            "en": "We get to `catch` only if `JSON.parse` threw an error. We do not need the error itself, so there are no parentheses after `catch`."
+          }
+        }
+      ]
+    }
+  ]
+}

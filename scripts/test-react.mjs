@@ -11,7 +11,7 @@ import { transpileJsx, transpileReactModule } from "../lib/runner/transpile.ts";
 const PARALLEL = 4;
 const RUN_TIMEOUT_MS = 8000;
 
-const browserPath = [
+const browserPaths = [
   process.env.CHROME_PATH,
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
@@ -19,8 +19,8 @@ const browserPath = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/usr/bin/google-chrome",
   "/usr/bin/chromium",
-].find((p) => p && existsSync(p));
-if (!browserPath) {
+].filter((p) => p && existsSync(p));
+if (browserPaths.length === 0) {
   console.error("Nije nađen Edge ni Chrome. Zadaj putanju sa CHROME_PATH.");
   process.exit(1);
 }
@@ -53,37 +53,55 @@ const server = createServer((req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 
 const profile = mkdtempSync(path.join(tmpdir(), "kata-react-"));
-const browser = spawn(browserPath, ["--headless", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], {
-  stdio: ["ignore", "ignore", "pipe"],
-});
-const port = await new Promise((resolve, reject) => {
-  let out = "";
-  browser.on("exit", () => reject(new Error("browser se ugasio")));
-  browser.stderr.on("data", (d) => {
-    out += d;
-    const match = out.match(/ws:\/\/[^:]+:(\d+)/);
-    if (match) resolve(match[1]);
+/** Pokreće browser bez prozora. Vraća `null` ako se odmah ugasi, što Edge ume da uradi posle ažuriranja. */
+function launch(browserPath, i) {
+  const args = ["--headless", "--remote-debugging-port=0", `--user-data-dir=${path.join(profile, String(i))}`, "about:blank"];
+  const browser = spawn(browserPath, args, { stdio: ["ignore", "ignore", "pipe"] });
+  return new Promise((resolve) => {
+    let out = "";
+    browser.on("exit", () => resolve(null));
+    browser.stderr.on("data", (d) => {
+      out += d;
+      const match = out.match(/ws:\/\/[^:]+:(\d+)/);
+      if (match) resolve({ browser, port: match[1] });
+    });
   });
-});
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page");
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((resolve) => (ws.onopen = resolve));
-let nextId = 0;
-const waiting = new Map();
-ws.onmessage = (e) => {
-  const m = JSON.parse(e.data);
-  waiting.get(m.id)?.(m);
-  waiting.delete(m.id);
-};
-const send = (method, params = {}) =>
-  new Promise((resolve) => {
-    waiting.set(++nextId, resolve);
-    ws.send(JSON.stringify({ id: nextId, method, params }));
-  });
-async function evaluate(expression) {
-  const { result } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-  if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
-  return result.result.value;
+}
+let launched = null;
+for (const [i, browserPath] of browserPaths.entries()) if (!launched) launched = await launch(browserPath, i);
+if (!launched) {
+  console.error(`Browser se ugasio pri pokretanju: ${browserPaths.join(", ")}`);
+  process.exit(1);
+}
+const { browser, port } = launched;
+const siteUrl = `http://127.0.0.1:${server.address().port}/`;
+
+/** Otvara tab i vraća funkciju koja u njemu izvršava kod. Svaki tok ima svoj tab, jer okviri na istoj strani otimaju fokus jedan drugom. */
+async function openTab() {
+  const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${siteUrl}`, { method: "PUT" })).json();
+  const ws = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve) => (ws.onopen = resolve));
+  let nextId = 0;
+  const waiting = new Map();
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    waiting.get(m.id)?.(m);
+    waiting.delete(m.id);
+  };
+  const send = (method, params = {}) =>
+    new Promise((resolve) => {
+      waiting.set(++nextId, resolve);
+      ws.send(JSON.stringify({ id: nextId, method, params }));
+    });
+  const evaluate = async (expression) => {
+    const { result } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  // Tab se ponaša kao da je izabran i u fokusu: inače browser usporava tajmere i ne pomera fokus.
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  while (!(await evaluate("location.port !== '' && document.readyState === 'complete'"))) await new Promise((r) => setTimeout(r, 50));
+  return { send, evaluate };
 }
 
 /** Izvršava se u stranici: isto što i `createReactFrame`, samo bez aplikacije oko njega. */
@@ -91,6 +109,7 @@ function runInPage(input, timeoutMs) {
   return new Promise((resolve) => {
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts allow-forms");
+    frame.setAttribute("allow", "focus-without-user-activation");
     frame.style.cssText = "position:fixed;inset:0;width:800px;height:600px;opacity:0";
     const result = { tests: [], logs: [] };
     const finish = (error) => {
@@ -116,12 +135,10 @@ function runInPage(input, timeoutMs) {
 let failed = 0;
 let count = 0;
 try {
-  await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` });
-  while (!(await evaluate("location.port !== '' && document.readyState === 'complete'"))) await new Promise((r) => setTimeout(r, 50));
-
   const queue = loadJobs().flatMap((job) => job.runs.map((run) => ({ job, run })));
   await Promise.all(
     Array.from({ length: PARALLEL }, async () => {
+      const { evaluate } = await openTab();
       for (let item = queue.shift(); item; item = queue.shift()) {
         const { job, run } = item;
         let result;
@@ -150,7 +167,7 @@ try {
     }),
   );
 } finally {
-  await send("Browser.close");
+  await (await openTab()).send("Browser.close");
   await new Promise((resolve) => browser.on("exit", resolve));
   server.close();
   try {

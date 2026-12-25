@@ -1,0 +1,85 @@
+{
+  "id": "shop-132-second-search",
+  "title": {
+    "sr": "Prva pretraga radi, druga više ne",
+    "en": "The first search works, the second does not"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "closures",
+    "arrays",
+    "query-params"
+  ],
+  "type": "ticket",
+  "key": "SHOP-132",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Luka, marketing**\n\n„Čim otvorim sajt, pretraga radi. Druga pretraga već izbacuje pogrešne proizvode, a posle nekoliko i grešku 500. Kad Dejan ponovo pokrene server, opet je sve u redu, ali nakratko.“\n\nUpit pravi `services/search.js`.\n\nGotovo je kad:\n- isti zahtev uvek daje isti odgovor, bez obzira na prethodne zahteve i na one koji stižu u isto vreme\n- `category`, `minPrice` i `inStock=1` rade i zajedno i odvojeno\n- odgovor i dalje ide po `id`\n\nPrimer: `?category=audio`, pa `?category=computers` → drugi odgovor su laptop, monitor i tablet.",
+    "en": "**Reported by: Luka, marketing**\n\n\"As soon as I open the site, the search works. The second search already gives the wrong products, and after a few there is an error 500. When Dejan restarts the server everything is fine again, but not for long.\"\n\nThe query is made by `services/search.js`.\n\nDone when:\n- the same request always gives the same response, whatever requests came before and whatever arrives at the same time\n- `category`, `minPrice` and `inStock=1` work both together and separately\n- the response still goes by `id`\n\nExample: `?category=audio`, then `?category=computers` → the second response is the laptop, the monitor and the tablet."
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst products = require('./routes/products');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { findProducts } = require('../services/search');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  res.json(await findProducts(req.query));\n});\n\nmodule.exports = router;"
+    },
+    {
+      "name": "services/search.js",
+      "code": "const { pool } = require('../db');\n\nconst conditions = ['true'];\nconst values = [];\n\nfunction addCondition(text, value) {\n  values.push(value);\n  conditions.push(`${text} $${values.length}`);\n}\n\nasync function findProducts({ category, minPrice, inStock }) {\n  if (category) addCondition('category =', category);\n  if (minPrice) addCondition('price >=', minPrice);\n  if (inStock === '1') addCondition('stock >', 0);\n\n  const { rows } = await pool.query(\n    `SELECT id, name, price FROM products WHERE ${conditions.join(' AND ')} ORDER BY id`,\n    values\n  );\n  return rows;\n}\n\nmodule.exports = { findProducts };"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst app = createApp();\nconst ids = async (query) => (await request(app).get('/products?' + query)).body.map((p) => p.id);\ntest({ sr: 'dve pretrage jedna za drugom', en: 'two searches one after another' }, async () => {\n  expect(await ids('category=audio')).toEqual([5, 6]);\n  expect(await ids('category=computers')).toEqual([1, 2, 8]);\n  expect(await ids('')).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);\n});\ntest({ sr: 'više filtera zajedno', en: 'several filters together' }, async () => {\n  expect(await ids('category=accessories&minPrice=20&inStock=1')).toEqual([3]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Nizovi unutar funkcije",
+        "en": "The arrays inside the function"
+      },
+      "files": [
+        {
+          "name": "services/search.js",
+          "code": "const { pool } = require('../db');\n\nasync function findProducts({ category, minPrice, inStock }) {\n  const conditions = ['true'];\n  const values = [];\n  function addCondition(text, value) {\n    values.push(value);\n    conditions.push(`${text} $${values.length}`);\n  }\n\n  if (category) addCondition('category =', category);\n  if (minPrice) addCondition('price >=', minPrice);\n  if (inStock === '1') addCondition('stock >', 0);\n\n  const { rows } = await pool.query(\n    `SELECT id, name, price FROM products WHERE ${conditions.join(' AND ')} ORDER BY id`,\n    values\n  );\n  return rows;\n}\n\nmodule.exports = { findProducts };"
+        }
+      ],
+      "note": {
+        "sr": "„Radi dok se server ne napuni zahtevima“ i „popravi se posle restarta“ su tipični znaci da se nešto pamti između zahteva.",
+        "en": "\"It works until the server gets some requests\" and \"a restart fixes it\" are typical signs that something is remembered between requests."
+      },
+      "walkthrough": [
+        {
+          "file": "services/search.js",
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "Kod na vrhu fajla se izvrši jednom, kad se server pokrene. Nizovi koji su tamo stajali bili su zajednički za sve zahteve, pa su skupljali uslove svih kupaca. Ovde svaki poziv dobija svoje.",
+            "en": "Code at the top of a file runs once, when the server starts. The arrays that stood there were shared by all requests, so they collected the conditions of all customers. Here every call gets its own."
+          }
+        },
+        {
+          "file": "services/search.js",
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Pomoćna funkcija je takođe unutra, da bi videla baš te nizove.",
+            "en": "The helper is inside too, so that it sees exactly those arrays."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('requests at the same time', async () => {\n  const answers = await Promise.all(['category=audio', 'inStock=1', 'minPrice=300', '', 'category=audio&inStock=1'].map(ids));\n  expect(answers).toEqual([[5, 6], [1, 2, 3, 5, 7, 8], [1, 8], [1, 2, 3, 4, 5, 6, 7, 8], [5]]);\n});\ntest('ten times the same', async () => {\n  for (let i = 0; i < 10; i++) expect(await ids('minPrice=120&category=audio')).toEqual([6]);\n});"
+}

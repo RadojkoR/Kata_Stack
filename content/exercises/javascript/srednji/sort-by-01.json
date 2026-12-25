@@ -1,0 +1,58 @@
+{
+  "id": "sort-by-01",
+  "title": {
+    "sr": "Sortiranje po ključu",
+    "en": "Sorting by a key"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "sorting",
+    "callbacks"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `sortBy(items, keyFn)` koja vraća **nov** niz sortiran rastuće po vrednosti koju za svaki element vrati `keyFn`.\n\nPravila:\n- ključevi su ili svi brojevi ili svi tekstovi\n- brojevi se porede kao brojevi, pa je 9 ispred 10\n- tekstovi se porede znakovima `<` i `>`\n- elementi sa istim ključem zadržavaju međusobni redosled\n- originalni niz se ne menja\n\nPrimeri:\n- `sortBy([10, 9, 1], (n) => n)` → `[1, 9, 10]`\n- `sortBy(['pera', 'ana'], (s) => s)` → `['ana', 'pera']`\n- `sortBy(['bb', 'a', 'cc'], (s) => s.length)` → `['a', 'bb', 'cc']`",
+    "en": "Write a function `sortBy(items, keyFn)` that returns a **new** array sorted in ascending order by the value `keyFn` returns for each element.\n\nRules:\n- the keys are either all numbers or all texts\n- numbers are compared as numbers, so 9 comes before 10\n- texts are compared with `<` and `>`\n- elements with the same key keep their order\n- the original array is not changed\n\nExamples:\n- `sortBy([10, 9, 1], (n) => n)` → `[1, 9, 10]`\n- `sortBy(['pera', 'ana'], (s) => s)` → `['ana', 'pera']`\n- `sortBy(['bb', 'a', 'cc'], (s) => s.length)` → `['a', 'bb', 'cc']`"
+  },
+  "starterCode": "function sortBy(items, keyFn) {\n  // your code\n}",
+  "tests": "test({ sr: \"brojevi\", en: \"numbers\" }, async () => {\n  expect(sortBy([10, 9, 1], (n) => n)).toEqual([1, 9, 10]);\n});\ntest({ sr: \"tekst\", en: \"texts\" }, async () => {\n  expect(sortBy(['pera', 'ana', 'mika'], (s) => s)).toEqual(['ana', 'mika', 'pera']);\n});",
+  "hiddenTests": "test(\"equal keys keep their order\", async () => {\n  expect(sortBy(['bb', 'a', 'cc', 'd'], (s) => s.length)).toEqual(['a', 'd', 'bb', 'cc']);\n});\ntest(\"the original is not changed\", async () => {\n  const items = [3, 1, 2];\n  expect(sortBy(items, (n) => -n)).toEqual([3, 2, 1]);\n  expect(sortBy(items, (n) => n)).toEqual([1, 2, 3]);\n  expect(items).toEqual([3, 1, 2]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "toSorted",
+        "en": "toSorted"
+      },
+      "code": "function sortBy(items, keyFn) {\n  return items.toSorted((a, b) => {\n    const x = keyFn(a);\n    const y = keyFn(b);\n    if (x < y) return -1;\n    if (x > y) return 1;\n    return 0;\n  });\n}",
+      "note": {
+        "sr": "Starije: `[...items].sort(...)`. Sortiranje u JavaScript-u je stabilno od 2019.",
+        "en": "The older way: `[...items].sort(...)`. Sorting in JavaScript has been stable since 2019."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`toSorted` vraća nov niz, za razliku od `sort`, koji menja postojeći.",
+            "en": "`toSorted` returns a new array, unlike `sort`, which changes the existing one."
+          }
+        },
+        {
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Oduzimanje bi radilo samo za brojeve. Poređenje znakovima `<` i `>` radi i za tekst. Nula znači „isti su“, pa im redosled ostaje.",
+            "en": "Subtraction would only work for numbers. Comparing with `<` and `>` works for texts too. Zero means \"they are equal\", so their order stays."
+          }
+        }
+      ]
+    }
+  ]
+}

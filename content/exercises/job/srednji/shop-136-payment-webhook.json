@@ -1,0 +1,104 @@
+{
+  "id": "shop-136-payment-webhook",
+  "title": {
+    "sr": "Banka nam javlja da je porudžbina plaćena",
+    "en": "The bank tells us that an order is paid"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "http",
+    "data-changes",
+    "security"
+  ],
+  "type": "ticket",
+  "key": "SHOP-136",
+  "kind": "feature",
+  "priority": "high",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Tea sada ručno označava plaćene porudžbine. Banka može sama da nam javi, samo im treba adresa.“\n\nBanka šalje `POST /webhooks/payment` sa telom `{ \"type\": \"payment.succeeded\", \"orderId\": 5 }` i tajnom u zaglavlju `x-webhook-secret`. Ako ne dobije status 200, šalje istu poruku ponovo, i to danima. I bez toga ponekad stigne dvaput.\n\nDodaj rutu u `routes/webhooks.js`. Tajna se zadaje sa `createApp({ webhookSecret })`, a `routes/webhooks.js` već izvozi funkciju koja je prima.\n\nGotovo je kad:\n- pogrešna tajna ili bez nje → 401 i `{ \"error\": \"Unauthorized\" }`, i ništa se ne menja\n- sve ostalo je status 200 i `{ \"action\": ... }`, gde je `action`:\n- `paid`, kad je porudžbina bila `new` i sada je `paid`\n- `refund`, kad je otkazana: status se ne menja, a novac treba vratiti\n- `none`, kad je već plaćena, ili kad je `type` nešto drugo\n- `unknown`, kad porudžbina ne postoji\n\nPrimeri:\n- porudžbina 5 → `{ \"action\": \"paid\" }`, a ista poruka ponovo → `{ \"action\": \"none\" }`\n- porudžbina 3 → `{ \"action\": \"refund\" }`",
+    "en": "**Requested by: Nina, product owner**\n\n\"Tea now marks paid orders by hand. The bank can tell us by itself, they just need an address.\"\n\nThe bank sends `POST /webhooks/payment` with the body `{ \"type\": \"payment.succeeded\", \"orderId\": 5 }` and a secret in the header `x-webhook-secret`. If it does not get the status 200, it sends the same message again, for days. Even without that, one sometimes arrives twice.\n\nAdd the route in `routes/webhooks.js`. The secret is given with `createApp({ webhookSecret })`, and `routes/webhooks.js` already exports a function that accepts it.\n\nDone when:\n- a wrong secret or none → 401 and `{ \"error\": \"Unauthorized\" }`, and nothing changes\n- everything else is the status 200 and `{ \"action\": ... }`, where `action` is:\n- `paid`, when the order was `new` and is now `paid`\n- `refund`, when it is cancelled: the status does not change, and the money has to be returned\n- `none`, when it is already paid, or when `type` is something else\n- `unknown`, when the order does not exist\n\nExamples:\n- order 5 → `{ \"action\": \"paid\" }`, and the same message again → `{ \"action\": \"none\" }`\n- order 3 → `{ \"action\": \"refund\" }`"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst webhooks = require('./routes/webhooks');\n\nfunction createApp({ webhookSecret }) {\n  const app = express();\n  app.use(express.json());\n  app.use('/webhooks', webhooks(webhookSecret));\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/webhooks.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nmodule.exports = (secret) => {\n  const router = Router();\n\n  // POST /payment\n\n  return router;\n};"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst send = (orderId, type = 'payment.succeeded', secret = 'bank-secret') => { const req = request(createApp({ webhookSecret: 'bank-secret' })).post('/webhooks/payment'); return (secret ? req.set('x-webhook-secret', secret) : req).send({ type, orderId }); };\nconst status = async (id) => (await db.query('SELECT status FROM orders WHERE id = $1', [id])).rows[0].status;\ntest({ sr: 'plaćena jednom, poruka dvaput', en: 'paid once, the message twice' }, async () => {\n  const first = await send(5);\n  expect([first.status, first.body]).toEqual([200, { action: 'paid' }]);\n  expect(await status(5)).toBe('paid');\n  const second = await send(5);\n  expect([second.status, second.body]).toEqual([200, { action: 'none' }]);\n});\ntest({ sr: 'otkazana i nepoznata porudžbina', en: 'a cancelled and an unknown order' }, async () => {\n  const cancelled = await send(3);\n  expect([cancelled.status, cancelled.body, await status(3)]).toEqual([200, { action: 'refund' }, 'cancelled']);\n  const unknown = await send(99);\n  expect([unknown.status, unknown.body]).toEqual([200, { action: 'unknown' }]);\n});\ntest({ sr: 'pogrešna tajna', en: 'a wrong secret' }, async () => {\n  const res = await send(5, 'payment.succeeded', 'guess');\n  expect([res.status, res.body, await status(5)]).toEqual([401, { error: 'Unauthorized' }, 'new']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Izmena koja sme da se ponovi",
+        "en": "A change that may be repeated"
+      },
+      "files": [
+        {
+          "name": "routes/webhooks.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nasync function markPaid(orderId) {\n  const updated = await pool.query(\"UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'new'\", [orderId]);\n  if (updated.rowCount > 0) return 'paid';\n  const { rows } = await pool.query('SELECT status FROM orders WHERE id = $1', [orderId]);\n  if (rows.length === 0) return 'unknown';\n  return rows[0].status === 'cancelled' ? 'refund' : 'none';\n}\n\nmodule.exports = (secret) => {\n  const router = Router();\n\n  router.post('/payment', async (req, res) => {\n    if (!secret || req.get('x-webhook-secret') !== secret) return res.status(401).json({ error: 'Unauthorized' });\n    const { type, orderId } = req.body;\n    res.json({ action: type === 'payment.succeeded' ? await markPaid(orderId) : 'none' });\n  });\n\n  return router;\n};"
+        }
+      ],
+      "note": {
+        "sr": "Prave banke uz poruku šalju i potpis, izračunat od tela i tajne, pa tajna nikad ne putuje. Princip je isti: prvo proveri ko šalje, pa tek onda čitaj.",
+        "en": "Real banks send a signature with the message, calculated from the body and the secret, so the secret never travels. The principle is the same: first check who is sending, and only then read."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/webhooks.js",
+          "lines": [
+            4,
+            6
+          ],
+          "text": {
+            "sr": "Uslov `status = 'new'` čini da ponovljena poruka ništa ne promeni. Od dve istovremene, samo jedna pogodi red.",
+            "en": "The condition `status = 'new'` makes a repeated message change nothing. Of two at the same time, only one hits the row."
+          }
+        },
+        {
+          "file": "routes/webhooks.js",
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Ako ništa nije promenjeno, trenutni status kaže šta dalje.",
+            "en": "If nothing was changed, the current status says what comes next."
+          }
+        },
+        {
+          "file": "routes/webhooks.js",
+          "lines": [
+            15,
+            16
+          ],
+          "text": {
+            "sr": "Adresa je javna, pa bi bez tajne svako mogao sebi da „plati“ porudžbinu.",
+            "en": "The address is public, so without the secret anyone could \"pay\" their own order."
+          }
+        },
+        {
+          "file": "routes/webhooks.js",
+          "lines": [
+            17,
+            19
+          ],
+          "text": {
+            "sr": "Status 200 znači „poruka je primljena“, a ne „sve je u redu“. Zato i nepoznata porudžbina dobija 200: ponovno slanje je ne bi napravilo.",
+            "en": "The status 200 means \"the message was received\", not \"everything is fine\". So an unknown order gets 200 too: sending again would not create it."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('other types and no secret', async () => {\n  expect((await send(5, 'payment.failed')).body).toEqual({ action: 'none' });\n  expect((await send(99, 'payment.created')).body).toEqual({ action: 'none' });\n  expect((await send(5, 'payment.succeeded', null)).status).toBe(401);\n  expect(await status(5)).toBe('new');\n});\ntest('two messages at the same time, other orders stay', async () => {\n  const both = await Promise.all([send(6), send(6)]);\n  expect(both.map((r) => r.body.action).toSorted()).toEqual(['none', 'paid']);\n  expect([await status(5), await status(6)]).toEqual(['new', 'paid']);\n});"
+}

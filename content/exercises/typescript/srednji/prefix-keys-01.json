@@ -1,0 +1,53 @@
+{
+  "id": "prefix-keys-01",
+  "title": {
+    "sr": "Prefiks na imenima polja",
+    "en": "A prefix on field names"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "template-literals",
+    "mapped-types"
+  ],
+  "description": {
+    "sr": "Podešavanja iz više delova sistema stoje u istom objektu, pa imena dobijaju prefiks, npr. `db_host`.\n\nNapiši dva tipa:\n- `AddPrefix<T, P>`: ispred imena svakog polja dodaje `P` i donju crtu\n- `RemovePrefix<T, P>`: radi obrnuto; polja koja nemaju taj prefiks izbacuje\n\nPrimeri:\n```ts\nAddPrefix<{ host: string; port: number }, 'db'>; // { db_host: string; db_port: number }\nRemovePrefix<{ db_host: string; app_name: string }, 'db'>; // { host: string }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Settings from several parts of a system are in the same object, so their names get a prefix, such as `db_host`.\n\nWrite two types:\n- `AddPrefix<T, P>`: adds `P` and an underscore in front of every field name\n- `RemovePrefix<T, P>`: does the opposite; fields without that prefix are removed\n\nExamples:\n```ts\nAddPrefix<{ host: string; port: number }, 'db'>; // { db_host: string; db_port: number }\nRemovePrefix<{ db_host: string; app_name: string }, 'db'>; // { host: string }\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type AddPrefix<T, P extends string> = unknown;\ntype RemovePrefix<T, P extends string> = unknown;",
+  "tests": "type Case1 = Expect<Equal<AddPrefix<{ host: string; port: number }, 'db'>, { db_host: string; db_port: number }>>;\ntype Case2 = Expect<Equal<RemovePrefix<{ db_host: string; app_name: string }, 'db'>, { host: string }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<RemovePrefix<AddPrefix<{ a: 1; b: 2 }, 'x'>, 'x'>, { a: 1; b: 2 }>>;\ntype Case4 = Expect<Equal<RemovePrefix<{ a: 1 }, 'x'>, {}>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spajanje i infer",
+        "en": "Joining and infer"
+      },
+      "code": "type AddPrefix<T, P extends string> = { [K in keyof T as `${P}_${string & K}`]: T[K] };\ntype RemovePrefix<T, P extends string> = {\n  [K in keyof T as K extends `${P}_${infer Rest}` ? Rest : never]: T[K];\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Novo ime se sklapa kao tekst u obrnutim navodnicima, samo na nivou tipova.",
+            "en": "The new name is put together like a text in backticks, only on the level of types."
+          }
+        },
+        {
+          "lines": [
+            2,
+            4
+          ],
+          "text": {
+            "sr": "Isti oblik sa `infer` rastavlja ime: `Rest` je ono posle prefiksa. Ime koje nema taj oblik daje `never`, pa polje nestaje.",
+            "en": "The same shape with `infer` takes the name apart: `Rest` is what comes after the prefix. A name without that shape gives `never`, so the field disappears."
+          }
+        }
+      ]
+    }
+  ]
+}

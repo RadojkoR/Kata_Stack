@@ -1,0 +1,74 @@
+{
+  "id": "create-logger-01",
+  "title": {
+    "sr": "Logger sa nivoima i kontekstom",
+    "en": "A logger with levels and context"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "logging",
+    "closures",
+    "objects"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `createLogger({ level, write })` koja vraća objekat sa metodama `debug`, `info`, `warn` i `error`. Svaka prima `(message, data?)` i poziva `write` sa jednim objektom: `{ level, message, ...data }`.\n\nPravila:\n- nivoi po važnosti: `debug` < `info` < `warn` < `error`; piše se samo ono što je važno bar koliko zadati `level`\n- `child(context)` vraća nov logger koji u svaki zapis dodaje i polja iz `context`; može da se poziva više puta zaredom\n- polje iz `data` ima prednost nad istim poljem iz `context`, a `level` i `message` ne mogu da se prepišu\n- `child` ne menja logger od kog je nastao\n\nPrimer:\n```ts\nconst log = createLogger({ level: 'info', write: (entry) => console.log(entry) });\nlog.debug('x');                      // ništa\nconst requestLog = log.child({ requestId: 'r1' });\nrequestLog.info('Started', { ms: 5 });\n// { level: 'info', message: 'Started', requestId: 'r1', ms: 5 }\n```",
+    "en": "Write a function `createLogger({ level, write })` that returns an object with the methods `debug`, `info`, `warn` and `error`. Each accepts `(message, data?)` and calls `write` with one object: `{ level, message, ...data }`.\n\nRules:\n- the levels by importance: `debug` < `info` < `warn` < `error`; only what is at least as important as the given `level` is written\n- `child(context)` returns a new logger that also adds the fields from `context` to every entry; it can be called several times in a row\n- a field from `data` goes before the same field from `context`, and `level` and `message` cannot be overwritten\n- `child` does not change the logger it came from\n\nExample:\n```ts\nconst log = createLogger({ level: 'info', write: (entry) => console.log(entry) });\nlog.debug('x');                      // nothing\nconst requestLog = log.child({ requestId: 'r1' });\nrequestLog.info('Started', { ms: 5 });\n// { level: 'info', message: 'Started', requestId: 'r1', ms: 5 }\n```"
+  },
+  "starterCode": "type Level = 'debug' | 'info' | 'warn' | 'error';\ntype Data = Record<string, unknown>;\ntype Log = (message: string, data?: Data) => void;\ntype Logger = Record<Level, Log> & { child(context: Data): Logger };\n\nfunction createLogger({ level, write }: { level: Level; write: (entry: Data) => void }): Logger {\n  // your code\n  const nothing = () => {};\n  const logger: Logger = { debug: nothing, info: nothing, warn: nothing, error: nothing, child: () => logger };\n  return logger;\n}",
+  "tests": "const setup = (level: Level) => { const entries: Data[] = []; return { entries, log: createLogger({ level, write: (e) => entries.push(e) }) }; };\ntest({ sr: \"nivoi\", en: \"levels\" }, async () => {\n  const { entries, log } = setup('warn');\n  log.debug('a'); log.info('b'); log.warn('c'); log.error('d', { code: 5 });\n  expect(entries).toEqual([{ level: 'warn', message: 'c' }, { level: 'error', message: 'd', code: 5 }]);\n});\ntest({ sr: \"kontekst\", en: \"context\" }, async () => {\n  const { entries, log } = setup('info');\n  log.child({ requestId: 'r1' }).info('Started', { ms: 5 });\n  log.info('plain');\n  expect(entries).toEqual([{ level: 'info', message: 'Started', requestId: 'r1', ms: 5 }, { level: 'info', message: 'plain' }]);\n});",
+  "hiddenTests": "test(\"child of a child, priority, protected fields, debug\", async () => {\n  const { entries, log } = setup('debug');\n  const inner = log.child({ a: 1, b: 1 }).child({ b: 2 });\n  inner.debug('x', { c: 3 });\n  inner.info('y', { a: 9, level: 'fake', message: 'fake' });\n  expect(entries).toEqual([{ level: 'debug', message: 'x', a: 1, b: 2, c: 3 }, { level: 'info', message: 'y', a: 9, b: 2 }]);\n  const quiet = setup('error');\n  quiet.log.child({ a: 1 }).warn('no');\n  expect(quiet.entries).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija koja pravi logger za kontekst",
+        "en": "A function that makes a logger for a context"
+      },
+      "code": "type Level = 'debug' | 'info' | 'warn' | 'error';\ntype Data = Record<string, unknown>;\ntype Log = (message: string, data?: Data) => void;\ntype Logger = Record<Level, Log> & { child(context: Data): Logger };\n\nconst LEVELS: Level[] = ['debug', 'info', 'warn', 'error'];\n\nfunction createLogger({ level, write }: { level: Level; write: (entry: Data) => void }): Logger {\n  const build = (context: Data): Logger => {\n    const logAt = (entryLevel: Level): Log => (message, data) => {\n      if (LEVELS.indexOf(entryLevel) < LEVELS.indexOf(level)) return;\n      write({ ...context, ...data, level: entryLevel, message });\n    };\n    return {\n      debug: logAt('debug'),\n      info: logAt('info'),\n      warn: logAt('warn'),\n      error: logAt('error'),\n      child: (extra) => build({ ...context, ...extra }),\n    };\n  };\n  return build({});\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            6,
+            8
+          ],
+          "text": {
+            "sr": "Mesto u nizu je važnost nivoa.",
+            "en": "The position in the array is the importance of the level."
+          }
+        },
+        {
+          "lines": [
+            9,
+            11
+          ],
+          "text": {
+            "sr": "`build` pravi logger za dati kontekst, a `child` je poziva ponovo sa proširenim kontekstom. Stari logger zadržava svoj.",
+            "en": "`build` makes a logger for the given context, and `child` calls it again with an extended context. The old logger keeps its own."
+          }
+        },
+        {
+          "lines": [
+            12,
+            23
+          ],
+          "text": {
+            "sr": "Ono što je kasnije u objektu pobeđuje. Zato su `level` i `message` na kraju.",
+            "en": "What comes later in the object wins. That is why `level` and `message` are at the end."
+          }
+        }
+      ]
+    }
+  ]
+}

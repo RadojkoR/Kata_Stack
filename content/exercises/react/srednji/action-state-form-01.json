@@ -1,0 +1,65 @@
+{
+  "id": "action-state-form-01",
+  "title": {
+    "sr": "Forma sa useActionState",
+    "en": "A form with useActionState"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "async",
+    "validation"
+  ],
+  "description": {
+    "sr": "U React-u 19 forma može da dobije funkciju: `<form action={fn}>`. `useActionState(action, initial)` vraća `[state, formAction, isPending]`: poslednji rezultat akcije, funkciju za formu i da li akcija traje.\n\nDopuni `Newsletter({ subscribe })`. `subscribe(email)` vraća promise sa `{ ok: true }` ili `{ ok: false, message }`.\n\n- akcija prima prethodno stanje i `FormData`; mejl je u polju `email`\n- mejl bez znaka `@` → `Enter a valid email`, a `subscribe` se ne poziva\n- `ok: false` → vidi se `message`\n- `ok: true` → umesto forme piše `Thanks, <mejl>`\n- dok akcija traje, dugme je isključeno i na njemu piše `Sending...`\n- posle greške uneti mejl ostaje u polju. React posle akcije vraća polje na početnu vrednost, pa je zadaj sa `defaultValue`\n\nPrimer: mejl `ana` → `Enter a valid email`, a u polju i dalje stoji `ana`.",
+    "en": "In React 19 a form can be given a function: `<form action={fn}>`. `useActionState(action, initial)` returns `[state, formAction, isPending]`: the last result of the action, a function for the form and whether the action is running.\n\nExtend `Newsletter({ subscribe })`. `subscribe(email)` returns a promise with `{ ok: true }` or `{ ok: false, message }`.\n\n- the action receives the previous state and `FormData`; the email is in the field `email`\n- an email without the character `@` → `Enter a valid email`, and `subscribe` is not called\n- `ok: false` → the `message` is shown\n- `ok: true` → instead of the form it says `Thanks, <email>`\n- while the action is running, the button is disabled and says `Sending...`\n- after an error the entered email stays in the field. After an action React returns the field to its initial value, so set that with `defaultValue`\n\nExample: the email `ana` → `Enter a valid email`, and the field still has `ana`."
+  },
+  "preview": "<Newsletter subscribe={async (email) => { await new Promise((r) => setTimeout(r, 700)); return email.startsWith('x') ? { ok: false, message: 'Already subscribed' } : { ok: true }; }} />",
+  "starterCode": "import { useActionState } from 'react';\n\nfunction Newsletter({ subscribe }) {\n  return (\n    <form>\n      <label>\n        Email <input name=\"email\" />\n      </label>\n      <button>Subscribe</button>\n    </form>\n  );\n}",
+  "tests": "const setup = async (answer = { ok: true }) => { const calls = []; await render(<Newsletter subscribe={async (email) => { calls.push(email); await new Promise((r) => setTimeout(r, 40)); return answer; }} />); return calls; };\nconst send = async (email) => { await user.clear(screen.getByLabelText('Email')); await user.type(screen.getByLabelText('Email'), email); await user.click(screen.getByRole('button')); };\ntest({ sr: \"uspešna prijava\", en: \"a successful subscription\" }, async () => {\n  const calls = await setup();\n  await send('ana@example.com');\n  await waitFor(() => screen.getByText('Thanks, ana@example.com'));\n  expect(calls).toEqual(['ana@example.com']);\n  expect(screen.queryByLabelText('Email')).toBe(null);\n});\ntest({ sr: \"loš mejl ostaje u polju\", en: \"a bad email stays in the field\" }, async () => {\n  const calls = await setup();\n  await send('ana');\n  await waitFor(() => screen.getByText('Enter a valid email'));\n  expect(screen.getByLabelText('Email').value).toBe('ana');\n  expect(calls).toEqual([]);\n});",
+  "hiddenTests": "test(\"the server refuses, then a correction\", async () => {\n  const calls = await setup({ ok: false, message: 'Already subscribed' });\n  await send('ana');\n  await waitFor(() => screen.getByText('Enter a valid email'));\n  await send('ana@example.com');\n  await waitFor(() => screen.getByText('Already subscribed'));\n  expect(screen.queryByText('Enter a valid email')).toBe(null);\n  expect(screen.getByLabelText('Email').value).toBe('ana@example.com');\n  expect(screen.getByRole('button', { name: 'Subscribe' }).disabled).toBe(false);\n});\ntest(\"the button while sending\", async () => {\n  let finish;\n  await render(<Newsletter subscribe={() => new Promise((ok) => (finish = ok))} />);\n  await user.type(screen.getByLabelText('Email'), 'a@b');\n  const form = screen.getByLabelText('Email').form;\n  form.requestSubmit();\n  await waitFor(() => { if (!screen.getByRole('button', { name: 'Sending...' }).disabled) throw new Error('enabled'); });\n  finish({ ok: true });\n  await waitFor(() => screen.getByText('Thanks, a@b'));\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stanje vraća akcija",
+        "en": "The action returns the state"
+      },
+      "code": "import { useActionState } from 'react';\n\nfunction Newsletter({ subscribe }) {\n  async function submit(previous, formData) {\n    const email = formData.get('email');\n    if (!email.includes('@')) return { email, message: 'Enter a valid email' };\n    const result = await subscribe(email);\n    return result.ok ? { email, done: true } : { email, message: result.message };\n  }\n  const [state, formAction, isPending] = useActionState(submit, { email: '' });\n\n  if (state.done) return <p>Thanks, {state.email}</p>;\n  return (\n    <form action={formAction}>\n      <label>\n        Email <input name=\"email\" defaultValue={state.email} />\n      </label>\n      <button disabled={isPending}>{isPending ? 'Sending...' : 'Subscribe'}</button>\n      {state.message && <p>{state.message}</p>}\n    </form>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Stanje je ono što vrati akcija: poruka, mejl i da li je gotovo.",
+            "en": "The state is what the action returns: a message, the email and whether it is done."
+          }
+        },
+        {
+          "lines": [
+            5,
+            12
+          ],
+          "text": {
+            "sr": "`FormData` čita vrednosti iz polja po imenu, pa za polje ne treba `useState`.",
+            "en": "`FormData` reads the values from the fields by name, so the field needs no `useState`."
+          }
+        },
+        {
+          "lines": [
+            13,
+            22
+          ],
+          "text": {
+            "sr": "React sam sprečava ponovno učitavanje strane. Mejl vraćamo iz stanja preko `defaultValue`.",
+            "en": "React itself prevents the page from reloading. We return the email from the state through `defaultValue`."
+          }
+        }
+      ]
+    }
+  ]
+}

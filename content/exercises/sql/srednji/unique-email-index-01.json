@@ -1,0 +1,48 @@
+{
+  "id": "unique-email-index-01",
+  "title": {
+    "sr": "Isti mejl velikim slovima",
+    "en": "The same email in upper case"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "create-table",
+    "validation",
+    "strings"
+  ],
+  "description": {
+    "sr": "Dva kupca ne smeju da imaju isti mejl, bez obzira na velika i mala slova: `ana@example.com` i `Ana@Example.com` su isti.\n\nNapiši naredbu posle koje sama baza odbija takav upis, u tabeli `customers`.\n\n- više kupaca i dalje sme da bude bez mejla (`NULL`)\n- postojeći podaci se ne menjaju\n\nJedinstvenost može da se traži i nad izrazom, a ne samo nad kolonom: `CREATE UNIQUE INDEX ime ON tabela (izraz)`.\n\nTest pokušava da upiše kupca sa mejlom `ANA@example.com`, pa broji kupce:\n```\ncustomers\n6\n```",
+    "en": "Two customers must not have the same email, whatever the upper and lower case: `ana@example.com` and `Ana@Example.com` are the same.\n\nWrite a statement after which the database itself refuses such a row, in the table `customers`.\n\n- several customers may still be without an email (`NULL`)\n- the existing data does not change\n\nUniqueness can be required over an expression too, not just over a column: `CREATE UNIQUE INDEX name ON table (expression)`.\n\nThe test tries to write a customer with the email `ANA@example.com`, then counts the customers:\n```\ncustomers\n6\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"isti mejl se odbija\",\"en\":\"the same email is refused\"},\"query\":\"DO $$ BEGIN INSERT INTO customers VALUES (7, 'Test', 'Nis', 'ANA@example.com'); EXCEPTION WHEN unique_violation THEN NULL; END $$; SELECT COUNT(*) AS customers FROM customers\",\"columns\":[\"customers\"],\"rows\":[[6]]}]",
+  "hiddenTests": "[{\"name\":\"exact duplicate, no email, a new email, updating\",\"query\":\"DO $$ BEGIN INSERT INTO customers VALUES (7, 'A', 'Nis', 'ana@example.com'); EXCEPTION WHEN unique_violation THEN NULL; END $$; DO $$ BEGIN INSERT INTO customers VALUES (8, 'B', 'Nis', NULL), (9, 'C', 'Nis', 'new@example.com'); END $$; DO $$ BEGIN UPDATE customers SET email = 'Marko@Example.com' WHERE id = 1; EXCEPTION WHEN unique_violation THEN NULL; END $$; SELECT id, email FROM customers ORDER BY id\",\"columns\":[\"id\",\"email\"],\"rows\":[[1,\"ana@example.com\"],[2,\"marko@example.com\"],[3,null],[4,\"ivan@example.com\"],[5,null],[6,\"petar@example.com\"],[8,null],[9,\"new@example.com\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Indeks nad LOWER",
+        "en": "An index over LOWER"
+      },
+      "code": "CREATE UNIQUE INDEX customers_email_unique ON customers (LOWER(email));",
+      "note": {
+        "sr": "Provera u programu nije dovoljna: dva zahteva u istom trenutku mogu oba da je prođu. Ovakvo pravilo u bazi ne može da se zaobiđe.",
+        "en": "A check in the program is not enough: two requests at the same moment can both pass it. A rule like this in the database cannot be bypassed."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Baza za svaki red pamti `LOWER(email)` i ne dozvoljava dva ista. Vrednosti `NULL` se međusobno ne smatraju jednakim, pa ih može biti više.",
+            "en": "For every row the database remembers `LOWER(email)` and does not allow two equal ones. `NULL` values are not considered equal to each other, so there can be several."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "days-between-orders-01",
+  "title": {
+    "sr": "Koliko dana između kupovina",
+    "en": "How many days between purchases"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "joins",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Za svaku porudžbinu izračunaj koliko je dana prošlo od prethodne porudžbine **istog** kupca.\n\nKolone, ovim redom: `name`, `order_date`, `days`.\n\nZa prvu porudžbinu kupca `days` je `NULL`. Status nije bitan. Porudžbine istog dana idu po `id`.\n\n`LAG(kolona) OVER (...)` vraća vrednost kolone iz prethodnog reda, a razlika dva datuma je broj dana.\n\nRedovi idu po imenu kupca, pa po datumu, pa po `id` porudžbine. Imena kupaca su različita.\n\nRezultat:\n```\nname | order_date | days\nAna | 2025-01-10 | NULL\nAna | 2025-02-03 | 24\nAna | 2025-03-12 | 37\nIvan | 2025-03-05 | NULL\nJelena | 2025-02-20 | NULL\nMarko | 2025-01-15 | NULL\nMarko | 2025-03-12 | 56\n```",
+    "en": "For every order calculate how many days have passed since the previous order of the **same** customer.\n\nThe columns, in this order: `name`, `order_date`, `days`.\n\nFor the first order of a customer `days` is `NULL`. The status does not matter. Orders from the same day go by `id`.\n\n`LAG(column) OVER (...)` returns the value of the column from the previous row, and the difference of two dates is a number of days.\n\nThe rows go by the customer's name, then by date, then by the `id` of the order. The names of the customers are all different.\n\nThe result:\n```\nname | order_date | days\nAna | 2025-01-10 | NULL\nAna | 2025-02-03 | 24\nAna | 2025-03-12 | 37\nIvan | 2025-03-05 | NULL\nJelena | 2025-02-20 | NULL\nMarko | 2025-01-15 | NULL\nMarko | 2025-03-12 | 56\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"dani između porudžbina\",\"en\":\"days between orders\"},\"columns\":[\"name\",\"order_date\",\"days\"],\"rows\":[[\"Ana\",\"2025-01-10\",null],[\"Ana\",\"2025-02-03\",24],[\"Ana\",\"2025-03-12\",37],[\"Ivan\",\"2025-03-05\",null],[\"Jelena\",\"2025-02-20\",null],[\"Marko\",\"2025-01-15\",null],[\"Marko\",\"2025-03-12\",56]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"orders entered out of order\",\"setup\":\"INSERT INTO orders VALUES (8, 4, '2025-02-28', 'paid'), (9, 3, '2025-02-20', 'new'), (10, 5, '2024-02-28', 'paid'), (11, 5, '2024-03-01', 'paid');\",\"columns\":[\"name\",\"order_date\",\"days\"],\"rows\":[[\"Ana\",\"2025-01-10\",null],[\"Ana\",\"2025-02-03\",24],[\"Ana\",\"2025-03-12\",37],[\"Ivan\",\"2025-02-28\",null],[\"Ivan\",\"2025-03-05\",5],[\"Jelena\",\"2025-02-20\",null],[\"Jelena\",\"2025-02-20\",0],[\"Marko\",\"2025-01-15\",null],[\"Marko\",\"2025-03-12\",56],[\"Sara\",\"2024-02-28\",null],[\"Sara\",\"2024-03-01\",2]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "LAG po kupcu",
+        "en": "LAG by customer"
+      },
+      "code": "SELECT c.name, o.order_date,\n  o.order_date - LAG(o.order_date) OVER (PARTITION BY o.customer_id ORDER BY o.order_date, o.id) AS days\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nORDER BY c.name, o.order_date, o.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`PARTITION BY` razdvaja kupce. Bez njega bi prva porudžbina jednog kupca gledala poslednju porudžbinu drugog.",
+            "en": "`PARTITION BY` separates the customers. Without it the first order of one customer would look at the last order of another."
+          }
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Prvi red kupca nema prethodni, pa `LAG` daje `NULL`, a i razlika je tada `NULL`.",
+            "en": "The first row of a customer has no previous one, so `LAG` gives `NULL`, and then the difference is `NULL` too."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "filter-query-01",
+  "title": {
+    "sr": "Filteri iz adrese",
+    "en": "Filters from the address"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "query-params",
+    "parsing",
+    "filter"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `filterByQuery(items, query)` koja filtrira niz prema parametrima iz adrese, npr. `category=audio&price[gte]=50&price[lt]=100`.\n\n- `polje=vrednost`: jednako\n- `polje[gte]`, `polje[gt]`, `polje[lte]`, `polje[lt]`: veće ili jednako, veće, manje ili jednako, manje; samo za brojeve\n- `polje[in]=a,b`: jedna od navedenih vrednosti\n\nPravila:\n- moraju da važe svi uslovi\n- polja su tekst ili brojevi; jednakost i `in` porede vrednost kao tekst, pa `stock=5` odgovara broju `5`\n- polje koje nije u `allowed` baca grešku `Unknown filter: <polje>`, a nepoznata oznaka grešku `Unknown operator: <oznaka>`\n\nTreći parametar, `allowed`, je niz dozvoljenih polja.\n\nPrimer: `filterByQuery(products, 'price[gte]=50&category[in]=audio,computers', ['price', 'category'])` vraća audio i računarske proizvode od 50 naviše.",
+    "en": "Write a function `filterByQuery(items, query)` that filters an array by the parameters from an address, such as `category=audio&price[gte]=50&price[lt]=100`.\n\n- `field=value`: equal\n- `field[gte]`, `field[gt]`, `field[lte]`, `field[lt]`: greater or equal, greater, less or equal, less; only for numbers\n- `field[in]=a,b`: one of the listed values\n\nRules:\n- all conditions must hold\n- fields are text or numbers; equality and `in` compare the value as text, so `stock=5` matches the number `5`\n- a field that is not in `allowed` throws the error `Unknown filter: <field>`, and an unknown mark the error `Unknown operator: <mark>`\n\nThe third parameter, `allowed`, is an array of the allowed fields.\n\nExample: `filterByQuery(products, 'price[gte]=50&category[in]=audio,computers', ['price', 'category'])` returns the audio and computer products from 50 up."
+  },
+  "starterCode": "type Item = Record<string, string | number>;\n\nfunction filterByQuery<T extends Item>(items: T[], query: string, allowed: string[]): T[] {\n  // your code\n  return [];\n}",
+  "tests": "const ITEMS = [{ name: 'Laptop', category: 'computers', price: 900 }, { name: 'Mouse', category: 'accessories', price: 20 }, { name: 'Speaker', category: 'audio', price: 120 }, { name: 'Headphones', category: 'audio', price: 80 }];\nconst find = (query: string) => filterByQuery(ITEMS, query, ['category', 'price', 'name']).map((x) => x.name);\ntest({ sr: \"jednakost i granice\", en: \"equality and limits\" }, async () => {\n  expect(find('category=audio&price[lt]=100')).toEqual(['Headphones']);\n  expect(find('price[gte]=80&price[lte]=120')).toEqual(['Speaker', 'Headphones']);\n});\ntest({ sr: \"jedna od vrednosti\", en: \"one of the values\" }, async () => {\n  expect(find('category[in]=computers,accessories')).toEqual(['Laptop', 'Mouse']);\n});",
+  "hiddenTests": "test(\"errors, encoded brackets, strict limits, numbers as text, no filters\", async () => {\n  expect(() => find('password=x')).toThrow('Unknown filter: password');\n  expect(() => find('price[like]=5')).toThrow('Unknown operator: like');\n  expect(find('price%5Bgt%5D=120')).toEqual(['Laptop']);\n  expect(find('price[gt]=80&price[lt]=900')).toEqual(['Speaker']);\n  expect(find('price=20')).toEqual(['Mouse']);\n  expect(find('price[gte]=9')).toEqual(['Laptop', 'Mouse', 'Speaker', 'Headphones']);\n  expect(find('')).toHaveLength(4);\n  expect(find('category[in]=audio&price[in]=80,20')).toEqual(['Headphones']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tabela poređenja",
+        "en": "A table of comparisons"
+      },
+      "code": "type Item = Record<string, string | number>;\n\nconst OPERATORS: Record<string, (value: string | number, wanted: string) => boolean> = {\n  eq: (value, wanted) => String(value) === wanted,\n  in: (value, wanted) => wanted.split(',').includes(String(value)),\n  gte: (value, wanted) => Number(value) >= Number(wanted),\n  gt: (value, wanted) => Number(value) > Number(wanted),\n  lte: (value, wanted) => Number(value) <= Number(wanted),\n  lt: (value, wanted) => Number(value) < Number(wanted),\n};\n\nfunction filterByQuery<T extends Item>(items: T[], query: string, allowed: string[]): T[] {\n  const tests = [...new URLSearchParams(query)].map(([key, wanted]) => {\n    const [, field, operator = 'eq'] = /^([^[]+)(?:\\[(.*)\\])?$/.exec(key) ?? [];\n    if (!allowed.includes(field)) throw new Error(`Unknown filter: ${field}`);\n    if (!Object.hasOwn(OPERATORS, operator)) throw new Error(`Unknown operator: ${operator}`);\n    return (item: T) => OPERATORS[operator](item[field], wanted);\n  });\n  return items.filter((item) => tests.every((test) => test(item)));\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            12
+          ],
+          "text": {
+            "sr": "Svaka oznaka je jedna funkcija. Nova oznaka je samo nov red u tabeli.",
+            "en": "Every mark is one function. A new mark is just a new line in the table."
+          }
+        },
+        {
+          "lines": [
+            13,
+            20
+          ],
+          "text": {
+            "sr": "Prvo od parametara pravimo uslove i usput proveravamo greške. Tako pogrešan filter baca grešku i kad je niz prazan.",
+            "en": "First we turn the parameters into conditions and check for errors on the way. So a wrong filter throws even when the array is empty."
+          }
+        }
+      ]
+    }
+  ]
+}

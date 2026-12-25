@@ -1,0 +1,54 @@
+{
+  "id": "missing-numbers-01",
+  "title": {
+    "sr": "Brojevi koji nedostaju",
+    "en": "Missing numbers"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "joins",
+    "subqueries",
+    "sets"
+  ],
+  "description": {
+    "sr": "Knjigovodstvo traži da brojevi porudžbina idu redom, bez rupa. Nađi brojeve koji nedostaju između 1 i najvećeg postojećeg `id` u tabeli `orders`.\n\nKolona: `missing`. Redovi idu od najmanjeg broja.\n\n`generate_series(1, n)` u `FROM` daje brojeve od 1 do `n`, svaki u svom redu.\n\nTrenutno ne nedostaje nijedan broj, pa je rezultat bez redova. Prvi test zato pre upita briše porudžbine 2 i 5, a tada je rezultat `2` i `5`.",
+    "en": "Accounting requires order numbers to go in sequence, without gaps. Find the numbers that are missing between 1 and the greatest existing `id` in the table `orders`.\n\nThe column: `missing`. The rows go from the smallest number.\n\n`generate_series(1, n)` in `FROM` gives the numbers from 1 to `n`, each in its own row.\n\nRight now no number is missing, so the result has no rows. That is why the first test deletes the orders 2 and 5 before the query, and then the result is `2` and `5`."
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"bez rupa\",\"en\":\"no gaps\"},\"columns\":[\"missing\"],\"rows\":[],\"ordered\":true},{\"name\":{\"sr\":\"nedostaju 2 i 5\",\"en\":\"2 and 5 are missing\"},\"setup\":\"DELETE FROM order_items WHERE order_id IN (2, 5); DELETE FROM orders WHERE id IN (2, 5);\",\"columns\":[\"missing\"],\"rows\":[[2],[5]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"a missing first number and a longer gap\",\"setup\":\"DELETE FROM order_items WHERE order_id = 1; DELETE FROM orders WHERE id = 1; INSERT INTO orders VALUES (10, 1, '2025-04-01', 'new');\",\"columns\":[\"missing\"],\"rows\":[[1],[8],[9]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Svi brojevi bez postojećih",
+        "en": "All numbers without the existing ones"
+      },
+      "code": "SELECT n AS missing\nFROM generate_series(1, (SELECT MAX(id) FROM orders)) AS n\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = n)\nORDER BY n;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Podupit nalazi najveći broj, a `generate_series` pravi spisak svih koji bi trebalo da postoje.",
+            "en": "The subquery finds the greatest number, and `generate_series` makes a list of all that should exist."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "Ostavljamo one za koje nema porudžbine.",
+            "en": "We keep those for which there is no order."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "health-report-01",
+  "title": {
+    "sr": "Stanje delova sistema",
+    "en": "The state of the parts of a system"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "async",
+    "promises",
+    "timers"
+  ],
+  "description": {
+    "sr": "Adresa `/health` govori da li server radi kako treba. Proverava bazu, keš i ostalo, ali sama ne sme dugo da čeka.\n\nNapiši funkciju `healthReport(checks, timeoutMs)`. `checks` je objekat: ime → asinhrona funkcija koja uspe ako taj deo radi.\n\nRezultat je `{ status, checks }`, gde je za svako ime:\n- `'ok'` ako je provera uspela\n- poruka greške ako nije\n- `'timeout'` ako nije gotova za `timeoutMs` milisekundi\n\n`status` je `'ok'` ako su sve provere `'ok'`, inače `'down'`. Sve provere rade istovremeno, a promise se nikad ne odbija.\n\nPrimer: `{ db: uspe, cache: baci grešku 'refused', mail: ne završi se }` → `{ status: 'down', checks: { db: 'ok', cache: 'refused', mail: 'timeout' } }`",
+    "en": "The address `/health` says whether a server is working properly. It checks the database, the cache and the rest, but it must not wait long itself.\n\nWrite a function `healthReport(checks, timeoutMs)`. `checks` is an object: name → an async function that succeeds if that part works.\n\nThe result is `{ status, checks }`, where for every name there is:\n- `'ok'` if the check succeeded\n- the error message if it did not\n- `'timeout'` if it is not done in `timeoutMs` milliseconds\n\n`status` is `'ok'` if all checks are `'ok'`, otherwise `'down'`. All checks run at the same time, and the promise is never rejected.\n\nExample: `{ db: succeeds, cache: throws the error 'refused', mail: never finishes }` → `{ status: 'down', checks: { db: 'ok', cache: 'refused', mail: 'timeout' } }`"
+  },
+  "starterCode": "type Checks = Record<string, () => Promise<unknown>>;\ntype Report = { status: 'ok' | 'down'; checks: Record<string, string> };\n\nasync function healthReport(checks: Checks, timeoutMs: number): Promise<Report> {\n  // your code\n  return { status: 'ok', checks: { none: '' } };\n}",
+  "tests": "const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));\nconst never = () => new Promise(() => {});\ntest({ sr: \"sve radi\", en: \"everything works\" }, async () => {\n  expect(await healthReport({ db: async () => 1, cache: () => wait(1) }, 200)).toEqual({ status: 'ok', checks: { db: 'ok', cache: 'ok' } });\n});\ntest({ sr: \"greška i predugo čekanje\", en: \"an error and a wait that is too long\" }, async () => {\n  expect(await healthReport({ db: async () => 1, cache: async () => { throw new Error('refused'); }, mail: never }, 20)).toEqual({ status: 'down', checks: { db: 'ok', cache: 'refused', mail: 'timeout' } });\n});",
+  "hiddenTests": "test(\"all at the same time, a plain throw, no checks\", async () => {\n  const log: string[] = [];\n  await healthReport({ a: async () => { log.push('a1'); await wait(5); log.push('a2'); }, b: async () => { log.push('b1'); } }, 200);\n  expect(log).toEqual(['a1', 'b1', 'a2']);\n  expect(await healthReport({ x: () => { throw new Error('sync'); } }, 50)).toEqual({ status: 'down', checks: { x: 'sync' } });\n  expect(await healthReport({}, 50)).toEqual({ status: 'ok', checks: {} });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Trka sa tajmerom",
+        "en": "A race with a timer"
+      },
+      "code": "type Checks = Record<string, () => Promise<unknown>>;\ntype Report = { status: 'ok' | 'down'; checks: Record<string, string> };\n\nasync function runCheck(check: () => Promise<unknown>, timeoutMs: number): Promise<string> {\n  let timer: number | undefined;\n  const timeout = new Promise<string>((resolve) => {\n    timer = setTimeout(() => resolve('timeout'), timeoutMs);\n  });\n  try {\n    return await Promise.race([check().then(() => 'ok'), timeout]);\n  } catch (error) {\n    return (error as Error).message;\n  } finally {\n    clearTimeout(timer);\n  }\n}\n\nasync function healthReport(checks: Checks, timeoutMs: number): Promise<Report> {\n  const entries = await Promise.all(\n    Object.entries(checks).map(async ([name, check]) => [name, await runCheck(check, timeoutMs)] as const),\n  );\n  const allOk = entries.every(([, result]) => result === 'ok');\n  return { status: allOk ? 'ok' : 'down', checks: Object.fromEntries(entries) };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            4,
+            16
+          ],
+          "text": {
+            "sr": "`Promise.race` uzima ono što se prvo završi: proveru ili tajmer. `finally` gasi tajmer kad više nije potreban.",
+            "en": "`Promise.race` takes what finishes first: the check or the timer. `finally` stops the timer when it is no longer needed."
+          }
+        },
+        {
+          "lines": [
+            18,
+            24
+          ],
+          "text": {
+            "sr": "`runCheck` se nikad ne odbija, pa ovde može `Promise.all`. `map` pokreće sve provere odjednom.",
+            "en": "`runCheck` is never rejected, so `Promise.all` is fine here. `map` starts all the checks at once."
+          }
+        }
+      ]
+    }
+  ]
+}

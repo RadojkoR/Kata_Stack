@@ -1,0 +1,53 @@
+{
+  "id": "unique-by-01",
+  "title": {
+    "sr": "Bez duplikata po ključu",
+    "en": "Unique by a key"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "arrays",
+    "sets"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `uniqueBy(items, keyFn)` koja vraća nov niz u kome za svaki ključ postoji samo **prvi** element. Ključ elementa je ono što vrati `keyFn(element)`.\n\nPravila:\n- redosled elemenata ostaje isti\n- ključevi `1` i `'1'` su različiti\n- originalni niz se ne menja\n\nPrimeri:\n- `uniqueBy([1, 2, 3, 4], (n) => n % 2)` → `[1, 2]`\n- `uniqueBy([{ id: 1, v: 'a' }, { id: 1, v: 'b' }], (x) => x.id)` → `[{ id: 1, v: 'a' }]`\n- `uniqueBy([1, '1'], (x) => x)` → `[1, '1']`\n- `uniqueBy([], (x) => x)` → `[]`",
+    "en": "Write a function `uniqueBy(items, keyFn)` that returns a new array with only the **first** element for each key. The key of an element is what `keyFn(element)` returns.\n\nRules:\n- the order of the elements stays the same\n- the keys `1` and `'1'` are different\n- the original array is not changed\n\nExamples:\n- `uniqueBy([1, 2, 3, 4], (n) => n % 2)` → `[1, 2]`\n- `uniqueBy([{ id: 1, v: 'a' }, { id: 1, v: 'b' }], (x) => x.id)` → `[{ id: 1, v: 'a' }]`\n- `uniqueBy([1, '1'], (x) => x)` → `[1, '1']`\n- `uniqueBy([], (x) => x)` → `[]`"
+  },
+  "starterCode": "function uniqueBy(items, keyFn) {\n  // your code\n}",
+  "tests": "test({ sr: \"prvi za svaki ključ\", en: \"the first for each key\" }, async () => {\n  expect(uniqueBy([1, 2, 3, 4], (n) => n % 2)).toEqual([1, 2]);\n});\ntest({ sr: \"objekti po id-ju\", en: \"objects by id\" }, async () => {\n  expect(uniqueBy([{ id: 1, v: 'a' }, { id: 2, v: 'c' }, { id: 1, v: 'b' }], (x) => x.id)).toEqual([{ id: 1, v: 'a' }, { id: 2, v: 'c' }]);\n});",
+  "hiddenTests": "test(\"key types, empty, original\", async () => {\n  expect(uniqueBy([1, '1', 1], (x) => x)).toEqual([1, '1']);\n  expect(uniqueBy([], (x) => x)).toEqual([]);\n  const items = [2, 2];\n  expect(uniqueBy(items, (x) => x)).toEqual([2]);\n  expect(items).toEqual([2, 2]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Set viđenih ključeva",
+        "en": "A Set of seen keys"
+      },
+      "code": "function uniqueBy(items, keyFn) {\n  const seen = new Set();\n  return items.filter((item) => {\n    const key = keyFn(item);\n    if (seen.has(key)) return false;\n    seen.add(key);\n    return true;\n  });\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "`Set` pamti ključeve koje smo već videli. On razlikuje `1` i `'1'`, a provera je brza i za velike nizove.",
+            "en": "The `Set` remembers the keys we have already seen. It tells `1` and `'1'` apart, and the check is fast even for big arrays."
+          }
+        },
+        {
+          "lines": [
+            3,
+            9
+          ],
+          "text": {
+            "sr": "Element ostaje samo ako njegov ključ još nismo videli. Tada ga odmah i zapamtimo.",
+            "en": "An element stays only if we have not seen its key yet. We then remember it right away."
+          }
+        }
+      ]
+    }
+  ]
+}

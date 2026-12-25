@@ -1,0 +1,44 @@
+{
+  "id": "handler-map-01",
+  "title": {
+    "sr": "Tipovi za funkcije događaja",
+    "en": "Types for event functions"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "template-literals",
+    "functions",
+    "mapped-types"
+  ],
+  "description": {
+    "sr": "Komponenta prima funkcije za događaje: za događaj `click` funkciju `onClick`. Događaji i njihovi podaci opisani su jednim tipom.\n\nNapiši tip `Handlers<Events>` u kome za svaki događaj postoji **neobavezno** polje: ime je `on` i ime događaja sa velikim početnim slovom, a tip je funkcija koja prima podatke tog događaja i ne vraća ništa (`void`).\n\nPrimeri:\n```ts\nHandlers<{ click: { x: number } }>; // { onClick?: (data: { x: number }) => void }\nHandlers<{ open: string; close: null }>; // { onOpen?: (data: string) => void; onClose?: (data: null) => void }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A component accepts functions for events: for the event `click` a function `onClick`. The events and their data are described by one type.\n\nWrite a type `Handlers<Events>` in which there is an **optional** field for every event: the name is `on` and the name of the event with a capital first letter, and the type is a function that accepts the data of that event and returns nothing (`void`).\n\nExamples:\n```ts\nHandlers<{ click: { x: number } }>; // { onClick?: (data: { x: number }) => void }\nHandlers<{ open: string; close: null }>; // { onOpen?: (data: string) => void; onClose?: (data: null) => void }\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type Handlers<Events> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Handlers<{ click: { x: number } }>, { onClick?: (data: { x: number }) => void }>>;\ntype Case2 = Expect<Equal<Handlers<{ open: string; close: null }>, { onOpen?: (data: string) => void; onClose?: (data: null) => void }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<Handlers<{}>, {}>>;\ntype Case4 = Expect<Equal<Handlers<{ mouseMove: [number, number] }>, { onMouseMove?: (data: [number, number]) => void }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Ime, oznaka i funkcija",
+        "en": "A name, a mark and a function"
+      },
+      "code": "type Handlers<Events> = {\n  [E in keyof Events as `on${Capitalize<string & E>}`]?: (data: Events[E]) => void;\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Deo posle `as` pravi ime, `?` ga čini neobaveznim, a `Events[E]` je tip podataka baš tog događaja.",
+            "en": "The part after `as` makes the name, `?` makes it optional, and `Events[E]` is the data type of exactly that event."
+          }
+        }
+      ]
+    }
+  ]
+}

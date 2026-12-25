@@ -1,0 +1,84 @@
+{
+  "id": "validate-middleware-01",
+  "title": {
+    "sr": "Provera kao middleware",
+    "en": "Validation as a middleware"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "validation",
+    "middleware",
+    "functions"
+  ],
+  "description": {
+    "sr": "Provera podataka se ponavlja u svakoj ruti. Napiši funkciju `validate(rules)` koja vraća middleware.\n\n`rules` je objekat: ime polja → funkcija koja prima vrednost i vraća poruku o grešci, ili `null` ako je sve u redu.\n\n- ako ima grešaka: status 400 i `{ errors: { polje: poruka } }`, a ruta se ne izvršava\n- ako ih nema, `req.valid` je objekat samo sa poljima iz `rules`; ostala polja iz tela se odbacuju\n- polje koje nije poslato se takođe proverava, sa vrednošću `undefined`\n- zahtev bez tela se ponaša kao da je poslat prazan objekat\n\nRute u početnom kodu već koriste `validate`.\n\nPrimeri:\n- `POST /products` sa `{ \"name\": \"Mouse\", \"price\": 20, \"admin\": true }` → 201, `{ \"name\": \"Mouse\", \"price\": 20 }`\n- `POST /products` sa `{ \"price\": -1 }` → 400, `{ \"errors\": { \"name\": \"Required\", \"price\": \"Must be positive\" } }`",
+    "en": "Checking data is repeated in every route. Write a function `validate(rules)` that returns a middleware.\n\n`rules` is an object: field name → a function that accepts the value and returns an error message, or `null` if everything is fine.\n\n- if there are errors: the status 400 and `{ errors: { field: message } }`, and the route does not run\n- if there are none, `req.valid` is an object with only the fields from `rules`; other fields of the body are dropped\n- a field that was not sent is checked too, with the value `undefined`\n- a request without a body behaves as if an empty object was sent\n\nThe routes in the starter code already use `validate`.\n\nExamples:\n- `POST /products` with `{ \"name\": \"Mouse\", \"price\": 20, \"admin\": true }` → 201, `{ \"name\": \"Mouse\", \"price\": 20 }`\n- `POST /products` with `{ \"price\": -1 }` → 400, `{ \"errors\": { \"name\": \"Required\", \"price\": \"Must be positive\" } }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\nfunction validate(rules) {\n  return (req, res, next) => {\n    // your code\n    next();\n  };\n}\n\nconst required = (value) => (typeof value === 'string' && value !== '' ? null : 'Required');\nconst positive = (value) => (value > 0 ? null : 'Must be positive');\n\napp.post('/products', validate({ name: required, price: positive }), (req, res) => {\n  res.status(201).json(req.valid);\n});\napp.post('/cities', validate({ city: required }), (req, res) => {\n  res.status(201).json(req.valid);\n});",
+  "tests": "test({ sr: \"ispravni podaci\", en: \"valid data\" }, async () => {\n  const res = await request(app).post('/products').send({ name: 'Mouse', price: 20, admin: true });\n  expect(res.status).toBe(201);\n  expect(res.body).toEqual({ name: 'Mouse', price: 20 });\n});\ntest({ sr: \"sve greške\", en: \"all errors\" }, async () => {\n  const res = await request(app).post('/products').send({ price: -1 });\n  expect(res.status).toBe(400);\n  expect(res.body).toEqual({ errors: { name: 'Required', price: 'Must be positive' } });\n});",
+  "hiddenTests": "test(\"other rules, one error, no body\", async () => {\n  expect((await request(app).post('/cities').send({ city: 'Nis', x: 1 })).body).toEqual({ city: 'Nis' });\n  expect((await request(app).post('/products').send({ name: 'A' })).body).toEqual({ errors: { price: 'Must be positive' } });\n  const res = await request(app).post('/cities');\n  expect([res.status, res.body]).toEqual([400, { errors: { city: 'Required' } }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Funkcija koja vraća middleware",
+        "en": "A function that returns a middleware"
+      },
+      "code": "const express = require('express');\nconst app = express();\napp.use(express.json());\n\nfunction validate(rules) {\n  return (req, res, next) => {\n    const body = req.body ?? {};\n    const errors = {};\n    const valid = {};\n    for (const [field, check] of Object.entries(rules)) {\n      const message = check(body[field]);\n      if (message) errors[field] = message;\n      else valid[field] = body[field];\n    }\n    if (Object.keys(errors).length > 0) return res.status(400).json({ errors });\n    req.valid = valid;\n    next();\n  };\n}\n\nconst required = (value) => (typeof value === 'string' && value !== '' ? null : 'Required');\nconst positive = (value) => (value > 0 ? null : 'Must be positive');\n\napp.post('/products', validate({ name: required, price: positive }), (req, res) => {\n  res.status(201).json(req.valid);\n});\napp.post('/cities', validate({ city: required }), (req, res) => {\n  res.status(201).json(req.valid);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "`validate` se poziva jednom, kad se ruta prijavljuje, a funkcija koju vrati se poziva za svaki zahtev i pamti svoja pravila.",
+            "en": "`validate` is called once, when the route is registered, and the function it returns is called for every request and remembers its rules."
+          }
+        },
+        {
+          "lines": [
+            7,
+            14
+          ],
+          "text": {
+            "sr": "Bez tela je `req.body` u Express-u 5 `undefined`.",
+            "en": "Without a body `req.body` is `undefined` in Express 5."
+          }
+        },
+        {
+          "lines": [
+            15,
+            19
+          ],
+          "text": {
+            "sr": "Kad ima grešaka, odgovaramo i ne pozivamo `next`, pa ruta ne dobija loše podatke.",
+            "en": "When there are errors, we respond and do not call `next`, so the route does not get bad data."
+          }
+        },
+        {
+          "lines": [
+            21,
+            29
+          ],
+          "text": {
+            "sr": "Pravila i rute ostaju kratki: ruta radi samo svoj posao.",
+            "en": "The rules and the routes stay short: a route does only its own job."
+          }
+        }
+      ]
+    }
+  ]
+}

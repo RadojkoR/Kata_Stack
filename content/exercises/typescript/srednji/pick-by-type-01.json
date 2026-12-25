@@ -1,0 +1,43 @@
+{
+  "id": "pick-by-type-01",
+  "title": {
+    "sr": "Polja određenog tipa",
+    "en": "Fields of a certain type"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "conditional-types"
+  ],
+  "description": {
+    "sr": "Napiši tip `PickByType<T, V>` koji iz tipa `T` zadržava samo polja čiji tip odgovara tipu `V`. Npr. sva brojčana polja, za tabelu u kojoj se sabira.\n\nPrimeri:\n```ts\ntype Order = { id: number; total: number; customer: string; paid: boolean };\n\nPickByType<Order, number>; // { id: number; total: number }\nPickByType<Order, string | boolean>; // { customer: string; paid: boolean }\nPickByType<Order, Date>; // {}\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write a type `PickByType<T, V>` that keeps only the fields of `T` whose type matches the type `V`. For example, all number fields, for a table with sums.\n\nExamples:\n```ts\ntype Order = { id: number; total: number; customer: string; paid: boolean };\n\nPickByType<Order, number>; // { id: number; total: number }\nPickByType<Order, string | boolean>; // { customer: string; paid: boolean }\nPickByType<Order, Date>; // {}\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type PickByType<T, V> = unknown;",
+  "tests": "type Order = { id: number; total: number; customer: string; paid: boolean };\ntype Case1 = Expect<Equal<PickByType<Order, number>, { id: number; total: number }>>;\ntype Case2 = Expect<Equal<PickByType<Order, string | boolean>, { customer: string; paid: boolean }>>;\ntype Case3 = Expect<Equal<PickByType<Order, Date>, {}>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<PickByType<{ a: 'x'; b: 1 }, string>, { a: 'x' }>>;\ntype Case5 = Expect<Equal<PickByType<{ a: string | number; b: string }, string>, { b: string }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov u imenu",
+        "en": "A condition in the name"
+      },
+      "code": "type PickByType<T, V> = { [K in keyof T as T[K] extends V ? K : never]: T[K] };",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Uslov gleda tip vrednosti `T[K]`, a odlučuje o imenu: `K` ostaje, a `never` izbacuje polje.",
+            "en": "The condition looks at the type of the value `T[K]` but decides about the name: `K` stays, and `never` removes the field."
+          }
+        }
+      ]
+    }
+  ]
+}

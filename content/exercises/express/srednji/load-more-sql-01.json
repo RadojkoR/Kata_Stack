@@ -1,0 +1,74 @@
+{
+  "id": "load-more-sql-01",
+  "title": {
+    "sr": "„Učitaj još“ bez preskakanja",
+    "en": "\"Load more\" without skipping"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "query-params",
+    "limit",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Spisak sa dugmetom „učitaj još“ ne sme da preskoči ili ponovi proizvod kad se u međuvremenu doda nov. Zato se umesto broja strane šalje poslednji viđen proizvod.\n\nNapiši `GET /feed?limit=3&after=<cursor>` → `{ items, next }`:\n- `items` su proizvodi `{ id, name, price }` od najskupljeg, a iste cene redom po `id`\n- `next` je tekst koji se šalje kao `after` za nastavak, ili `null` ako više nema proizvoda\n- oblik teksta `cursor` je `<cena>_<id>`, npr. `200_2`\n- `limit` je podrazumevano 3\n- `after` koji nije u tom obliku → 400 i `{ error: 'Invalid cursor' }`\n\nPrimer: `GET /feed?limit=2` → Laptop (900) i Tablet (300), `next` je `300_8`; `GET /feed?limit=2&after=300_8` → Monitor i Speaker.",
+    "en": "A list with a \"load more\" button must not skip or repeat a product when a new one is added in the meantime. So instead of a page number, the last product seen is sent.\n\nWrite `GET /feed?limit=3&after=<cursor>` → `{ items, next }`:\n- `items` are products `{ id, name, price }` from the most expensive, and equal prices in order by `id`\n- `next` is the text to send as `after` to continue, or `null` if there are no more products\n- the form of the `cursor` text is `<price>_<id>`, such as `200_2`\n- `limit` is 3 by default\n- an `after` that is not in that form → 400 and `{ error: 'Invalid cursor' }`\n\nExample: `GET /feed?limit=2` → Laptop (900) and Tablet (300), `next` is `300_8`; `GET /feed?limit=2&after=300_8` → Monitor and Speaker."
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/feed', async (req, res) => {\n  // your code\n  res.json({ items: [], next: null });\n});",
+  "tests": "const get = async (query = '') => (await request(app).get('/feed' + query)).body;\nconst all = async (limit) => { const ids = []; let after = ''; for (let i = 0; i < 20; i++) { const page = await get(`?limit=${limit}${after}`); ids.push(...page.items.map((p) => p.id)); if (!page.next) return ids; after = '&after=' + page.next; } return 'no end'; };\ntest({ sr: \"dve strane\", en: \"two pages\" }, async () => {\n  expect(await get('?limit=2')).toEqual({ items: [{ id: 1, name: 'Laptop', price: 900 }, { id: 8, name: 'Tablet', price: 300 }], next: '300_8' });\n  expect((await get('?limit=2&after=300_8')).items.map((p) => p.name)).toEqual(['Monitor', 'Speaker']);\n});\ntest({ sr: \"kraj spiska\", en: \"the end of the list\" }, async () => {\n  expect(await all(3)).toEqual([1, 8, 2, 6, 5, 3, 4, 7]);\n  expect((await get('?limit=8')).next).toBe(null);\n});",
+  "hiddenTests": "test(\"equal prices, products added in between, bad cursors\", async () => {\n  await db.query('UPDATE products SET price = 100 WHERE id <> 1');\n  expect(await all(2)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);\n  const first = await get('?limit=2');\n  await db.query(\"INSERT INTO products VALUES (9, 'New', 'x', 5000, 1)\");\n  expect((await get('?limit=2&after=' + first.next)).items.map((p) => p.id)).toEqual([3, 4]);\n  for (const bad of ['abc', '1', '1_', '1_x', '']) { const res = await request(app).get('/feed?after=' + bad); expect([res.status, res.body]).toEqual([400, { error: 'Invalid cursor' }]); }\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov umesto OFFSET-a",
+        "en": "A condition instead of OFFSET"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/feed', async (req, res) => {\n  const { after } = req.query;\n  const limit = Number(req.query.limit ?? 3);\n  if (after !== undefined && !/^\\d+_\\d+$/.test(after)) return res.status(400).json({ error: 'Invalid cursor' });\n\n  const [price, id] = after === undefined ? ['Infinity', 0] : after.split('_');\n  const { rows } = await pool.query(\n    `SELECT id, name, price FROM products\n     WHERE price < $1::numeric OR (price = $1::numeric AND id > $2)\n     ORDER BY price DESC, id\n     LIMIT $3`,\n    [price, id, limit + 1]\n  );\n\n  const items = rows.slice(0, limit);\n  const last = items.at(-1);\n  res.json({ items, next: rows.length > limit ? `${last.price}_${last.id}` : null });\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            11,
+            11
+          ],
+          "text": {
+            "sr": "Bez kursora krećemo od „beskonačne“ cene, pa isti upit služi i za prvu stranu.",
+            "en": "Without a cursor we start from an \"infinite\" price, so the same query serves the first page too."
+          }
+        },
+        {
+          "lines": [
+            12,
+            18
+          ],
+          "text": {
+            "sr": "Sledeći su jeftiniji, ili oni sa istom cenom i većim `id`. Samo poređenje cene bi preskočilo proizvode iste cene.",
+            "en": "Next are the cheaper ones, or those with the same price and a greater `id`. Comparing only the price would skip products with the same price."
+          }
+        },
+        {
+          "lines": [
+            20,
+            23
+          ],
+          "text": {
+            "sr": "Tražimo jedan red više nego što treba. Ako stigne, znamo da postoji nastavak, bez posebnog brojanja.",
+            "en": "We ask for one row more than needed. If it arrives, we know there is more, without separate counting."
+          }
+        }
+      ]
+    }
+  ]
+}

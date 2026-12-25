@@ -1,0 +1,64 @@
+{
+  "id": "file-tree-01",
+  "title": {
+    "sr": "Stablo foldera",
+    "en": "A folder tree"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "paths",
+    "recursion",
+    "files"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `printTree(paths)` koja od spiska putanja pravi tekst sa stablom.\n\nPravila:\n- svaki fajl i folder je u svom redu, uvučen za dva razmaka po nivou\n- ime foldera se završava kosom crtom\n- u svakom folderu idu prvo folderi, pa fajlovi, a unutar grupe po abecedi, poređenjem sa `<` i `>`\n- isti folder se piše samo jednom\n\nPutanje su oblika `src/lib/a.ts` i ne ponavljaju se. Redovi se spajaju sa `\\n`.\n\nPrimer: `printTree(['src/b.ts', 'readme.md', 'src/lib/a.ts'])` daje\n```\nsrc/\n  lib/\n    a.ts\n  b.ts\nreadme.md\n```",
+    "en": "Write a function `printTree(paths)` that makes a text with a tree from a list of paths.\n\nRules:\n- every file and folder is on its own line, indented by two spaces per level\n- the name of a folder ends with a slash\n- in every folder the folders go first, then the files, and within a group in alphabetical order, compared with `<` and `>`\n- the same folder is written only once\n\nPaths have the form `src/lib/a.ts` and do not repeat. The lines are joined with `\\n`.\n\nExample: `printTree(['src/b.ts', 'readme.md', 'src/lib/a.ts'])` gives\n```\nsrc/\n  lib/\n    a.ts\n  b.ts\nreadme.md\n```"
+  },
+  "starterCode": "function printTree(paths: string[]): string {\n  // your code\n  return 'not implemented';\n}",
+  "tests": "test({ sr: \"primer\", en: \"the example\" }, async () => {\n  expect(printTree(['src/b.ts', 'readme.md', 'src/lib/a.ts'])).toBe('src/\\n  lib/\\n    a.ts\\n  b.ts\\nreadme.md');\n});\ntest({ sr: \"samo fajlovi\", en: \"only files\" }, async () => {\n  expect(printTree(['b', 'a'])).toBe('a\\nb');\n});",
+  "hiddenTests": "test(\"a folder that is not listed together, deep, empty\", async () => {\n  expect(printTree(['a/1', 'b/1', 'a/2'])).toBe('a/\\n  1\\n  2\\nb/\\n  1');\n  expect(printTree(['x/y/z/w'])).toBe('x/\\n  y/\\n    z/\\n      w');\n  expect(printTree(['z/f', 'a', 'm/f'])).toBe('m/\\n  f\\nz/\\n  f\\na');\n  expect(printTree([])).toBe('');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Stablo od Map-a, pa ispis",
+        "en": "A tree of Maps, then printing"
+      },
+      "code": "type Folder = Map<string, Folder | null>;\n\nfunction buildTree(paths: string[]): Folder {\n  const root: Folder = new Map();\n  for (const path of paths) {\n    const parts = path.split('/');\n    const file = parts.pop()!;\n    let folder = root;\n    for (const part of parts) {\n      if (!folder.has(part)) folder.set(part, new Map());\n      folder = folder.get(part)!;\n    }\n    folder.set(file, null);\n  }\n  return root;\n}\n\nfunction linesOf(folder: Folder, indent: string): string[] {\n  const entries = [...folder].sort(\n    ([a, inA], [b, inB]) => Number(inA === null) - Number(inB === null) || (a < b ? -1 : 1),\n  );\n  return entries.flatMap(([name, inner]) =>\n    inner ? [`${indent}${name}/`, ...linesOf(inner, `${indent}  `)] : [indent + name],\n  );\n}\n\nfunction printTree(paths: string[]): string {\n  return linesOf(buildTree(paths), '').join('\\n');\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Folder je `Map` imena na sadržaj, a fajl je `null`. Tip se poziva na samog sebe, jer folder može da sadrži folder.",
+            "en": "A folder is a `Map` from a name to its content, and a file is `null`. The type refers to itself, because a folder can contain a folder."
+          }
+        },
+        {
+          "lines": [
+            8,
+            16
+          ],
+          "text": {
+            "sr": "Spuštamo se deo po deo i usput pravimo foldere koji još ne postoje.",
+            "en": "We go down part by part and make the folders that do not exist yet on the way."
+          }
+        },
+        {
+          "lines": [
+            18,
+            29
+          ],
+          "text": {
+            "sr": "Prvo poredimo da li je folder (`false` oduzeto od `true` daje 1), pa tek onda ime.",
+            "en": "First we compare whether it is a folder (`true` minus `false` gives 1), and only then the name."
+          }
+        }
+      ]
+    }
+  ]
+}

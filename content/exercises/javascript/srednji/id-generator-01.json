@@ -1,0 +1,53 @@
+{
+  "id": "id-generator-01",
+  "title": {
+    "sr": "Generator brojeva računa",
+    "en": "An invoice number generator"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "iterators",
+    "loops"
+  ],
+  "description": {
+    "sr": "Generator je funkcija koja može da stane i kasnije nastavi. Piše se sa `function*`, a `yield` predaje jednu vrednost i čeka da neko zatraži sledeću. Zato petlja u generatoru sme da bude beskonačna.\n\nNapiši generator `invoiceIds(prefix, start)` koji redom daje brojeve računa: `prefix`, crtica i broj sa **najmanje** 4 cifre, dopunjen nulama.\n\nPravila:\n- brojevi kreću od `start` i rastu za 1, bez kraja\n- ako se `start` ne navede, kreće se od 1\n- svaki generator broji za sebe\n\nPrimer:\n```\nconst ids = invoiceIds('INV');\nids.next().value; // 'INV-0001'\nids.next().value; // 'INV-0002'\n\ninvoiceIds('A', 99).next().value;    // 'A-0099'\ninvoiceIds('A', 12345).next().value; // 'A-12345'\n```",
+    "en": "A generator is a function that can stop and continue later. It is written with `function*`, and `yield` hands over one value and waits until someone asks for the next. That is why a loop in a generator may be endless.\n\nWrite a generator `invoiceIds(prefix, start)` that gives invoice numbers in order: `prefix`, a dash and a number with **at least** 4 digits, padded with zeros.\n\nRules:\n- the numbers start from `start` and go up by 1, without an end\n- if `start` is not given, it starts from 1\n- every generator counts on its own\n\nExample:\n```\nconst ids = invoiceIds('INV');\nids.next().value; // 'INV-0001'\nids.next().value; // 'INV-0002'\n\ninvoiceIds('A', 99).next().value;    // 'A-0099'\ninvoiceIds('A', 12345).next().value; // 'A-12345'\n```"
+  },
+  "starterCode": "function* invoiceIds(prefix, start) {\n  // your code\n}",
+  "tests": "test({ sr: \"brojevi idu redom\", en: \"the numbers go in order\" }, async () => {\n  const ids = invoiceIds('INV');\n  expect([ids.next().value, ids.next().value, ids.next().value]).toEqual(['INV-0001', 'INV-0002', 'INV-0003']);\n});\ntest({ sr: \"zadat početak\", en: \"a given start\" }, async () => {\n  expect(invoiceIds('A', 99).next().value).toBe('A-0099');\n});",
+  "hiddenTests": "test(\"long numbers, separate generators, no end\", async () => {\n  const a = invoiceIds('A', 9999);\n  const b = invoiceIds('B');\n  expect([a.next().value, a.next().value, b.next().value]).toEqual(['A-9999', 'A-10000', 'B-0001']);\n  let last;\n  for (let i = 0; i < 500; i++) last = b.next();\n  expect(last).toEqual({ value: 'B-0501', done: false });\n});\ntest(\"works with for...of\", async () => {\n  const seen = [];\n  for (const id of invoiceIds('X', 0)) { seen.push(id); if (seen.length === 2) break; }\n  expect(seen).toEqual(['X-0000', 'X-0001']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Beskonačna petlja",
+        "en": "An endless loop"
+      },
+      "code": "function* invoiceIds(prefix, start = 1) {\n  for (let number = start; ; number++) {\n    yield `${prefix}-${String(number).padStart(4, '0')}`;\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Petlja nema uslov za kraj. Program ipak ne staje, jer se posle svakog `yield` čeka sledeći zahtev.",
+            "en": "The loop has no end condition. The program still does not hang, because after every `yield` it waits for the next request."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "`padStart` dodaje nule samo dok tekst ne dostigne 4 znaka, pa duži broj ostaje ceo.",
+            "en": "`padStart` adds zeros only until the text reaches 4 characters, so a longer number stays whole."
+          }
+        }
+      ]
+    }
+  ]
+}

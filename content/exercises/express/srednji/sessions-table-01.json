@@ -1,0 +1,68 @@
+{
+  "id": "sessions-table-01",
+  "title": {
+    "sr": "Prijave u bazi",
+    "en": "Sign-ins in the database"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "security",
+    "crud",
+    "dates"
+  ],
+  "description": {
+    "sr": "Kad se prijave čuvaju u memoriji, nestanu pri svakom pokretanju servera. Zato su u tabeli, koju testovi prave ovako:\n\n```sql\nCREATE TABLE sessions (\n  token text PRIMARY KEY,\n  customer_id integer NOT NULL REFERENCES customers (id),\n  expires_at bigint NOT NULL\n)\n```\n\n`createApp({ now, newToken })` dobija sat (milisekunde) i funkciju za nov token. Token stiže u zaglavlju `X-Token`. Napiši:\n- `POST /sessions` sa `{ email }` → 201 i `{ token }`; prijava važi 1000 ms. Nepoznat mejl → 401. (Lozinku ovde preskačemo.)\n- `GET /me` → `{ id, name }` prijavljenog kupca; svaki takav zahtev produžava prijavu na 1000 ms od tog trenutka\n- `DELETE /sessions` → 204; briše **sve** prijave tog kupca\n\nBez važećeg tokena `GET /me` i `DELETE /sessions` vraćaju 401. Telo svake greške 401 je `{ error: 'Please sign in' }`. Tačno u trenutku isteka prijava više ne važi.\n\nPrimer: prijava u 0, `GET /me` u 900 → 200, `GET /me` u 1800 → 200, `GET /me` u 2800 → 401.",
+    "en": "When sign-ins are kept in memory, they disappear every time the server starts. So they are in a table, which the tests create like this:\n\n```sql\nCREATE TABLE sessions (\n  token text PRIMARY KEY,\n  customer_id integer NOT NULL REFERENCES customers (id),\n  expires_at bigint NOT NULL\n)\n```\n\n`createApp({ now, newToken })` gets a clock (milliseconds) and a function for a new token. The token arrives in the header `X-Token`. Write:\n- `POST /sessions` with `{ email }` → 201 and `{ token }`; the sign-in is valid for 1000 ms. An unknown email → 401. (We skip the password here.)\n- `GET /me` → `{ id, name }` of the signed-in customer; every such request extends the sign-in to 1000 ms from that moment\n- `DELETE /sessions` → 204; deletes **all** sign-ins of that customer\n\nWithout a valid token `GET /me` and `DELETE /sessions` return 401. The body of every 401 error is `{ error: 'Please sign in' }`. Exactly at the moment of expiry the sign-in is no longer valid.\n\nExample: a sign-in at 0, `GET /me` at 900 → 200, `GET /me` at 1800 → 200, `GET /me` at 2800 → 401."
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\n\nfunction createApp({ now, newToken }) {\n  const app = express();\n  const pool = new Pool();\n  app.use(express.json());\n\n  // your code\n\n  return app;\n}",
+  "tests": "const setup = async () => { await db.query('CREATE TABLE sessions (token text PRIMARY KEY, customer_id integer NOT NULL REFERENCES customers (id), expires_at bigint NOT NULL)'); const clock = { time: 0 }; let n = 0; const deps = { now: () => clock.time, newToken: () => 't' + ++n }; const app = createApp(deps); return { clock, deps, login: async (email) => { const res = await request(app).post('/sessions').send({ email }); return res.body.token ?? [res.status, res.body.error]; }, me: async (token, a = app) => { let r = request(a).get('/me'); if (token) r = r.set('X-Token', token); const res = await r; return res.status === 200 ? res.body : res.status; }, logout: async (token) => (await request(app).delete('/sessions').set('X-Token', token)).status }; };\ntest({ sr: \"prijava\", en: \"signing in\" }, async () => {\n  const { login, me } = await setup();\n  expect(await login('ana@example.com')).toBe('t1');\n  expect(await me('t1')).toEqual({ id: 1, name: 'Ana' });\n  expect(await login('nobody@example.com')).toEqual([401, 'Please sign in']);\n  expect([await me('t9'), await me()]).toEqual([401, 401]);\n});\ntest({ sr: \"produžavanje i istek\", en: \"extending and expiry\" }, async () => {\n  const { login, me, clock } = await setup();\n  await login('ana@example.com');\n  clock.time = 900; expect((await me('t1')).name).toBe('Ana');\n  clock.time = 1800; expect((await me('t1')).name).toBe('Ana');\n  clock.time = 2800; expect(await me('t1')).toBe(401);\n});",
+  "hiddenTests": "test(\"signing out everywhere, others stay, a new server, a large clock\", async () => {\n  const { login, me, logout, clock, deps } = await setup();\n  clock.time = 1_760_000_000_000;\n  await login('ana@example.com'); await login('ana@example.com'); await login('marko@example.com');\n  expect((await me('t1', createApp(deps))).name).toBe('Ana');\n  expect(await logout('t1')).toBe(204);\n  expect([await me('t1'), await me('t2'), (await me('t3')).name]).toEqual([401, 401, 'Marko']);\n  expect(await logout('t1')).toBe(401);\n  clock.time += 1000;\n  expect(await logout('t3')).toBe(401);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Provera i produženje u jednom upitu",
+        "en": "Checking and extending in one query"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\n\nconst SESSION_MS = 1000;\n\nfunction createApp({ now, newToken }) {\n  const app = express();\n  const pool = new Pool();\n  app.use(express.json());\n  const deny = (res) => res.status(401).json({ error: 'Please sign in' });\n\n  app.post('/sessions', async (req, res) => {\n    const { rows: [customer] } = await pool.query('SELECT id FROM customers WHERE email = $1', [req.body.email]);\n    if (!customer) return deny(res);\n    const token = newToken();\n    await pool.query('INSERT INTO sessions VALUES ($1, $2, $3)', [token, customer.id, now() + SESSION_MS]);\n    res.status(201).json({ token });\n  });\n\n  async function requireCustomer(req, res, next) {\n    const { rows: [customer] } = await pool.query(\n      `UPDATE sessions s SET expires_at = $2::bigint + $3::bigint\n       FROM customers c\n       WHERE s.token = $1 AND s.expires_at > $2::bigint AND c.id = s.customer_id\n       RETURNING c.id, c.name`,\n      [req.get('X-Token'), now(), SESSION_MS]\n    );\n    if (!customer) return deny(res);\n    req.customer = customer;\n    next();\n  }\n\n  app.get('/me', requireCustomer, (req, res) => {\n    res.json(req.customer);\n  });\n  app.delete('/sessions', requireCustomer, async (req, res) => {\n    await pool.query('DELETE FROM sessions WHERE customer_id = $1', [req.customer.id]);\n    res.status(204).end();\n  });\n\n  return app;\n}",
+      "note": {
+        "sr": "U pravoj aplikaciji se u bazu upisuje heš tokena, a ne sam token. Ko dođe do kopije baze, tada ne može da uđe u tuđe naloge.",
+        "en": "In a real application a hash of the token is stored, not the token itself. Then whoever gets a copy of the database cannot get into other people's accounts."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            18
+          ],
+          "text": {
+            "sr": "Trajanje prijave na jednom mestu.",
+            "en": "The length of a sign-in in one place."
+          }
+        },
+        {
+          "lines": [
+            20,
+            35
+          ],
+          "text": {
+            "sr": "`UPDATE ... RETURNING` u jednom koraku proverava rok, produžava ga i vraća kupca. Istekla prijava ne odgovara uslovu, pa se ne može oživeti.",
+            "en": "`UPDATE ... RETURNING` checks the expiry, extends it and returns the customer in one step. An expired sign-in does not meet the condition, so it cannot be brought back to life."
+          }
+        },
+        {
+          "lines": [
+            36,
+            42
+          ],
+          "text": {
+            "sr": "Brišemo po kupcu, a ne po tokenu: tako se odjavljuju i njegovi drugi uređaji.",
+            "en": "We delete by customer, not by token: that signs out their other devices too."
+          }
+        }
+      ]
+    }
+  ]
+}

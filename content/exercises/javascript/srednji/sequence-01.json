@@ -1,0 +1,48 @@
+{
+  "id": "sequence-01",
+  "title": {
+    "sr": "Poslovi jedan po jedan",
+    "en": "Jobs one by one"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "async",
+    "promises",
+    "loops"
+  ],
+  "description": {
+    "sr": "Napiši `async` funkciju `runInSequence(tasks)` koja izvršava poslove **jedan po jedan** i vraća niz njihovih rezultata.\n\n`tasks` je niz funkcija, a svaka vraća promise.\n\nPravila:\n- sledeći posao kreće tek kad se prethodni završi\n- rezultati idu redom poslova\n- ako neki posao ne uspe, sledeći se ne pokreću, a greška se prosleđuje\n- za prazan niz rezultat je prazan niz\n\nPrimeri:\n- `await runInSequence([async () => 1, async () => 2])` → `[1, 2]`\n- `await runInSequence([])` → `[]`\n- drugi od tri posla baci grešku `x` → funkcija odbija sa greškom `x`, a treći posao se ne poziva",
+    "en": "Write an `async` function `runInSequence(tasks)` that runs jobs **one by one** and returns an array of their results.\n\n`tasks` is an array of functions, and each returns a promise.\n\nRules:\n- the next job starts only when the previous one is finished\n- the results are in the order of the jobs\n- if a job fails, the next ones are not started, and the error is passed on\n- for an empty array the result is an empty array\n\nExamples:\n- `await runInSequence([async () => 1, async () => 2])` → `[1, 2]`\n- `await runInSequence([])` → `[]`\n- the second of three jobs throws the error `x` → the function rejects with the error `x`, and the third job is not called"
+  },
+  "starterCode": "async function runInSequence(tasks) {\n  // your code\n}",
+  "tests": "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\ntest({ sr: \"rezultati redom\", en: \"results in order\" }, async () => {\n  expect(await runInSequence([async () => 1, async () => 2])).toEqual([1, 2]);\n});\ntest({ sr: \"sledeći čeka prethodni\", en: \"the next one waits for the previous\" }, async () => {\n  const log = [];\n  const job = (name, ms) => async () => { log.push(`${name} start`); await wait(ms); log.push(`${name} end`); return name; };\n  expect(await runInSequence([job('a', 30), job('b', 5)])).toEqual(['a', 'b']);\n  expect(log).toEqual(['a start', 'a end', 'b start', 'b end']);\n});",
+  "hiddenTests": "test(\"an error stops the rest\", async () => {\n  let third = 0;\n  let message;\n  try { await runInSequence([async () => 1, async () => { throw new Error('x'); }, async () => { third++; }]); } catch (e) { message = e.message; }\n  expect(message).toBe('x');\n  expect(third).toBe(0);\n  expect(await runInSequence([])).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "for...of i await",
+        "en": "for...of and await"
+      },
+      "code": "async function runInSequence(tasks) {\n  const results = [];\n  for (const task of tasks) {\n    results.push(await task());\n  }\n  return results;\n}",
+      "note": {
+        "sr": "`forEach` i `map` ne čekaju `await`, pa bi sa njima svi poslovi krenuli odjednom.",
+        "en": "`forEach` and `map` do not wait for `await`, so with them all the jobs would start at once."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "`await` u petlji zaustavlja petlju dok posao ne završi. Tek onda se poziva sledeća funkcija.",
+            "en": "`await` in a loop stops the loop until the job is done. Only then is the next function called."
+          }
+        }
+      ]
+    }
+  ]
+}

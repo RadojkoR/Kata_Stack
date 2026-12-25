@@ -1,0 +1,69 @@
+{
+  "id": "translations-context-01",
+  "title": {
+    "sr": "Prevodi u aplikaciji",
+    "en": "Translations in an application"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "context",
+    "strings",
+    "objects"
+  ],
+  "description": {
+    "sr": "Napiši `LanguageProvider({ messages, initial, children })` i hook `useTranslation()`.\n\n`messages` je objekat: jezik → ključevi i tekstovi, npr. `{ en: { cart: 'You have {count} items' }, sr: {...} }`.\n\n`useTranslation()` vraća `{ t, language, setLanguage, languages }`:\n- `t(key)` → tekst na trenutnom jeziku\n- `t(key, { count: 3 })` → zamenjuje `{count}` u tekstu, i kad se pojavi više puta; ono za šta nema vrednosti ostaje kako jeste\n- ključ kojeg nema na tom jeziku se uzima iz `en`, a ako ga nema ni tamo, vraća se sam ključ\n- ako tekst ima oblik `{ one, other }`, bira se po `count`: `one` za 1, inače `other`\n- `languages` je niz svih jezika iz `messages`\n\n`setLanguage` sa nepoznatim jezikom ne radi ništa.\n\nPrimer: `items: { one: '{count} item', other: '{count} items' }` → `t('items', { count: 1 })` → `1 item`",
+    "en": "Write `LanguageProvider({ messages, initial, children })` and a hook `useTranslation()`.\n\n`messages` is an object: language → keys and texts, such as `{ en: { cart: 'You have {count} items' }, sr: {...} }`.\n\n`useTranslation()` returns `{ t, language, setLanguage, languages }`:\n- `t(key)` → the text in the current language\n- `t(key, { count: 3 })` → replaces `{count}` in the text, even when it appears several times; anything without a value stays as it is\n- a key missing in that language is taken from `en`, and if it is not there either, the key itself is returned\n- if a text has the form `{ one, other }`, it is chosen by `count`: `one` for 1, otherwise `other`\n- `languages` is an array of all languages from `messages`\n\n`setLanguage` with an unknown language does nothing.\n\nExample: `items: { one: '{count} item', other: '{count} items' }` → `t('items', { count: 1 })` → `1 item`"
+  },
+  "preview": "<LanguageProvider initial=\"en\" messages={{ en: { hello: 'Hello, {name}!' }, sr: { hello: 'Zdravo, {name}!' } }}><Greeting name=\"Ana\" /></LanguageProvider>",
+  "starterCode": "import { createContext, useContext, useState } from 'react';\n\nfunction LanguageProvider({ messages, initial, children }) {\n  // your code\n  return children;\n}\n\nfunction useTranslation() {\n  // your code\n  return { t: (key) => key, language: 'en', setLanguage() {}, languages: [] };\n}\n\nfunction Greeting({ name }) {\n  const { t, language, setLanguage, languages } = useTranslation();\n  return (\n    <div>\n      <p>{t('hello', { name })}</p>\n      {languages.map((lang) => (\n        <button key={lang} disabled={lang === language} onClick={() => setLanguage(lang)}>\n          {lang}\n        </button>\n      ))}\n    </div>\n  );\n}",
+  "tests": "const MESSAGES = { en: { hello: 'Hello, {name}!', items: { one: '{count} item', other: '{count} items' }, only: 'English only', twice: '{a} and {a}, {b}' }, sr: { hello: 'Zdravo, {name}!', items: { one: '{count} stavka', other: '{count} stavki' } } };\nconst setup = async (initial = 'en') => { let api; function Probe() { api = useTranslation(); return null; } await render(<LanguageProvider messages={MESSAGES} initial={initial}><Greeting name=\"Ana\" /><Probe /></LanguageProvider>); return () => api; };\ntest({ sr: \"promena jezika\", en: \"changing the language\" }, async () => {\n  await setup();\n  screen.getByText('Hello, Ana!');\n  await user.click(screen.getByRole('button', { name: 'sr' }));\n  screen.getByText('Zdravo, Ana!');\n  expect(screen.getByRole('button', { name: 'sr' }).disabled).toBe(true);\n});\ntest({ sr: \"broj i nedostajući ključ\", en: \"a number and a missing key\" }, async () => {\n  const api = await setup('sr');\n  const { t } = api();\n  expect([t('items', { count: 1 }), t('items', { count: 5 }), t('items', { count: 0 })]).toEqual(['1 stavka', '5 stavki', '0 stavki']);\n  expect([t('only'), t('nothing.here')]).toEqual(['English only', 'nothing.here']);\n});",
+  "hiddenTests": "test(\"repeated and missing values, zero, special characters, an unknown language\", async () => {\n  const api = await setup();\n  const { t } = api();\n  expect([t('twice', { a: 'x' }), t('twice', { a: 0, b: '$&' }), t('hello')]).toEqual(['x and x, {b}', '0 and 0, $&', 'Hello, {name}!']);\n  expect(t('toString')).toBe('toString');\n  await React.act(async () => api().setLanguage('de'));\n  expect([api().language, api().languages]).toEqual(['en', ['en', 'sr']]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Kontekst i zamena u tekstu",
+        "en": "A context and replacing in the text"
+      },
+      "code": "import { createContext, useContext, useState } from 'react';\n\nconst LanguageContext = createContext(null);\n\nfunction translate(messages, language, key, values = {}) {\n  const source = [messages[language], messages.en].find((texts) => texts && Object.hasOwn(texts, key));\n  if (!source) return key;\n  const message = source[key];\n  const text = typeof message === 'string' ? message : values.count === 1 ? message.one : message.other;\n  return text.replace(/\\{(\\w+)\\}/g, (match, name) => String(values[name] ?? match));\n}\n\nfunction LanguageProvider({ messages, initial, children }) {\n  const [language, setLanguage] = useState(initial);\n  const value = {\n    language,\n    languages: Object.keys(messages),\n    setLanguage: (next) => {\n      if (Object.hasOwn(messages, next)) setLanguage(next);\n    },\n    t: (key, values) => translate(messages, language, key, values),\n  };\n  return <LanguageContext value={value}>{children}</LanguageContext>;\n}\n\nfunction useTranslation() {\n  return useContext(LanguageContext);\n}\n\nfunction Greeting({ name }) {\n  const { t, language, setLanguage, languages } = useTranslation();\n  return (\n    <div>\n      <p>{t('hello', { name })}</p>\n      {languages.map((lang) => (\n        <button key={lang} disabled={lang === language} onClick={() => setLanguage(lang)}>\n          {lang}\n        </button>\n      ))}\n    </div>\n  );\n}",
+      "note": {
+        "sr": "Srpski ima tri oblika: 1 stavka, 2 stavke, 5 stavki. `new Intl.PluralRules('sr').select(n)` kaže koji treba.",
+        "en": "Serbian has three forms: 1 stavka, 2 stavke, 5 stavki. `new Intl.PluralRules('sr').select(n)` tells which one is needed."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Traženje teksta je redom: trenutni jezik, engleski, pa sam ključ. `hasOwn` sprečava da ključ `toString` nađe ugrađenu metodu.",
+            "en": "The text is looked up in order: the current language, English, then the key itself. `hasOwn` prevents the key `toString` from finding a built-in method."
+          }
+        },
+        {
+          "lines": [
+            10,
+            28
+          ],
+          "text": {
+            "sr": "Zamena ide preko funkcije, pa ni vrednost kao što je `$&` nema posebno značenje. Nepoznato ime vraćamo neizmenjeno, da se greška primeti.",
+            "en": "The replacement goes through a function, so even a value such as `$&` has no special meaning. We return an unknown name unchanged, so that the mistake is noticed."
+          }
+        },
+        {
+          "lines": [
+            30,
+            42
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

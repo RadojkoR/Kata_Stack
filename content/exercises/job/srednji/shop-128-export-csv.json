@@ -1,0 +1,104 @@
+{
+  "id": "shop-128-export-csv",
+  "title": {
+    "sr": "Izvoz porudžbina za Excel",
+    "en": "Exporting orders for Excel"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "routing",
+    "strings",
+    "http",
+    "joins"
+  ],
+  "type": "ticket",
+  "key": "SHOP-128",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Mira, finansije**\n\n„Svakog ponedeljka prepisujem porudžbine u Excel. Može li dugme koje mi da ceo spisak kao fajl?“\n\nDugme će praviti neko drugi; tebi treba adresa `GET /orders/export.csv`. U `routes/orders.js` već postoji `GET /orders/:id`.\n\nCSV je običan tekst: jedan red po porudžbini, polja odvojena zarezom.\n\nGotovo je kad:\n- prvi red je `id,date,customer,total`, a zatim sve porudžbine po `id`; redovi su razdvojeni sa `\\n`\n- `date` je u obliku `2025-01-10`, a `total` je zbir cena puta količina; porudžbina bez stavki ima 0\n- polje koje sadrži zarez, navodnik ili nov red stavlja se u navodnike, a navodnik u njemu se udvostručuje: `Ana \"Ani\" P.` → `\"Ana \"\"Ani\"\" P.\"`\n- ime koje počinje sa `=`, `+`, `-` ili `@` dobija `'` ispred, da ga Excel ne bi izvršio kao formulu: `=1+1` → `'=1+1`\n- zaglavlje `Content-Type` počinje sa `text/csv`, a `Content-Disposition` je `attachment; filename=orders.csv` (ime može i u navodnicima), pa pregledač preuzme fajl\n- `GET /orders/1` i dalje radi\n\nPrimer prva dva reda:\n\n```\nid,date,customer,total\n1,2025-01-10,Ana,940\n```",
+    "en": "**Requested by: Mira, finance**\n\n\"Every Monday I copy the orders into Excel by hand. Could there be a button that gives me the whole list as a file?\"\n\nSomeone else will make the button; you need the address `GET /orders/export.csv`. In `routes/orders.js` there already is `GET /orders/:id`.\n\nCSV is plain text: one row per order, fields separated by a comma.\n\nDone when:\n- the first row is `id,date,customer,total`, and then all orders by `id`; rows are separated with `\\n`\n- `date` has the form `2025-01-10`, and `total` is the sum of price times quantity; an order without items has 0\n- a field that contains a comma, a quote or a new line is put in quotes, and a quote inside it is doubled: `Ana \"Ani\" P.` → `\"Ana \"\"Ani\"\" P.\"`\n- a name that starts with `=`, `+`, `-` or `@` gets a `'` in front, so that Excel does not run it as a formula: `=1+1` → `'=1+1`\n- the header `Content-Type` starts with `text/csv`, and `Content-Disposition` is `attachment; filename=orders.csv` (the name can be in quotes too), so the browser downloads the file\n- `GET /orders/1` still works\n\nAn example of the first two rows:\n\n```\nid,date,customer,total\n1,2025-01-10,Ana,940\n```"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst orders = require('./routes/orders');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/orders', orders);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/orders.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst exportCsv = () => request(createApp()).get('/orders/export.csv');\nconst rows = (res) => res.text.trim().split('\\n');\ntest({ sr: 'zaglavlje i sve porudžbine', en: 'the header and all orders' }, async () => {\n  const res = await exportCsv();\n  expect(res.status).toBe(200);\n  expect(rows(res)).toEqual(['id,date,customer,total', '1,2025-01-10,Ana,940', '2,2025-01-15,Marko,80', '3,2025-02-03,Ana,200', '4,2025-02-20,Jelena,100', '5,2025-03-05,Ivan,300', '6,2025-03-12,Ana,100', '7,2025-03-12,Marko,900']);\n});\ntest({ sr: 'fajl za preuzimanje', en: 'a file to download' }, async () => {\n  const res = await exportCsv();\n  expect(res.headers['content-type']).toContain('text/csv');\n  expect(res.headers['content-disposition'].replaceAll('\"', '')).toBe('attachment; filename=orders.csv');\n});\ntest({ sr: 'jedna porudžbina i dalje radi', en: 'one order still works' }, async () => {\n  expect((await request(createApp()).get('/orders/1')).body).toEqual({ id: 1, status: 'paid' });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Upit i pravilo za jedno polje",
+        "en": "A query and a rule for one field"
+      },
+      "files": [
+        {
+          "name": "routes/orders.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nfunction toCell(value) {\n  let text = String(value);\n  if (/^[=+\\-@]/.test(text)) text = `'${text}`;\n  return /[\",\\n]/.test(text) ? `\"${text.replaceAll('\"', '\"\"')}\"` : text;\n}\n\nrouter.get('/export.csv', async (req, res) => {\n  const { rows } = await pool.query(\n    `SELECT o.id, to_char(o.order_date, 'YYYY-MM-DD') AS date, c.name AS customer,\n       coalesce(sum(p.price * oi.quantity), 0) AS total\n     FROM orders o\n     JOIN customers c ON c.id = o.customer_id\n     LEFT JOIN order_items oi ON oi.order_id = o.id\n     LEFT JOIN products p ON p.id = oi.product_id\n     GROUP BY o.id, c.name\n     ORDER BY o.id`\n  );\n  const columns = ['id', 'date', 'customer', 'total'];\n  const lines = rows.map((row) => columns.map((column) => toCell(row[column])).join(','));\n  res.attachment('orders.csv').type('text/csv').send([columns.join(','), ...lines].join('\\n'));\n});\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, status FROM orders WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Order not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Kupac sam bira svoje ime, pa bi formula u njemu mogla da se izvrši na Mirinom računaru. Zato se podaci čuvaju i kad izlaze iz aplikacije, a ne samo kad ulaze.",
+        "en": "Customers choose their own names, so a formula in one could run on Mira's computer. That is why data is protected when leaving the application too, not only when entering."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            6,
+            10
+          ],
+          "text": {
+            "sr": "Pravila za jedno polje su na jednom mestu. Prvo se čuva od formule, pa se tek onda proverava da li trebaju navodnici.",
+            "en": "The rules for one field are in one place. First it is protected from formulas, and only then checked for quotes."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            12,
+            12
+          ],
+          "text": {
+            "sr": "Ova ruta mora da stoji iznad `/:id`. Inače bi Express `export.csv` shvatio kao broj porudžbine.",
+            "en": "This route has to be above `/:id`. Otherwise Express would take `export.csv` for an order number."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            13,
+            22
+          ],
+          "text": {
+            "sr": "`to_char` daje datum kao tekst, bez sata i vremenske zone. `LEFT JOIN` i `coalesce` čuvaju porudžbine bez stavki.",
+            "en": "`to_char` gives the date as text, without the hour and the time zone. `LEFT JOIN` and `coalesce` keep the orders without items."
+          }
+        },
+        {
+          "file": "routes/orders.js",
+          "lines": [
+            23,
+            26
+          ],
+          "text": {
+            "sr": "Kolone se nabrajaju jednom, pa zaglavlje i redovi ne mogu da se raziđu. `attachment` postavlja `Content-Disposition` i tip prema imenu fajla.",
+            "en": "The columns are listed once, so the header and the rows cannot get out of step. `attachment` sets `Content-Disposition` and the type from the file name."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('commas, quotes, new lines and formulas in a name', async () => {\n  for (const [name, cell] of [['Petar, Nis', '\"Petar, Nis\"'], ['Ana \"Ani\" P.', '\"Ana \"\"Ani\"\" P.\"'], ['Two\\nrows', '\"Two\\nrows\"'], ['=1+1', \"'=1+1\"], ['@sum', \"'@sum\"], ['-5', \"'-5\"], ['+a, b', `\"'+a, b\"`], ['O=K', 'O=K']]) {\n    await db.query('UPDATE customers SET name = $1 WHERE id = 4', [name]);\n    expect((await exportCsv()).text).toContain(`\\n5,2025-03-05,${cell},300`);\n  }\n});\ntest('an order without items', async () => {\n  await db.query(\"INSERT INTO orders VALUES (8, 6, '2025-12-31', 'new')\");\n  expect(rows(await exportCsv()).at(-1)).toBe('8,2025-12-31,Petar,0');\n});"
+}

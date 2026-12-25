@@ -1,0 +1,54 @@
+{
+  "id": "order-json-01",
+  "title": {
+    "sr": "Porudžbina kao JSON",
+    "en": "An order as JSON"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "json",
+    "joins",
+    "aggregation"
+  ],
+  "description": {
+    "sr": "API treba da vrati porudžbinu zajedno sa stavkama. Baza može odmah da napravi JSON.\n\nKolone, ovim redom: `id`, `items`, za sve porudžbine kupca sa `id` 1.\n\n`items` je `jsonb` niz objekata sa poljima `name` i `qty`, redom po `id` proizvoda. Porudžbina bez stavki ima prazan niz `[]`.\n\n- `JSONB_BUILD_OBJECT('a', 1, 'b', 2)` pravi objekat `{\"a\": 1, \"b\": 2}`\n- `JSONB_AGG(vrednost)` pravi niz od svih redova grupe\n\nRedovi idu po `id`.\n\nRezultat:\n```\nid | items\n1 | [{\"qty\": 1, \"name\": \"Laptop\"}, {\"qty\": 2, \"name\": \"Mouse\"}]\n3 | [{\"qty\": 1, \"name\": \"Monitor\"}]\n6 | [{\"qty\": 2, \"name\": \"Keyboard\"}]\n```",
+    "en": "An API should return an order together with its items. The database can make the JSON right away.\n\nThe columns, in this order: `id`, `items`, for all orders of the customer with the `id` 1.\n\n`items` is a `jsonb` array of objects with the fields `name` and `qty`, in the order of the product `id`. An order without items has an empty array `[]`.\n\n- `JSONB_BUILD_OBJECT('a', 1, 'b', 2)` makes the object `{\"a\": 1, \"b\": 2}`\n- `JSONB_AGG(value)` makes an array from all rows of the group\n\nThe rows go by `id`.\n\nThe result:\n```\nid | items\n1 | [{\"qty\": 1, \"name\": \"Laptop\"}, {\"qty\": 2, \"name\": \"Mouse\"}]\n3 | [{\"qty\": 1, \"name\": \"Monitor\"}]\n6 | [{\"qty\": 2, \"name\": \"Keyboard\"}]\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"stavke kao JSON\",\"en\":\"items as JSON\"},\"columns\":[\"id\",\"items\"],\"rows\":[[1,\"[{\\\"qty\\\": 1, \\\"name\\\": \\\"Laptop\\\"}, {\\\"qty\\\": 2, \\\"name\\\": \\\"Mouse\\\"}]\"],[3,\"[{\\\"qty\\\": 1, \\\"name\\\": \\\"Monitor\\\"}]\"],[6,\"[{\\\"qty\\\": 2, \\\"name\\\": \\\"Keyboard\\\"}]\"]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"an order without items\",\"setup\":\"INSERT INTO orders VALUES (8, 1, '2025-04-01', 'new'); INSERT INTO order_items VALUES (6, 1, 1);\",\"columns\":[\"id\",\"items\"],\"rows\":[[1,\"[{\\\"qty\\\": 1, \\\"name\\\": \\\"Laptop\\\"}, {\\\"qty\\\": 2, \\\"name\\\": \\\"Mouse\\\"}]\"],[3,\"[{\\\"qty\\\": 1, \\\"name\\\": \\\"Monitor\\\"}]\"],[6,\"[{\\\"qty\\\": 1, \\\"name\\\": \\\"Laptop\\\"}, {\\\"qty\\\": 2, \\\"name\\\": \\\"Keyboard\\\"}]\"],[8,\"[]\"]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "JSONB_AGG sa filterom",
+        "en": "JSONB_AGG with a filter"
+      },
+      "code": "SELECT o.id,\n  COALESCE(\n    JSONB_AGG(JSONB_BUILD_OBJECT('name', p.name, 'qty', i.quantity) ORDER BY p.id)\n      FILTER (WHERE p.id IS NOT NULL),\n    '[]'\n  ) AS items\nFROM orders o\nLEFT JOIN order_items i ON i.order_id = o.id\nLEFT JOIN products p ON p.id = i.product_id\nWHERE o.customer_id = 1\nGROUP BY o.id\nORDER BY o.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Kao kod svake grupe: jedna porudžbina, jedan red.",
+            "en": "As with any group: one order, one row."
+          }
+        },
+        {
+          "lines": [
+            4,
+            12
+          ],
+          "text": {
+            "sr": "Porudžbina bez stavki posle `LEFT JOIN` ima jedan red pun `NULL` vrednosti. `FILTER` ga izbacuje, rezultat je `NULL`, a `COALESCE` od njega pravi `[]`.",
+            "en": "An order without items has one row full of `NULL` values after the `LEFT JOIN`. `FILTER` removes it, the result is `NULL`, and `COALESCE` turns it into `[]`."
+          }
+        }
+      ]
+    }
+  ]
+}

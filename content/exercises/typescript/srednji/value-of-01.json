@@ -1,0 +1,43 @@
+{
+  "id": "value-of-01",
+  "title": {
+    "sr": "Unija vrednosti objekta",
+    "en": "The union of an object's values"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "keyof",
+    "unions"
+  ],
+  "description": {
+    "sr": "Napiši tip `ValueOf<T>` koji daje uniju tipova **vrednosti** svih polja tipa `T`. (Za imena polja već postoji `keyof`.)\n\nČesto se koristi uz `typeof` nad objektom sa `as const`, da se vrednosti ne pišu dvaput.\n\nPrimeri:\n```ts\ndeclare const STATUS: { readonly New: 'new'; readonly Paid: 'paid' };\n\nValueOf<{ id: number; name: string }>; // string | number\nValueOf<typeof STATUS>; // 'new' | 'paid'\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write a type `ValueOf<T>` that gives the union of the types of the **values** of all fields of `T`. (For the names of the fields there is already `keyof`.)\n\nIt is often used with `typeof` on an object with `as const`, so the values are not written twice.\n\nExamples:\n```ts\ndeclare const STATUS: { readonly New: 'new'; readonly Paid: 'paid' };\n\nValueOf<{ id: number; name: string }>; // string | number\nValueOf<typeof STATUS>; // 'new' | 'paid'\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type ValueOf<T> = unknown;",
+  "tests": "declare const STATUS: { readonly New: 'new'; readonly Paid: 'paid' };\ntype Case1 = Expect<Equal<ValueOf<{ id: number; name: string }>, string | number>>;\ntype Case2 = Expect<Equal<ValueOf<typeof STATUS>, 'new' | 'paid'>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<ValueOf<{ a: 1 }>, 1>>;\ntype Case4 = Expect<Equal<ValueOf<{}>, never>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "T[keyof T]",
+        "en": "T[keyof T]"
+      },
+      "code": "type ValueOf<T> = T[keyof T];",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`T[K]` je tip polja `K`. Kad umesto jednog imena stoji unija svih imena, dobija se unija svih tipova.",
+            "en": "`T[K]` is the type of the field `K`. When there is a union of all names instead of one name, you get the union of all types."
+          }
+        }
+      ]
+    }
+  ]
+}

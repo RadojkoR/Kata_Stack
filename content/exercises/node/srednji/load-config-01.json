@@ -1,0 +1,74 @@
+{
+  "id": "load-config-01",
+  "title": {
+    "sr": "Podešavanja iz okruženja",
+    "en": "Settings from the environment"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "config",
+    "validation",
+    "errors"
+  ],
+  "description": {
+    "sr": "Server treba da stane odmah pri pokretanju ako podešavanja nisu dobra, i da kaže **sve** što ne valja.\n\nNapiši funkciju `loadConfig(env, spec)`. `env` je kao `process.env`: ime → tekst. `spec` za svako podešavanje kaže odakle dolazi:\n\n- `env`: ime promenljive\n- `type`: `'string'`, `'number'` ili `'boolean'`\n- `default`: vrednost ako promenljiva ne postoji ili je prazan tekst; bez nje je podešavanje obavezno\n\nPretvaranje: broj mora da bude ispravan broj, a za `boolean` su dozvoljeni samo tekstovi `true` i `false`.\n\nRezultat je objekat sa pretvorenim vrednostima. Ako nešto ne valja, baca se jedna greška sa svim porukama spojenim sa `'; '`, redom iz `spec`:\n- `<ENV_IME> is missing`\n- `<ENV_IME> must be a number` ili `<ENV_IME> must be true or false`\n\nPrimer:\n```ts\nconst spec = {\n  port: { env: 'PORT', type: 'number', default: 3000 },\n  dbUrl: { env: 'DB_URL', type: 'string' },\n};\nloadConfig({ DB_URL: 'pg://x' }, spec); // { port: 3000, dbUrl: 'pg://x' }\nloadConfig({ PORT: 'abc' }, spec);      // greška: PORT must be a number; DB_URL is missing\n```",
+    "en": "A server should stop right at startup if the settings are not good, and say **everything** that is wrong.\n\nWrite a function `loadConfig(env, spec)`. `env` is like `process.env`: name → text. For every setting `spec` says where it comes from:\n\n- `env`: the name of the variable\n- `type`: `'string'`, `'number'` or `'boolean'`\n- `default`: the value if the variable does not exist or is an empty text; without it the setting is required\n\nConversion: a number must be a valid number, and for `boolean` only the texts `true` and `false` are allowed.\n\nThe result is an object with the converted values. If something is wrong, one error is thrown with all the messages joined with `'; '`, in the order of `spec`:\n- `<ENV_NAME> is missing`\n- `<ENV_NAME> must be a number` or `<ENV_NAME> must be true or false`\n\nExample:\n```ts\nconst spec = {\n  port: { env: 'PORT', type: 'number', default: 3000 },\n  dbUrl: { env: 'DB_URL', type: 'string' },\n};\nloadConfig({ DB_URL: 'pg://x' }, spec); // { port: 3000, dbUrl: 'pg://x' }\nloadConfig({ PORT: 'abc' }, spec);      // the error: PORT must be a number; DB_URL is missing\n```"
+  },
+  "starterCode": "type Value = string | number | boolean;\ntype Setting = { env: string; type: 'string' | 'number' | 'boolean'; default?: Value };\n\nfunction loadConfig(env: Record<string, string | undefined>, spec: Record<string, Setting>): Record<string, Value> {\n  // your code\n  return {};\n}",
+  "tests": "const SPEC: Record<string, Setting> = { port: { env: 'PORT', type: 'number', default: 3000 }, dbUrl: { env: 'DB_URL', type: 'string' }, debug: { env: 'DEBUG', type: 'boolean', default: false } };\nconst messageOf = (fn: () => unknown): string => { try { fn(); return 'no error'; } catch (e) { return (e as Error).message; } };\ntest({ sr: \"ispravna podešavanja\", en: \"valid settings\" }, async () => {\n  expect(loadConfig({ DB_URL: 'pg://x' }, SPEC)).toEqual({ port: 3000, dbUrl: 'pg://x', debug: false });\n  expect(loadConfig({ DB_URL: 'x', PORT: '80', DEBUG: 'true' }, SPEC)).toEqual({ port: 80, dbUrl: 'x', debug: true });\n});\ntest({ sr: \"sve greške\", en: \"all errors\" }, async () => {\n  expect(messageOf(() => loadConfig({ PORT: 'abc' }, SPEC))).toBe('PORT must be a number; DB_URL is missing');\n});",
+  "hiddenTests": "test(\"empty texts, false, zero, other booleans\", async () => {\n  expect(loadConfig({ DB_URL: 'x', PORT: '', DEBUG: 'false' }, SPEC)).toEqual({ port: 3000, dbUrl: 'x', debug: false });\n  expect(loadConfig({ DB_URL: 'x', PORT: '0' }, SPEC).port).toBe(0);\n  expect(messageOf(() => loadConfig({ DB_URL: '', DEBUG: 'yes' }, SPEC))).toBe('DB_URL is missing; DEBUG must be true or false');\n  expect(messageOf(() => loadConfig({ DB_URL: 'x', PORT: '80px' }, SPEC))).toBe('PORT must be a number');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Skupljanje grešaka",
+        "en": "Collecting the errors"
+      },
+      "code": "type Value = string | number | boolean;\ntype Setting = { env: string; type: 'string' | 'number' | 'boolean'; default?: Value };\n\nfunction convert(raw: string, { env, type }: Setting): Value {\n  if (type === 'number') {\n    if (Number.isNaN(Number(raw))) throw new Error(`${env} must be a number`);\n    return Number(raw);\n  }\n  if (type === 'boolean') {\n    if (raw !== 'true' && raw !== 'false') throw new Error(`${env} must be true or false`);\n    return raw === 'true';\n  }\n  return raw;\n}\n\nfunction loadConfig(env: Record<string, string | undefined>, spec: Record<string, Setting>): Record<string, Value> {\n  const config: Record<string, Value> = {};\n  const errors: string[] = [];\n  for (const [name, setting] of Object.entries(spec)) {\n    try {\n      const raw = env[setting.env] || undefined;\n      if (raw !== undefined) config[name] = convert(raw, setting);\n      else if (setting.default !== undefined) config[name] = setting.default;\n      else throw new Error(`${setting.env} is missing`);\n    } catch (error) {\n      errors.push((error as Error).message);\n    }\n  }\n  if (errors.length > 0) throw new Error(errors.join('; '));\n  return config;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            4,
+            18
+          ],
+          "text": {
+            "sr": "Pretvara jednu vrednost ili baca grešku sa porukom. `Number('80px')` je `NaN`, dok bi `parseInt` vratio 80 i sakrio grešku.",
+            "en": "Converts one value or throws an error with a message. `Number('80px')` is `NaN`, while `parseInt` would return 80 and hide the mistake."
+          }
+        },
+        {
+          "lines": [
+            19,
+            20
+          ],
+          "text": {
+            "sr": "Grešku jednog podešavanja hvatamo i idemo dalje, da bi na kraju bile prijavljene sve.",
+            "en": "We catch the error of one setting and go on, so that in the end all of them are reported."
+          }
+        },
+        {
+          "lines": [
+            21,
+            31
+          ],
+          "text": {
+            "sr": "`||` je ovde namerno: i prazan tekst znači da promenljiva nije podešena.",
+            "en": "The `||` is on purpose here: an empty text also means that the variable is not set."
+          }
+        }
+      ]
+    }
+  ]
+}

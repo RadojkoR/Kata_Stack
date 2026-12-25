@@ -1,0 +1,68 @@
+{
+  "id": "dependency-order-01",
+  "title": {
+    "sr": "Redosled po zavisnostima",
+    "en": "An order by dependencies"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "algorithms",
+    "sets",
+    "recursion"
+  ],
+  "description": {
+    "sr": "Delovi programa zavise jedni od drugih, pa moraju da se pokrenu tačnim redom. Napiši funkciju `startOrder(modules)`, koja prima objekat: ime → niz imena od kojih zavisi.\n\nRezultat je niz svih imena u kome je svaki modul **posle** onih od kojih zavisi.\n\nPravila:\n- svaki modul je u rezultatu tačno jednom\n- moduli se obilaze redom kojim su navedeni, a zavisnosti jednog modula redom iz njegovog niza; zato je rezultat uvek isti\n- ako moduli zavise jedan od drugog u krug, greška je `Circular dependency: <ime>`, gde je ime prvog modula na koji se naišlo drugi put\n- zavisnost koje nema u objektu daje grešku `Unknown module: <ime>`\n\nPrimer:\n```ts\nstartOrder({ api: ['db', 'log'], db: ['log'], log: [] }); // ['log', 'db', 'api']\nstartOrder({ a: ['b'], b: ['a'] });                       // greška: Circular dependency: a\n```",
+    "en": "The parts of a program depend on each other, so they must be started in the right order. Write a function `startOrder(modules)` that accepts an object: name → an array of the names it depends on.\n\nThe result is an array of all names in which every module comes **after** those it depends on.\n\nRules:\n- every module is in the result exactly once\n- modules are visited in the order they are listed, and the dependencies of one module in the order of its array; so the result is always the same\n- if modules depend on each other in a circle, the error is `Circular dependency: <name>`, where the name is the first module met for the second time\n- a dependency that is not in the object gives the error `Unknown module: <name>`\n\nExample:\n```ts\nstartOrder({ api: ['db', 'log'], db: ['log'], log: [] }); // ['log', 'db', 'api']\nstartOrder({ a: ['b'], b: ['a'] });                       // the error: Circular dependency: a\n```"
+  },
+  "starterCode": "function startOrder(modules: Record<string, string[]>): string[] {\n  // your code\n  return [];\n}",
+  "tests": "test({ sr: \"redosled\", en: \"the order\" }, async () => {\n  expect(startOrder({ api: ['db', 'log'], db: ['log'], log: [] })).toEqual(['log', 'db', 'api']);\n});\ntest({ sr: \"greške\", en: \"errors\" }, async () => {\n  expect(() => startOrder({ a: ['b'], b: ['a'] })).toThrow('Circular dependency: a');\n  expect(() => startOrder({ a: ['x'] })).toThrow('Unknown module: x');\n});",
+  "hiddenTests": "test(\"independent modules, a shared dependency, a longer circle, itself\", async () => {\n  expect(startOrder({ b: [], a: [] })).toEqual(['b', 'a']);\n  expect(startOrder({ top: ['l', 'r'], l: ['base'], r: ['base'], base: [] })).toEqual(['base', 'l', 'r', 'top']);\n  expect(() => startOrder({ s: ['a'], a: ['b'], b: ['c'], c: ['a'] })).toThrow('Circular dependency: a');\n  expect(() => startOrder({ a: ['a'] })).toThrow('Circular dependency: a');\n  expect(startOrder({})).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo zavisnosti, pa modul",
+        "en": "Dependencies first, then the module"
+      },
+      "code": "function startOrder(modules: Record<string, string[]>): string[] {\n  const done = new Set<string>();\n  const inProgress = new Set<string>();\n\n  const visit = (name: string): void => {\n    if (done.has(name)) return;\n    if (inProgress.has(name)) throw new Error(`Circular dependency: ${name}`);\n    if (!Object.hasOwn(modules, name)) throw new Error(`Unknown module: ${name}`);\n    inProgress.add(name);\n    modules[name].forEach(visit);\n    done.add(name);\n  };\n\n  Object.keys(modules).forEach(visit);\n  return [...done];\n}",
+      "note": {
+        "sr": "Ovo se zove topološko sortiranje.",
+        "en": "This is called topological sorting."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "`done` su završeni moduli; `Set` čuva i redosled dodavanja, pa je on ujedno i rezultat. `inProgress` su oni čije se zavisnosti upravo obilaze.",
+            "en": "`done` holds the finished modules; a `Set` also keeps the order of adding, so it is the result as well. `inProgress` holds those whose dependencies are being visited right now."
+          }
+        },
+        {
+          "lines": [
+            7,
+            10
+          ],
+          "text": {
+            "sr": "Ako stignemo do modula koji je još u toku, došli smo do njega preko njegovih zavisnosti, a to je krug.",
+            "en": "If we reach a module that is still in progress, we got to it through its own dependencies, and that is a circle."
+          }
+        },
+        {
+          "lines": [
+            11,
+            16
+          ],
+          "text": {
+            "sr": "Modul dodajemo tek posle svih njegovih zavisnosti.",
+            "en": "We add the module only after all its dependencies."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "order-products-text-01",
+  "title": {
+    "sr": "Proizvodi porudžbine u jednom redu",
+    "en": "The products of an order in one row"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "strings",
+    "aggregation",
+    "joins"
+  ],
+  "description": {
+    "sr": "Za svaku porudžbinu prikaži njene proizvode kao jedan tekst, npr. za nalepnicu na paketu.\n\nKolone, ovim redom: `order_id`, `products`.\n\n- svaki proizvod je u obliku `2 x Mouse`\n- proizvodi su po imenu po abecedi, razdvojeni zarezom i razmakom\n\n`STRING_AGG(tekst, ', ')` spaja tekstove iz cele grupe u jedan.\n\nRedosled redova nije bitan.\n\nRezultat:\n```\norder_id | products\n1 | 1 x Laptop, 2 x Mouse\n2 | 1 x Keyboard, 3 x USB cable\n3 | 1 x Monitor\n4 | 1 x Headphones, 2 x USB cable\n5 | 1 x Tablet\n6 | 2 x Keyboard\n7 | 1 x Laptop\n```",
+    "en": "For every order show its products as one text, for example for a label on the package.\n\nThe columns, in this order: `order_id`, `products`.\n\n- every product has the form `2 x Mouse`\n- the products are in alphabetical order by name, separated by a comma and a space\n\n`STRING_AGG(text, ', ')` joins the texts of the whole group into one.\n\nThe order of the rows does not matter.\n\nThe result:\n```\norder_id | products\n1 | 1 x Laptop, 2 x Mouse\n2 | 1 x Keyboard, 3 x USB cable\n3 | 1 x Monitor\n4 | 1 x Headphones, 2 x USB cable\n5 | 1 x Tablet\n6 | 2 x Keyboard\n7 | 1 x Laptop\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"jedan red po porudžbini\",\"en\":\"one row per order\"},\"columns\":[\"order_id\",\"products\"],\"rows\":[[1,\"1 x Laptop, 2 x Mouse\"],[2,\"1 x Keyboard, 3 x USB cable\"],[3,\"1 x Monitor\"],[4,\"1 x Headphones, 2 x USB cable\"],[5,\"1 x Tablet\"],[6,\"2 x Keyboard\"],[7,\"1 x Laptop\"]]}]",
+  "hiddenTests": "[{\"name\":\"items added out of order\",\"setup\":\"INSERT INTO order_items VALUES (6, 8, 1), (6, 5, 3), (3, 1, 10);\",\"columns\":[\"order_id\",\"products\"],\"rows\":[[1,\"1 x Laptop, 2 x Mouse\"],[2,\"1 x Keyboard, 3 x USB cable\"],[3,\"10 x Laptop, 1 x Monitor\"],[4,\"1 x Headphones, 2 x USB cable\"],[5,\"1 x Tablet\"],[6,\"3 x Headphones, 2 x Keyboard, 1 x Tablet\"],[7,\"1 x Laptop\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "STRING_AGG sa redosledom",
+        "en": "STRING_AGG with an order"
+      },
+      "code": "SELECT i.order_id,\n  STRING_AGG(i.quantity || ' x ' || p.name, ', ' ORDER BY p.name) AS products\nFROM order_items i\nJOIN products p ON p.id = i.product_id\nGROUP BY i.order_id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Broj i tekst se spajaju sa `||`.",
+            "en": "The number and the text are joined with `||`."
+          }
+        },
+        {
+          "lines": [
+            2,
+            5
+          ],
+          "text": {
+            "sr": "`ORDER BY` stoji unutar funkcije. Onaj na kraju upita ređa samo redove rezultata, a ne delove teksta.",
+            "en": "The `ORDER BY` is inside the function. One at the end of the query only orders the rows of the result, not the parts of the text."
+          }
+        }
+      ]
+    }
+  ]
+}

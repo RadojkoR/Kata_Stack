@@ -1,0 +1,64 @@
+{
+  "id": "session-store-01",
+  "title": {
+    "sr": "Sesije koje ističu",
+    "en": "Sessions that expire"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "security",
+    "state",
+    "dates"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `createSessions({ idleMs, maxMs, now, newId })` koja čuva prijavljene korisnike:\n\n- `start(userId)` pravi sesiju i vraća njen `id`, koji daje `newId()`\n- `use(id)` vraća `userId` ako sesija važi, inače `null`\n- `end(id)` završava sesiju\n- `endAll(userId)` završava sve sesije korisnika i vraća koliko ih je završeno; one koje su već istekle se ne broje\n\nSesija ističe:\n- kad od poslednje upotrebe prođe `idleMs` ili više; svaki uspešan `use` počinje to vreme iznova\n- kad od početka prođe `maxMs` ili više, bez obzira na upotrebu\n\nPrimer, za `idleMs: 100, maxMs: 250`: sesija počne u 0, a koristi se u 90, 180 i 240; sve tri upotrebe uspevaju, a u 250 je istekla.",
+    "en": "Write a function `createSessions({ idleMs, maxMs, now, newId })` that keeps signed-in users:\n\n- `start(userId)` makes a session and returns its `id`, which `newId()` gives\n- `use(id)` returns the `userId` if the session is valid, otherwise `null`\n- `end(id)` ends the session\n- `endAll(userId)` ends all sessions of the user and returns how many were ended; those that already expired do not count\n\nA session expires:\n- when `idleMs` or more has passed since it was last used; every successful `use` starts that time again\n- when `maxMs` or more has passed since the start, no matter how it is used\n\nExample, for `idleMs: 100, maxMs: 250`: a session starts at 0 and is used at 90, 180 and 240; all three uses succeed, and at 250 it has expired."
+  },
+  "starterCode": "type SessionOptions = { idleMs: number; maxMs: number; now: () => number; newId: () => string };\n\nfunction createSessions({ idleMs, maxMs, now, newId }: SessionOptions) {\n  return {\n    start(userId: number): string {\n      // your code\n      return '';\n    },\n    use(id: string): number | null {\n      // your code\n      return null;\n    },\n    end(id: string): void {\n      // your code\n    },\n    endAll(userId: number): number {\n      // your code\n      return -1;\n    },\n  };\n}",
+  "tests": "const setup = () => {\n  const clock = { time: 0 };\n  let n = 0;\n  const sessions = createSessions({ idleMs: 100, maxMs: 250, now: () => clock.time, newId: () => 's' + ++n });\n  return { sessions, useAt: (time: number, id = 's1') => { clock.time = time; return sessions.use(id); } };\n};\ntest({ sr: \"početak i kraj\", en: \"start and end\" }, async () => {\n  const { sessions } = setup();\n  expect(sessions.start(7)).toBe('s1');\n  expect(sessions.use('s1')).toBe(7);\n  expect(sessions.use('nope')).toBe(null);\n  sessions.end('s1');\n  expect(sessions.use('s1')).toBe(null);\n});\ntest({ sr: \"istek\", en: \"expiry\" }, async () => {\n  const { sessions, useAt } = setup();\n  sessions.start(7);\n  expect([useAt(90), useAt(180), useAt(240), useAt(250)]).toEqual([7, 7, 7, null]);\n});",
+  "hiddenTests": "test(\"idle limit, ending all, an expired one stays expired\", async () => {\n  const a = setup();\n  a.sessions.start(7);\n  expect([a.useAt(100), a.useAt(10)]).toEqual([null, null]);\n  const b = setup();\n  b.sessions.start(1); b.useAt(60); b.sessions.start(1); b.sessions.start(2);\n  b.useAt(159); b.useAt(161, 's2');\n  expect(b.sessions.endAll(1)).toBe(1);\n  expect([b.useAt(161, 's1'), b.useAt(161, 's2')]).toEqual([null, null]);\n  const c = setup();\n  c.sessions.start(1); c.sessions.start(1); c.sessions.start(2);\n  expect([c.sessions.endAll(1), c.sessions.endAll(1), c.sessions.use('s3')]).toEqual([2, 0, 2]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva vremena uz sesiju",
+        "en": "Two times with a session"
+      },
+      "code": "type SessionOptions = { idleMs: number; maxMs: number; now: () => number; newId: () => string };\n\nfunction createSessions({ idleMs, maxMs, now, newId }: SessionOptions) {\n  const sessions = new Map<string, { userId: number; startedAt: number; usedAt: number }>();\n\n  const findValid = (id: string) => {\n    const session = sessions.get(id);\n    if (!session) return null;\n    const time = now();\n    if (time - session.usedAt >= idleMs || time - session.startedAt >= maxMs) {\n      sessions.delete(id);\n      return null;\n    }\n    return session;\n  };\n\n  return {\n    start(userId: number): string {\n      const id = newId();\n      sessions.set(id, { userId, startedAt: now(), usedAt: now() });\n      return id;\n    },\n    use(id: string): number | null {\n      const session = findValid(id);\n      if (!session) return null;\n      session.usedAt = now();\n      return session.userId;\n    },\n    end(id: string): void {\n      sessions.delete(id);\n    },\n    endAll(userId: number): number {\n      const ids = [...sessions.keys()].filter((id) => findValid(id)?.userId === userId);\n      ids.forEach((id) => sessions.delete(id));\n      return ids.length;\n    },\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`now` i `newId` stižu spolja, pa u testu nema slučajnosti. Na serveru je `newId` npr. `crypto.randomUUID`.",
+            "en": "`now` and `newId` come from outside, so there is nothing random in a test. On a server `newId` is for example `crypto.randomUUID`."
+          }
+        },
+        {
+          "lines": [
+            6,
+            22
+          ],
+          "text": {
+            "sr": "Vraća sesiju samo ako još važi, a isteklu odmah briše. Obe granice se proveravaju na jednom mestu.",
+            "en": "Returns a session only if it is still valid, and deletes an expired one right away. Both limits are checked in one place."
+          }
+        },
+        {
+          "lines": [
+            23,
+            38
+          ],
+          "text": {
+            "sr": "Menja se samo `usedAt`. `startedAt` ostaje, pa ukradena sesija ne može da se produžava zauvek.",
+            "en": "Only `usedAt` changes. `startedAt` stays, so a stolen session cannot be extended forever."
+          }
+        }
+      ]
+    }
+  ]
+}

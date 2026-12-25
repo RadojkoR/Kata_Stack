@@ -1,0 +1,74 @@
+{
+  "id": "create-store-01",
+  "title": {
+    "sr": "Mali Redux",
+    "en": "A small Redux"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "state",
+    "closures",
+    "functional"
+  ],
+  "description": {
+    "sr": "Biblioteke kao Redux čuvaju celo stanje aplikacije na jednom mestu. Stanje se menja samo tako što se pošalje akcija, a funkcija **reducer** od starog stanja i akcije napravi novo.\n\nNapiši funkciju `createStore(reducer, initialState)` koja vraća objekat sa tri metode:\n- `getState()` vraća trenutno stanje\n- `dispatch(action)` postavlja stanje na `reducer(state, action)`\n- `subscribe(listener)` prijavljuje funkciju koja se poziva posle svake promene, i vraća funkciju za odjavu\n\nPravila:\n- slušaoci se pozivaju redom prijave, kad je novo stanje već postavljeno\n- ako reducer vrati **isto** stanje (`===`), slušaoci se ne pozivaju\n- odjava tokom obaveštavanja ne sme da preskoči ostale slušaoce\n\nPrimer:\n```\nconst store = createStore((state, action) => (action === 'add' ? state + 1 : state), 0);\nconst stop = store.subscribe(() => console.log(store.getState()));\nstore.dispatch('add');   // ispisuje 1\nstore.dispatch('other'); // ništa, stanje je isto\nstop();\nstore.dispatch('add');   // ništa se ne ispisuje\nstore.getState();        // 2\n```",
+    "en": "Libraries such as Redux keep the whole state of an application in one place. The state only changes by sending an action, and a function called a **reducer** makes the new state from the old state and the action.\n\nWrite a function `createStore(reducer, initialState)` that returns an object with three methods:\n- `getState()` returns the current state\n- `dispatch(action)` sets the state to `reducer(state, action)`\n- `subscribe(listener)` registers a function that is called after every change, and returns a function to unsubscribe\n\nRules:\n- the listeners are called in the order of subscribing, when the new state is already set\n- if the reducer returns the **same** state (`===`), the listeners are not called\n- unsubscribing during a notification must not skip the other listeners\n\nExample:\n```\nconst store = createStore((state, action) => (action === 'add' ? state + 1 : state), 0);\nconst stop = store.subscribe(() => console.log(store.getState()));\nstore.dispatch('add');   // prints 1\nstore.dispatch('other'); // nothing, the state is the same\nstop();\nstore.dispatch('add');   // nothing is printed\nstore.getState();        // 2\n```"
+  },
+  "starterCode": "function createStore(reducer, initialState) {\n  // your code\n}",
+  "tests": "const counter = (state, action) => (action === 'add' ? state + 1 : state);\ntest({ sr: \"stanje i akcije\", en: \"state and actions\" }, async () => {\n  const store = createStore(counter, 0);\n  expect(store.getState()).toBe(0);\n  store.dispatch('add');\n  store.dispatch('add');\n  expect(store.getState()).toBe(2);\n});\ntest({ sr: \"slušalac i odjava\", en: \"a listener and unsubscribing\" }, async () => {\n  const store = createStore(counter, 0);\n  const seen = [];\n  const stop = store.subscribe(() => seen.push(store.getState()));\n  store.dispatch('add');\n  stop();\n  store.dispatch('add');\n  expect(seen).toEqual([1]);\n});",
+  "hiddenTests": "test(\"no call when the state is the same\", async () => {\n  const store = createStore(counter, 0);\n  let calls = 0;\n  store.subscribe(() => calls++);\n  store.dispatch('other');\n  expect(calls).toBe(0);\n});\ntest(\"order, and unsubscribing during a notification\", async () => {\n  const store = createStore(counter, 0);\n  const seen = [];\n  const stopA = store.subscribe(() => { seen.push('a'); stopA(); });\n  store.subscribe(() => seen.push('b'));\n  store.subscribe(() => seen.push('c'));\n  store.dispatch('add');\n  store.dispatch('add');\n  expect(seen).toEqual(['a', 'b', 'c', 'b', 'c']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Closure i Set",
+        "en": "A closure and a Set"
+      },
+      "code": "function createStore(reducer, initialState) {\n  let state = initialState;\n  const listeners = new Set();\n\n  return {\n    getState: () => state,\n\n    dispatch(action) {\n      const next = reducer(state, action);\n      if (next === state) return;\n      state = next;\n      for (const listener of [...listeners]) listener();\n    },\n\n    subscribe(listener) {\n      listeners.add(listener);\n      return () => listeners.delete(listener);\n    },\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Stanje je obična promenljiva u funkciji. Spolja se do nje stiže samo kroz tri vraćene metode.",
+            "en": "The state is an ordinary variable inside the function. From outside it can only be reached through the three returned methods."
+          }
+        },
+        {
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Prvo se računa novo stanje. Ako je isto kao staro, nema šta da se javi.",
+            "en": "The new state is calculated first. If it is the same as the old one, there is nothing to report."
+          }
+        },
+        {
+          "lines": [
+            12,
+            13
+          ],
+          "text": {
+            "sr": "Kopija `[...listeners]` ostaje ista i kad se neko odjavi u toku obaveštavanja.",
+            "en": "The copy `[...listeners]` stays the same even when someone unsubscribes during the notification."
+          }
+        },
+        {
+          "lines": [
+            15,
+            20
+          ],
+          "text": {
+            "sr": "Funkcija za odjavu pamti baš svog slušaoca.",
+            "en": "The function for unsubscribing remembers its own listener."
+          }
+        }
+      ]
+    }
+  ]
+}

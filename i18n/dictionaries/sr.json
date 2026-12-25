@@ -312,6 +312,8 @@
     "components": "komponente",
     "refs": "useRef",
     "context": "context",
-    "reducer": "useReducer"
+    "reducer": "useReducer",
+    "algorithms": "algoritmi",
+    "iterators": "iteratori"
   }
 }

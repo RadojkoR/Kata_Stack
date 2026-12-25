@@ -1,0 +1,64 @@
+{
+  "id": "customer-stats-sql-01",
+  "title": {
+    "sr": "Kupci sa statistikom",
+    "en": "Customers with statistics"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "aggregation",
+    "joins",
+    "conversion"
+  ],
+  "description": {
+    "sr": "Napiši `GET /customers` za admin stranu. Za svakog kupca, redom po potrošnji od najveće, a isti po imenu:\n\n`{ id, name, orders, spent, lastOrder }`\n\n- `orders` je broj porudžbina koje nisu otkazane (`cancelled`)\n- `spent` je zbir plaćenih (`paid`) porudžbina: `quantity * price`\n- `lastOrder` je datum poslednje neotkazane porudžbine, kao tekst `YYYY-MM-DD`, ili `null`\n- vide se i kupci bez porudžbina, sa `0`, `0` i `null`\n- brojevi moraju da budu brojevi, a ne tekst\n\nPrimer: Ana ima dve neotkazane porudžbine, od kojih je jedna plaćena → `{ \"id\": 1, \"name\": \"Ana\", \"orders\": 2, \"spent\": 940, \"lastOrder\": \"2025-03-12\" }`",
+    "en": "Write `GET /customers` for the admin page. For every customer, in order by spending from the greatest, and equal ones by name:\n\n`{ id, name, orders, spent, lastOrder }`\n\n- `orders` is the number of orders that are not cancelled (`cancelled`)\n- `spent` is the sum of the paid (`paid`) orders: `quantity * price`\n- `lastOrder` is the date of the last order that is not cancelled, as the text `YYYY-MM-DD`, or `null`\n- customers without orders are shown too, with `0`, `0` and `null`\n- numbers must be numbers, not text\n\nExample: Ana has two orders that are not cancelled, one of which is paid → `{ \"id\": 1, \"name\": \"Ana\", \"orders\": 2, \"spent\": 940, \"lastOrder\": \"2025-03-12\" }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/customers', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name FROM customers ORDER BY name');\n  res.json(rows);\n});",
+  "tests": "test({ sr: \"jedan kupac\", en: \"one customer\" }, async () => {\n  const { body } = await request(app).get('/customers');\n  expect(body[0]).toEqual({ id: 1, name: 'Ana', orders: 2, spent: 940, lastOrder: '2025-03-12' });\n});\ntest({ sr: \"redosled i kupci bez porudžbina\", en: \"the order and customers without orders\" }, async () => {\n  const { body } = await request(app).get('/customers');\n  expect(body.map((c) => c.name)).toEqual(['Ana', 'Jelena', 'Marko', 'Ivan', 'Petar', 'Sara']);\n  expect(body.at(-1)).toEqual({ id: 5, name: 'Sara', orders: 0, spent: 0, lastOrder: null });\n});",
+  "hiddenTests": "test(\"cancelled orders, several items in one order\", async () => {\n  const { body } = await request(app).get('/customers');\n  expect(body.find((c) => c.name === 'Marko')).toEqual({ id: 2, name: 'Marko', orders: 1, spent: 80, lastOrder: '2025-01-15' });\n  expect(body.find((c) => c.name === 'Ivan')).toEqual({ id: 4, name: 'Ivan', orders: 1, spent: 0, lastOrder: '2025-03-05' });\n  await db.query(\"INSERT INTO orders VALUES (8, 6, '2025-04-01', 'cancelled')\");\n  expect((await request(app).get('/customers')).body.find((c) => c.name === 'Petar')).toEqual({ id: 6, name: 'Petar', orders: 0, spent: 0, lastOrder: null });\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "LEFT JOIN i FILTER",
+        "en": "LEFT JOIN and FILTER"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\nconst CUSTOMERS = `\n  SELECT c.id, c.name,\n         count(DISTINCT o.id)::int AS orders,\n         coalesce(sum(oi.quantity * p.price) FILTER (WHERE o.status = 'paid'), 0)::int AS spent,\n         max(o.order_date)::text AS \"lastOrder\"\n  FROM customers c\n  LEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled'\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  LEFT JOIN products p ON p.id = oi.product_id\n  GROUP BY c.id\n  ORDER BY spent DESC, c.name`;\n\napp.get('/customers', async (req, res) => {\n  const { rows } = await pool.query(CUSTOMERS);\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            6,
+            16
+          ],
+          "text": {
+            "sr": "Uslov „nije otkazana“ stoji u `ON`, a ne u `WHERE`. U `WHERE` bi izbacio kupce koji nemaju nijednu takvu porudžbinu. Spajanje sa stavkama ponavlja porudžbinu, pa brojimo različite: `count(DISTINCT o.id)`.",
+            "en": "The condition \"not cancelled\" is in `ON`, not in `WHERE`. In `WHERE` it would drop customers who have no such order. Joining with the items repeats an order, so we count different ones: `count(DISTINCT o.id)`."
+          }
+        },
+        {
+          "lines": [
+            18,
+            21
+          ],
+          "text": {
+            "sr": "`::int` je potreban jer `count` i `sum` vraćaju `bigint`, koji `pg` šalje kao tekst. `::text` čuva datum bez vremenske zone.",
+            "en": "`::int` is needed because `count` and `sum` return a `bigint`, which `pg` sends as text. `::text` keeps the date free of a time zone."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "typed-reducer-01",
+  "title": {
+    "sr": "Reducer za korpu",
+    "en": "A cart reducer"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "reducer",
+    "unions",
+    "immutability"
+  ],
+  "description": {
+    "sr": "Reducer je funkcija koja od starog stanja i akcije pravi novo stanje. Akcije su unija sa oznakom `type`, pa TypeScript u svakoj grani zna koja polja postoje.\n\nNapiši funkciju `cartReducer(cart, action)`. Korpa je objekat: ime proizvoda → količina.\n\n- `add`: povećava količinu za `quantity`; ako proizvoda nema, dodaje ga\n- `remove`: uklanja proizvod iz korpe\n- `clear`: prazna korpa\n\nStaro stanje se ne menja.\n\nPrimeri:\n- `cartReducer({}, { type: 'add', name: 'Mouse', quantity: 2 })` → `{ Mouse: 2 }`\n- `cartReducer({ Mouse: 2 }, { type: 'add', name: 'Mouse', quantity: 1 })` → `{ Mouse: 3 }`\n- `cartReducer({ Mouse: 2, Laptop: 1 }, { type: 'remove', name: 'Mouse' })` → `{ Laptop: 1 }`\n- `cartReducer({ Mouse: 2 }, { type: 'clear' })` → `{}`",
+    "en": "A reducer is a function that makes a new state from the old state and an action. The actions are a union with the tag `type`, so TypeScript knows in every branch which fields exist.\n\nWrite a function `cartReducer(cart, action)`. The cart is an object: product name → quantity.\n\n- `add`: increases the quantity by `quantity`; if the product is not there, it is added\n- `remove`: removes the product from the cart\n- `clear`: an empty cart\n\nThe old state is not changed.\n\nExamples:\n- `cartReducer({}, { type: 'add', name: 'Mouse', quantity: 2 })` → `{ Mouse: 2 }`\n- `cartReducer({ Mouse: 2 }, { type: 'add', name: 'Mouse', quantity: 1 })` → `{ Mouse: 3 }`\n- `cartReducer({ Mouse: 2, Laptop: 1 }, { type: 'remove', name: 'Mouse' })` → `{ Laptop: 1 }`\n- `cartReducer({ Mouse: 2 }, { type: 'clear' })` → `{}`"
+  },
+  "starterCode": "type Cart = Record<string, number>;\ntype Action =\n  | { type: 'add'; name: string; quantity: number }\n  | { type: 'remove'; name: string }\n  | { type: 'clear' };\n\nfunction cartReducer(cart: Cart, action: Action): Cart {\n  // your code\n  return cart;\n}",
+  "tests": "test({ sr: \"dodavanje\", en: \"adding\" }, async () => {\n  expect(cartReducer({}, { type: 'add', name: 'Mouse', quantity: 2 })).toEqual({ Mouse: 2 });\n  expect(cartReducer({ Mouse: 2 }, { type: 'add', name: 'Mouse', quantity: 1 })).toEqual({ Mouse: 3 });\n});\ntest({ sr: \"uklanjanje i pražnjenje\", en: \"removing and clearing\" }, async () => {\n  expect(cartReducer({ Mouse: 2, Laptop: 1 }, { type: 'remove', name: 'Mouse' })).toEqual({ Laptop: 1 });\n  expect(cartReducer({ Mouse: 2 }, { type: 'clear' })).toEqual({});\n});",
+  "hiddenTests": "test(\"the old state stays\", async () => {\n  const cart = { Mouse: 2, Laptop: 1 };\n  cartReducer(cart, { type: 'add', name: 'Mouse', quantity: 5 });\n  cartReducer(cart, { type: 'remove', name: 'Mouse' });\n  cartReducer(cart, { type: 'clear' });\n  expect(cart).toEqual({ Mouse: 2, Laptop: 1 });\n  expect(Object.keys(cartReducer(cart, { type: 'remove', name: 'Mouse' }))).toEqual(['Laptop']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "switch po type",
+        "en": "A switch on type"
+      },
+      "code": "type Cart = Record<string, number>;\ntype Action =\n  | { type: 'add'; name: string; quantity: number }\n  | { type: 'remove'; name: string }\n  | { type: 'clear' };\n\nfunction cartReducer(cart: Cart, action: Action): Cart {\n  switch (action.type) {\n    case 'add':\n      return { ...cart, [action.name]: (cart[action.name] ?? 0) + action.quantity };\n    case 'remove': {\n      const { [action.name]: _removed, ...rest } = cart;\n      return rest;\n    }\n    case 'clear':\n      return {};\n  }\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Tipovi su zadati. `quantity` postoji samo u akciji `add`.",
+            "en": "The types are given. `quantity` exists only in the action `add`."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Spread kopira korpu, a zatim menja samo jedno polje.",
+            "en": "The spread copies the cart and then changes just one field."
+          }
+        },
+        {
+          "lines": [
+            11,
+            18
+          ],
+          "text": {
+            "sr": "Polje se izdvaja u `_removed`, a `rest` je nov objekat sa svim ostalim.",
+            "en": "The field is taken out into `_removed`, and `rest` is a new object with everything else."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "role-permissions-01",
+  "title": {
+    "sr": "Dozvole po ulogama",
+    "en": "Permissions by role"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "security",
+    "recursion",
+    "sets"
+  ],
+  "description": {
+    "sr": "Svaka uloga ima svoje dozvole i može da nasledi dozvole drugih uloga:\n\n```ts\nconst roles = {\n  guest: { can: ['product:read'] },\n  editor: { can: ['product:write'], inherits: ['guest'] },\n  admin: { can: ['user:*'], inherits: ['editor'] },\n};\n```\n\nNapiši funkciju `isAllowed(roles, role, permission)`.\n\nPravila:\n- važe dozvole same uloge i svih koje nasleđuje, kroz bilo koliko nivoa\n- `user:*` dozvoljava sve što počinje sa `user:`, a `*` dozvoljava sve\n- nepoznata uloga ne sme ništa\n- ako uloge nasleđuju jedna drugu u krug, funkcija ipak mora da završi\n\nPrimeri:\n- `isAllowed(roles, 'admin', 'product:read')` → `true`\n- `isAllowed(roles, 'admin', 'user:delete')` → `true`\n- `isAllowed(roles, 'editor', 'user:delete')` → `false`",
+    "en": "Every role has its own permissions and can inherit the permissions of other roles:\n\n```ts\nconst roles = {\n  guest: { can: ['product:read'] },\n  editor: { can: ['product:write'], inherits: ['guest'] },\n  admin: { can: ['user:*'], inherits: ['editor'] },\n};\n```\n\nWrite a function `isAllowed(roles, role, permission)`.\n\nRules:\n- the permissions of the role itself and of all it inherits apply, through any number of levels\n- `user:*` allows everything that starts with `user:`, and `*` allows everything\n- an unknown role may do nothing\n- if roles inherit each other in a circle, the function must still finish\n\nExamples:\n- `isAllowed(roles, 'admin', 'product:read')` → `true`\n- `isAllowed(roles, 'admin', 'user:delete')` → `true`\n- `isAllowed(roles, 'editor', 'user:delete')` → `false`"
+  },
+  "starterCode": "type Roles = Record<string, { can: string[]; inherits?: string[] }>;\n\nfunction isAllowed(roles: Roles, role: string, permission: string): boolean {\n  // your code\n  return undefined as never;\n}",
+  "tests": "const ROLES: Roles = {\n  guest: { can: ['product:read'] },\n  editor: { can: ['product:write'], inherits: ['guest'] },\n  admin: { can: ['user:*'], inherits: ['editor'] },\n  owner: { can: ['*'] },\n  a: { can: [], inherits: ['b'] },\n  b: { can: ['b:do'], inherits: ['a'] },\n};\ntest({ sr: \"nasleđene dozvole\", en: \"inherited permissions\" }, async () => {\n  expect(isAllowed(ROLES, 'admin', 'product:read')).toBe(true);\n  expect(isAllowed(ROLES, 'guest', 'product:write')).toBe(false);\n});\ntest({ sr: \"zvezdica\", en: \"a star\" }, async () => {\n  expect(isAllowed(ROLES, 'admin', 'user:delete')).toBe(true);\n  expect(isAllowed(ROLES, 'editor', 'user:delete')).toBe(false);\n  expect(isAllowed(ROLES, 'owner', 'anything:at:all')).toBe(true);\n});",
+  "hiddenTests": "test(\"unknown roles, circles, similar names\", async () => {\n  expect(isAllowed(ROLES, 'nobody', 'product:read')).toBe(false);\n  expect(isAllowed(ROLES, 'a', 'b:do')).toBe(true);\n  expect(isAllowed(ROLES, 'a', 'c:do')).toBe(false);\n  expect(isAllowed(ROLES, 'admin', 'users:delete')).toBe(false);\n  expect(isAllowed({ x: { can: [], inherits: ['ghost'] } }, 'x', 'p')).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Obilazak uloga",
+        "en": "Visiting the roles"
+      },
+      "code": "type Roles = Record<string, { can: string[]; inherits?: string[] }>;\n\nfunction matches(rule: string, permission: string): boolean {\n  return rule.endsWith('*') ? permission.startsWith(rule.slice(0, -1)) : rule === permission;\n}\n\nfunction isAllowed(roles: Roles, role: string, permission: string): boolean {\n  const queue = new Set([role]);\n  for (const name of queue) {\n    const current = roles[name];\n    if (!current) continue;\n    if (current.can.some((rule) => matches(rule, permission))) return true;\n    current.inherits?.forEach((parent) => queue.add(parent));\n  }\n  return false;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Oblik podataka o ulogama.",
+            "en": "The shape of the role data."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "Za `user:*` poredimo početak, zajedno sa dvotačkom. Tako `user:*` ne dozvoljava `users:delete`.",
+            "en": "For `user:*` we compare the start, together with the colon. So `user:*` does not allow `users:delete`."
+          }
+        },
+        {
+          "lines": [
+            8,
+            16
+          ],
+          "text": {
+            "sr": "Red uloga za obilazak. `Set` pamti svaku samo jednom, a petlja prolazi i kroz one koje dodamo usput. Zato krug ne pravi beskonačnu petlju.",
+            "en": "A queue of roles to visit. A `Set` keeps each one only once, and the loop also goes through those we add on the way. So a circle does not make an endless loop."
+          }
+        }
+      ]
+    }
+  ]
+}

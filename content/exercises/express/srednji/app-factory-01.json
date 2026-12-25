@@ -1,0 +1,64 @@
+{
+  "id": "app-factory-01",
+  "title": {
+    "sr": "Aplikacija koja prima svoje delove",
+    "en": "An application that receives its parts"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "functions",
+    "state",
+    "routing"
+  ],
+  "description": {
+    "sr": "Kad aplikacija sama pravi podatke i čita sat, teško se testira. Zato pišemo funkciju koja joj sve to daje spolja.\n\nNapiši `createApp({ store, now })` koja vraća novu Express aplikaciju:\n- `GET /notes` → niz svih beleški iz `store.all()`\n- `POST /notes` sa `{ text }` → 201 i beleška koju vrati `store.add({ text, createdAt })`; `createdAt` je vrednost `now()`\n- prazan ili nepostojeći `text` → 400 i `{ error: 'Text is required' }`\n\n`store.all()` i `store.add(note)` su asinhrone. Aplikacija ne pravi svoje podatke i ne koristi `Date`.\n\nPrimer: za `now: () => 500` i `POST /notes` sa `{ \"text\": \"Hi\" }`, u `store` stiže `{ text: 'Hi', createdAt: 500 }`.",
+    "en": "When an application makes its own data and reads the clock, it is hard to test. So we write a function that gives it all of that from outside.\n\nWrite `createApp({ store, now })` that returns a new Express application:\n- `GET /notes` → an array of all notes from `store.all()`\n- `POST /notes` with `{ text }` → 201 and the note returned by `store.add({ text, createdAt })`; `createdAt` is the value of `now()`\n- an empty or missing `text` → 400 and `{ error: 'Text is required' }`\n\n`store.all()` and `store.add(note)` are asynchronous. The application does not make its own data and does not use `Date`.\n\nExample: for `now: () => 500` and `POST /notes` with `{ \"text\": \"Hi\" }`, `store` receives `{ text: 'Hi', createdAt: 500 }`."
+  },
+  "starterCode": "const express = require('express');\n\nfunction createApp({ store, now }) {\n  const app = express();\n  // your code\n  return app;\n}",
+  "tests": "const memoryStore = () => { const notes = []; return { all: async () => notes, add: async (note) => { const saved = { id: notes.length + 1, ...note }; notes.push(saved); return saved; } }; };\ntest({ sr: \"dodavanje i čitanje\", en: \"adding and reading\" }, async () => {\n  const app = createApp({ store: memoryStore(), now: () => 500 });\n  const res = await request(app).post('/notes').send({ text: 'Hi' });\n  expect([res.status, res.body]).toEqual([201, { id: 1, text: 'Hi', createdAt: 500 }]);\n  expect((await request(app).get('/notes')).body).toEqual([{ id: 1, text: 'Hi', createdAt: 500 }]);\n});\ntest({ sr: \"loš unos\", en: \"bad input\" }, async () => {\n  const app = createApp({ store: memoryStore(), now: () => 1 });\n  expect((await request(app).post('/notes').send({ text: '' })).status).toBe(400);\n  expect((await request(app).post('/notes')).body).toEqual({ error: 'Text is required' });\n});",
+  "hiddenTests": "test(\"two applications, a moving clock, extra fields\", async () => {\n  let time = 1;\n  const store = memoryStore();\n  const first = createApp({ store, now: () => time++ });\n  const second = createApp({ store: memoryStore(), now: () => 0 });\n  await request(first).post('/notes').send({ text: 'a', id: 99 });\n  await request(first).post('/notes').send({ text: 'b' });\n  expect(await store.all()).toEqual([{ id: 1, text: 'a', createdAt: 1 }, { id: 2, text: 'b', createdAt: 2 }]);\n  expect((await request(second).get('/notes')).body).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Zavisnosti kao parametri",
+        "en": "Dependencies as parameters"
+      },
+      "code": "const express = require('express');\n\nfunction createApp({ store, now }) {\n  const app = express();\n  app.use(express.json());\n\n  app.get('/notes', async (req, res) => {\n    res.json(await store.all());\n  });\n\n  app.post('/notes', async (req, res) => {\n    const { text } = req.body ?? {};\n    if (!text) return res.status(400).json({ error: 'Text is required' });\n    const note = await store.add({ text, createdAt: now() });\n    res.status(201).json(note);\n  });\n\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Ceo program dobija ono što mu treba kroz parametre. Na serveru je `store` nad bazom, a u testu nad nizom.",
+            "en": "The whole program gets what it needs through parameters. On a server `store` works with a database, and in a test with an array."
+          }
+        },
+        {
+          "lines": [
+            4,
+            13
+          ],
+          "text": {
+            "sr": "Svaki poziv pravi novu aplikaciju, pa testovi ne dele ništa.",
+            "en": "Every call makes a new application, so tests share nothing."
+          }
+        },
+        {
+          "lines": [
+            14,
+            19
+          ],
+          "text": {
+            "sr": "U `store` šaljemo samo poznata polja, a ne celo telo.",
+            "en": "We send only known fields to `store`, not the whole body."
+          }
+        }
+      ]
+    }
+  ]
+}

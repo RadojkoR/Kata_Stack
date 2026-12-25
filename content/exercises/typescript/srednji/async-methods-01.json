@@ -1,0 +1,44 @@
+{
+  "id": "async-methods-01",
+  "title": {
+    "sr": "Od običnih metoda do async",
+    "en": "From ordinary methods to async"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "mapped-types",
+    "functions",
+    "promises"
+  ],
+  "description": {
+    "sr": "Klasa radi sa podacima u memoriji, a treba nam ista takva koja podatke uzima sa servera. Imena i parametri metoda su isti, samo sve vraćaju promise.\n\nNapiši tip `Async<T>` u kome svaka metoda koja vraća `X` sada vraća `Promise<X>`. Polja koja nisu funkcije ostaju ista.\n\nPrimeri:\n```ts\nAsync<{ find: (id: number) => string }>; // { find: (id: number) => Promise<string> }\nAsync<{ size: number; clear: () => void }>; // { size: number; clear: () => Promise<void> }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "A class works with data in memory, and we need the same one that gets the data from a server. The names and parameters of the methods are the same, only all of them return a promise.\n\nWrite a type `Async<T>` in which every method that returns `X` now returns `Promise<X>`. Fields that are not functions stay the same.\n\nExamples:\n```ts\nAsync<{ find: (id: number) => string }>; // { find: (id: number) => Promise<string> }\nAsync<{ size: number; clear: () => void }>; // { size: number; clear: () => Promise<void> }\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type Async<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Async<{ find: (id: number) => string }>, { find: (id: number) => Promise<string> }>>;\ntype Case2 = Expect<Equal<Async<{ size: number; clear: () => void }>, { size: number; clear: () => Promise<void> }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<Async<{ add: (a: string, b?: number) => boolean }>, { add: (a: string, b?: number) => Promise<boolean> }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "infer za parametre i rezultat",
+        "en": "infer for parameters and result"
+      },
+      "code": "type Async<T> = {\n  [K in keyof T]: T[K] extends (...args: infer A) => infer R ? (...args: A) => Promise<R> : T[K];\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Za svako polje proveravamo da li je funkcija. `A` hvata sve parametre odjednom, a `R` rezultat.",
+            "en": "For every field we check whether it is a function. `A` catches all the parameters at once, and `R` the result."
+          }
+        }
+      ]
+    }
+  ]
+}

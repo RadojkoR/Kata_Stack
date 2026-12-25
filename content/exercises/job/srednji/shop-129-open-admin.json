@@ -1,0 +1,78 @@
+{
+  "id": "shop-129-open-admin",
+  "title": {
+    "sr": "Zaštita kaže „ne“, a proizvod nestane",
+    "en": "The protection says \"no\", but the product is gone"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "middleware",
+    "security",
+    "routing"
+  ],
+  "type": "ticket",
+  "key": "SHOP-129",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Probao sam da obrišem proizvod sa pogrešnim ključem. Server lepo vrati 401. Ali proizvod je stvarno obrisan! Molim te, ovo pre svega.“\n\nProvera ključa je u `middleware/auth.js`, a povezana je u `app.js`. Ključ se šalje u zaglavlju `x-api-key`, a ispravan se zadaje sa `createApp({ adminKey })`.\n\nGotovo je kad:\n- bez ispravnog ključa svaka adresa pod `/admin` vraća 401 i `{ \"error\": \"Unauthorized\" }`, i **ništa** se ne menja u bazi\n- sa ispravnim ključem sve radi kao do sada\n- ako `adminKey` nije podešen ili je prazan, `/admin` je zatvoren za sve\n- `/products` ostaje dostupan svima, bez ključa\n\nPrimeri:\n- `DELETE /admin/products/6` bez ključa → 401, a proizvod 6 je i dalje u bazi\n- `createApp({})` i zahtev bez zaglavlja → 401",
+    "en": "**Reported by: Dejan, operations**\n\n\"I tried to delete a product with a wrong key. The server nicely returns 401. But the product really is deleted! Please do this before anything else.\"\n\nThe key check is in `middleware/auth.js`, and it is connected in `app.js`. The key is sent in the header `x-api-key`, and the correct one is given with `createApp({ adminKey })`.\n\nDone when:\n- without the correct key every address under `/admin` returns 401 and `{ \"error\": \"Unauthorized\" }`, and **nothing** changes in the database\n- with the correct key everything works as before\n- if `adminKey` is not set or is empty, `/admin` is closed for everyone\n- `/products` stays available to everyone, without a key\n\nExamples:\n- `DELETE /admin/products/6` without a key → 401, and product 6 is still in the database\n- `createApp({})` and a request without the header → 401"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst { requireKey } = require('./middleware/auth');\nconst admin = require('./routes/admin');\nconst products = require('./routes/products');\n\nfunction createApp({ adminKey }) {\n  const app = express();\n  app.use(express.json());\n  app.use('/products', products);\n  app.use('/admin', requireKey(adminKey), admin);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "middleware/auth.js",
+      "code": "const requireKey = (adminKey) => (req, res, next) => {\n  if (req.get('x-api-key') !== adminKey) {\n    res.status(401).json({ error: 'Unauthorized' });\n  }\n  next();\n};\n\nmodule.exports = { requireKey };"
+    },
+    {
+      "name": "routes/admin.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.delete('/products/:id', async (req, res) => {\n  const { rowCount } = await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]);\n  if (res.headersSent) return;\n  res.status(rowCount === 0 ? 404 : 204).end();\n});\n\nmodule.exports = router;"
+    },
+    {
+      "name": "routes/products.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY id');\n  res.json(rows);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst remove = (key, options = { adminKey: 'top-secret' }) => { const req = request(createApp(options)).delete('/admin/products/6'); return key === undefined ? req : req.set('x-api-key', key); };\nconst isThere = async () => { await new Promise((r) => setTimeout(r, 20)); return (await db.query('SELECT id FROM products WHERE id = 6')).rows.length === 1; };\ntest({ sr: 'pogrešan ključ ništa ne briše', en: 'a wrong key deletes nothing' }, async () => {\n  const res = await remove('guess');\n  expect([res.status, res.body]).toEqual([401, { error: 'Unauthorized' }]);\n  expect(await isThere()).toBe(true);\n});\ntest({ sr: 'ispravan ključ briše', en: 'the correct key deletes' }, async () => {\n  expect((await remove('top-secret')).status).toBe(204);\n  expect(await isThere()).toBe(false);\n});\ntest({ sr: 'proizvodi su dostupni svima', en: 'products are available to everyone' }, async () => {\n  const res = await request(createApp({ adminKey: 'top-secret' })).get('/products');\n  expect([res.status, res.body.length]).toEqual([200, 8]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Izlazak iz provere",
+        "en": "Leaving the check"
+      },
+      "files": [
+        {
+          "name": "middleware/auth.js",
+          "code": "const requireKey = (adminKey) => (req, res, next) => {\n  if (!adminKey || req.get('x-api-key') !== adminKey) {\n    return res.status(401).json({ error: 'Unauthorized' });\n  }\n  next();\n};\n\nmodule.exports = { requireKey };"
+        }
+      ],
+      "note": {
+        "sr": "Red `if (res.headersSent) return;` u `routes/admin.js` je neko dodao da sakrije grešku „headers already sent“. Kad takav red vidiš u kodu, traži zašto je odgovor poslat dvaput.",
+        "en": "Someone added the line `if (res.headersSent) return;` in `routes/admin.js` to hide the error \"headers already sent\". When you see such a line in code, look for why the response is sent twice."
+      },
+      "walkthrough": [
+        {
+          "file": "middleware/auth.js",
+          "lines": [
+            2,
+            4
+          ],
+          "text": {
+            "sr": "`res.json` šalje odgovor, ali ne prekida funkciju. Bez `return` se stiže do `next()`, pa ruta obriše proizvod iako je korisnik već odbijen. Kad ključ nije podešen, `undefined !== undefined` nije tačno i svako bi prošao. Zato prazan ključ prvi zatvara vrata.",
+            "en": "`res.json` sends the response, but does not stop the function. Without `return` it gets to `next()`, so the route deletes the product although the user has already been refused. When the key is not set, `undefined !== undefined` is not true and everyone would get through. So an empty key is the first to close the door."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('no key in the settings', async () => {\n  for (const options of [{}, { adminKey: undefined }, { adminKey: '' }]) {\n    expect((await remove(undefined, options)).status).toBe(401);\n    expect((await remove('', options)).status).toBe(401);\n  }\n  expect(await isThere()).toBe(true);\n});\ntest('no header at all', async () => {\n  expect((await remove(undefined)).status).toBe(401);\n  expect(await isThere()).toBe(true);\n});"
+}

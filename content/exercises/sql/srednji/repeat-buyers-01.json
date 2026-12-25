@@ -1,0 +1,64 @@
+{
+  "id": "repeat-buyers-01",
+  "title": {
+    "sr": "Koliko kupaca se vraća",
+    "en": "How many customers come back"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "subqueries",
+    "math"
+  ],
+  "description": {
+    "sr": "Jedan od najvažnijih brojeva prodavnice: koliki deo kupaca kupi više puta.\n\nRezultat je jedan red sa kolonama, ovim redom: `buyers`, `returning`, `percent`.\n\n- `buyers`: kupci sa bar jednom porudžbinom koja nije otkazana (`cancelled`)\n- `returning`: oni sa bar dve takve; ime kolone je posebna reč u SQL-u, pa ga piši u navodnicima: `AS \"returning\"`\n- `percent`: udeo `returning` u `buyers`, u procentima, zaokružen na jednu decimalu\n\nAko nema nijednog kupca sa porudžbinom, `percent` je `NULL`, a upit ne sme da pukne zbog deljenja nulom. `NULLIF(a, 0)` vraća `NULL` ako je `a` nula.\n\nRezultat:\n```\nbuyers | returning | percent\n4 | 1 | 25\n```",
+    "en": "One of the most important numbers of a shop: what part of the customers buys more than once.\n\nThe result is one row with the columns, in this order: `buyers`, `returning`, `percent`.\n\n- `buyers`: customers with at least one order that is not cancelled (`cancelled`)\n- `returning`: those with at least two such orders; the name of the column is a special word in SQL, so write it in quotation marks: `AS \"returning\"`\n- `percent`: the share of `returning` in `buyers`, in percent, rounded to one decimal\n\nIf there are no customers with an order, `percent` is `NULL`, and the query must not fail because of division by zero. `NULLIF(a, 0)` returns `NULL` if `a` is zero.\n\nThe result:\n```\nbuyers | returning | percent\n4 | 1 | 25\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"udeo stalnih kupaca\",\"en\":\"the share of regular customers\"},\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[4,1,25]]}]",
+  "hiddenTests": "[{\"name\":\"more regular customers\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id = 7; INSERT INTO orders VALUES (8, 6, '2025-04-01', 'new');\",\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[5,2,40]]},{\"name\":\"no orders\",\"setup\":\"UPDATE orders SET status = 'cancelled';\",\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[0,0,null]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Broj po kupcu, pa broj kupaca",
+        "en": "A count per customer, then a count of customers"
+      },
+      "code": "WITH per_customer AS (\n  SELECT customer_id, COUNT(*) AS orders\n  FROM orders\n  WHERE status <> 'cancelled'\n  GROUP BY customer_id\n)\nSELECT COUNT(*) AS buyers,\n  COUNT(*) FILTER (WHERE orders >= 2) AS \"returning\",\n  ROUND(100.0 * COUNT(*) FILTER (WHERE orders >= 2) / NULLIF(COUNT(*), 0), 1) AS percent\nFROM per_customer;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Prvi korak: koliko porudžbina ima svaki kupac.",
+            "en": "The first step: how many orders every customer has."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Drugi korak: brojimo redove prvog. Sada je svaki red jedan kupac.",
+            "en": "The second step: we count the rows of the first. Now every row is one customer."
+          }
+        },
+        {
+          "lines": [
+            9,
+            10
+          ],
+          "text": {
+            "sr": "Deljenje sa `NULL` daje `NULL`, umesto greške „division by zero“.",
+            "en": "Dividing by `NULL` gives `NULL`, instead of the error \"division by zero\"."
+          }
+        }
+      ]
+    }
+  ]
+}

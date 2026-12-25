@@ -1,0 +1,117 @@
+{
+  "id": "product-filters-sql-01",
+  "title": {
+    "sr": "Filteri koji mogu i da izostanu",
+    "en": "Filters that can be left out"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "query-params",
+    "where",
+    "security"
+  ],
+  "description": {
+    "sr": "Napiši `GET /products` sa filterima iz adrese. Svaki je neobavezan i mogu da se kombinuju:\n- `category`: tačno ta kategorija\n- `minPrice` i `maxPrice`: cena od – do, uključujući granice\n- `inStock=true`: samo proizvodi kojih ima na stanju\n\nRezultat je niz `{ id, name, price }`, redom po `id`.\n\n- `minPrice` ili `maxPrice` koji nije broj → 400 i `{ error: 'Invalid price' }`\n- filtrira baza, a ne JavaScript\n- vrednosti iz adrese idu u upit samo kao parametri (`$1`, `$2`...), nikad lepljenjem u tekst\n\nPrimer: `/products?category=computers&maxPrice=300` → Monitor i Tablet.",
+    "en": "Write `GET /products` with filters from the address. Each one is optional and they can be combined:\n- `category`: exactly that category\n- `minPrice` and `maxPrice`: the price from – to, including the limits\n- `inStock=true`: only products that are in stock\n\nThe result is an array of `{ id, name, price }`, in order by `id`.\n\n- a `minPrice` or `maxPrice` that is not a number → 400 and `{ error: 'Invalid price' }`\n- the database filters, not JavaScript\n- the values from the address go into the query only as parameters (`$1`, `$2`...), never by gluing them into the text\n\nExample: `/products?category=computers&maxPrice=300` → Monitor and Tablet."
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/products', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, price FROM products ORDER BY id');\n  res.json(rows);\n});",
+  "tests": "const ids = async (query) => (await request(app).get('/products' + query)).body.map((p) => p.id);\ntest({ sr: \"jedan filter\", en: \"one filter\" }, async () => {\n  expect(await ids('?category=audio')).toEqual([5, 6]);\n  expect(await ids('?minPrice=200')).toEqual([1, 2, 8]);\n  expect(await ids('')).toHaveLength(8);\n});\ntest({ sr: \"više filtera\", en: \"several filters\" }, async () => {\n  const res = await request(app).get('/products?category=computers&maxPrice=300');\n  expect(res.body).toEqual([{ id: 2, name: 'Monitor', price: 200 }, { id: 8, name: 'Tablet', price: 300 }]);\n  expect(await ids('?inStock=true&category=accessories&minPrice=10&maxPrice=49')).toEqual([7]);\n});",
+  "hiddenTests": "test(\"bad values, injection, the database does the filtering\", async () => {\n  for (const q of ['?minPrice=abc', '?maxPrice=1;x', '?minPrice=']) { const res = await request(app).get('/products' + q); expect([res.status, res.body]).toEqual([400, { error: 'Invalid price' }]); }\n  expect(await ids('?category=' + encodeURIComponent(\"x' OR '1'='1\"))).toEqual([]);\n  expect(await ids('?inStock=false')).toHaveLength(8);\n  expect(await ids('?minPrice=0&maxPrice=0')).toEqual([]);\n  db.queries.length = 0;\n  await ids('?category=zzz');\n  expect(db.queries.some((q) => q.includes('zzz'))).toBe(false);\n  expect(db.queries.every((q) => /where/i.test(q))).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslovi u nizu",
+        "en": "Conditions in an array"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\napp.get('/products', async (req, res) => {\n  const { category, minPrice, maxPrice, inStock } = req.query;\n  const isBadPrice = (value) => value !== undefined && (value === '' || !Number.isFinite(Number(value)));\n  if (isBadPrice(minPrice) || isBadPrice(maxPrice)) {\n    return res.status(400).json({ error: 'Invalid price' });\n  }\n\n  const params = [];\n  const add = (value) => `$${params.push(value)}`;\n  const conditions = ['true'];\n  if (category !== undefined) conditions.push(`category = ${add(category)}`);\n  if (minPrice !== undefined) conditions.push(`price >= ${add(Number(minPrice))}`);\n  if (maxPrice !== undefined) conditions.push(`price <= ${add(Number(maxPrice))}`);\n  if (inStock === 'true') conditions.push('stock > 0');\n\n  const { rows } = await pool.query(\n    `SELECT id, name, price FROM products WHERE ${conditions.join(' AND ')} ORDER BY id`,\n    params\n  );\n  res.json(rows);\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Priprema aplikacije i veze sa bazom.",
+            "en": "Setting up the application and the database connection."
+          }
+        },
+        {
+          "lines": [
+            8,
+            11
+          ],
+          "text": {
+            "sr": "`Number('')` je 0, pa prazan tekst proveravamo posebno.",
+            "en": "`Number('')` is 0, so we check empty text separately."
+          }
+        },
+        {
+          "lines": [
+            13,
+            19
+          ],
+          "text": {
+            "sr": "`add` upisuje vrednost u niz i daje njen redni broj. Tako se broj `$n` i vrednost ne mogu razići.",
+            "en": "`add` writes the value into the array and gives its number. That way the number `$n` and the value cannot get out of step."
+          }
+        },
+        {
+          "lines": [
+            21,
+            26
+          ],
+          "text": {
+            "sr": "Početno `true` daje ispravan upit i kad nema nijednog filtera. U tekst ulaze samo naši delovi.",
+            "en": "The initial `true` gives a valid query even when there are no filters. Only our own parts go into the text."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Jedan stalan upit",
+        "en": "One fixed query"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\n\nconst SEARCH = `\n  SELECT id, name, price FROM products\n  WHERE ($1::text IS NULL OR category = $1)\n    AND ($2::numeric IS NULL OR price >= $2)\n    AND ($3::numeric IS NULL OR price <= $3)\n    AND (NOT $4::boolean OR stock > 0)\n  ORDER BY id`;\n\nconst toPrice = (value) => (value === undefined ? null : value === '' ? NaN : Number(value));\n\napp.get('/products', async (req, res) => {\n  const { category, inStock } = req.query;\n  const min = toPrice(req.query.minPrice);\n  const max = toPrice(req.query.maxPrice);\n  if (Number.isNaN(min) || Number.isNaN(max)) return res.status(400).json({ error: 'Invalid price' });\n  const { rows } = await pool.query(SEARCH, [category, min, max, inStock === 'true']);\n  res.json(rows);\n});",
+      "note": {
+        "sr": "Prvi način je bolji za velike tabele, jer baza vidi samo potrebne uslove. Drugi je lakši za čitanje.",
+        "en": "The first way is better for large tables, because the database sees only the needed conditions. The second one is easier to read."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Priprema aplikacije i veze sa bazom.",
+            "en": "Setting up the application and the database connection."
+          }
+        },
+        {
+          "lines": [
+            6,
+            12
+          ],
+          "text": {
+            "sr": "Tekst upita se nikad ne menja. Kad filter nije poslat, njegov parametar je `NULL`, pa je taj uslov uvek tačan.",
+            "en": "The text of the query never changes. When a filter is not sent, its parameter is `NULL`, so that condition is always true."
+          }
+        },
+        {
+          "lines": [
+            14,
+            23
+          ],
+          "text": {
+            "sr": "Izostavljena cena postaje `null`, a sve što nije broj postaje `NaN`.",
+            "en": "A missing price becomes `null`, and anything that is not a number becomes `NaN`."
+          }
+        }
+      ]
+    }
+  ]
+}

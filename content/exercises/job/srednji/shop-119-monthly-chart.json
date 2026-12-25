@@ -1,0 +1,81 @@
+{
+  "id": "shop-119-monthly-chart",
+  "title": {
+    "sr": "Grafikon preskače mesece bez prodaje",
+    "en": "The chart skips months without sales"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "joins",
+    "group-by",
+    "null"
+  ],
+  "type": "ticket",
+  "key": "SHOP-119",
+  "kind": "bug",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavila: Mira, finansije**\n\n„Na grafikonu prihoda posle februara odmah stoji jun, kao da prolećni meseci ne postoje. Treba mi svih šest meseci, i oni sa nulom. A i broj porudžbina je prevelik.“\n\nUpit je u `monthly.sql`.\n\nGotovo je kad upit vraća kolone `month`, `orders` i `revenue`, uz ova pravila:\n- po jedan red za svaki mesec od januara do juna 2025, redom; `month` je u obliku `2025-01`\n- računaju se samo plaćene porudžbine (`paid`)\n- `orders` je broj porudžbina, a ne broj stavki u njima\n- `revenue` je zbir cena puta količina\n- mesec bez plaćenih porudžbina ima 0 u obe kolone\n\nPrimeri:\n- januar: 2 porudžbine, 1020\n- mart: 0 i 0, jer martovske porudžbine nisu plaćene",
+    "en": "**Reported by: Mira, finance**\n\n\"On the revenue chart, June comes right after February, as if the spring months did not exist. I need all six months, those with zero too. And the number of orders is too big.\"\n\nThe query is in `monthly.sql`.\n\nDone when the query returns the columns `month`, `orders` and `revenue`, with these rules:\n- one row for every month from January to June 2025, in order; `month` has the form `2025-01`\n- only paid orders (`paid`) count\n- `orders` is the number of orders, not the number of items in them\n- `revenue` is the sum of price times quantity\n- a month without paid orders has 0 in both columns\n\nExamples:\n- January: 2 orders, 1020\n- March: 0 and 0, because the March orders are not paid"
+  },
+  "files": [
+    {
+      "name": "monthly.sql",
+      "code": "-- Revenue for the chart, January to June 2025\nSELECT to_char(o.order_date, 'YYYY-MM') AS month, count(*) AS orders, sum(p.price * oi.quantity) AS revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'paid' AND o.order_date BETWEEN '2025-01-01' AND '2025-06-30'\nGROUP BY month\nORDER BY month;"
+    }
+  ],
+  "tests": "[{\"name\":{\"sr\":\"svih šest meseci\",\"en\":\"all six months\"},\"ordered\":true,\"columns\":[\"month\",\"orders\",\"revenue\"],\"rows\":[[\"2025-01\",2,1020],[\"2025-02\",1,100],[\"2025-03\",0,0],[\"2025-04\",0,0],[\"2025-05\",0,0],[\"2025-06\",0,0]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo meseci, pa porudžbine",
+        "en": "Months first, then orders"
+      },
+      "files": [
+        {
+          "name": "monthly.sql",
+          "code": "-- Revenue for the chart, January to June 2025\nSELECT to_char(m.start, 'YYYY-MM') AS month,\n  count(DISTINCT o.id) AS orders,\n  coalesce(sum(p.price * oi.quantity), 0) AS revenue\nFROM generate_series('2025-01-01'::timestamp, '2025-06-01', '1 month') AS m(start)\nLEFT JOIN orders o\n  ON o.order_date >= m.start AND o.order_date < m.start + interval '1 month' AND o.status = 'paid'\nLEFT JOIN order_items oi ON oi.order_id = o.id\nLEFT JOIN products p ON p.id = oi.product_id\nGROUP BY m.start\nORDER BY m.start;"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "monthly.sql",
+          "lines": [
+            2,
+            4
+          ],
+          "text": {
+            "sr": "`count(DISTINCT o.id)` broji svaku porudžbinu jednom, iako posle spajanja ima red za svaku stavku. `coalesce` menja prazan zbir nulom.",
+            "en": "`count(DISTINCT o.id)` counts every order once, although after joining there is a row for every item. `coalesce` replaces an empty sum with zero."
+          }
+        },
+        {
+          "file": "monthly.sql",
+          "lines": [
+            5,
+            5
+          ],
+          "text": {
+            "sr": "Baza ne može da vrati mesec koji nigde ne piše. Zato `generate_series` prvo napravi svih šest, a porudžbine im se samo pridruže.",
+            "en": "The database cannot return a month that is not written anywhere. So `generate_series` first makes all six, and the orders are just attached to them."
+          }
+        },
+        {
+          "file": "monthly.sql",
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "Svi uslovi za porudžbinu su u `ON`. U `WHERE` bi opet izbacili prazne mesece.",
+            "en": "All conditions for an order are in `ON`. In `WHERE` they would remove the empty months again."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "[{\"name\":\"limits of the period\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-06-30', 'paid'), (9, 5, '2025-07-01', 'paid'), (10, 5, '2024-01-20', 'paid'); INSERT INTO order_items VALUES (8, 3, 1), (9, 3, 1), (10, 3, 1)\",\"ordered\":true,\"columns\":[\"month\",\"orders\",\"revenue\"],\"rows\":[[\"2025-01\",2,1020],[\"2025-02\",1,100],[\"2025-03\",0,0],[\"2025-04\",0,0],[\"2025-05\",0,0],[\"2025-06\",1,50]]}]"
+}

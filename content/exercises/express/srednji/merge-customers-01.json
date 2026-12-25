@@ -1,0 +1,84 @@
+{
+  "id": "merge-customers-01",
+  "title": {
+    "sr": "Spajanje dva naloga",
+    "en": "Merging two accounts"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "data-changes",
+    "crud",
+    "validation"
+  ],
+  "description": {
+    "sr": "Ista osoba ima dva naloga. Napiši `POST /customers/:id/merge` sa `{ duplicateId }`:\n\n- sve porudžbine duplikata prelaze na nalog `:id`\n- ako glavni nalog nema mejl (`NULL`), dobija mejl duplikata\n- duplikat se briše\n- odgovor je 200 i `{ id, name, email, movedOrders }`\n\nGreške:\n- isti broj → 400 i `{ error: 'Choose two different customers' }`\n- bilo koji od njih ne postoji → 404 i `{ error: 'Customer not found' }`\n\nSve se desi ili se ne desi ništa, zato koristi transakciju.\n\nPrimer: `POST /customers/3/merge` sa `{ \"duplicateId\": 1 }` → `{ \"id\": 3, \"name\": \"Jelena\", \"email\": \"ana@example.com\", \"movedOrders\": 3 }`",
+    "en": "The same person has two accounts. Write `POST /customers/:id/merge` with `{ duplicateId }`:\n\n- all orders of the duplicate move to the account `:id`\n- if the main account has no email (`NULL`), it gets the duplicate's email\n- the duplicate is deleted\n- the response is 200 and `{ id, name, email, movedOrders }`\n\nErrors:\n- the same number → 400 and `{ error: 'Choose two different customers' }`\n- either of them does not exist → 404 and `{ error: 'Customer not found' }`\n\nEither everything happens or nothing does, so use a transaction.\n\nExample: `POST /customers/3/merge` with `{ \"duplicateId\": 1 }` → `{ \"id\": 3, \"name\": \"Jelena\", \"email\": \"ana@example.com\", \"movedOrders\": 3 }`"
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.post('/customers/:id/merge', async (req, res) => {\n  // your code\n  res.json({});\n});",
+  "tests": "const merge = async (id, duplicateId) => { const res = await request(app).post(`/customers/${id}/merge`).send({ duplicateId }); return [res.status, res.body]; };\nconst state = async () => (await db.query('SELECT (SELECT count(*)::int FROM customers) AS customers, (SELECT string_agg(customer_id::text, \\',\\' ORDER BY id) FROM orders) AS owners')).rows[0];\ntest({ sr: \"spajanje\", en: \"merging\" }, async () => {\n  expect(await merge(3, 1)).toEqual([200, { id: 3, name: 'Jelena', email: 'ana@example.com', movedOrders: 3 }]);\n  expect(await state()).toEqual({ customers: 5, owners: '3,2,3,3,4,3,2' });\n});\ntest({ sr: \"greške ne menjaju ništa\", en: \"errors change nothing\" }, async () => {\n  expect(await merge(1, 1)).toEqual([400, { error: 'Choose two different customers' }]);\n  expect(await merge(99, 1)).toEqual([404, { error: 'Customer not found' }]);\n  expect(await merge(1, 99)).toEqual([404, { error: 'Customer not found' }]);\n  expect(await state()).toEqual({ customers: 6, owners: '1,2,1,3,4,1,2' });\n});",
+  "hiddenTests": "test(\"an existing email stays, no orders, both without an email, text ids, works after an error\", async () => {\n  expect(await merge(1, '1')).toEqual([400, { error: 'Choose two different customers' }]);\n  expect(await merge(1, 2)).toEqual([200, { id: 1, name: 'Ana', email: 'ana@example.com', movedOrders: 2 }]);\n  expect(await merge(3, 5)).toEqual([200, { id: 3, name: 'Jelena', email: null, movedOrders: 0 }]);\n  db.queries.length = 0;\n  await merge(1, 4);\n  expect(db.queries.some((q) => /begin|start transaction/i.test(q)) || db.queries.length === 1).toBe(true);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Transakcija",
+        "en": "A transaction"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\napp.post('/customers/:id/merge', async (req, res) => {\n  const mainId = Number(req.params.id);\n  const duplicateId = Number(req.body.duplicateId);\n  if (mainId === duplicateId) return res.status(400).json({ error: 'Choose two different customers' });\n\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const { rows } = await client.query(\n      'SELECT id, email FROM customers WHERE id IN ($1, $2) ORDER BY id FOR UPDATE',\n      [mainId, duplicateId]\n    );\n    if (rows.length < 2) {\n      await client.query('ROLLBACK');\n      return res.status(404).json({ error: 'Customer not found' });\n    }\n\n    const moved = await client.query('UPDATE orders SET customer_id = $1 WHERE customer_id = $2', [mainId, duplicateId]);\n    await client.query('DELETE FROM customers WHERE id = $1', [duplicateId]);\n    const duplicate = rows.find((row) => row.id === duplicateId);\n    const updated = await client.query(\n      'UPDATE customers SET email = coalesce(email, $1) WHERE id = $2 RETURNING id, name, email',\n      [duplicate.email, mainId]\n    );\n    await client.query('COMMIT');\n    res.json({ ...updated.rows[0], movedOrders: moved.rowCount });\n  } catch (error) {\n    await client.query('ROLLBACK');\n    throw error;\n  } finally {\n    client.release();\n  }\n});",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            8,
+            14
+          ],
+          "text": {
+            "sr": "Iz adrese stiže tekst, a iz tela broj, pa ih pre poređenja pretvaramo u isti tip.",
+            "en": "The address gives text and the body a number, so we turn them into the same type before comparing."
+          }
+        },
+        {
+          "lines": [
+            15,
+            22
+          ],
+          "text": {
+            "sr": "`FOR UPDATE` zaključava oba reda, pa ih drugi zahtev ne može obrisati ili spojiti dok radimo.",
+            "en": "`FOR UPDATE` locks both rows, so another request cannot delete or merge them while we work."
+          }
+        },
+        {
+          "lines": [
+            24,
+            25
+          ],
+          "text": {
+            "sr": "Porudžbine moraju da se prebace pre brisanja, jer se `orders` poziva na kupca.",
+            "en": "The orders must be moved before the deletion, because `orders` refers to the customer."
+          }
+        },
+        {
+          "lines": [
+            26,
+            39
+          ],
+          "text": {
+            "sr": "`coalesce` menja mejl samo ako ga glavni nalog nema.",
+            "en": "`coalesce` changes the email only if the main account has none."
+          }
+        }
+      ]
+    }
+  ]
+}

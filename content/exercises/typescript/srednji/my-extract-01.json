@@ -1,0 +1,43 @@
+{
+  "id": "my-extract-01",
+  "title": {
+    "sr": "Izdvajanje iz unije",
+    "en": "Extracting from a union"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "conditional-types",
+    "unions"
+  ],
+  "description": {
+    "sr": "Kad se uslovni tip primeni na uniju, uslov se proverava za **svaki član posebno**, a rezultati se opet spoje u uniju.\n\nNapiši tip `MyExtract<T, U>` koji iz unije `T` zadržava samo članove koji odgovaraju tipu `U`. Reši bez ugrađenog `Extract`.\n\nAko nijedan član ne odgovara, rezultat je `never`.\n\nPrimeri:\n```ts\nMyExtract<'a' | 'b' | 1, string>; // 'a' | 'b'\nMyExtract<'a' | 'b' | 'c', 'a' | 'c' | 'x'>; // 'a' | 'c'\nMyExtract<1 | 2, string>; // never\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "When a conditional type is applied to a union, the condition is checked for **each member separately**, and the results are joined into a union again.\n\nWrite a type `MyExtract<T, U>` that keeps only the members of the union `T` that match the type `U`. Solve it without the built-in `Extract`.\n\nIf no member matches, the result is `never`.\n\nExamples:\n```ts\nMyExtract<'a' | 'b' | 1, string>; // 'a' | 'b'\nMyExtract<'a' | 'b' | 'c', 'a' | 'c' | 'x'>; // 'a' | 'c'\nMyExtract<1 | 2, string>; // never\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type MyExtract<T, U> = unknown;",
+  "tests": "type Case1 = Expect<Equal<MyExtract<'a' | 'b' | 1, string>, 'a' | 'b'>>;\ntype Case2 = Expect<Equal<MyExtract<'a' | 'b' | 'c', 'a' | 'c' | 'x'>, 'a' | 'c'>>;\ntype Case3 = Expect<Equal<MyExtract<1 | 2, string>, never>>;",
+  "hiddenTests": "type Case4 = Expect<Equal<MyExtract<{ kind: 'x'; n: 1 } | { kind: 'y' }, { kind: 'x' }>, { kind: 'x'; n: 1 }>>;\ntype Case5 = Expect<Equal<MyExtract<string | (() => void), Function>, () => void>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov po članu",
+        "en": "A condition per member"
+      },
+      "code": "type MyExtract<T, U> = T extends U ? T : never;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Član koji odgovara ostaje, a ostali postaju `never`. `never` u uniji nestaje sam od sebe.",
+            "en": "A member that matches stays, and the others become `never`. `never` disappears from a union by itself."
+          }
+        }
+      ]
+    }
+  ]
+}

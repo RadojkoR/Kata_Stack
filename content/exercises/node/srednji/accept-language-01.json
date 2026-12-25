@@ -1,0 +1,54 @@
+{
+  "id": "accept-language-01",
+  "title": {
+    "sr": "Izbor jezika iz zaglavlja",
+    "en": "Choosing a language from a header"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "http",
+    "parsing",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Pregledač šalje jezike koje korisnik razume, npr. `Accept-Language: sr-RS,sr;q=0.9,en;q=0.8`. Broj `q` od 0 do 1 kaže koliko je jezik poželjan; bez njega je 1.\n\nNapiši funkciju `pickLanguage(header, supported, fallback)` koja vraća najbolji jezik iz `supported`.\n\nPravila:\n- jezik sa većim `q` ima prednost, a kod istog `q` onaj koji je ranije naveden\n- gleda se samo deo pre crtice, bez razlike između velikih i malih slova: `sr-RS` odgovara jeziku `sr`\n- `q=0` znači da korisnik taj jezik ne želi\n- ako ništa ne odgovara, ili je `header` `null`, vraća se `fallback`\n\nU `supported` su kratka imena malim slovima.\n\nPrimeri, za `supported = ['en', 'sr']`:\n- `pickLanguage('sr-RS,sr;q=0.9,en;q=0.8', supported, 'en')` → `'sr'`\n- `pickLanguage('de,sr;q=0.5,en;q=0.7', supported, 'sr')` → `'en'`\n- `pickLanguage(null, supported, 'en')` → `'en'`",
+    "en": "A browser sends the languages the user understands, for example `Accept-Language: sr-RS,sr;q=0.9,en;q=0.8`. The number `q` from 0 to 1 says how much the language is wanted; without it, it is 1.\n\nWrite a function `pickLanguage(header, supported, fallback)` that returns the best language from `supported`.\n\nRules:\n- a language with a greater `q` goes first, and for the same `q` the one listed earlier\n- only the part before the hyphen counts, with no difference between upper and lower case: `sr-RS` matches the language `sr`\n- `q=0` means the user does not want that language\n- if nothing matches, or `header` is `null`, `fallback` is returned\n\nIn `supported` there are short names in lower case.\n\nExamples, for `supported = ['en', 'sr']`:\n- `pickLanguage('sr-RS,sr;q=0.9,en;q=0.8', supported, 'en')` → `'sr'`\n- `pickLanguage('de,sr;q=0.5,en;q=0.7', supported, 'sr')` → `'en'`\n- `pickLanguage(null, supported, 'en')` → `'en'`"
+  },
+  "starterCode": "function pickLanguage(header: string | null, supported: string[], fallback: string): string {\n  // your code\n  return '';\n}",
+  "tests": "const pick = (header: string | null, fallback = 'none') => pickLanguage(header, ['en', 'sr'], fallback);\ntest({ sr: \"prednost po q\", en: \"priority by q\" }, async () => {\n  expect(pick('sr-RS,sr;q=0.9,en;q=0.8')).toBe('sr');\n  expect(pick('de,sr;q=0.5,en;q=0.7')).toBe('en');\n});\ntest({ sr: \"rezervni jezik\", en: \"the fallback language\" }, async () => {\n  expect(pick(null, 'en')).toBe('en');\n  expect(pick('de,fr;q=0.5', 'sr')).toBe('sr');\n});",
+  "hiddenTests": "test(\"the same q, zero, spaces and case\", async () => {\n  expect(pick('sr,en')).toBe('sr');\n  expect(pick('en;q=0.5, sr;q=0.5')).toBe('en');\n  expect(pick('sr;q=0,de')).toBe('none');\n  expect(pick('EN-us ; q=0.3 , de')).toBe('en');\n  expect(pick('')).toBe('none');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Pročitaj, sortiraj, nađi",
+        "en": "Read, sort, find"
+      },
+      "code": "function pickLanguage(header: string | null, supported: string[], fallback: string): string {\n  const wanted = (header ?? '').split(',').map((part) => {\n    const [tag, quality] = part.split(';').map((piece) => piece.trim());\n    return {\n      language: tag.split('-')[0].toLowerCase(),\n      q: quality ? Number(quality.replace('q=', '')) : 1,\n    };\n  });\n  const best = wanted\n    .filter(({ language, q }) => q > 0 && supported.includes(language))\n    .sort((a, b) => b.q - a.q)[0];\n  return best?.language ?? fallback;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "`null` pretvaramo u prazan tekst, pa ostatak koda ne mora o njemu da brine.",
+            "en": "We turn `null` into an empty text, so the rest of the code does not have to worry about it."
+          }
+        },
+        {
+          "lines": [
+            9,
+            13
+          ],
+          "text": {
+            "sr": "Nulu izbacujemo, a ostalo sortiramo opadajuće. `sort` čuva redosled jednakih, pa ranije navedeni ostaje ispred.",
+            "en": "We remove zero and sort the rest in descending order. `sort` keeps the order of equal ones, so the one listed earlier stays in front."
+          }
+        }
+      ]
+    }
+  ]
+}

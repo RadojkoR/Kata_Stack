@@ -1,0 +1,53 @@
+{
+  "id": "cancel-order-01",
+  "title": {
+    "sr": "Dve izmene ili nijedna",
+    "en": "Two changes or none"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "errors"
+  ],
+  "description": {
+    "sr": "Porudžbina 5 se otkazuje: status postaje `cancelled`, a poručena roba se vraća na stanje (`stock` raste za količinu iz stavki).\n\nObe izmene moraju da uspeju zajedno. Stavi ih u jednu transakciju: `BEGIN;` je otvara, a `COMMIT;` potvrđuje. Ako između pukne greška ili nestane struje, baza poništava sve od `BEGIN`.\n\nPromeni samo porudžbinu 5 i njenu robu. Test pre čitanja pokreće `ROLLBACK`, pa izmene koje nisu potvrđene nestaju.\n\nPosle transakcije (`status` porudžbine 5 i stanje proizvoda 8):\n```\nstatus | stock\ncancelled | 8\n```",
+    "en": "Order 5 is being cancelled: the status becomes `cancelled`, and the ordered goods go back to stock (`stock` grows by the quantity from the items).\n\nBoth changes must succeed together. Put them in one transaction: `BEGIN;` opens it, and `COMMIT;` confirms it. If an error happens in between or the power goes out, the database undoes everything since `BEGIN`.\n\nChange only order 5 and its goods. Before reading, the test runs `ROLLBACK`, so changes that are not confirmed disappear.\n\nAfter the transaction (the `status` of order 5 and the stock of product 8):\n```\nstatus | stock\ncancelled | 8\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"status i stanje\",\"en\":\"status and stock\"},\"query\":\"ROLLBACK; SELECT o.status, p.stock FROM orders o, products p WHERE o.id = 5 AND p.id = 8\",\"columns\":[\"status\",\"stock\"],\"rows\":[[\"cancelled\",8]]}]",
+  "hiddenTests": "[{\"name\":\"more items, everything else stays\",\"setup\":\"INSERT INTO order_items VALUES (5, 4, 6), (5, 2, 1);\",\"query\":\"ROLLBACK; SELECT id, stock FROM products ORDER BY id\",\"columns\":[\"id\",\"stock\"],\"rows\":[[1,5],[2,13],[3,30],[4,6],[5,15],[6,0],[7,100],[8,8]]},{\"name\":\"other orders stay\",\"query\":\"ROLLBACK; SELECT id, status FROM orders ORDER BY id\",\"columns\":[\"id\",\"status\"],\"rows\":[[1,\"paid\"],[2,\"paid\"],[3,\"cancelled\"],[4,\"paid\"],[5,\"cancelled\"],[6,\"new\"],[7,\"cancelled\"]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "BEGIN i COMMIT",
+        "en": "BEGIN and COMMIT"
+      },
+      "code": "BEGIN;\n\nUPDATE orders SET status = 'cancelled' WHERE id = 5;\n\nUPDATE products p\nSET stock = p.stock + i.quantity\nFROM order_items i\nWHERE i.product_id = p.id AND i.order_id = 5;\n\nCOMMIT;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Od ovog trenutka ostali korisnici baze ne vide naše izmene.",
+            "en": "From this moment other users of the database do not see our changes."
+          }
+        },
+        {
+          "lines": [
+            10,
+            10
+          ],
+          "text": {
+            "sr": "`COMMIT` obe izmene čini vidljivim i trajnim, u istom trenutku.",
+            "en": "`COMMIT` makes both changes visible and permanent, at the same moment."
+          }
+        }
+      ]
+    }
+  ]
+}

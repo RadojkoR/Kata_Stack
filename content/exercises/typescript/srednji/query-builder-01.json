@@ -1,0 +1,68 @@
+{
+  "id": "query-builder-01",
+  "title": {
+    "sr": "Upit iz delova",
+    "en": "A query from parts"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "classes",
+    "strings",
+    "arrays"
+  ],
+  "description": {
+    "sr": "Napiši klasu `QueryBuilder` koja pomaže da se SQL upit sastavi deo po deo. Metode vraćaju sam objekat (tip `this`), pa pozivi mogu da se nadovežu.\n\n- `new QueryBuilder(table)` počinje upit\n- `where(condition)` dodaje uslov; više uslova se spaja sa `AND`\n- `orderBy(column)` postavlja redosled; poslednji poziv važi\n- `limit(count)` postavlja najveći broj redova\n- `build()` vraća tekst upita\n\nDelovi idu uvek ovim redom: `SELECT * FROM`, `WHERE`, `ORDER BY`, `LIMIT`, bez obzira na redosled poziva. Delovi koji nisu postavljeni se izostavljaju.\n\nPrimeri:\n- `new QueryBuilder('users').build()` → `'SELECT * FROM users'`\n- `new QueryBuilder('users').limit(5).where('age > 18').where('city IS NULL').build()` → `'SELECT * FROM users WHERE age > 18 AND city IS NULL LIMIT 5'`\n- `new QueryBuilder('users').orderBy('name').limit(0).build()` → `'SELECT * FROM users ORDER BY name LIMIT 0'`",
+    "en": "Write a class `QueryBuilder` that helps put an SQL query together part by part. The methods return the object itself (the type `this`), so calls can be chained.\n\n- `new QueryBuilder(table)` starts a query\n- `where(condition)` adds a condition; several conditions are joined with `AND`\n- `orderBy(column)` sets the order; the last call counts\n- `limit(count)` sets the largest number of rows\n- `build()` returns the text of the query\n\nThe parts always go in this order: `SELECT * FROM`, `WHERE`, `ORDER BY`, `LIMIT`, regardless of the order of the calls. Parts that are not set are left out.\n\nExamples:\n- `new QueryBuilder('users').build()` → `'SELECT * FROM users'`\n- `new QueryBuilder('users').limit(5).where('age > 18').where('city IS NULL').build()` → `'SELECT * FROM users WHERE age > 18 AND city IS NULL LIMIT 5'`\n- `new QueryBuilder('users').orderBy('name').limit(0).build()` → `'SELECT * FROM users ORDER BY name LIMIT 0'`"
+  },
+  "starterCode": "class QueryBuilder {\n  constructor(table: string) {\n    // your code\n  }\n\n  where(condition: string): this {\n    // your code\n    return this;\n  }\n\n  orderBy(column: string): this {\n    // your code\n    return this;\n  }\n\n  limit(count: number): this {\n    // your code\n    return this;\n  }\n\n  build(): string {\n    // your code\n    return '';\n  }\n}",
+  "tests": "test({ sr: \"samo tabela\", en: \"just a table\" }, async () => {\n  expect(new QueryBuilder('users').build()).toBe('SELECT * FROM users');\n});\ntest({ sr: \"svi delovi\", en: \"all the parts\" }, async () => {\n  expect(new QueryBuilder('users').limit(5).where('age > 18').where('city IS NULL').build()).toBe('SELECT * FROM users WHERE age > 18 AND city IS NULL LIMIT 5');\n});",
+  "hiddenTests": "test(\"limit 0, the last order counts, separate builders\", async () => {\n  expect(new QueryBuilder('users').orderBy('name').limit(0).build()).toBe('SELECT * FROM users ORDER BY name LIMIT 0');\n  expect(new QueryBuilder('a').orderBy('x').orderBy('y').build()).toBe('SELECT * FROM a ORDER BY y');\n  new QueryBuilder('b').where('q');\n  expect(new QueryBuilder('b').build()).toBe('SELECT * FROM b');\n  const same = new QueryBuilder('c').where('x = 1');\n  expect(same.build()).toBe(same.build());\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "return this",
+        "en": "return this"
+      },
+      "code": "class QueryBuilder {\n  #table: string;\n  #conditions: string[] = [];\n  #order: string | null = null;\n  #limit: number | null = null;\n\n  constructor(table: string) {\n    this.#table = table;\n  }\n\n  where(condition: string): this {\n    this.#conditions.push(condition);\n    return this;\n  }\n\n  orderBy(column: string): this {\n    this.#order = column;\n    return this;\n  }\n\n  limit(count: number): this {\n    this.#limit = count;\n    return this;\n  }\n\n  build(): string {\n    let sql = `SELECT * FROM ${this.#table}`;\n    if (this.#conditions.length > 0) sql += ` WHERE ${this.#conditions.join(' AND ')}`;\n    if (this.#order !== null) sql += ` ORDER BY ${this.#order}`;\n    if (this.#limit !== null) sql += ` LIMIT ${this.#limit}`;\n    return sql;\n  }\n}",
+      "note": {
+        "sr": "Vrednosti koje unosi korisnik nikad ne lepi u tekst upita: za njih služe parametri, npr. `$1`.",
+        "en": "Never paste values typed in by a user into the text of a query: parameters such as `$1` are for that."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Svaki deo se čuva posebno, pa redosled poziva nije bitan. `null` znači da deo nije postavljen.",
+            "en": "Every part is kept separately, so the order of the calls does not matter. `null` means the part is not set."
+          }
+        },
+        {
+          "lines": [
+            11,
+            24
+          ],
+          "text": {
+            "sr": "`return this` omogućava nadovezivanje: `.where(...).limit(...)`.",
+            "en": "`return this` makes chaining possible: `.where(...).limit(...)`."
+          }
+        },
+        {
+          "lines": [
+            26,
+            33
+          ],
+          "text": {
+            "sr": "Tek ovde se delovi ređaju onako kako SQL traži. Za `LIMIT` poredimo sa `null`, jer je i 0 ispravan broj.",
+            "en": "Only here are the parts put in the order SQL requires. For `LIMIT` we compare with `null`, because 0 is a valid number too."
+          }
+        }
+      ]
+    }
+  ]
+}

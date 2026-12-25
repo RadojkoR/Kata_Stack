@@ -1,0 +1,143 @@
+{
+  "id": "shop-146-shared-loading",
+  "title": {
+    "sr": "Dve strane učitavaju podatke na dva pogrešna načina",
+    "en": "Two pages load data in two wrong ways"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "async",
+    "errors",
+    "effects"
+  ],
+  "type": "ticket",
+  "key": "SHOP-146",
+  "kind": "refactor",
+  "priority": "medium",
+  "description": {
+    "sr": "**Prijavio: Dejan, održavanje**\n\n„Isti kod za učitavanje je napisan na dva mesta, i svako ima svoju grešku. Kad server padne, porudžbine zauvek pišu `Loading...`, a kupci pokažu prazan spisak kao da ih nema.“\n\nNapiši hook `useLoad(load)` u `hooks/useLoad.js` i koristi ga u `pages/Orders.jsx` i `pages/Customers.jsx`. Prikaz spiska možeš da napišeš jednom, u `components/LoadedList.jsx`.\n\nGotovo je kad:\n- `useLoad(load)` vraća `{ data, error, isLoading, reload }`; `load` je funkcija koja vraća promise\n- na početku i tokom ponovnog učitavanja je `isLoading` tačno, a `error` je `null`\n- obe strane rade isto: `Loading...`, pa spisak, a kad ne uspe `Could not load` i dugme `Try again`, koje pokreće `reload`\n- prazan spisak → `Nothing here yet`\n- kad hook dobije drugu funkciju `load`, učitava ispočetka, a odgovor stare se ne prikazuje\n\nPrimer: server padne, pa se oporavi → `Could not load`, klik na `Try again` → `Loading...`, pa spisak.",
+    "en": "**Reported by: Dejan, operations**\n\n\"The same loading code is written in two places, and each has its own mistake. When the server goes down, orders say `Loading...` forever, and customers show an empty list as if there were none.\"\n\nWrite a hook `useLoad(load)` in `hooks/useLoad.js` and use it in `pages/Orders.jsx` and `pages/Customers.jsx`. You can write the display of a list once, in `components/LoadedList.jsx`.\n\nDone when:\n- `useLoad(load)` returns `{ data, error, isLoading, reload }`; `load` is a function that returns a promise\n- at the start and while loading again `isLoading` is true, and `error` is `null`\n- both pages work the same: `Loading...`, then the list, and when it fails `Could not load` and a button `Try again`, which starts `reload`\n- an empty list → `Nothing here yet`\n- when the hook gets another function `load`, it loads from the start, and the response of the old one is not shown\n\nExample: the server goes down, then recovers → `Could not load`, a click on `Try again` → `Loading...`, then the list."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import { useState } from 'react';\nimport Customers from './pages/Customers';\nimport Orders from './pages/Orders';\n\nexport default function App({ api }) {\n  const [page, setPage] = useState('orders');\n\n  return (\n    <main>\n      <button onClick={() => setPage('orders')}>Orders</button>\n      <button onClick={() => setPage('customers')}>Customers</button>\n      {page === 'orders' ? <Orders load={api.loadOrders} /> : <Customers load={api.loadCustomers} />}\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/LoadedList.jsx",
+      "code": "export default function LoadedList({ load, renderItem }) {\n  return null;\n}"
+    },
+    {
+      "name": "hooks/useLoad.js",
+      "code": "export function useLoad(load) {\n  return { data: null, error: null, isLoading: true, reload() {} };\n}"
+    },
+    {
+      "name": "pages/Customers.jsx",
+      "code": "import { useEffect, useState } from 'react';\n\nexport default function Customers({ load }) {\n  const [customers, setCustomers] = useState([]);\n\n  useEffect(() => {\n    load()\n      .then((data) => setCustomers(data))\n      .catch(() => setCustomers([]));\n  }, [load]);\n\n  return (\n    <section>\n      <h1>Customers</h1>\n      <ul>\n        {customers.map((customer) => (\n          <li key={customer.id}>{customer.name}</li>\n        ))}\n      </ul>\n    </section>\n  );\n}"
+    },
+    {
+      "name": "pages/Orders.jsx",
+      "code": "import { useEffect, useState } from 'react';\n\nexport default function Orders({ load }) {\n  const [orders, setOrders] = useState(null);\n\n  useEffect(() => {\n    load().then((data) => setOrders(data), () => {});\n  }, [load]);\n\n  return (\n    <section>\n      <h1>Orders</h1>\n      {orders === null ? (\n        <p>Loading...</p>\n      ) : (\n        <ul>\n          {orders.map((order) => (\n            <li key={order.id}>\n              #{order.id} {order.status}\n            </li>\n          ))}\n        </ul>\n      )}\n    </section>\n  );\n}"
+    }
+  ],
+  "tests": "const later = (value) => new Promise((resolve, reject) => setTimeout(() => (value instanceof Error ? reject(value) : resolve(value)), 80));\nconst makeApi = (orders, customers = [[]]) => ({ loadOrders: () => later(orders.shift()), loadCustomers: () => later(customers.shift()) });\nconst rows = () => screen.queryAllByRole('listitem').map((li) => li.textContent);\nconst press = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: 'obe strane posle greške', en: 'both pages after an error' }, async () => {\n  await render(<App api={makeApi([new Error('x'), [{ id: 5, status: 'new' }]], [new Error('x'), [{ id: 1, name: 'Ana' }]])} />);\n  for (const [page, row] of [['Orders', '#5 new'], ['Customers', 'Ana']]) {\n    if (page === 'Customers') await press(page);\n    screen.getByText('Loading...');\n    await waitFor(() => screen.getByText('Could not load'));\n    expect(screen.queryByText('Loading...')).toBe(null);\n    await press('Try again');\n    screen.getByText('Loading...');\n    expect(screen.queryByText('Could not load')).toBe(null);\n    await waitFor(() => screen.getByText(row));\n    expect(rows()).toEqual([row]);\n  }\n});\ntest({ sr: 'prazan spisak', en: 'an empty list' }, async () => {\n  await render(<App api={makeApi([[]])} />);\n  await waitFor(() => screen.getByText('Nothing here yet'));\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan hook za oba",
+        "en": "One hook for both"
+      },
+      "files": [
+        {
+          "name": "hooks/useLoad.js",
+          "code": "import { useEffect, useState } from 'react';\n\nexport function useLoad(load) {\n  const [attempt, setAttempt] = useState(0);\n  const [result, setResult] = useState({});\n\n  useEffect(() => {\n    let active = true;\n    load().then(\n      (data) => active && setResult({ load, attempt, data, error: null }),\n      (error) => active && setResult({ load, attempt, data: null, error })\n    );\n    return () => {\n      active = false;\n    };\n  }, [load, attempt]);\n\n  const isLoading = result.load !== load || result.attempt !== attempt;\n  return {\n    data: isLoading ? null : result.data,\n    error: isLoading ? null : result.error,\n    isLoading,\n    reload: () => setAttempt((n) => n + 1),\n  };\n}"
+        },
+        {
+          "name": "components/LoadedList.jsx",
+          "code": "import { useLoad } from '../hooks/useLoad';\n\nexport default function LoadedList({ load, renderItem }) {\n  const { data, error, isLoading, reload } = useLoad(load);\n\n  if (isLoading) return <p>Loading...</p>;\n  if (error) {\n    return (\n      <div>\n        <p>Could not load</p>\n        <button onClick={reload}>Try again</button>\n      </div>\n    );\n  }\n  if (data.length === 0) return <p>Nothing here yet</p>;\n  return (\n    <ul>\n      {data.map((item) => (\n        <li key={item.id}>{renderItem(item)}</li>\n      ))}\n    </ul>\n  );\n}"
+        },
+        {
+          "name": "pages/Customers.jsx",
+          "code": "import LoadedList from '../components/LoadedList';\n\nexport default function Customers({ load }) {\n  return (\n    <section>\n      <h1>Customers</h1>\n      <LoadedList load={load} renderItem={(customer) => customer.name} />\n    </section>\n  );\n}"
+        },
+        {
+          "name": "pages/Orders.jsx",
+          "code": "import LoadedList from '../components/LoadedList';\n\nexport default function Orders({ load }) {\n  return (\n    <section>\n      <h1>Orders</h1>\n      <LoadedList load={load} renderItem={(order) => `#${order.id} ${order.status}`} />\n    </section>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "hooks/useLoad.js",
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "`attempt` se menja pri svakom `reload`, pa efekat krene ponovo i kad je `load` ista funkcija.",
+            "en": "`attempt` changes at every `reload`, so the effect starts again even when `load` is the same function."
+          }
+        },
+        {
+          "file": "hooks/useLoad.js",
+          "lines": [
+            7,
+            16
+          ],
+          "text": {
+            "sr": "Uz ishod pamtimo i za koje učitavanje važi. `active` odbacuje odgovor koji stigne kad je već traženo nešto drugo.",
+            "en": "Along with the outcome we remember which loading it belongs to. `active` drops a response that arrives when something else has already been requested."
+          }
+        },
+        {
+          "file": "hooks/useLoad.js",
+          "lines": [
+            18,
+            25
+          ],
+          "text": {
+            "sr": "Ako ishod nije za trenutno učitavanje, ono još traje. Tako `isLoading` ne mora posebno da se pali i gasi, pa ne može ni da ostane upaljen.",
+            "en": "If the outcome is not for the current loading, it is still in progress. That way `isLoading` does not have to be turned on and off separately, so it cannot stay on either."
+          }
+        },
+        {
+          "file": "components/LoadedList.jsx",
+          "lines": [
+            1,
+            23
+          ],
+          "text": {
+            "sr": "I četiri stanja spiska su ista na obe strane, pa su u jednoj komponenti. Stranama ostaje samo izgled jednog reda.",
+            "en": "The four states of a list are the same on both pages too, so they are in one component. The pages keep only the look of one row."
+          }
+        },
+        {
+          "file": "pages/Customers.jsx",
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Strana više ne zna kako se podaci učitavaju.",
+            "en": "The page no longer knows how the data is loaded."
+          }
+        },
+        {
+          "file": "pages/Orders.jsx",
+          "lines": [
+            1,
+            10
+          ],
+          "text": {
+            "sr": "Isto i ovde, samo sa drugačijim redom.",
+            "en": "The same here, just with a different row."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App\n  api={{\n    loadOrders: () => new Promise((resolve) => setTimeout(resolve, 600, [{ id: 5, status: 'new' }])),\n    // Fails about every second time.\n    loadCustomers: () =>\n      new Promise((resolve, reject) => setTimeout(() => (Date.now() % 2 ? resolve([{ id: 1, name: 'Ana' }]) : reject(new Error('down'))), 600)),\n  }}\n/>",
+  "hiddenTests": "test('the hook: another load, a late response', async () => {\n  const { useLoad } = load('hooks/useLoad.js');\n  const pending = {};\n  const make = (name) => () => new Promise((resolve, reject) => { pending[name] = { resolve, reject }; });\n  const [first, second] = [make('first'), make('second')];\n  let state;\n  function Probe({ fn }) { state = useLoad(fn); return null; }\n  const { rerender, unmount } = await render(<Probe fn={first} />);\n  expect([state.isLoading, state.error]).toEqual([true, null]);\n  await rerender(<Probe fn={second} />);\n  expect(state.isLoading).toBe(true);\n  await React.act(async () => pending.second.resolve('B'));\n  await React.act(async () => pending.first.resolve('A'));\n  expect([state.data, state.isLoading, state.error]).toEqual(['B', false, null]);\n  await React.act(async () => { state.reload(); });\n  expect(state.isLoading).toBe(true);\n  await React.act(async () => pending.second.reject(new Error('down')));\n  expect([state.isLoading, state.error?.message]).toEqual([false, 'down']);\n  await rerender(<Probe fn={first} />);\n  expect([state.isLoading, state.error]).toEqual([true, null]);\n  await React.act(async () => pending.first.resolve('C'));\n  expect(state.data).toBe('C');\n  await unmount();\n});"
+}

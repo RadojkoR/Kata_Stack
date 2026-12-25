@@ -1,0 +1,73 @@
+{
+  "id": "status-columns-01",
+  "title": {
+    "sr": "Statusi kao kolone",
+    "en": "Statuses as columns"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "group-by",
+    "conditionals"
+  ],
+  "description": {
+    "sr": "Za svakog kupca prikaži koliko ima porudžbina u svakom statusu, u jednom redu.\n\nKolone, ovim redom: `name`, `paid`, `new`, `cancelled`.\n\nKupac bez porudžbina ima tri nule. Redovi idu po `id` kupca.\n\nRezultat:\n```\nname | paid | new | cancelled\nAna | 1 | 1 | 1\nMarko | 1 | 0 | 1\nJelena | 1 | 0 | 0\nIvan | 0 | 1 | 0\nSara | 0 | 0 | 0\nPetar | 0 | 0 | 0\n```",
+    "en": "For every customer show how many orders they have in each status, in one row.\n\nThe columns, in this order: `name`, `paid`, `new`, `cancelled`.\n\nA customer without orders has three zeros. The rows go by the customer's `id`.\n\nThe result:\n```\nname | paid | new | cancelled\nAna | 1 | 1 | 1\nMarko | 1 | 0 | 1\nJelena | 1 | 0 | 0\nIvan | 0 | 1 | 0\nSara | 0 | 0 | 0\nPetar | 0 | 0 | 0\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"tri kolone\",\"en\":\"three columns\"},\"columns\":[\"name\",\"paid\",\"new\",\"cancelled\"],\"rows\":[[\"Ana\",1,1,1],[\"Marko\",1,0,1],[\"Jelena\",1,0,0],[\"Ivan\",0,1,0],[\"Sara\",0,0,0],[\"Petar\",0,0,0]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"more orders and another status\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-20', 'new'), (9, 5, '2025-03-21', 'new'), (10, 6, '2025-03-21', 'refunded');\",\"columns\":[\"name\",\"paid\",\"new\",\"cancelled\"],\"rows\":[[\"Ana\",1,1,1],[\"Marko\",1,0,1],[\"Jelena\",1,0,0],[\"Ivan\",0,1,0],[\"Sara\",0,2,0],[\"Petar\",0,0,0]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "FILTER",
+        "en": "FILTER"
+      },
+      "code": "SELECT c.name,\n  COUNT(*) FILTER (WHERE o.status = 'paid') AS paid,\n  COUNT(*) FILTER (WHERE o.status = 'new') AS new,\n  COUNT(*) FILTER (WHERE o.status = 'cancelled') AS cancelled\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id, c.name\nORDER BY c.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Svaka kolona broji iste redove, ali kroz svoj filter.",
+            "en": "Every column counts the same rows, but through its own filter."
+          }
+        },
+        {
+          "lines": [
+            5,
+            8
+          ],
+          "text": {
+            "sr": "`LEFT JOIN` zadržava i kupce bez porudžbina. Kod njih je `status` `NULL`, pa ne prolazi nijedan filter.",
+            "en": "`LEFT JOIN` keeps customers without orders too. For them `status` is `NULL`, so it passes none of the filters."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "SUM i CASE",
+        "en": "SUM and CASE"
+      },
+      "code": "SELECT c.name,\n  SUM(CASE WHEN o.status = 'paid' THEN 1 ELSE 0 END) AS paid,\n  SUM(CASE WHEN o.status = 'new' THEN 1 ELSE 0 END) AS new,\n  SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id, c.name\nORDER BY c.id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Isto bez `FILTER`: svaki red vredi 1 ili 0, a zbir ih prebroji. Ovako se piše u bazama koje nemaju `FILTER`.",
+            "en": "The same without `FILTER`: every row is worth 1 or 0, and the sum counts them. This is how it is written in databases that do not have `FILTER`."
+          }
+        }
+      ]
+    }
+  ]
+}

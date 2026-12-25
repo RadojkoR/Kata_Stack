@@ -1,0 +1,81 @@
+{
+  "id": "shop-134-erase-customer",
+  "title": {
+    "sr": "Kupac traži da obrišemo njegove podatke",
+    "en": "A customer asks us to erase their data"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "crud",
+    "data-changes",
+    "routing"
+  ],
+  "type": "ticket",
+  "key": "SHOP-134",
+  "kind": "feature",
+  "priority": "medium",
+  "description": {
+    "sr": "**Traži: Nina, vlasnica proizvoda**\n\n„Po zakonu moramo da obrišemo lične podatke kad kupac to zatraži. Ali finansije moraju da zadrže porudžbine, zbog poreza.“\n\nZato se kupac ne briše iz tabele, nego se iz njega uklanjaju lični podaci. Dodaj `POST /customers/:id/erase` u `routes/customers.js`.\n\nGotovo je kad:\n- `name` postaje `Deleted customer`, a `email` postaje `NULL`; `city` ostaje, zbog statistike\n- porudžbine i stavke se ne menjaju\n- uspeh je 204, bez sadržaja; ponovljen zahtev za istog kupca opet daje 204\n- kupac koji ima porudžbinu sa statusom `new` se ne briše, jer još čeka robu → 409 i `{ \"error\": \"Customer has open orders\" }`\n- kupac koji ne postoji → 404 i `{ \"error\": \"Customer not found\" }`\n\nPrimeri:\n- Marko (2) ima plaćenu i otkazanu porudžbinu → 204\n- Ana (1) ima novu porudžbinu → 409, i ništa se ne menja",
+    "en": "**Requested by: Nina, product owner**\n\n\"By law we have to erase personal data when a customer asks for it. But finance has to keep the orders, because of tax.\"\n\nSo a customer is not deleted from the table, but the personal data is removed. Add `POST /customers/:id/erase` in `routes/customers.js`.\n\nDone when:\n- `name` becomes `Deleted customer`, and `email` becomes `NULL`; `city` stays, for the statistics\n- orders and items do not change\n- success is 204, without content; a repeated request for the same customer gives 204 again\n- a customer who has an order with the status `new` is not erased, because they are still waiting for the goods → 409 and `{ \"error\": \"Customer has open orders\" }`\n- a customer that does not exist → 404 and `{ \"error\": \"Customer not found\" }`\n\nExamples:\n- Marko (2) has a paid and a cancelled order → 204\n- Ana (1) has a new order → 409, and nothing changes"
+  },
+  "files": [
+    {
+      "name": "app.js",
+      "code": "const express = require('express');\nconst customers = require('./routes/customers');\n\nfunction createApp() {\n  const app = express();\n  app.use(express.json());\n  app.use('/customers', customers);\n  return app;\n}\n\nmodule.exports = { createApp };"
+    },
+    {
+      "name": "db.js",
+      "code": "const { Pool } = require('pg');\n\nconst pool = new Pool();\n\nmodule.exports = { pool };"
+    },
+    {
+      "name": "routes/customers.js",
+      "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, city, email FROM customers WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nmodule.exports = router;"
+    }
+  ],
+  "tests": "const { createApp } = load('app.js');\nconst erase = (id) => request(createApp()).post(`/customers/${id}/erase`);\nconst customer = async (id) => (await db.query('SELECT name, city, email FROM customers WHERE id = $1', [id])).rows[0];\nconst count = async (table) => (await db.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n;\ntest({ sr: 'lični podaci nestaju, porudžbine ostaju', en: 'personal data disappears, the orders stay' }, async () => {\n  expect((await erase(2)).status).toBe(204);\n  expect(await customer(2)).toEqual({ name: 'Deleted customer', city: 'Novi Sad', email: null });\n  expect([await count('customers'), await count('orders'), await count('order_items')]).toEqual([6, 7, 10]);\n});\ntest({ sr: 'kupac koji čeka robu', en: 'a customer waiting for the goods' }, async () => {\n  const res = await erase(1);\n  expect([res.status, res.body]).toEqual([409, { error: 'Customer has open orders' }]);\n  expect(await customer(1)).toEqual({ name: 'Ana', city: 'Belgrade', email: 'ana@example.com' });\n});\ntest({ sr: 'kupac koji ne postoji', en: 'a customer that does not exist' }, async () => {\n  const res = await erase(99);\n  expect([res.status, res.body]).toEqual([404, { error: 'Customer not found' }]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslov u naredbi",
+        "en": "A condition in the statement"
+      },
+      "files": [
+        {
+          "name": "routes/customers.js",
+          "code": "const { Router } = require('express');\nconst { pool } = require('../db');\n\nconst router = Router();\n\nrouter.get('/:id', async (req, res) => {\n  const { rows } = await pool.query('SELECT id, name, city, email FROM customers WHERE id = $1', [req.params.id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.json(rows[0]);\n});\n\nrouter.post('/:id/erase', async (req, res) => {\n  const { id } = req.params;\n  const erased = await pool.query(\n    `UPDATE customers SET name = 'Deleted customer', email = NULL\n     WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM orders WHERE customer_id = $1 AND status = 'new')`,\n    [id]\n  );\n  if (erased.rowCount > 0) return res.status(204).end();\n\n  const { rows } = await pool.query('SELECT id FROM customers WHERE id = $1', [id]);\n  if (rows.length === 0) return res.status(404).json({ error: 'Customer not found' });\n  res.status(409).json({ error: 'Customer has open orders' });\n});\n\nmodule.exports = router;"
+        }
+      ],
+      "note": {
+        "sr": "Lični podaci često postoje i na drugim mestima: u logovima, rezervnim kopijama i alatima za slanje mejlova. Na poslu to spada u isti zahtev.",
+        "en": "Personal data often exists in other places too: in logs, backups and tools for sending emails. At work that is part of the same request."
+      },
+      "walkthrough": [
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            12,
+            19
+          ],
+          "text": {
+            "sr": "`NOT EXISTS` proverava otvorene porudžbine u istoj naredbi koja menja podatke, pa ne treba transakcija.",
+            "en": "`NOT EXISTS` checks for open orders in the same statement that changes the data, so no transaction is needed."
+          }
+        },
+        {
+          "file": "routes/customers.js",
+          "lines": [
+            21,
+            24
+          ],
+          "text": {
+            "sr": "Tek kad ništa nije promenjeno, još jedan upit kaže zašto: kupca nema ili čeka robu.",
+            "en": "Only when nothing was changed, one more query says why: there is no such customer or they are waiting for the goods."
+          }
+        }
+      ]
+    }
+  ],
+  "hiddenTests": "test('twice, without orders, and only that customer', async () => {\n  expect((await erase(6)).status).toBe(204);\n  expect((await erase(6)).status).toBe(204);\n  expect((await customer(6)).name).toBe('Deleted customer');\n  expect((await customer(5)).name).toBe('Sara');\n  expect((await request(createApp()).get('/customers/5')).status).toBe(200);\n});"
+}

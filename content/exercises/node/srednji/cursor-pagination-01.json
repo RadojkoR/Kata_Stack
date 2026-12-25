@@ -1,0 +1,68 @@
+{
+  "id": "cursor-pagination-01",
+  "title": {
+    "sr": "Straničenje od poslednjeg viđenog",
+    "en": "Pagination from the last seen item"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "query-params",
+    "arrays",
+    "http"
+  ],
+  "description": {
+    "sr": "Kad se objave stalno dodaju, strana broj 2 se pomera, pa korisnik neke vidi dvaput. Zato se umesto broja strane šalje `cursor`: `id` poslednje viđene objave.\n\nNapiši funkciju `getFeed(posts, { cursor, limit })` koja vraća `{ items, nextCursor }`.\n\n- objave idu od najvećeg `id` ka najmanjem; `posts` nije sortiran\n- bez `cursor`-a se kreće od početka, a sa njim od prve objave čiji je `id` manji\n- `items` ima najviše `limit` objava\n- `nextCursor` je `id` poslednje objave u `items`, a `null` ako posle nje više nema ničega\n\nObjava čiji je `id` jednak `cursor`-u je možda u međuvremenu obrisana; sve mora i tada da radi.\n\nPrimer, za objave sa `id` 1 do 5:\n- `getFeed(posts, { limit: 2 })` → objave 5 i 4, `nextCursor` 4\n- `getFeed(posts, { cursor: 4, limit: 2 })` → objave 3 i 2, `nextCursor` 2\n- `getFeed(posts, { cursor: 2, limit: 2 })` → objava 1, `nextCursor` `null`",
+    "en": "When posts are added all the time, page number 2 keeps moving, so the user sees some of them twice. So instead of a page number a `cursor` is sent: the `id` of the last post seen.\n\nWrite a function `getFeed(posts, { cursor, limit })` that returns `{ items, nextCursor }`.\n\n- posts go from the greatest `id` to the smallest; `posts` is not sorted\n- without a `cursor` it starts from the beginning, and with one from the first post whose `id` is smaller\n- `items` has at most `limit` posts\n- `nextCursor` is the `id` of the last post in `items`, and `null` if there is nothing after it\n\nThe post whose `id` equals the `cursor` may have been deleted in the meantime; everything must work then too.\n\nExample, for posts with the `id` 1 to 5:\n- `getFeed(posts, { limit: 2 })` → posts 5 and 4, `nextCursor` 4\n- `getFeed(posts, { cursor: 4, limit: 2 })` → posts 3 and 2, `nextCursor` 2\n- `getFeed(posts, { cursor: 2, limit: 2 })` → post 1, `nextCursor` `null`"
+  },
+  "starterCode": "type Post = { id: number; text: string };\ntype Feed = { items: Post[]; nextCursor: number | null };\n\nfunction getFeed(posts: Post[], { cursor, limit }: { cursor?: number; limit: number }): Feed {\n  // your code\n  return { items: [], nextCursor: -1 };\n}",
+  "tests": "const make = (...ids: number[]): Post[] => ids.map((id) => ({ id, text: 'p' + id }));\nconst ids = (feed: Feed) => [feed.items.map((p) => p.id), feed.nextCursor];\ntest({ sr: \"cela lista u tri koraka\", en: \"the whole list in three steps\" }, async () => {\n  const posts = make(3, 1, 5, 2, 4);\n  expect(ids(getFeed(posts, { limit: 2 }))).toEqual([[5, 4], 4]);\n  expect(ids(getFeed(posts, { cursor: 4, limit: 2 }))).toEqual([[3, 2], 2]);\n  expect(ids(getFeed(posts, { cursor: 2, limit: 2 }))).toEqual([[1], null]);\n});",
+  "hiddenTests": "test(\"an exact end, a deleted cursor, new posts, empty, the input stays\", async () => {\n  const posts = make(3, 1, 2, 4);\n  expect(ids(getFeed(posts, { cursor: 3, limit: 2 }))).toEqual([[2, 1], null]);\n  expect(ids(getFeed(make(1, 2, 9), { cursor: 5, limit: 1 }))).toEqual([[2], 2]);\n  expect(ids(getFeed([], { limit: 2 }))).toEqual([[], null]);\n  expect(ids(getFeed(posts, { cursor: 1, limit: 2 }))).toEqual([[], null]);\n  expect(posts.map((p) => p.id)).toEqual([3, 1, 2, 4]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Jedan član više",
+        "en": "One extra item"
+      },
+      "code": "type Post = { id: number; text: string };\ntype Feed = { items: Post[]; nextCursor: number | null };\n\nfunction getFeed(posts: Post[], { cursor, limit }: { cursor?: number; limit: number }): Feed {\n  const rest = posts.filter((post) => post.id < (cursor ?? Infinity)).sort((a, b) => b.id - a.id);\n  const items = rest.slice(0, limit);\n  const hasMore = rest.length > limit;\n  return { items, nextCursor: hasMore ? items[items.length - 1].id : null };\n}",
+      "note": {
+        "sr": "U bazi se isto radi upitom `WHERE id < $1 ORDER BY id DESC LIMIT $2`, gde se traži jedan red više, da bi se znalo ima li još.",
+        "en": "In a database the same is done with the query `WHERE id < $1 ORDER BY id DESC LIMIT $2`, asking for one extra row, to know whether there is more."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Tipovi iz početnog koda.",
+            "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Bez `cursor`-a uzimamo `Infinity`, pa uslov „manji od“ važi za sve. Pošto se samo poredi, obrisana objava ne smeta.",
+            "en": "Without a `cursor` we take `Infinity`, so the condition \"smaller than\" holds for all. Since it is only a comparison, a deleted post is not a problem."
+          }
+        },
+        {
+          "lines": [
+            7,
+            9
+          ],
+          "text": {
+            "sr": "Ima još samo ako je ostalo više objava nego što smo uzeli.",
+            "en": "There is more only if more posts were left than we took."
+          }
+        }
+      ]
+    }
+  ]
+}

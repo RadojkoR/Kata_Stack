@@ -1,0 +1,43 @@
+{
+  "id": "getters-type-01",
+  "title": {
+    "sr": "Imena metoda iz imena polja",
+    "en": "Method names from field names"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "template-literals",
+    "mapped-types"
+  ],
+  "description": {
+    "sr": "Tip `Capitalize<S>` pretvara prvo slovo teksta u veliko, a deo posle `as` u mapiranom tipu menja ime polja.\n\nNapiši tip `Getters<T>` koji za svako polje pravi metodu: polje `name` tipa `string` postaje `getName: () => string`.\n\nSva imena polja su tekst.\n\nPrimeri:\n```ts\nGetters<{ name: string }>; // { getName: () => string }\nGetters<{ id: number; isNew: boolean }>; // { getId: () => number; getIsNew: () => boolean }\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "The type `Capitalize<S>` turns the first letter of a text into upper case, and the part after `as` in a mapped type changes the name of a field.\n\nWrite a type `Getters<T>` that makes a method for every field: the field `name` of type `string` becomes `getName: () => string`.\n\nAll field names are text.\n\nExamples:\n```ts\nGetters<{ name: string }>; // { getName: () => string }\nGetters<{ id: number; isNew: boolean }>; // { getId: () => number; getIsNew: () => boolean }\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type Getters<T> = unknown;",
+  "tests": "type Case1 = Expect<Equal<Getters<{ name: string }>, { getName: () => string }>>;\ntype Case2 = Expect<Equal<Getters<{ id: number; isNew: boolean }>, { getId: () => number; getIsNew: () => boolean }>>;",
+  "hiddenTests": "type Case3 = Expect<Equal<Getters<{}>, {}>>;\ntype Case4 = Expect<Equal<Getters<{ a: string[] | null }>, { getA: () => string[] | null }>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "as i Capitalize",
+        "en": "as and Capitalize"
+      },
+      "code": "type Getters<T> = {\n  [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K];\n};",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`string & K` ostavlja samo imena koja su tekst. To je potrebno jer `keyof T` u opštem slučaju može da bude i broj, a `Capitalize` prima samo tekst.",
+            "en": "`string & K` keeps only names that are text. This is needed because `keyof T` can in general be a number too, and `Capitalize` only accepts text."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "id": "rate-limiter-01",
+  "title": {
+    "sr": "Ograničenje broja zahteva",
+    "en": "Limiting the number of requests"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "security",
+    "map",
+    "closures"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `createRateLimiter({ limit, windowMs, now })` koja vraća funkciju `allow(key)`. Ona vraća `true` ako zahtev sme da prođe.\n\nPravila:\n- za isti `key` (npr. IP adresu) prolazi najviše `limit` zahteva u jednom prozoru\n- prozor počinje prvim zahtevom i traje `windowMs`; zahtev koji stigne tačno `windowMs` posle početka otvara nov prozor\n- ključevi ne utiču jedan na drugi\n\n`now()` vraća trenutno vreme u milisekundama. Koristi samo njega, da bi vreme u testu moglo da se zada.\n\nPrimer, za `limit: 2, windowMs: 1000`:\n```ts\nallow('a'); // vreme 0    → true\nallow('a'); // vreme 10   → true\nallow('a'); // vreme 20   → false\nallow('b'); // vreme 20   → true\nallow('a'); // vreme 1000 → true\n```",
+    "en": "Write a function `createRateLimiter({ limit, windowMs, now })` that returns a function `allow(key)`. It returns `true` if the request may pass.\n\nRules:\n- for the same `key` (such as an IP address) at most `limit` requests pass in one window\n- a window starts with the first request and lasts `windowMs`; a request that arrives exactly `windowMs` after the start opens a new window\n- keys do not affect each other\n\n`now()` returns the current time in milliseconds. Use only that, so that the time can be set in a test.\n\nExample, for `limit: 2, windowMs: 1000`:\n```ts\nallow('a'); // time 0    → true\nallow('a'); // time 10   → true\nallow('a'); // time 20   → false\nallow('b'); // time 20   → true\nallow('a'); // time 1000 → true\n```"
+  },
+  "starterCode": "type LimiterOptions = { limit: number; windowMs: number; now: () => number };\n\nfunction createRateLimiter({ limit, windowMs, now }: LimiterOptions): (key: string) => boolean {\n  // your code\n  return () => false;\n}",
+  "tests": "const setup = (limit: number, windowMs: number) => {\n  const clock = { time: 0 };\n  const allow = createRateLimiter({ limit, windowMs, now: () => clock.time });\n  return (time: number, key = 'a') => { clock.time = time; return allow(key); };\n};\ntest({ sr: \"jedan prozor\", en: \"one window\" }, async () => {\n  const at = setup(2, 1000);\n  expect([at(0), at(10), at(20), at(20, 'b')]).toEqual([true, true, false, true]);\n});\ntest({ sr: \"nov prozor\", en: \"a new window\" }, async () => {\n  const at = setup(1, 1000);\n  expect([at(0), at(999), at(1000), at(1001)]).toEqual([true, false, true, false]);\n});",
+  "hiddenTests": "test(\"the window starts with the first request\", async () => {\n  const at = setup(2, 100);\n  expect([at(550), at(560), at(610), at(649), at(650), at(700), at(749), at(750)]).toEqual([true, true, false, false, true, true, false, true]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Početak prozora i brojač",
+        "en": "The start of the window and a counter"
+      },
+      "code": "type LimiterOptions = { limit: number; windowMs: number; now: () => number };\n\nfunction createRateLimiter({ limit, windowMs, now }: LimiterOptions): (key: string) => boolean {\n  const windows = new Map<string, { start: number; count: number }>();\n\n  return (key) => {\n    const time = now();\n    const current = windows.get(key);\n    if (!current || time - current.start >= windowMs) {\n      windows.set(key, { start: time, count: 1 });\n      return limit >= 1;\n    }\n    current.count++;\n    return current.count <= limit;\n  };\n}",
+      "note": {
+        "sr": "Na serveru koji dugo radi treba povremeno obrisati stare prozore, inače `Map` stalno raste.",
+        "en": "On a server that runs for a long time old windows should be deleted from time to time, otherwise the `Map` keeps growing."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Opcije uključuju i sat, `now`.",
+            "en": "The options include a clock, `now`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            8
+          ],
+          "text": {
+            "sr": "Za svaki ključ pamtimo kada je prozor počeo i koliko je zahteva stiglo.",
+            "en": "For every key we remember when the window started and how many requests came."
+          }
+        },
+        {
+          "lines": [
+            9,
+            16
+          ],
+          "text": {
+            "sr": "Prvi zahtev, ili zahtev posle isteka, otvara nov prozor u kome je već jedan zahtev.",
+            "en": "The first request, or a request after the window ended, opens a new window that already has one request."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Na poslu: tiketi kao u firmi
 
-> Plan i stanje. Napisano 2026-12-23.
+> Plan i stanje. Dopunjeno 2026-12-24.
 
 ## Ideja
 
@@ -13,7 +13,7 @@ Tiketi imaju svoju stranu, `/[lang]/job`, iz gornjeg menija. To je tabla sa kolo
 `content/exercises/job/<nivo>/shop-<broj>-<ime>.json`, `type: "ticket"`, `area: "job"`:
 
 - `key` (`SHOP-101`), `kind` (`bug`, `feature`, `refactor`), `priority` (`low`, `medium`, `high`)
-- `files`: početni projekat; `solutions[].files`: samo izmenjeni fajlovi, celi
+- `files`: početni projekat; `solutions[].files`: samo izmenjeni fajlovi, celi. Rešenje ne sme da uvodi nov fajl: korisnik ne može da ga napravi, pa mora da postoji (makar prazan) u `files`
 - `solutions[].walkthrough`: objašnjenje sa imenom fajla; mora da pokrije svaku liniju koje nema u početnom fajlu
 - `tests` i `hiddenTests` dolaze do koda preko `load('app.js')`; kod React tiketa postoji i `App` iz `App.jsx`
 
@@ -110,6 +110,40 @@ Brojevi 11–99 su za početnike, a od 101 za srednji nivo.
 | 114 checkout-form | nova funkcija | React | provera, slanje, greška servera |
 | 115 create-order | nova funkcija | Express | transakcija, stanje u magacinu |
 | 116 cancel-order | nova funkcija | Express | ponovljen zahtev |
+| 117 double-accounts | greška | SQL | grupisanje po sređenom tekstu |
+| 118 restock | nova funkcija | SQL | uslov nad zbirom |
+| 119 monthly-chart | greška | SQL | meseci bez podataka |
+| 120 category-share | greška | SQL | celobrojno deljenje, udeo u ukupnom |
+| 121 bought-together | nova funkcija | SQL | tabela spojena sama sa sobom |
+| 122 second-order | nova funkcija | SQL | redni broj po kupcu, razlika datuma |
+| 123 spring-sale | nova funkcija | SQL | `UPDATE` sa uslovima i granicama |
+| 124 best-sellers | greška | SQL | prvi u grupi, sa izjednačenim |
+| 125 add-item | greška | Express | transakcija, stanje i `ON CONFLICT` |
+| 126 delete-product | greška | Express | šifra greške iz baze |
+| 127 lost-email | greška | Express | izmena samo poslatih polja |
+| 128 export-csv | nova funkcija | Express | CSV fajl, navodnici i formule |
+| 129 open-admin | greška | Express | odgovor ne prekida funkciju |
+| 130 sql-injection | greška | Express | parametri i dozvoljen spisak |
+| 131 order-dates | greška | Express | datumi bez vremenske zone |
+| 132 second-search | greška | Express | stanje deljeno između zahteva |
+| 133 frozen-site | greška | Express | veza sa bazom koja se ne vrati |
+| 134 erase-customer | nova funkcija | Express | brisanje ličnih podataka |
+| 135 related-products | nova funkcija | Express | predlozi uz proizvod |
+| 136 payment-webhook | nova funkcija | Express | poruka koja stigne dvaput |
+| 137 stock-count | nova funkcija | Express | izmena mnogo redova odjednom |
+| 138 health-check | nova funkcija | Express | vremensko ograničenje |
+| 139 old-price | greška | React | prop kopiran u stanje |
+| 140 lost-focus | greška | React | komponenta unutar komponente |
+| 141 shortcut-adds-three | greška | React | efekat bez čišćenja |
+| 142 broken-cart | greška | React | stari i pokvareni sačuvani podaci |
+| 143 undo-remove | nova funkcija | React | vraćanje uz vremensko ograničenje |
+| 144 coupon | nova funkcija | React | izračunat popust, provera na serveru |
+| 145 product-gallery | nova funkcija | React | tastatura, slika koja se ne učita |
+| 146 shared-loading | sređivanje | React | zajednički hook za učitavanje |
+| 147 request-storm | greška | React | objekat u zavisnostima efekta |
+| 148 lost-favorite | greška | React | vraćanje samo jedne izmene |
+| 149 order-history | nova funkcija | React | grupisanje po mesecima |
+| 150 compare-products | nova funkcija | React | tabela razlika |
 
 ## Za kasnije
 

@@ -1,0 +1,75 @@
+{
+  "id": "use-selection-01",
+  "title": {
+    "sr": "Izbor više redova",
+    "en": "Selecting several rows"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "hooks",
+    "sets",
+    "lists"
+  ],
+  "description": {
+    "sr": "Napiši hook `useSelection(ids)` za tabelu sa kućicama. Vraća `{ selected, isSelected, toggle, toggleAll, allSelected }`:\n- `selected` je niz izabranih brojeva, istim redom kao u `ids`\n- `isSelected(id)` → `true` ili `false`\n- `toggle(id)` menja jedan red\n- `toggleAll()` bira sve, a ako su svi već izabrani, ne bira nijedan\n- `allSelected` je `true` kad su svi izabrani, a spisak nije prazan\n- kad neki red nestane iz `ids`, npr. zbog filtera ili brisanja, više nije u `selected`\n\nKomponenta `Orders` u početnom kodu ga koristi.\n\nPrimer: za `ids` 1, 2, 3 i izabrane 3 i 1 → `Selected: 1, 3`",
+    "en": "Write a hook `useSelection(ids)` for a table with checkboxes. It returns `{ selected, isSelected, toggle, toggleAll, allSelected }`:\n- `selected` is an array of the selected numbers, in the same order as in `ids`\n- `isSelected(id)` → `true` or `false`\n- `toggle(id)` changes one row\n- `toggleAll()` selects all, and if all are already selected, selects none\n- `allSelected` is `true` when all are selected and the list is not empty\n- when a row disappears from `ids`, for example because of a filter or a deletion, it is no longer in `selected`\n\nThe component `Orders` in the starter code uses it.\n\nExample: for `ids` 1, 2, 3 with 3 and 1 selected → `Selected: 1, 3`"
+  },
+  "preview": "<Orders ids={[1, 2, 3]} />",
+  "starterCode": "import { useState } from 'react';\n\nfunction useSelection(ids) {\n  // your code\n  return { selected: [], isSelected: () => false, toggle() {}, toggleAll() {}, allSelected: false };\n}\n\nfunction Orders({ ids }) {\n  const { selected, isSelected, toggle, toggleAll, allSelected } = useSelection(ids);\n  return (\n    <div>\n      <label>\n        <input type=\"checkbox\" checked={allSelected} onChange={toggleAll} /> All\n      </label>\n      {ids.map((id) => (\n        <label key={id}>\n          <input type=\"checkbox\" checked={isSelected(id)} onChange={() => toggle(id)} /> Order {id}\n        </label>\n      ))}\n      <p>Selected: {selected.join(', ') || 'none'}</p>\n    </div>\n  );\n}",
+  "tests": "const box = (name) => screen.getByRole('checkbox', { name });\nconst shows = (text) => screen.getByText('Selected: ' + text);\ntest({ sr: \"jedan po jedan\", en: \"one by one\" }, async () => {\n  await render(<Orders ids={[1, 2, 3]} />);\n  await user.click(box('Order 3')); await user.click(box('Order 1'));\n  shows('1, 3');\n  await user.click(box('Order 3'));\n  shows('1');\n  expect(box('Order 1').checked).toBe(true);\n});\ntest({ sr: \"svi\", en: \"all\" }, async () => {\n  await render(<Orders ids={[1, 2, 3]} />);\n  await user.click(box('Order 2')); await user.click(box('All'));\n  shows('1, 2, 3');\n  await user.click(box('All'));\n  shows('none');\n});",
+  "hiddenTests": "test(\"rows that disappear, an empty list, all through single clicks\", async () => {\n  const { rerender } = await render(<Orders ids={[1, 2, 3]} />);\n  await user.click(box('Order 1')); await user.click(box('Order 2'));\n  await rerender(<Orders ids={[2, 3]} />);\n  shows('2');\n  expect(box('All').checked).toBe(false);\n  await user.click(box('Order 3'));\n  expect(box('All').checked).toBe(true);\n  await rerender(<Orders ids={[]} />);\n  expect(box('All').checked).toBe(false);\n  shows('none');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Set i računanje",
+        "en": "A Set and calculating"
+      },
+      "code": "import { useState } from 'react';\n\nfunction useSelection(ids) {\n  const [marked, setMarked] = useState(new Set());\n  const selected = ids.filter((id) => marked.has(id));\n  const allSelected = ids.length > 0 && selected.length === ids.length;\n\n  function toggle(id) {\n    setMarked((old) => {\n      const next = new Set(old);\n      if (!next.delete(id)) next.add(id);\n      return next;\n    });\n  }\n\n  return {\n    selected,\n    isSelected: (id) => marked.has(id),\n    toggle,\n    toggleAll: () => setMarked(new Set(allSelected ? [] : ids)),\n    allSelected,\n  };\n}\n\nfunction Orders({ ids }) {\n  const { selected, isSelected, toggle, toggleAll, allSelected } = useSelection(ids);\n  return (\n    <div>\n      <label>\n        <input type=\"checkbox\" checked={allSelected} onChange={toggleAll} /> All\n      </label>\n      {ids.map((id) => (\n        <label key={id}>\n          <input type=\"checkbox\" checked={isSelected(id)} onChange={() => toggle(id)} /> Order {id}\n        </label>\n      ))}\n      <p>Selected: {selected.join(', ') || 'none'}</p>\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Čuvamo samo ono što je korisnik označio. Sve ostalo se iz toga i iz `ids` računa pri svakom prikazu.",
+            "en": "We keep only what the user has marked. Everything else is calculated from that and from `ids` at every render."
+          }
+        },
+        {
+          "lines": [
+            5,
+            6
+          ],
+          "text": {
+            "sr": "Filtriranje po `ids` čuva redosled i samo od sebe izbacuje redove kojih više nema, pa efekat nije potreban.",
+            "en": "Filtering by `ids` keeps the order and drops rows that no longer exist by itself, so no effect is needed."
+          }
+        },
+        {
+          "lines": [
+            8,
+            23
+          ],
+          "text": {
+            "sr": "Menjamo kopiju: isti `Set` bi za React bio nepromenjeno stanje.",
+            "en": "We change a copy: the same `Set` would be unchanged state for React."
+          }
+        },
+        {
+          "lines": [
+            25,
+            40
+          ],
+          "text": {
+            "sr": "Komponenta iz početnog koda.",
+            "en": "The component from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

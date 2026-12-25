@@ -1,0 +1,54 @@
+{
+  "id": "all-months-01",
+  "title": {
+    "sr": "Izveštaj bez rupa",
+    "en": "A report without gaps"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "dates",
+    "joins",
+    "aggregation"
+  ],
+  "description": {
+    "sr": "Na grafikonu moraju da budu svi meseci od decembra 2024. do aprila 2025, i oni bez ijedne porudžbine.\n\nKolone, ovim redom: `month` (npr. `2025-01`), `orders`, broj porudžbina bez obzira na status.\n\n`generate_series('2024-12-01'::date, '2025-04-01'::date, interval '1 month')` u `FROM` daje jedan red za svaki mesec: prvi dan tog meseca. `TO_CHAR(datum, 'YYYY-MM')` ga pretvara u tekst.\n\nRedovi idu po mesecu. Porudžbine van tih meseci se ne prikazuju.\n\nRezultat:\n```\nmonth | orders\n2024-12 | 0\n2025-01 | 2\n2025-02 | 2\n2025-03 | 3\n2025-04 | 0\n```",
+    "en": "The chart must have all months from December 2024 to April 2025, even those without any orders.\n\nThe columns, in this order: `month` (such as `2025-01`), `orders`, the number of orders whatever their status.\n\n`generate_series('2024-12-01'::date, '2025-04-01'::date, interval '1 month')` in `FROM` gives one row for every month: the first day of that month. `TO_CHAR(date, 'YYYY-MM')` turns it into text.\n\nThe rows go by month. Orders outside those months are not shown.\n\nThe result:\n```\nmonth | orders\n2024-12 | 0\n2025-01 | 2\n2025-02 | 2\n2025-03 | 3\n2025-04 | 0\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"i meseci bez porudžbina\",\"en\":\"months without orders too\"},\"columns\":[\"month\",\"orders\"],\"rows\":[[\"2024-12\",0],[\"2025-01\",2],[\"2025-02\",2],[\"2025-03\",3],[\"2025-04\",0]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"the last days of months and orders outside\",\"setup\":\"INSERT INTO orders VALUES (8, 1, '2024-12-31', 'paid'), (9, 1, '2025-04-30', 'new'), (10, 1, '2025-05-01', 'new'), (11, 1, '2024-01-15', 'paid');\",\"columns\":[\"month\",\"orders\"],\"rows\":[[\"2024-12\",1],[\"2025-01\",2],[\"2025-02\",2],[\"2025-03\",3],[\"2025-04\",1]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Spisak meseci pa LEFT JOIN",
+        "en": "A list of months, then LEFT JOIN"
+      },
+      "code": "SELECT TO_CHAR(m.start, 'YYYY-MM') AS month, COUNT(o.id) AS orders\nFROM generate_series('2024-12-01'::date, '2025-04-01'::date, interval '1 month') AS m(start)\nLEFT JOIN orders o ON o.order_date >= m.start AND o.order_date < m.start + interval '1 month'\nGROUP BY m.start\nORDER BY m.start;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Baza ne može da vrati mesec kog nema u podacima. Zato prvo pravimo spisak svih meseci, i on je glavna tabela.",
+            "en": "A database cannot return a month that is not in the data. So we first make a list of all months, and it is the main table."
+          }
+        },
+        {
+          "lines": [
+            3,
+            5
+          ],
+          "text": {
+            "sr": "Porudžbina pripada mesecu ako je od njegovog prvog dana, a pre prvog dana sledećeg. `COUNT(o.id)` ne broji `NULL`, pa prazan mesec daje 0; `COUNT(*)` bi dao 1.",
+            "en": "An order belongs to a month if it is from its first day on, and before the first day of the next. `COUNT(o.id)` does not count `NULL`, so an empty month gives 0; `COUNT(*)` would give 1."
+          }
+        }
+      ]
+    }
+  ]
+}

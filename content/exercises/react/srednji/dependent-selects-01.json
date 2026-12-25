@@ -1,0 +1,55 @@
+{
+  "id": "dependent-selects-01",
+  "title": {
+    "sr": "Izbor koji zavisi od drugog",
+    "en": "A choice that depends on another"
+  },
+  "type": "classic",
+  "area": "react",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "forms",
+    "effects",
+    "async"
+  ],
+  "description": {
+    "sr": "Napiši `AddressForm({ countries, loadCities, onChange })`: prvo država, pa grad.\n\n- izbor `Country` ima prvu, praznu stavku `Choose` i sve iz `countries`\n- izbor `City` je isključen dok država nije izabrana i dok se gradovi učitavaju; tada piše `Loading cities...`\n- `loadCities(country)` vraća promise sa nizom imena\n- promena države odmah poništava izabrani grad i stare gradove\n- ako korisnik brzo promeni državu, gradovi prethodne se ne smeju pojaviti\n- `onChange({ country, city })` se poziva na svaku promenu izbora; neizabrano je prazan tekst\n\nPrimer: izabrani Serbia i Nis, pa država Croatia → `onChange` dobija `{ country: 'Croatia', city: '' }`.",
+    "en": "Write `AddressForm({ countries, loadCities, onChange })`: first the country, then the city.\n\n- the select `Country` has an empty first item `Choose` and everything from `countries`\n- the select `City` is disabled while no country is chosen and while the cities are loading; it says `Loading cities...` then\n- `loadCities(country)` returns a promise with an array of names\n- changing the country right away clears the chosen city and the old cities\n- if the user changes the country quickly, the cities of the previous one must not appear\n- `onChange({ country, city })` is called on every change of a choice; nothing chosen is an empty text\n\nExample: Serbia and Nis chosen, then the country Croatia → `onChange` gets `{ country: 'Croatia', city: '' }`."
+  },
+  "preview": "<AddressForm countries={['Serbia', 'Croatia']} onChange={() => {}} loadCities={(c) => new Promise((ok) => setTimeout(() => ok(c === 'Serbia' ? ['Belgrade', 'Nis'] : ['Zagreb', 'Split']), 600))} />",
+  "starterCode": "import { useEffect, useState } from 'react';\n\nfunction AddressForm({ countries, loadCities, onChange }) {\n  return (\n    <div>\n      <label>\n        Country\n        <select>\n          <option value=\"\">Choose</option>\n        </select>\n      </label>\n      <label>\n        City\n        <select disabled>\n          <option value=\"\">Choose</option>\n        </select>\n      </label>\n    </div>\n  );\n}",
+  "tests": "const CITIES = { Serbia: ['Belgrade', 'Nis'], Croatia: ['Zagreb', 'Split'] };\nconst setup = async (delays = {}) => { const changes = []; const calls = []; await render(<AddressForm countries={['Serbia', 'Croatia']} onChange={(v) => changes.push(v)} loadCities={async (country) => { calls.push(country); await new Promise((r) => setTimeout(r, delays[country] ?? 15)); return CITIES[country]; }} />); return { changes, calls }; };\nconst country = () => screen.getByLabelText('Country'), city = () => screen.getByLabelText('City');\nconst options = () => [...city().options].map((o) => o.value).filter(Boolean);\nconst loaded = () => waitFor(() => { if (city().disabled) throw new Error('disabled'); });\ntest({ sr: \"izbor redom\", en: \"choosing in order\" }, async () => {\n  const { changes } = await setup();\n  expect(city().disabled).toBe(true);\n  await user.selectOptions(country(), 'Serbia');\n  screen.getByText('Loading cities...');\n  await loaded();\n  expect(options()).toEqual(['Belgrade', 'Nis']);\n  await user.selectOptions(city(), 'Nis');\n  expect(changes).toEqual([{ country: 'Serbia', city: '' }, { country: 'Serbia', city: 'Nis' }]);\n});\ntest({ sr: \"promena države\", en: \"changing the country\" }, async () => {\n  const { changes } = await setup();\n  await user.selectOptions(country(), 'Serbia'); await loaded();\n  await user.selectOptions(city(), 'Nis');\n  await user.selectOptions(country(), 'Croatia');\n  expect([city().value, city().disabled, options()]).toEqual(['', true, []]);\n  expect(changes.at(-1)).toEqual({ country: 'Croatia', city: '' });\n  await loaded();\n  expect(options()).toEqual(['Zagreb', 'Split']);\n});",
+  "hiddenTests": "test(\"a slow old answer, back to nothing\", async () => {\n  const { changes, calls } = await setup({ Serbia: 90, Croatia: 10 });\n  await user.selectOptions(country(), 'Serbia');\n  await user.selectOptions(country(), 'Croatia');\n  await loaded(); await wait(130);\n  expect(options()).toEqual(['Zagreb', 'Split']);\n  await user.selectOptions(country(), '');\n  expect([city().disabled, options(), screen.queryByText('Loading cities...')]).toEqual([true, [], null]);\n  expect([changes.at(-1), calls]).toEqual([{ country: '', city: '' }, ['Serbia', 'Croatia']]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Gradovi zajedno sa svojom državom",
+        "en": "Cities together with their country"
+      },
+      "code": "import { useEffect, useState } from 'react';\n\nfunction AddressForm({ countries, loadCities, onChange }) {\n  const [address, setAddress] = useState({ country: '', city: '' });\n  const [loaded, setLoaded] = useState({ country: '', cities: [] });\n  const { country, city } = address;\n\n  useEffect(() => {\n    if (country === '') return;\n    let active = true;\n    loadCities(country).then((cities) => {\n      if (active) setLoaded({ country, cities });\n    });\n    return () => {\n      active = false;\n    };\n  }, [country, loadCities]);\n\n  function change(next) {\n    setAddress(next);\n    onChange(next);\n  }\n  const isReady = country !== '' && loaded.country === country;\n\n  return (\n    <div>\n      <label>\n        Country\n        <select value={country} onChange={(e) => change({ country: e.target.value, city: '' })}>\n          <option value=\"\">Choose</option>\n          {countries.map((name) => (\n            <option key={name}>{name}</option>\n          ))}\n        </select>\n      </label>\n      <label>\n        City\n        <select value={city} disabled={!isReady} onChange={(e) => change({ country, city: e.target.value })}>\n          <option value=\"\">Choose</option>\n          {isReady && loaded.cities.map((name) => <option key={name}>{name}</option>)}\n        </select>\n      </label>\n      {country !== '' && !isReady && <p>Loading cities...</p>}\n    </div>\n  );\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            17
+          ],
+          "text": {
+            "sr": "Uz gradove pamtimo i za koju su državu. Dok se to dvoje ne poklapa, gradovi se računaju kao neučitani.",
+            "en": "Along with the cities we remember which country they are for. While the two do not match, the cities count as not loaded."
+          }
+        },
+        {
+          "lines": [
+            19,
+            46
+          ],
+          "text": {
+            "sr": "Prazan grad je deo iste izmene kao i nova država, pa nikad ne postoji trenutak sa gradom iz druge države.",
+            "en": "The empty city is part of the same change as the new country, so there is never a moment with a city from another country."
+          }
+        }
+      ]
+    }
+  ]
+}

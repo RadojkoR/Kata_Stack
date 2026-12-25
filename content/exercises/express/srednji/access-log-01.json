@@ -1,0 +1,74 @@
+{
+  "id": "access-log-01",
+  "title": {
+    "sr": "Zapis kad je odgovor poslat",
+    "en": "An entry when the response is sent"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "logging",
+    "middleware",
+    "events"
+  ],
+  "description": {
+    "sr": "Dnevnik treba da sadrži status, a on se zna tek kad je odgovor poslat. Odgovor tada javlja događaj: `res.on('finish', fn)`.\n\nNapiši middleware `accessLog(write, now)`: funkcija vraća middleware koji za svaki zahtev, kad je odgovor poslat, poziva `write` sa tekstom:\n\n`<metoda> <putanja> <status> <ms>ms`\n\n- putanja je bez dela iza `?`, ali cela, i kad ruta pripada ruteru (`req.originalUrl`)\n- `ms` je vreme od dolaska zahteva do kraja odgovora, prema `now()`\n- ako je status 500 ili veći, na početak ide `ERROR `\n- zahtevi za `/health` se ne zapisuju\n\nPrimeri: `GET /shop/products 200 12ms`, `ERROR GET /shop/crash 500 0ms`",
+    "en": "The log should contain the status, and that is known only when the response is sent. The response then reports an event: `res.on('finish', fn)`.\n\nWrite a middleware `accessLog(write, now)`: the function returns a middleware that for every request, when the response is sent, calls `write` with the text:\n\n`<method> <path> <status> <ms>ms`\n\n- the path is without the part after `?`, but whole, even when the route belongs to a router (`req.originalUrl`)\n- `ms` is the time from the arrival of the request to the end of the response, by `now()`\n- if the status is 500 or greater, `ERROR ` goes at the start\n- requests for `/health` are not written\n\nExamples: `GET /shop/products 200 12ms`, `ERROR GET /shop/crash 500 0ms`"
+  },
+  "starterCode": "const express = require('express');\n\nfunction accessLog(write, now) {\n  return (req, res, next) => {\n    // your code\n    next();\n  };\n}\n\nfunction createApp(write, clock) {\n  const app = express();\n  app.use(accessLog(write, () => clock.time));\n  const shop = express.Router();\n  shop.get('/products', (req, res) => {\n    clock.time += 12;\n    res.json([]);\n  });\n  shop.get('/crash', () => {\n    throw new Error('boom');\n  });\n  app.get('/health', (req, res) => res.send('ok'));\n  app.use('/shop', shop);\n  app.use((err, req, res, next) => res.status(500).json({ error: 'Internal' }));\n  return app;\n}",
+  "tests": "const run = async (...paths) => { const lines = []; const app = createApp((line) => lines.push(line), { time: 1000 }); for (const path of paths) await request(app).get(path); await new Promise((r) => setTimeout(r, 20)); return lines; };\ntest({ sr: \"uspešan zahtev\", en: \"a successful request\" }, async () => {\n  expect(await run('/shop/products?page=2')).toEqual(['GET /shop/products 200 12ms']);\n});\ntest({ sr: \"greška i nepoznata adresa\", en: \"an error and an unknown address\" }, async () => {\n  expect(await run('/shop/crash', '/nope')).toEqual(['ERROR GET /shop/crash 500 0ms', 'GET /nope 404 0ms']);\n});",
+  "hiddenTests": "test(\"health is skipped, similar paths are not\", async () => {\n  expect(await run('/health', '/healthy', '/shop/products', '/health?x=1')).toEqual(['GET /healthy 404 0ms', 'GET /shop/products 200 12ms']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Događaj finish",
+        "en": "The finish event"
+      },
+      "code": "const express = require('express');\n\nfunction accessLog(write, now) {\n  return (req, res, next) => {\n    const path = req.originalUrl.split('?')[0];\n    if (path === '/health') return next();\n    const start = now();\n    res.on('finish', () => {\n      const prefix = res.statusCode >= 500 ? 'ERROR ' : '';\n      write(`${prefix}${req.method} ${path} ${res.statusCode} ${now() - start}ms`);\n    });\n    next();\n  };\n}\n\nfunction createApp(write, clock) {\n  const app = express();\n  app.use(accessLog(write, () => clock.time));\n  const shop = express.Router();\n  shop.get('/products', (req, res) => {\n    clock.time += 12;\n    res.json([]);\n  });\n  shop.get('/crash', () => {\n    throw new Error('boom');\n  });\n  app.get('/health', (req, res) => res.send('ok'));\n  app.use('/shop', shop);\n  app.use((err, req, res, next) => res.status(500).json({ error: 'Internal' }));\n  return app;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`write` i `now` stižu spolja: na serveru su to `console.log` i `Date.now`.",
+            "en": "`write` and `now` come from outside: on a server they are `console.log` and `Date.now`."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "Putanju čitamo odmah i iz `originalUrl`. Unutar rutera Express menja `req.path`, pa bi prefiks `/shop` nestao.",
+            "en": "We read the path right away and from `originalUrl`. Inside a router Express changes `req.path`, so the prefix `/shop` would be lost."
+          }
+        },
+        {
+          "lines": [
+            8,
+            14
+          ],
+          "text": {
+            "sr": "Pre `next()` status još ne postoji. Zato samo prijavimo funkciju, a ona se izvrši kad je odgovor poslat, i kad ga je poslao middleware za greške.",
+            "en": "Before `next()` there is no status yet. So we just register a function, and it runs when the response is sent, even when the error middleware sent it."
+          }
+        },
+        {
+          "lines": [
+            16,
+            31
+          ],
+          "text": {
+            "sr": "Deo iz početnog koda.",
+            "en": "The part from the starter code."
+          }
+        }
+      ]
+    }
+  ]
+}

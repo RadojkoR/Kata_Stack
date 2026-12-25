@@ -1,0 +1,74 @@
+{
+  "id": "require-role-01",
+  "title": {
+    "sr": "Nisi prijavljen ili ne smeš",
+    "en": "Not signed in or not allowed"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express",
+  "tags": [
+    "security",
+    "middleware",
+    "routing"
+  ],
+  "description": {
+    "sr": "Dva odgovora se često mešaju: 401 znači „ne znam ko si“, a 403 „znam ko si, ali ovo ne smeš“.\n\nNapiši dva middleware-a:\n- `authenticate`: čita zaglavlje `Authorization: Bearer <token>`, nalazi korisnika u `tokens` i stavlja ga u `req.user`. Ako zaglavlja nema, nije u tom obliku ili token ne postoji: 401 i `{ error: 'Please sign in' }`\n- `requireRole(...roles)`: propušta korisnika čija je uloga jedna od navedenih, inače 403 i `{ error: 'Not allowed' }`\n\nZatim ih dodaj na rute:\n- `GET /orders`: svako ko je prijavljen\n- `PATCH /orders`: `editor` i `admin`\n- `DELETE /orders`: samo `admin`\n\nSvaka ruta vraća `{ ok: true, user: <ime> }`.\n\nPrimeri:\n- `DELETE /orders` bez tokena → 401\n- `DELETE /orders` sa tokenom `t-ana` (editor) → 403\n- `PATCH /orders` sa tokenom `t-ana` → 200, `{ \"ok\": true, \"user\": \"Ana\" }`",
+    "en": "Two responses are often mixed up: 401 means \"I don't know who you are\", and 403 \"I know who you are, but you may not do this\".\n\nWrite two middlewares:\n- `authenticate`: reads the header `Authorization: Bearer <token>`, finds the user in `tokens` and puts them in `req.user`. If the header is missing, is not in that form or the token does not exist: 401 and `{ error: 'Please sign in' }`\n- `requireRole(...roles)`: lets through a user whose role is one of those listed, otherwise 403 and `{ error: 'Not allowed' }`\n\nThen add them to the routes:\n- `GET /orders`: anyone who is signed in\n- `PATCH /orders`: `editor` and `admin`\n- `DELETE /orders`: only `admin`\n\nEvery route returns `{ ok: true, user: <name> }`.\n\nExamples:\n- `DELETE /orders` without a token → 401\n- `DELETE /orders` with the token `t-ana` (editor) → 403\n- `PATCH /orders` with the token `t-ana` → 200, `{ \"ok\": true, \"user\": \"Ana\" }`"
+  },
+  "starterCode": "const express = require('express');\nconst app = express();\n\nconst tokens = new Map([\n  ['t-ana', { name: 'Ana', role: 'editor' }],\n  ['t-ivan', { name: 'Ivan', role: 'admin' }],\n  ['t-sara', { name: 'Sara', role: 'viewer' }],\n]);\n\nfunction authenticate(req, res, next) {\n  // your code\n  next();\n}\n\nfunction requireRole(...roles) {\n  // your code\n  return (req, res, next) => next();\n}\n\napp.get('/orders', (req, res) => {\n  res.json({ ok: true, user: req.user?.name });\n});\n// add PATCH /orders and DELETE /orders",
+  "tests": "const call = async (method, token) => { let r = request(app)[method]('/orders'); if (token) r = r.set('Authorization', token); const res = await r; return [res.status, res.body]; };\ntest({ sr: \"ko si\", en: \"who you are\" }, async () => {\n  expect(await call('delete')).toEqual([401, { error: 'Please sign in' }]);\n  expect(await call('get', 'Bearer t-sara')).toEqual([200, { ok: true, user: 'Sara' }]);\n});\ntest({ sr: \"šta smeš\", en: \"what you may do\" }, async () => {\n  expect(await call('delete', 'Bearer t-ana')).toEqual([403, { error: 'Not allowed' }]);\n  expect(await call('patch', 'Bearer t-ana')).toEqual([200, { ok: true, user: 'Ana' }]);\n});",
+  "hiddenTests": "test(\"other roles and bad headers\", async () => {\n  expect((await call('delete', 'Bearer t-ivan'))[0]).toBe(200);\n  expect((await call('patch', 'Bearer t-ivan'))[0]).toBe(200);\n  expect((await call('patch', 'Bearer t-sara'))[0]).toBe(403);\n  for (const bad of ['Bearer nope', 't-ivan', 'Basic t-ivan', 'Bearer ']) expect((await call('get', bad))[0]).toBe(401);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Dva odvojena koraka",
+        "en": "Two separate steps"
+      },
+      "code": "const express = require('express');\nconst app = express();\n\nconst tokens = new Map([\n  ['t-ana', { name: 'Ana', role: 'editor' }],\n  ['t-ivan', { name: 'Ivan', role: 'admin' }],\n  ['t-sara', { name: 'Sara', role: 'viewer' }],\n]);\n\nfunction authenticate(req, res, next) {\n  const [scheme, token] = (req.get('Authorization') ?? '').split(' ');\n  const user = scheme === 'Bearer' ? tokens.get(token) : undefined;\n  if (!user) return res.status(401).json({ error: 'Please sign in' });\n  req.user = user;\n  next();\n}\n\nfunction requireRole(...roles) {\n  return (req, res, next) => {\n    if (!roles.includes(req.user.role)) return res.status(403).json({ error: 'Not allowed' });\n    next();\n  };\n}\n\napp.use(authenticate);\n\nconst respond = (req, res) => res.json({ ok: true, user: req.user.name });\napp.get('/orders', respond);\napp.patch('/orders', requireRole('editor', 'admin'), respond);\napp.delete('/orders', requireRole('admin'), respond);",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Korisnici po tokenu; u pravoj aplikaciji su u bazi.",
+            "en": "Users by token; in a real application they are in a database."
+          }
+        },
+        {
+          "lines": [
+            10,
+            16
+          ],
+          "text": {
+            "sr": "Prvi korak odgovara samo na pitanje „ko je ovo“.",
+            "en": "The first step only answers the question \"who is this\"."
+          }
+        },
+        {
+          "lines": [
+            18,
+            23
+          ],
+          "text": {
+            "sr": "Drugi odgovara na „sme li“. Računa na `req.user`, pa uvek ide posle prvog.",
+            "en": "The second answers \"may they\". It relies on `req.user`, so it always comes after the first."
+          }
+        },
+        {
+          "lines": [
+            25,
+            30
+          ],
+          "text": {
+            "sr": "`app.use` štiti sve rute ispod, pa nova ruta ne može slučajno da ostane bez provere.",
+            "en": "`app.use` protects all routes below, so a new route cannot be left without the check by accident."
+          }
+        }
+      ]
+    }
+  ]
+}

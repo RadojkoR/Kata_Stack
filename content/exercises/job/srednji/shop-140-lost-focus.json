@@ -1,0 +1,74 @@
+{
+  "id": "shop-140-lost-focus",
+  "title": {
+    "sr": "Posle svakog slova mora ponovo da se klikne u polje",
+    "en": "After every letter you have to click into the field again"
+  },
+  "area": "job",
+  "level": "srednji",
+  "runtime": "iframe-react",
+  "tags": [
+    "components",
+    "forms",
+    "state"
+  ],
+  "type": "ticket",
+  "key": "SHOP-140",
+  "kind": "bug",
+  "priority": "high",
+  "description": {
+    "sr": "**Prijavila: Tea, podrška**\n\n„Kupci ne mogu da upišu adresu. Otkucaju jedno slovo i polje ’ispadne’, pa moraju opet da kliknu. Zovu nas da im mi upišemo.“\n\nForma je u `components/AddressForm.jsx`.\n\nGotovo je kad:\n- polje ostaje isto dok se kuca: fokus i mesto kursora se ne gube\n- ispod polja se i dalje vidi broj znakova, npr. `4 / 30`\n- `Preview` prikazuje unete podatke, npr. `Main 5, Nis`\n- izgled i nazivi polja ostaju isti\n\nPrimer: `Street` → otkucaš `Main 5` bez ijednog dodatnog klika.",
+    "en": "**Reported by: Tea, support**\n\n\"Customers cannot enter their address. They type one letter and the field 'drops out', so they have to click again. They call us to enter it for them.\"\n\nThe form is in `components/AddressForm.jsx`.\n\nDone when:\n- the field stays the same while typing: the focus and the place of the cursor are not lost\n- below the field you still see the number of characters, such as `4 / 30`\n- `Preview` shows the entered data, such as `Main 5, Nis`\n- the look and the names of the fields stay the same\n\nExample: `Street` → you type `Main 5` without a single extra click."
+  },
+  "files": [
+    {
+      "name": "App.jsx",
+      "code": "import AddressForm from './components/AddressForm';\n\nexport default function App() {\n  return (\n    <main>\n      <h1>Delivery address</h1>\n      <AddressForm />\n    </main>\n  );\n}"
+    },
+    {
+      "name": "components/AddressForm.jsx",
+      "code": "import { useState } from 'react';\n\nexport default function AddressForm() {\n  const [values, setValues] = useState({ street: '', city: '' });\n\n  const Field = ({ name, label }) => (\n    <p>\n      <label>\n        {label}{' '}\n        <input\n          value={values[name]}\n          maxLength={30}\n          onChange={(e) => setValues({ ...values, [name]: e.target.value })}\n        />\n      </label>{' '}\n      <small>{values[name].length} / 30</small>\n    </p>\n  );\n\n  return (\n    <form>\n      <Field name=\"street\" label=\"Street\" />\n      <Field name=\"city\" label=\"City\" />\n      <p>\n        Preview: {values.street}, {values.city}\n      </p>\n    </form>\n  );\n}"
+    }
+  ],
+  "tests": "const field = (label) => screen.getByLabelText(label);\ntest({ sr: 'polje ostaje isto dok se kuca', en: 'the field stays the same while typing' }, async () => {\n  await render(<App />);\n  const street = field('Street');\n  await user.type(street, 'M');\n  expect(field('Street') === street).toBe(true);\n  expect(document.activeElement === street).toBe(true);\n  await user.type(street, 'ain');\n  expect(street.value).toBe('Main');\n  screen.getByText('4 / 30');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Komponenta van komponente",
+        "en": "A component outside the component"
+      },
+      "files": [
+        {
+          "name": "components/AddressForm.jsx",
+          "code": "import { useState } from 'react';\n\nconst Field = ({ label, value, onChange }) => (\n  <p>\n    <label>\n      {label} <input value={value} maxLength={30} onChange={(e) => onChange(e.target.value)} />\n    </label>{' '}\n    <small>{value.length} / 30</small>\n  </p>\n);\n\nexport default function AddressForm() {\n  const [values, setValues] = useState({ street: '', city: '' });\n\n  return (\n    <form>\n      <Field label=\"Street\" value={values.street} onChange={(street) => setValues({ ...values, street })} />\n      <Field label=\"City\" value={values.city} onChange={(city) => setValues({ ...values, city })} />\n      <p>\n        Preview: {values.street}, {values.city}\n      </p>\n    </form>\n  );\n}"
+        }
+      ],
+      "walkthrough": [
+        {
+          "file": "components/AddressForm.jsx",
+          "lines": [
+            3,
+            10
+          ],
+          "text": {
+            "sr": "`Field` je bio napravljen unutar `AddressForm`, pa je svaki prikaz pravio **novu** funkciju. Za React je to druga komponenta: staro polje ukloni, a novo napravi, bez fokusa. Ovde nastaje samo jednom.",
+            "en": "`Field` was made inside `AddressForm`, so every render made a **new** function. To React that is a different component: it removes the old field and makes a new one, without the focus. Here it is made just once."
+          }
+        },
+        {
+          "file": "components/AddressForm.jsx",
+          "lines": [
+            15,
+            18
+          ],
+          "text": {
+            "sr": "Ono što je ranije čitala iz okoline, komponenta sada dobija kroz props.",
+            "en": "What it used to read from its surroundings, the component now gets through props."
+          }
+        }
+      ]
+    }
+  ],
+  "preview": "<App />",
+  "hiddenTests": "test('both fields and the preview', async () => {\n  const { container } = await render(<App />);\n  const [street, city] = [field('Street'), field('City')];\n  await user.type(street, 'Main 5');\n  await user.type(city, 'Nis');\n  await user.type(street, '0');\n  expect(field('Street') === street && field('City') === city).toBe(true);\n  expect(container.textContent).toContain('Preview: Main 50, Nis');\n  screen.getByText('7 / 30');\n  screen.getByText('3 / 30');\n});"
+}

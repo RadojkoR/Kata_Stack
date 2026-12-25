@@ -1,0 +1,54 @@
+{
+  "id": "parse-with-guard-01",
+  "title": {
+    "sr": "JSON proverenog oblika",
+    "en": "JSON of a checked shape"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "type-guards",
+    "json",
+    "generics"
+  ],
+  "description": {
+    "sr": "`JSON.parse` vraća `any`, pa TypeScript veruje svemu što kažeš o podacima, i kad nije tačno. Zato podatke spolja treba proveriti.\n\nNapiši funkciju `parseAs(text, guard)` koja čita JSON i vraća vrednost samo ako je `guard` prihvati. `guard` je funkcija oblika `(value: unknown) => value is T`.\n\nPravila:\n- tekst koji nije ispravan JSON baca grešku `Invalid JSON`\n- ispravan JSON pogrešnog oblika baca grešku `Unexpected shape`\n\nPrimeri, sa `isNumber` koji prihvata samo brojeve:\n- `parseAs('5', isNumber)` → `5`\n- `parseAs('\"5\"', isNumber)` → greška `Unexpected shape`\n- `parseAs('{', isNumber)` → greška `Invalid JSON`",
+    "en": "`JSON.parse` returns `any`, so TypeScript believes everything you say about the data, even when it is not true. That is why data from outside has to be checked.\n\nWrite a function `parseAs(text, guard)` that reads JSON and returns the value only if `guard` accepts it. `guard` is a function of the form `(value: unknown) => value is T`.\n\nRules:\n- a text that is not valid JSON throws the error `Invalid JSON`\n- valid JSON of the wrong shape throws the error `Unexpected shape`\n\nExamples, with `isNumber` that only accepts numbers:\n- `parseAs('5', isNumber)` → `5`\n- `parseAs('\"5\"', isNumber)` → the error `Unexpected shape`\n- `parseAs('{', isNumber)` → the error `Invalid JSON`"
+  },
+  "starterCode": "function parseAs<T>(text: string, guard: (value: unknown) => value is T): T {\n  // your code\n  return undefined as T;\n}",
+  "tests": "const isNumber = (value: unknown): value is number => typeof value === 'number';\nconst messageOf = (fn: () => unknown): string => { try { fn(); return 'no error'; } catch (e) { return (e as Error).message; } };\ntest({ sr: \"ispravan podatak\", en: \"valid data\" }, async () => {\n  expect(parseAs('5', isNumber)).toBe(5);\n});\ntest({ sr: \"dve vrste greške\", en: \"two kinds of error\" }, async () => {\n  expect(messageOf(() => parseAs('\"5\"', isNumber))).toBe('Unexpected shape');\n  expect(messageOf(() => parseAs('{', isNumber))).toBe('Invalid JSON');\n});",
+  "hiddenTests": "test(\"falsy values and objects\", async () => {\n  expect(parseAs('0', isNumber)).toBe(0);\n  const isUser = (v: unknown): v is { name: string } => typeof v === 'object' && v !== null && 'name' in v;\n  expect(parseAs('{\"name\":\"Ana\"}', isUser)).toEqual({ name: 'Ana' });\n  expect(messageOf(() => parseAs('null', isUser))).toBe('Unexpected shape');\n  expect(messageOf(() => parseAs('', isUser))).toBe('Invalid JSON');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "unknown pa provera",
+        "en": "unknown, then a check"
+      },
+      "code": "function parseAs<T>(text: string, guard: (value: unknown) => value is T): T {\n  let value: unknown;\n  try {\n    value = JSON.parse(text);\n  } catch {\n    throw new Error('Invalid JSON');\n  }\n  if (!guard(value)) throw new Error('Unexpected shape');\n  return value;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            7
+          ],
+          "text": {
+            "sr": "`value` ima tip `unknown`: za razliku od `any`, sa njim ne može ništa da se radi dok se ne proveri.",
+            "en": "`value` has the type `unknown`: unlike with `any`, nothing can be done with it until it is checked."
+          }
+        },
+        {
+          "lines": [
+            8,
+            10
+          ],
+          "text": {
+            "sr": "Provera oblika je van `try`, da njenu grešku ne bi uhvatio `catch` iznad. Posle nje TypeScript zna da je `value` tipa `T`, pa `as` nije potreban.",
+            "en": "The shape check is outside the `try`, so that the `catch` above does not catch its error. After it TypeScript knows that `value` is of type `T`, so no `as` is needed."
+          }
+        }
+      ]
+    }
+  ]
+}

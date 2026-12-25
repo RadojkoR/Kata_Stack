@@ -1,0 +1,84 @@
+{
+  "id": "transaction-helper-01",
+  "title": {
+    "sr": "Funkcija za transakcije",
+    "en": "A function for transactions"
+  },
+  "type": "classic",
+  "area": "express",
+  "level": "srednji",
+  "runtime": "express-pg",
+  "tags": [
+    "functions",
+    "async",
+    "errors"
+  ],
+  "description": {
+    "sr": "`BEGIN`, `COMMIT`, `ROLLBACK` i `release` se lako zaborave, a svaki zaborav je ozbiljna greška. Napiši ih jednom.\n\nAsinhrona funkcija `withTransaction(work)`:\n- uzima vezu sa `pool.connect()` i otvara transakciju\n- poziva `work(client)`; kad uspe, potvrđuje izmene i vraća njegov rezultat\n- kad `work` baci grešku, poništava izmene i prosleđuje istu grešku\n- vezu vraća u svakom slučaju\n\nRuta `POST /transfer` u početnom kodu je već koristi: prebacuje `amount` komada sa zalihe jednog proizvoda na drugi. Ne menjaj je.\n\nPrimer: `POST /transfer` sa `{ \"from\": 3, \"to\": 4, \"amount\": 10 }` → 200; proizvod 3 ima 20, a proizvod 4 ima 10. Sa `\"amount\": 1000` → 409 i ništa se ne menja.",
+    "en": "`BEGIN`, `COMMIT`, `ROLLBACK` and `release` are easy to forget, and every slip is a serious mistake. Write them once.\n\nThe asynchronous function `withTransaction(work)`:\n- takes a connection with `pool.connect()` and opens a transaction\n- calls `work(client)`; when it succeeds, it confirms the changes and returns its result\n- when `work` throws an error, it undoes the changes and passes on the same error\n- it gives the connection back in any case\n\nThe route `POST /transfer` in the starter code already uses it: it moves `amount` pieces from the stock of one product to another. Do not change it.\n\nExample: `POST /transfer` with `{ \"from\": 3, \"to\": 4, \"amount\": 10 }` → 200; product 3 has 20, and product 4 has 10. With `\"amount\": 1000` → 409 and nothing changes."
+  },
+  "starterCode": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\nasync function withTransaction(work) {\n  // your code\n  return work(pool);\n}\n\napp.post('/transfer', async (req, res) => {\n  const { from, to, amount } = req.body;\n  const left = await withTransaction(async (client) => {\n    await client.query('UPDATE products SET stock = stock + $1 WHERE id = $2', [amount, to]);\n    const { rows } = await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2 RETURNING stock', [amount, from]);\n    if (rows[0].stock < 0) throw new Error('Not enough stock');\n    return rows[0].stock;\n  });\n  res.json({ left });\n});\napp.use((err, req, res, next) => res.status(409).json({ error: err.message }));",
+  "tests": "const transfer = async (from, to, amount) => { const res = await request(app).post('/transfer').send({ from, to, amount }); return [res.status, res.body]; };\nconst stocks = async () => (await db.query('SELECT stock FROM products WHERE id IN (3, 4) ORDER BY id')).rows.map((r) => r.stock);\ntest({ sr: \"uspeh se čuva\", en: \"success is saved\" }, async () => {\n  expect(await transfer(3, 4, 10)).toEqual([200, { left: 20 }]);\n  expect(await stocks()).toEqual([20, 10]);\n});\ntest({ sr: \"greška poništava sve\", en: \"an error undoes everything\" }, async () => {\n  expect(await transfer(3, 4, 1000)).toEqual([409, { error: 'Not enough stock' }]);\n  expect(await stocks()).toEqual([30, 0]);\n});",
+  "hiddenTests": "test(\"the connection is returned, database errors, the result\", async () => {\n  for (let i = 0; i < 3; i++) await transfer(3, 4, 1000);\n  expect((await transfer(3, 4, 5))[0]).toBe(200);\n  const error = new Error('mine');\n  await expect(withTransaction(async (client) => { await client.query('DELETE FROM order_items'); throw error; })).rejects.toBe(error);\n  await expect(withTransaction((client) => client.query('SELECT * FROM nope'))).rejects.toThrow('nope');\n  expect((await db.query('SELECT count(*)::int AS n FROM order_items')).rows[0].n).toBe(10);\n  expect(await withTransaction(async () => 'result')).toBe('result');\n  expect(await stocks()).toEqual([25, 5]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "try, catch, finally",
+        "en": "try, catch, finally"
+      },
+      "code": "const express = require('express');\nconst { Pool } = require('pg');\nconst app = express();\nconst pool = new Pool();\napp.use(express.json());\n\nasync function withTransaction(work) {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const result = await work(client);\n    await client.query('COMMIT');\n    return result;\n  } catch (error) {\n    await client.query('ROLLBACK');\n    throw error;\n  } finally {\n    client.release();\n  }\n}\n\napp.post('/transfer', async (req, res) => {\n  const { from, to, amount } = req.body;\n  const left = await withTransaction(async (client) => {\n    await client.query('UPDATE products SET stock = stock + $1 WHERE id = $2', [amount, to]);\n    const { rows } = await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2 RETURNING stock', [amount, from]);\n    if (rows[0].stock < 0) throw new Error('Not enough stock');\n    return rows[0].stock;\n  });\n  res.json({ left });\n});\napp.use((err, req, res, next) => res.status(409).json({ error: err.message }));",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            5
+          ],
+          "text": {
+            "sr": "Priprema aplikacije.",
+            "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            7,
+            14
+          ],
+          "text": {
+            "sr": "Transakcija pripada jednoj vezi. Zato `work` dobija baš taj `client`; upit preko `pool` bi otišao na drugu vezu, van transakcije.",
+            "en": "A transaction belongs to one connection. So `work` gets exactly that `client`; a query through `pool` would go to another connection, outside the transaction."
+          }
+        },
+        {
+          "lines": [
+            15,
+            16
+          ],
+          "text": {
+            "sr": "Posle poništavanja bacamo istu grešku, da pozivalac odluči kakav odgovor šalje.",
+            "en": "After undoing, we throw the same error, so that the caller decides which response to send."
+          }
+        },
+        {
+          "lines": [
+            17,
+            20
+          ],
+          "text": {
+            "sr": "`finally` radi i posle `return` i posle `throw`. Veza koja se ne vrati zauvek je izgubljena, a kad ih ponestane, server staje.",
+            "en": "`finally` runs both after `return` and after `throw`. A connection that is not returned is lost forever, and when they run out, the server stops."
+          }
+        },
+        {
+          "lines": [
+            22,
+            32
+          ],
+          "text": {
+            "sr": "Zadata ruta. Pošto je sve u transakciji, sme prvo da doda, pa tek onda da proveri.",
+            "en": "The given route. Since everything is in a transaction, it may add first and check only then."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "customer-index-01",
+  "title": {
+    "sr": "Indeks za čest upit",
+    "en": "An index for a frequent query"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "create-table",
+    "where",
+    "order-by"
+  ],
+  "description": {
+    "sr": "Strana „moje porudžbine“ stalno pokreće ovaj upit, a tabela ima milione redova:\n\n```\nSELECT * FROM orders\nWHERE customer_id = 1\nORDER BY order_date;\n```\n\nBez indeksa baza čita celu tabelu. Napravi **jedan** indeks na tabeli `orders`, sa **dve** kolone, koji ovom upitu odmah daje redove traženog kupca, već sortirane.\n\n`CREATE INDEX ime ON tabela (kolona1, kolona2)`; ime biraš sam. Indeks je kao imenik: sortiran po prvoj koloni, a unutar nje po drugoj, pa je redosled kolona bitan.\n\nKupac sme da ima više porudžbina istog dana.\n\nTest čita kolone indeksa redom:\n```\nindex_columns\ncustomer_id, order_date\n```",
+    "en": "The page \"my orders\" runs this query all the time, and the table has millions of rows:\n\n```\nSELECT * FROM orders\nWHERE customer_id = 1\nORDER BY order_date;\n```\n\nWithout an index the database reads the whole table. Create **one** index on the table `orders`, with **two** columns, that gives this query the rows of the customer right away, already sorted.\n\n`CREATE INDEX name ON table (column1, column2)`; you choose the name. An index is like a phone book: sorted by the first column, and within it by the second, so the order of the columns matters.\n\nA customer may have several orders on the same day.\n\nThe test reads the columns of the index in order:\n```\nindex_columns\ncustomer_id, order_date\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"kolone indeksa\",\"en\":\"the columns of the index\"},\"query\":\"SELECT STRING_AGG(a.attname, ', ' ORDER BY k.n) AS index_columns FROM pg_index x CROSS JOIN LATERAL UNNEST(x.indkey::int2[]) WITH ORDINALITY AS k(num, n) JOIN pg_attribute a ON a.attrelid = x.indrelid AND a.attnum = k.num WHERE x.indrelid = 'orders'::regclass AND NOT x.indisprimary GROUP BY x.indexrelid\",\"columns\":[\"index_columns\"],\"rows\":[[\"customer_id, order_date\"]]}]",
+  "hiddenTests": "[{\"name\":\"two orders on the same day are still allowed\",\"query\":\"INSERT INTO orders VALUES (8, 1, '2025-01-10', 'new'); SELECT COUNT(*) AS orders FROM orders WHERE customer_id = 1 AND order_date = '2025-01-10'\",\"columns\":[\"orders\"],\"rows\":[[2]]}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Prvo jednakost, pa redosled",
+        "en": "Equality first, then the order"
+      },
+      "code": "CREATE INDEX orders_customer_date ON orders (customer_id, order_date);",
+      "note": {
+        "sr": "Obrnut indeks `(order_date, customer_id)` ovde skoro ne pomaže: redovi jednog kupca bi bili rasuti po celom indeksu. Na maloj tabeli baza svejedno čita sve, jer je to brže.",
+        "en": "The reverse index `(order_date, customer_id)` hardly helps here: the rows of one customer would be scattered over the whole index. On a small table the database reads everything anyway, because that is faster."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "Prva kolona je ona iz uslova `=`: baza skače pravo na kupca 1. Druga je ona iz `ORDER BY`: njegovi redovi su u indeksu već poređani po datumu, pa sortiranje nije potrebno.",
+            "en": "The first column is the one from the condition `=`: the database jumps straight to customer 1. The second is the one from `ORDER BY`: their rows are already arranged by date in the index, so no sorting is needed."
+          }
+        }
+      ]
+    }
+  ]
+}

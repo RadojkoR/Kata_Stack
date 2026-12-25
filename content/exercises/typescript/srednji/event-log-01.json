@@ -1,0 +1,64 @@
+{
+  "id": "event-log-01",
+  "title": {
+    "sr": "Poruke iz dnevnika događaja",
+    "en": "Messages from an event log"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "unions",
+    "dates",
+    "type-guards"
+  ],
+  "description": {
+    "sr": "Dnevnik čuva tri vrste događaja, kao uniju sa oznakom `kind`. Napiši funkciju `summarize(events)` koja vraća niz tekstova, po jedan za svaki događaj, i pomoćnu funkciju `assertNever(value)`.\n\nTekstovi:\n- `login` → `<user> logged in`\n- `purchase` → `<user> bought <count> items`, a za `count` 1 `<user> bought 1 item`\n- `error` → `Error <code>`, a ako postoji `user`, na kraju i ` (<user>)`\n\n`assertNever(value: never)` baca grešku `Unexpected value: <kind>`. Poziva se u `default` grani: ako neko doda novu vrstu, a zaboravi je ovde, TypeScript prijavi grešku na tom mestu.\n\nPrimeri:\n- `{ kind: 'login', user: 'Ana' }` → `'Ana logged in'`\n- `{ kind: 'purchase', user: 'Ana', count: 1 }` → `'Ana bought 1 item'`\n- `{ kind: 'error', code: 500 }` → `'Error 500'`\n- `{ kind: 'error', code: 404, user: 'Ana' }` → `'Error 404 (Ana)'`\n- događaj nepoznate vrste `logout` → greška `Unexpected value: logout`",
+    "en": "A log keeps three kinds of events, as a union with the tag `kind`. Write a function `summarize(events)` that returns an array of texts, one for each event, and a helper function `assertNever(value)`.\n\nThe texts:\n- `login` → `<user> logged in`\n- `purchase` → `<user> bought <count> items`, and for `count` 1 `<user> bought 1 item`\n- `error` → `Error <code>`, and if there is a `user`, also ` (<user>)` at the end\n\n`assertNever(value: never)` throws the error `Unexpected value: <kind>`. It is called in the `default` branch: if someone adds a new kind and forgets it here, TypeScript reports an error in that place.\n\nExamples:\n- `{ kind: 'login', user: 'Ana' }` → `'Ana logged in'`\n- `{ kind: 'purchase', user: 'Ana', count: 1 }` → `'Ana bought 1 item'`\n- `{ kind: 'error', code: 500 }` → `'Error 500'`\n- `{ kind: 'error', code: 404, user: 'Ana' }` → `'Error 404 (Ana)'`\n- an event of the unknown kind `logout` → the error `Unexpected value: logout`"
+  },
+  "starterCode": "type LogEvent =\n  | { kind: 'login'; user: string }\n  | { kind: 'purchase'; user: string; count: number }\n  | { kind: 'error'; code: number; user?: string };\n\nfunction assertNever(value: never): never {\n  // your code\n  throw new Error();\n}\n\nfunction summarize(events: LogEvent[]): string[] {\n  // your code\n  return [];\n}",
+  "tests": "test({ sr: \"tri vrste\", en: \"three kinds\" }, async () => {\n  expect(summarize([{ kind: 'login', user: 'Ana' }, { kind: 'purchase', user: 'Ana', count: 3 }, { kind: 'error', code: 500 }])).toEqual(['Ana logged in', 'Ana bought 3 items', 'Error 500']);\n});\ntest({ sr: \"jednina i korisnik\", en: \"singular and a user\" }, async () => {\n  expect(summarize([{ kind: 'purchase', user: 'Ana', count: 1 }, { kind: 'error', code: 404, user: 'Ana' }])).toEqual(['Ana bought 1 item', 'Error 404 (Ana)']);\n});",
+  "hiddenTests": "test(\"an unknown kind\", async () => {\n  expect(() => summarize([{ kind: 'logout', user: 'Ana' } as never])).toThrow('Unexpected value: logout');\n  expect(summarize([])).toEqual([]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "switch sa assertNever",
+        "en": "A switch with assertNever"
+      },
+      "code": "type LogEvent =\n  | { kind: 'login'; user: string }\n  | { kind: 'purchase'; user: string; count: number }\n  | { kind: 'error'; code: number; user?: string };\n\nfunction assertNever(value: never): never {\n  throw new Error(`Unexpected value: ${(value as { kind: string }).kind}`);\n}\n\nfunction describeEvent(event: LogEvent): string {\n  switch (event.kind) {\n    case 'login':\n      return `${event.user} logged in`;\n    case 'purchase':\n      return `${event.user} bought ${event.count} ${event.count === 1 ? 'item' : 'items'}`;\n    case 'error':\n      return `Error ${event.code}${event.user ? ` (${event.user})` : ''}`;\n    default:\n      return assertNever(event);\n  }\n}\n\nfunction summarize(events: LogEvent[]): string[] {\n  return events.map(describeEvent);\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Vrste događaja su zadate.",
+            "en": "The kinds of events are given."
+          }
+        },
+        {
+          "lines": [
+            6,
+            17
+          ],
+          "text": {
+            "sr": "Parametar je tipa `never`, pa poziv prolazi proveru samo ako TypeScript zna da do njega ne može da se stigne. U izvršavanju podatak ipak može da stigne, npr. sa servera, pa bacamo jasnu grešku.",
+            "en": "The parameter has the type `never`, so the call passes the check only if TypeScript knows it cannot be reached. At run time such data can still arrive, for example from a server, so we throw a clear error."
+          }
+        },
+        {
+          "lines": [
+            18,
+            25
+          ],
+          "text": {
+            "sr": "Posle tri grane za `event` više nema mogućnosti, pa je ovde njegov tip `never`.",
+            "en": "After the three branches there are no possibilities left for `event`, so its type here is `never`."
+          }
+        }
+      ]
+    }
+  ]
+}

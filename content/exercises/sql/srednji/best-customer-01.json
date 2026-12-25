@@ -1,0 +1,54 @@
+{
+  "id": "best-customer-01",
+  "title": {
+    "sr": "Kupac meseca",
+    "en": "The customer of the month"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "sorting",
+    "dates"
+  ],
+  "description": {
+    "sr": "Za svaki mesec nađi kupca koji je najviše potrošio.\n\nKolone, ovim redom: `month` (npr. `2025-01`, `TO_CHAR(datum, 'YYYY-MM')`), `name`, `spent`.\n\nPravila:\n- računaju se samo porudžbine koje nisu otkazane (`cancelled`); `spent` je zbir `price * quantity` iz svih njegovih porudžbina tog meseca\n- ako su dvoje potrošili isto najviše, prikazuju se **oba**\n\nRedovi idu po mesecu, pa po imenu.\n\nRezultat:\n```\nmonth | name | spent\n2025-01 | Ana | 940\n2025-02 | Jelena | 100\n2025-03 | Ivan | 300\n```",
+    "en": "For every month find the customer who spent the most.\n\nThe columns, in this order: `month` (such as `2025-01`, `TO_CHAR(date, 'YYYY-MM')`), `name`, `spent`.\n\nRules:\n- only orders that are not cancelled (`cancelled`) count; `spent` is the sum of `price * quantity` from all their orders of that month\n- if two people spent the same greatest amount, **both** are shown\n\nThe rows go by month, then by name.\n\nThe result:\n```\nmonth | name | spent\n2025-01 | Ana | 940\n2025-02 | Jelena | 100\n2025-03 | Ivan | 300\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"najveća potrošnja\",\"en\":\"the greatest amount\"},\"columns\":[\"month\",\"name\",\"spent\"],\"rows\":[[\"2025-01\",\"Ana\",940],[\"2025-02\",\"Jelena\",100],[\"2025-03\",\"Ivan\",300]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"a tie, and two orders of the same customer\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id = 3; UPDATE products SET price = 50 WHERE id = 2; INSERT INTO order_items VALUES (3, 6, 1); UPDATE products SET price = 50 WHERE id = 6; INSERT INTO orders VALUES (8, 2, '2025-03-20', 'new'), (9, 2, '2025-03-25', 'new'); INSERT INTO order_items VALUES (8, 1, 1), (9, 7, 1);\",\"columns\":[\"month\",\"name\",\"spent\"],\"rows\":[[\"2025-01\",\"Ana\",940],[\"2025-02\",\"Ana\",100],[\"2025-02\",\"Jelena\",100],[\"2025-03\",\"Marko\",910]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Potrošnja pa RANK",
+        "en": "Spending, then RANK"
+      },
+      "code": "WITH spending AS (\n  SELECT TO_CHAR(o.order_date, 'YYYY-MM') AS month, c.id, c.name, SUM(p.price * i.quantity) AS spent\n  FROM orders o\n  JOIN customers c ON c.id = o.customer_id\n  JOIN order_items i ON i.order_id = o.id\n  JOIN products p ON p.id = i.product_id\n  WHERE o.status <> 'cancelled'\n  GROUP BY month, c.id, c.name\n),\nranked AS (\n  SELECT *, RANK() OVER (PARTITION BY month ORDER BY spent DESC) AS place\n  FROM spending\n)\nSELECT month, name, spent\nFROM ranked\nWHERE place = 1\nORDER BY month, name;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            9
+          ],
+          "text": {
+            "sr": "Prvi korak: koliko je svaki kupac potrošio u kom mesecu.",
+            "en": "The first step: how much every customer spent in which month."
+          }
+        },
+        {
+          "lines": [
+            10,
+            17
+          ],
+          "text": {
+            "sr": "Drugi korak: mesto unutar meseca. `RANK` daje mesto 1 svima koji dele prvo mesto, a `ROW_NUMBER` bi izabrao samo jednog.",
+            "en": "The second step: the place within the month. `RANK` gives place 1 to everyone who shares first place, and `ROW_NUMBER` would choose only one."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "running-total-01",
+  "title": {
+    "sr": "Zbir koji raste",
+    "en": "A growing sum"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "aggregation",
+    "order-by",
+    "dates"
+  ],
+  "description": {
+    "sr": "Za grafikon zarade treba prikazati koliko je ukupno zarađeno do svakog dana.\n\nKolone, ovim redom: `order_id`, `order_date`, `total`, `running_total`.\n\nPravila:\n- ulaze samo porudžbine sa statusom `paid`\n- `total` je vrednost porudžbine (zbir `price * quantity`)\n- `running_total` je zbir te i svih ranijih; porudžbine istog dana idu po `id`\n\n`SUM(x) OVER (ORDER BY y)` uz svaki red dodaje zbir svih redova do njega.\n\nRedovi idu po datumu, pa po `order_id`.\n\nRezultat:\n```\norder_id | order_date | total | running_total\n1 | 2025-01-10 | 940 | 940\n2 | 2025-01-15 | 80 | 1020\n4 | 2025-02-20 | 100 | 1120\n```",
+    "en": "For a revenue chart we need to show how much was earned in total up to each day.\n\nThe columns, in this order: `order_id`, `order_date`, `total`, `running_total`.\n\nRules:\n- only orders with the status `paid` are included\n- `total` is the value of the order (the sum of `price * quantity`)\n- `running_total` is the sum of that one and all earlier ones; orders from the same day go by `id`\n\n`SUM(x) OVER (ORDER BY y)` adds to every row the sum of all rows up to it.\n\nThe rows go by date, then by `order_id`.\n\nThe result:\n```\norder_id | order_date | total | running_total\n1 | 2025-01-10 | 940 | 940\n2 | 2025-01-15 | 80 | 1020\n4 | 2025-02-20 | 100 | 1120\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"zbir do svakog dana\",\"en\":\"the sum up to every day\"},\"columns\":[\"order_id\",\"order_date\",\"total\",\"running_total\"],\"rows\":[[1,\"2025-01-10\",940,940],[2,\"2025-01-15\",80,1020],[4,\"2025-02-20\",100,1120]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"two orders on the same day\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id IN (6, 7); UPDATE orders SET order_date = '2024-12-31' WHERE id = 4;\",\"columns\":[\"order_id\",\"order_date\",\"total\",\"running_total\"],\"rows\":[[4,\"2024-12-31\",100,100],[1,\"2025-01-10\",940,1040],[2,\"2025-01-15\",80,1120],[6,\"2025-03-12\",100,1220],[7,\"2025-03-12\",900,2120]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "CTE i SUM OVER",
+        "en": "A CTE and SUM OVER"
+      },
+      "code": "WITH totals AS (\n  SELECT o.id, o.order_date, SUM(p.price * i.quantity) AS total\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  JOIN products p ON p.id = i.product_id\n  WHERE o.status = 'paid'\n  GROUP BY o.id, o.order_date\n)\nSELECT id AS order_id, order_date, total,\n  SUM(total) OVER (ORDER BY order_date, id) AS running_total\nFROM totals\nORDER BY order_date, id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "Prvo vrednost svake plaćene porudžbine.",
+            "en": "First the value of every paid order."
+          }
+        },
+        {
+          "lines": [
+            9,
+            12
+          ],
+          "text": {
+            "sr": "U `ORDER BY` prozora stoji i `id`. Bez njega bi porudžbine istog dana dobile isti zbir, sa obe uračunate, jer ih baza vidi kao jednake.",
+            "en": "The `ORDER BY` of the window also has `id`. Without it orders from the same day would get the same sum, with both included, because the database sees them as equal."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "if-type-01",
+  "title": {
+    "sr": "Grananje u tipovima",
+    "en": "Branching in types"
+  },
+  "type": "classic",
+  "area": "typescript",
+  "level": "srednji",
+  "runtime": "types",
+  "tags": [
+    "conditional-types",
+    "generics"
+  ],
+  "description": {
+    "sr": "Napiši tri mala tipa koji rade sa tipovima `true` i `false`:\n\n- `If<C, A, B>`: daje `A` ako je `C` jednako `true`, a `B` ako je `false`\n- `Not<C>`: obrnuta vrednost\n- `And<X, Y>`: `true` samo ako su oba `true`\n\nPrimeri:\n```ts\nIf<true, 'yes', 'no'>; // 'yes'\nIf<false, 'yes', 'no'>; // 'no'\nNot<true>; // false\nAnd<true, true>; // true\nAnd<true, false>; // false\n```\n\nNe izvršava se nikakav kod: rešenje je tačno kad nema grešaka tipova.",
+    "en": "Write three small types that work with the types `true` and `false`:\n\n- `If<C, A, B>`: gives `A` if `C` is `true`, and `B` if it is `false`\n- `Not<C>`: the opposite value\n- `And<X, Y>`: `true` only if both are `true`\n\nExamples:\n```ts\nIf<true, 'yes', 'no'>; // 'yes'\nIf<false, 'yes', 'no'>; // 'no'\nNot<true>; // false\nAnd<true, true>; // true\nAnd<true, false>; // false\n```\n\nNo code is run: the solution is right when there are no type errors."
+  },
+  "starterCode": "type If<C extends boolean, A, B> = unknown;\ntype Not<C extends boolean> = unknown;\ntype And<X extends boolean, Y extends boolean> = unknown;",
+  "tests": "type Case1 = Expect<Equal<If<true, 'yes', 'no'>, 'yes'>>;\ntype Case2 = Expect<Equal<If<false, 'yes', 'no'>, 'no'>>;\ntype Case3 = Expect<Equal<Not<true>, false>>;\ntype Case4 = Expect<Equal<And<true, true>, true>>;\ntype Case5 = Expect<Equal<And<true, false>, false>>;",
+  "hiddenTests": "type Case6 = Expect<Equal<Not<false>, true>>;\ntype Case7 = Expect<Equal<And<false, true>, false>>;\ntype Case8 = Expect<Equal<And<false, false>, false>>;\ntype Case9 = Expect<Equal<If<Not<false>, 1, 2>, 1>>;",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Uslovni tipovi",
+        "en": "Conditional types"
+      },
+      "code": "type If<C extends boolean, A, B> = C extends true ? A : B;\ntype Not<C extends boolean> = If<C, false, true>;\ntype And<X extends boolean, Y extends boolean> = If<X, Y, false>;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            1
+          ],
+          "text": {
+            "sr": "`extends` ovde znači „da li odgovara“.",
+            "en": "Here `extends` means \"does it match\"."
+          }
+        },
+        {
+          "lines": [
+            2,
+            3
+          ],
+          "text": {
+            "sr": "Ostala dva tipa samo koriste prvi, kao što funkcija poziva funkciju.",
+            "en": "The other two types just use the first one, the way a function calls a function."
+          }
+        }
+      ]
+    }
+  ]
+}

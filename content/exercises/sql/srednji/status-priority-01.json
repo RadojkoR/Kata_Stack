@@ -1,0 +1,64 @@
+{
+  "id": "status-priority-01",
+  "title": {
+    "sr": "Hitne porudžbine prve",
+    "en": "Urgent orders first"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "order-by",
+    "conditionals",
+    "sorting"
+  ],
+  "description": {
+    "sr": "Magacin gleda porudžbine redom kojim treba da ih obradi: prvo `new`, pa `paid`, pa sve ostale.\n\nKolone, ovim redom: `id`, `status`, `order_date`.\n\nUnutar iste grupe `new` i `paid` idu od najstarije, a ostale od najnovije. Ako je i datum isti, po `id`.\n\nRezultat:\n```\nid | status | order_date\n5 | new | 2025-03-05\n6 | new | 2025-03-12\n1 | paid | 2025-01-10\n2 | paid | 2025-01-15\n4 | paid | 2025-02-20\n7 | cancelled | 2025-03-12\n3 | cancelled | 2025-02-03\n```",
+    "en": "The warehouse looks at orders in the sequence they should be processed: first `new`, then `paid`, then all the others.\n\nThe columns, in this order: `id`, `status`, `order_date`.\n\nWithin the same group `new` and `paid` go from the oldest, and the others from the newest. If the date is the same too, by `id`.\n\nThe result:\n```\nid | status | order_date\n5 | new | 2025-03-05\n6 | new | 2025-03-12\n1 | paid | 2025-01-10\n2 | paid | 2025-01-15\n4 | paid | 2025-02-20\n7 | cancelled | 2025-03-12\n3 | cancelled | 2025-02-03\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"redosled obrade\",\"en\":\"the processing sequence\"},\"columns\":[\"id\",\"status\",\"order_date\"],\"rows\":[[5,\"new\",\"2025-03-05\"],[6,\"new\",\"2025-03-12\"],[1,\"paid\",\"2025-01-10\"],[2,\"paid\",\"2025-01-15\"],[4,\"paid\",\"2025-02-20\"],[7,\"cancelled\",\"2025-03-12\"],[3,\"cancelled\",\"2025-02-03\"]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other statuses and the same dates\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-05', 'new'), (9, 5, '2025-03-12', 'refunded'), (10, 5, '2025-02-10', 'refunded');\",\"columns\":[\"id\",\"status\",\"order_date\"],\"rows\":[[5,\"new\",\"2025-03-05\"],[8,\"new\",\"2025-03-05\"],[6,\"new\",\"2025-03-12\"],[1,\"paid\",\"2025-01-10\"],[2,\"paid\",\"2025-01-15\"],[4,\"paid\",\"2025-02-20\"],[7,\"cancelled\",\"2025-03-12\"],[9,\"refunded\",\"2025-03-12\"],[10,\"refunded\",\"2025-02-10\"],[3,\"cancelled\",\"2025-02-03\"]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "CASE u ORDER BY",
+        "en": "CASE in ORDER BY"
+      },
+      "code": "SELECT id, status, order_date\nFROM orders\nORDER BY\n  CASE status WHEN 'new' THEN 1 WHEN 'paid' THEN 2 ELSE 3 END,\n  CASE WHEN status IN ('new', 'paid') THEN order_date END,\n  order_date DESC,\n  id;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "Kolone koje se prikazuju ne sadrže broj po kome sortiramo; on postoji samo u `ORDER BY`.",
+            "en": "The columns shown do not contain the number we sort by; it exists only in `ORDER BY`."
+          }
+        },
+        {
+          "lines": [
+            4,
+            4
+          ],
+          "text": {
+            "sr": "Svakom statusu dajemo mesto. `ELSE` hvata sve ostale, i one koji će se tek pojaviti.",
+            "en": "We give every status a place. `ELSE` catches all the others, including those that do not exist yet."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
+          ],
+          "text": {
+            "sr": "Prvi `CASE` daje datum samo za `new` i `paid`; za ostale je `NULL`, dakle isti, pa odlučuje naredni uslov.",
+            "en": "The first `CASE` gives a date only for `new` and `paid`; for the others it is `NULL`, so the same, and the next condition decides."
+          }
+        }
+      ]
+    }
+  ]
+}

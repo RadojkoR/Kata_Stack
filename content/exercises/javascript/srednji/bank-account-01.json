@@ -1,0 +1,68 @@
+{
+  "id": "bank-account-01",
+  "title": {
+    "sr": "Bankovni račun",
+    "en": "A bank account"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "classes",
+    "errors",
+    "encapsulation"
+  ],
+  "description": {
+    "sr": "Napiši klasu `BankAccount` koja čuva stanje na računu. Nov račun ima stanje 0.\n\n- `deposit(amount)` dodaje iznos\n- `withdraw(amount)` skida iznos\n- `balance` je trenutno stanje; čita se bez zagrada\n\nPravila:\n- iznos koji nije veći od nule baca grešku, i kod uplate i kod isplate\n- isplata veća od stanja baca grešku\n- posle greške stanje ostaje isto\n- `balance` ne može da se promeni spolja\n\nPrimer:\n```\nconst account = new BankAccount();\naccount.deposit(100);\naccount.withdraw(30);\naccount.balance;       // 70\naccount.withdraw(100); // greška\naccount.deposit(0);    // greška\naccount.balance;       // 70\n```\nPoruke grešaka biraš sam.",
+    "en": "Write a class `BankAccount` that keeps the balance of an account. A new account has the balance 0.\n\n- `deposit(amount)` adds an amount\n- `withdraw(amount)` takes an amount off\n- `balance` is the current balance; it is read without parentheses\n\nRules:\n- an amount that is not greater than zero throws an error, for both a deposit and a withdrawal\n- a withdrawal larger than the balance throws an error\n- after an error the balance stays the same\n- `balance` cannot be changed from outside\n\nExample:\n```\nconst account = new BankAccount();\naccount.deposit(100);\naccount.withdraw(30);\naccount.balance;       // 70\naccount.withdraw(100); // error\naccount.deposit(0);    // error\naccount.balance;       // 70\n```\nYou choose the error messages."
+  },
+  "starterCode": "class BankAccount {\n  // your code\n}",
+  "tests": "test({ sr: \"uplata i isplata\", en: \"deposit and withdrawal\" }, async () => {\n  const account = new BankAccount();\n  expect(account.balance).toBe(0);\n  account.deposit(100);\n  account.withdraw(30);\n  expect(account.balance).toBe(70);\n});\ntest({ sr: \"prevelika isplata\", en: \"too large a withdrawal\" }, async () => {\n  const account = new BankAccount();\n  account.deposit(50);\n  expect(() => account.withdraw(51)).toThrow();\n  expect(account.balance).toBe(50);\n  account.withdraw(50);\n  expect(account.balance).toBe(0);\n});",
+  "hiddenTests": "test(\"wrong amounts\", async () => {\n  const account = new BankAccount();\n  account.deposit(10);\n  for (const amount of [0, -5]) {\n    expect(() => account.deposit(amount)).toThrow();\n    expect(() => account.withdraw(amount)).toThrow();\n  }\n  expect(account.balance).toBe(10);\n});\ntest(\"the balance is protected, accounts are separate\", async () => {\n  const a = new BankAccount();\n  const b = new BankAccount();\n  a.deposit(10);\n  try { a.balance = 1000; } catch {}\n  expect([a.balance, b.balance]).toEqual([10, 0]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Privatno polje i getter",
+        "en": "A private field and a getter"
+      },
+      "code": "class BankAccount {\n  #balance = 0;\n\n  get balance() {\n    return this.#balance;\n  }\n\n  #check(amount) {\n    if (!(amount > 0)) throw new Error('Amount must be positive');\n  }\n\n  deposit(amount) {\n    this.#check(amount);\n    this.#balance += amount;\n  }\n\n  withdraw(amount) {\n    this.#check(amount);\n    if (amount > this.#balance) throw new Error('Not enough money');\n    this.#balance -= amount;\n  }\n}",
+      "note": {
+        "sr": "Uslov `!(amount > 0)` hvata i `NaN`, a `amount <= 0` ne bi.",
+        "en": "The condition `!(amount > 0)` also catches `NaN`, while `amount <= 0` would not."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Pravo stanje je u privatnom polju `#balance`. Spolja postoji samo `get balance`, bez para `set`, pa može da se čita, ali ne i da se menja.",
+            "en": "The real balance is in the private field `#balance`. From outside there is only `get balance`, without a matching `set`, so it can be read but not changed."
+          }
+        },
+        {
+          "lines": [
+            8,
+            10
+          ],
+          "text": {
+            "sr": "Ista provera treba na dva mesta, pa je u posebnoj privatnoj metodi.",
+            "en": "The same check is needed in two places, so it is in its own private method."
+          }
+        },
+        {
+          "lines": [
+            12,
+            22
+          ],
+          "text": {
+            "sr": "Provera je uvek pre izmene. Kad metoda baci grešku, do izmene se ne stiže, pa stanje ostaje ispravno.",
+            "en": "The check is always before the change. When the method throws, the change is never reached, so the balance stays right."
+          }
+        }
+      ]
+    }
+  ]
+}

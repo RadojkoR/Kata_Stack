@@ -1,0 +1,68 @@
+{
+  "id": "abort-timeout-01",
+  "title": {
+    "sr": "Prekid posla koji predugo traje",
+    "en": "Stopping a job that takes too long"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "async",
+    "timers",
+    "errors"
+  ],
+  "description": {
+    "sr": "Kad istekne vreme za čekanje, posao u pozadini obično nastavlja da radi i troši server. `AbortController` rešava to: njegov `signal` se daje poslu, a `abort()` mu javlja da stane.\n\nNapiši asinhronu funkciju `runWithDeadline(task, ms, outer)`:\n- poziva `task(signal)`, koji vraća promise, i vraća njegov rezultat ili prosleđuje njegovu grešku\n- ako posao ne završi za `ms` milisekundi, prekida `signal` i baca `Error` sa porukom `Timed out after <ms>ms`\n- `outer` je neobavezan signal spolja, npr. korisnik je zatvorio stranu. Kad se on prekine, prekida se i `signal` posla, a funkcija baca `Error` sa porukom `Cancelled`\n- ako je `outer` prekinut već na početku, `task` se ne poziva\n- kad je posao gotov na vreme, njegov `signal` ostaje neprekinut, i posle isteka vremena\n\nFunkcija baca grešku odmah, i kad posao ne obraća pažnju na signal.\n\nPrimer: `runWithDeadline(() => new Promise(() => {}), 50)` posle 50 ms baca `Timed out after 50ms`.",
+    "en": "When the waiting time runs out, a job in the background usually keeps working and using the server. `AbortController` solves that: its `signal` is given to the job, and `abort()` tells it to stop.\n\nWrite an asynchronous function `runWithDeadline(task, ms, outer)`:\n- it calls `task(signal)`, which returns a promise, and returns its result or passes on its error\n- if the job does not finish in `ms` milliseconds, it aborts `signal` and throws an `Error` with the message `Timed out after <ms>ms`\n- `outer` is an optional signal from outside, for example the user closed the page. When it is aborted, the job's `signal` is aborted too, and the function throws an `Error` with the message `Cancelled`\n- if `outer` is already aborted at the start, `task` is not called\n- when the job is done in time, its `signal` stays not aborted, even after the time runs out\n\nThe function throws the error right away, even when the job pays no attention to the signal.\n\nExample: `runWithDeadline(() => new Promise(() => {}), 50)` throws `Timed out after 50ms` after 50 ms."
+  },
+  "starterCode": "async function runWithDeadline<T>(\n  task: (signal: AbortSignal) => Promise<T>,\n  ms: number,\n  outer?: AbortSignal,\n): Promise<T> {\n  // your code\n  return task(new AbortController().signal);\n}",
+  "tests": "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\ntest({ sr: \"rezultat i greška posla\", en: \"the job's result and error\" }, async () => {\n  expect(await runWithDeadline(async () => 42, 200)).toBe(42);\n  await expect(runWithDeadline(async () => { throw new Error('No disk'); }, 200)).rejects.toThrow('No disk');\n});\ntest({ sr: \"isteklo vreme\", en: \"time ran out\" }, async () => {\n  let signal;\n  await expect(runWithDeadline((s) => { signal = s; return new Promise(() => {}); }, 20)).rejects.toThrow('Timed out after 20ms');\n  expect(signal.aborted).toBe(true);\n});\ntest({ sr: \"prekid spolja\", en: \"stopped from outside\" }, async () => {\n  const outer = new AbortController();\n  let signal;\n  const pending = runWithDeadline((s) => { signal = s; return new Promise(() => {}); }, 400, outer.signal);\n  pending.catch(() => {});\n  outer.abort();\n  await expect(pending).rejects.toThrow('Cancelled');\n  expect(signal.aborted).toBe(true);\n});",
+  "hiddenTests": "test(\"already aborted, a finished job is not aborted later\", async () => {\n  const outer = new AbortController();\n  outer.abort();\n  let calls = 0;\n  await expect(runWithDeadline(async () => { calls++; }, 200, outer.signal)).rejects.toThrow('Cancelled');\n  expect(calls).toBe(0);\n  let signal;\n  const later = new AbortController();\n  expect(await runWithDeadline(async (s) => { signal = s; return 'ok'; }, 20, later.signal)).toBe('ok');\n  await wait(50);\n  expect(signal.aborted).toBe(false);\n  later.abort();\n  expect(signal.aborted).toBe(false);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "AbortController i Promise.race",
+        "en": "AbortController and Promise.race"
+      },
+      "code": "async function runWithDeadline<T>(\n  task: (signal: AbortSignal) => Promise<T>,\n  ms: number,\n  outer?: AbortSignal,\n): Promise<T> {\n  if (outer?.aborted) throw new Error('Cancelled');\n\n  const controller = new AbortController();\n  let stop = (error: Error) => {};\n  const stopped = new Promise<never>((_, reject) => {\n    stop = (error) => {\n      controller.abort(error);\n      reject(error);\n    };\n  });\n  const onCancel = () => stop(new Error('Cancelled'));\n  const timer = setTimeout(() => stop(new Error(`Timed out after ${ms}ms`)), ms);\n  outer?.addEventListener('abort', onCancel);\n\n  try {\n    return await Promise.race([task(controller.signal), stopped]);\n  } finally {\n    clearTimeout(timer);\n    outer?.removeEventListener('abort', onCancel);\n  }\n}",
+      "note": {
+        "sr": "U pravom Node-u isti signal primaju i `fetch`, čitanje fajlova i upiti, pa jedan prekid zaustavlja ceo lanac.",
+        "en": "In real Node `fetch`, reading files and queries accept the same signal, so one abort stops the whole chain."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            6
+          ],
+          "text": {
+            "sr": "Ako je korisnik već odustao, posao i ne počinje.",
+            "en": "If the user has already given up, the job does not even start."
+          }
+        },
+        {
+          "lines": [
+            8,
+            18
+          ],
+          "text": {
+            "sr": "Obećanje koje može samo da propadne. Kad se to desi, prvo javljamo poslu da stane.",
+            "en": "A promise that can only fail. When that happens, we first tell the job to stop."
+          }
+        },
+        {
+          "lines": [
+            20,
+            26
+          ],
+          "text": {
+            "sr": "`race` ne čeka posao koji ne sluša signal. `finally` čisti tajmer i slušaoca u svakom ishodu; bez toga bi se slušaoci gomilali na dugotrajnom `outer`.",
+            "en": "`race` does not wait for a job that ignores the signal. `finally` clears the timer and the listener in every outcome; without it the listeners would pile up on a long-lived `outer`."
+          }
+        }
+      ]
+    }
+  ]
+}

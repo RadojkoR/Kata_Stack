@@ -1,0 +1,57 @@
+{
+  "id": "load-or-default-01",
+  "title": {
+    "sr": "Rezervna vrednost kad učitavanje ne uspe",
+    "en": "A fallback when loading fails"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "async",
+    "errors"
+  ],
+  "description": {
+    "sr": "`try` i `catch` rade i sa `await`: ako promise bude odbijen, kod prelazi u `catch`.\n\nNapiši `async` funkciju `loadOrDefault(load, fallback)` koja vraća rezultat funkcije `load`, a ako ona ne uspe, vraća `fallback`.\n\nPravila:\n- `load` može da vrati promise koji bude odbijen, ali i da odmah baci grešku; oba puta se vraća `fallback`\n- uspešan rezultat se vraća kakav jeste, i kad je `0`, `''` ili `null`\n- tvoja funkcija nikad ne odbija\n\nPrimeri:\n- `await loadOrDefault(async () => 5, 1)` → `5`\n- `await loadOrDefault(async () => 0, 1)` → `0`\n- `await loadOrDefault(async () => { throw new Error('x'); }, 1)` → `1`",
+    "en": "`try` and `catch` also work with `await`: if a promise is rejected, the code moves to `catch`.\n\nWrite an `async` function `loadOrDefault(load, fallback)` that returns the result of the function `load`, and if it fails, returns `fallback`.\n\nRules:\n- `load` may return a promise that is rejected, but it may also throw right away; `fallback` is returned both times\n- a successful result is returned as it is, even when it is `0`, `''` or `null`\n- your function never rejects\n\nExamples:\n- `await loadOrDefault(async () => 5, 1)` → `5`\n- `await loadOrDefault(async () => 0, 1)` → `0`\n- `await loadOrDefault(async () => { throw new Error('x'); }, 1)` → `1`"
+  },
+  "starterCode": "async function loadOrDefault(load, fallback) {\n  // your code\n}",
+  "tests": "test({ sr: \"uspešno učitavanje\", en: \"successful loading\" }, async () => {\n  expect(await loadOrDefault(async () => 5, 1)).toBe(5);\n});\ntest({ sr: \"neuspešno učitavanje\", en: \"failed loading\" }, async () => {\n  expect(await loadOrDefault(async () => { throw new Error('x'); }, 1)).toBe(1);\n});",
+  "hiddenTests": "test(\"falsy results are kept\", async () => {\n  for (const value of [0, '', null]) expect(await loadOrDefault(async () => value, 1)).toBe(value);\n});\ntest(\"an error thrown right away\", async () => {\n  expect(await loadOrDefault(() => { throw new Error('x'); }, 'safe')).toBe('safe');\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "try oko await",
+        "en": "try around await"
+      },
+      "code": "async function loadOrDefault(load, fallback) {\n  try {\n    return await load();\n  } catch {\n    return fallback;\n  }\n}",
+      "note": {
+        "sr": "Ovo je jedno od retkih mesta gde je `return await` zaista potrebno.",
+        "en": "This is one of the rare places where `return await` is really needed."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": {
+            "sr": "`await` ovde ne sme da se izostavi. Sa `return load()` bi funkcija završila pre nego što promise bude odbijen, pa ga `catch` ne bi uhvatio.",
+            "en": "`await` must not be left out here. With `return load()` the function would finish before the promise is rejected, so `catch` would not catch it."
+          }
+        },
+        {
+          "lines": [
+            4,
+            7
+          ],
+          "text": {
+            "sr": "Ovde stižemo i kad promise bude odbijen i kad `load` odmah baci grešku.",
+            "en": "We get here both when the promise is rejected and when `load` throws right away."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "repeat-order-01",
+  "title": {
+    "sr": "Poruči ponovo",
+    "en": "Order again"
+  },
+  "type": "classic",
+  "area": "sql",
+  "level": "srednji",
+  "runtime": "sql",
+  "tags": [
+    "data-changes",
+    "select"
+  ],
+  "description": {
+    "sr": "Kupac je kliknuo „poruči ponovo“ na porudžbini 1. Napravi porudžbinu 8 za istog kupca, sa istim stavkama i količinama.\n\n- nova porudžbina ima datum `2025-04-01` i status `new`\n- kupac i stavke moraju da dođu iz porudžbine 1, a ne da budu napisani u naredbi: skriveni test menja podatke\n- porudžbina 1 ostaje ista\n\n`INSERT INTO tabela (kolone) SELECT ...` upisuje redove koje vrati upit. Možeš da napišeš više naredbi, svaku sa `;` na kraju.\n\nPorudžbina 8 posle naredbi:\n```\ncustomer_id | order_date | status | product_id | quantity\n1 | 2025-04-01 | new | 1 | 1\n1 | 2025-04-01 | new | 4 | 2\n```",
+    "en": "A customer clicked \"order again\" on order 1. Make order 8 for the same customer, with the same items and quantities.\n\n- the new order has the date `2025-04-01` and the status `new`\n- the customer and the items must come from order 1 and not be written in the statement: a hidden test changes the data\n- order 1 stays the same\n\n`INSERT INTO table (columns) SELECT ...` writes the rows a query returns. You can write several statements, each with `;` at the end.\n\nOrder 8 after the statements:\n```\ncustomer_id | order_date | status | product_id | quantity\n1 | 2025-04-01 | new | 1 | 1\n1 | 2025-04-01 | new | 4 | 2\n```"
+  },
+  "starterCode": "-- your query\n",
+  "tests": "[{\"name\":{\"sr\":\"nova porudžbina\",\"en\":\"the new order\"},\"query\":\"SELECT o.customer_id, o.order_date, o.status, i.product_id, i.quantity FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id = 8 ORDER BY i.product_id\",\"columns\":[\"customer_id\",\"order_date\",\"status\",\"product_id\",\"quantity\"],\"rows\":[[1,\"2025-04-01\",\"new\",1,1],[1,\"2025-04-01\",\"new\",4,2]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"another customer and other items\",\"setup\":\"UPDATE orders SET customer_id = 5 WHERE id = 1; DELETE FROM order_items WHERE order_id = 1 AND product_id = 1; INSERT INTO order_items VALUES (1, 7, 4), (1, 8, 2);\",\"query\":\"SELECT o.id, o.customer_id, o.status, i.product_id, i.quantity FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id IN (1, 8) ORDER BY o.id, i.product_id\",\"columns\":[\"id\",\"customer_id\",\"status\",\"product_id\",\"quantity\"],\"rows\":[[1,5,\"paid\",4,2],[1,5,\"paid\",7,4],[1,5,\"paid\",8,2],[8,5,\"new\",4,2],[8,5,\"new\",7,4],[8,5,\"new\",8,2]],\"ordered\":true}]",
+  "solutions": [
+    {
+      "label": {
+        "sr": "INSERT ... SELECT",
+        "en": "INSERT ... SELECT"
+      },
+      "code": "INSERT INTO orders (id, customer_id, order_date, status)\nSELECT 8, customer_id, '2025-04-01', 'new'\nFROM orders\nWHERE id = 1;\n\nINSERT INTO order_items (order_id, product_id, quantity)\nSELECT 8, product_id, quantity\nFROM order_items\nWHERE order_id = 1;",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "Prvo porudžbina, jer stavka mora da pokazuje na porudžbinu koja postoji. Stalne vrednosti pišemo direktno u `SELECT`.",
+            "en": "First the order, because an item must point to an order that exists. We write the fixed values directly in the `SELECT`."
+          }
+        },
+        {
+          "lines": [
+            6,
+            9
+          ],
+          "text": {
+            "sr": "Zatim stavke, koliko god da ih ima. Menja se samo broj porudžbine.",
+            "en": "Then the items, however many there are. Only the order number changes."
+          }
+        }
+      ]
+    }
+  ]
+}

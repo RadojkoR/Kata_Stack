@@ -1,0 +1,86 @@
+{
+  "id": "anagram-groups-01",
+  "title": {
+    "sr": "Grupe anagrama",
+    "en": "Anagram groups"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "strings",
+    "data-structures"
+  ],
+  "description": {
+    "sr": "Dve reči su anagrami ako su sastavljene od istih slova, npr. `rat` i `tar`.\n\nNapiši funkciju `groupAnagrams(words)` koja vraća niz grupa. U svakoj grupi su reči koje su međusobno anagrami.\n\nPravila:\n- velika i mala slova se ne razlikuju, ali reč u rezultatu ostaje kako je napisana\n- grupe idu po prvom pojavljivanju, a reči u grupi po redosledu iz niza\n- reč bez para je grupa sa jednim članom\n\nPrimeri:\n- `groupAnagrams(['rat', 'kos', 'tar'])` → `[['rat', 'tar'], ['kos']]`\n- `groupAnagrams(['Rat', 'tar'])` → `[['Rat', 'tar']]`\n- `groupAnagrams(['aab', 'ab'])` → `[['aab'], ['ab']]`, jer broj slova nije isti\n- `groupAnagrams([])` → `[]`",
+    "en": "Two words are anagrams if they are made of the same letters, such as `rat` and `tar`.\n\nWrite a function `groupAnagrams(words)` that returns an array of groups. Each group has words that are anagrams of each other.\n\nRules:\n- upper and lower case are treated the same, but a word in the result stays as written\n- the groups go by first appearance, and the words in a group in the order of the array\n- a word without a pair is a group with one member\n\nExamples:\n- `groupAnagrams(['rat', 'kos', 'tar'])` → `[['rat', 'tar'], ['kos']]`\n- `groupAnagrams(['Rat', 'tar'])` → `[['Rat', 'tar']]`\n- `groupAnagrams(['aab', 'ab'])` → `[['aab'], ['ab']]`, because the number of letters differs\n- `groupAnagrams([])` → `[]`"
+  },
+  "starterCode": "function groupAnagrams(words) {\n  // your code\n}",
+  "tests": "test({ sr: \"grupiše anagrame\", en: \"groups anagrams\" }, async () => {\n  expect(groupAnagrams(['rat', 'kos', 'tar'])).toEqual([['rat', 'tar'], ['kos']]);\n});\ntest({ sr: \"velika slova\", en: \"upper case\" }, async () => {\n  expect(groupAnagrams(['Rat', 'tar'])).toEqual([['Rat', 'tar']]);\n});",
+  "hiddenTests": "test(\"different counts, empty, order\", async () => {\n  expect(groupAnagrams(['aab', 'ab', 'aba'])).toEqual([['aab', 'aba'], ['ab']]);\n  expect(groupAnagrams([])).toEqual([]);\n  expect(groupAnagrams(['b', 'a', '10', '01', '2'])).toEqual([['b'], ['a'], ['10', '01'], ['2']]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Sortirana slova kao ključ",
+        "en": "Sorted letters as the key"
+      },
+      "code": "function groupAnagrams(words) {\n  const groups = Map.groupBy(words, (word) => [...word.toLowerCase()].sort().join(''));\n  return [...groups.values()];\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Anagrami imaju ista slova, pa posle sortiranja slova daju isti tekst. Taj tekst je ključ grupe.",
+            "en": "Anagrams have the same letters, so after sorting the letters they give the same text. That text is the key of the group."
+          }
+        },
+        {
+          "lines": [
+            3,
+            4
+          ],
+          "text": {
+            "sr": "`Map` čuva redosled unosa, pa su grupe već po prvom pojavljivanju. Ključevi nam više ne trebaju, samo vrednosti.",
+            "en": "A `Map` keeps the order of insertion, so the groups are already by first appearance. We no longer need the keys, only the values."
+          }
+        }
+      ]
+    },
+    {
+      "label": {
+        "sr": "Isto bez Map.groupBy",
+        "en": "The same without Map.groupBy"
+      },
+      "code": "function groupAnagrams(words) {\n  const groups = new Map();\n  for (const word of words) {\n    const key = [...word.toLowerCase()].sort().join('');\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(word);\n  }\n  return [...groups.values()];\n}",
+      "note": {
+        "sr": "U običnom objektu bi ključ kao `'2'` otišao na početak, jer objekat ključeve koji su celi brojevi ređa prve.",
+        "en": "In a plain object a key such as `'2'` would go to the front, because an object puts whole-number keys first."
+      },
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            4
+          ],
+          "text": {
+            "sr": "`Map.groupBy` postoji od 2024. Ovako isto radi u svim verzijama.",
+            "en": "`Map.groupBy` has existed since 2024. This does the same in every version."
+          }
+        },
+        {
+          "lines": [
+            5,
+            9
+          ],
+          "text": {
+            "sr": "Prvi put grupa ne postoji, pa pravimo praznu.",
+            "en": "The first time the group does not exist, so we create an empty one."
+          }
+        }
+      ]
+    }
+  ]
+}

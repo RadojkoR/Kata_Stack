@@ -1,0 +1,64 @@
+{
+  "id": "ttl-cache-01",
+  "title": {
+    "sr": "Keš sa rokom trajanja",
+    "en": "A cache with an expiry time"
+  },
+  "type": "classic",
+  "area": "node",
+  "level": "srednji",
+  "runtime": "worker-ts",
+  "tags": [
+    "caching",
+    "map",
+    "closures"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `createCache({ ttlMs, now })` koja vraća objekat sa metodama:\n- `set(key, value)`: čuva vrednost; rok počinje od tog trenutka\n- `get(key)`: vraća vrednost, ili `undefined` ako je nema ili je istekla\n- `has(key)`: da li postoji i još važi\n- `size()`: broj vrednosti koje još važe\n\nPravila:\n- vrednost važi dok ne prođe `ttlMs`; tačno u trenutku `ttlMs` više ne važi\n- ponovni `set` istog ključa počinje rok iznova; `get` ga ne produžava\n\n`now()` vraća trenutno vreme u milisekundama.\n\nPrimer, za `ttlMs: 100`:\n```ts\ncache.set('a', 1); // vreme 0\ncache.get('a');    // vreme 99  → 1\ncache.get('a');    // vreme 100 → undefined\n```",
+    "en": "Write a function `createCache({ ttlMs, now })` that returns an object with the methods:\n- `set(key, value)`: stores a value; the time starts from that moment\n- `get(key)`: returns the value, or `undefined` if it is missing or has expired\n- `has(key)`: whether it exists and is still valid\n- `size()`: the number of values that are still valid\n\nRules:\n- a value is valid until `ttlMs` has passed; exactly at `ttlMs` it is no longer valid\n- another `set` of the same key starts the time again; `get` does not extend it\n\n`now()` returns the current time in milliseconds.\n\nExample, for `ttlMs: 100`:\n```ts\ncache.set('a', 1); // time 0\ncache.get('a');    // time 99  → 1\ncache.get('a');    // time 100 → undefined\n```"
+  },
+  "starterCode": "function createCache<V>({ ttlMs, now }: { ttlMs: number; now: () => number }) {\n  return {\n    set(key: string, value: V): void {\n      // your code\n    },\n    get(key: string): V | undefined {\n      // your code\n      return undefined;\n    },\n    has(key: string): boolean {\n      // your code\n      return false;\n    },\n    size(): number {\n      // your code\n      return -1;\n    },\n  };\n}",
+  "tests": "const setup = () => { const clock = { time: 0 }; return { clock, cache: createCache<unknown>({ ttlMs: 100, now: () => clock.time }) }; };\ntest({ sr: \"važi pa ističe\", en: \"valid, then expired\" }, async () => {\n  const { clock, cache } = setup();\n  cache.set('a', 1);\n  clock.time = 99;\n  expect([cache.get('a'), cache.has('a'), cache.size()]).toEqual([1, true, 1]);\n  clock.time = 100;\n  expect([cache.size(), cache.get('a'), cache.has('a')]).toEqual([0, undefined, false]);\n});\ntest({ sr: \"ponovni set\", en: \"setting again\" }, async () => {\n  const { clock, cache } = setup();\n  cache.set('a', 1);\n  clock.time = 80;\n  cache.set('a', 2);\n  clock.time = 150;\n  expect(cache.get('a')).toBe(2);\n});",
+  "hiddenTests": "test(\"undefined is a value, get does not extend, size counts only valid ones\", async () => {\n  const { clock, cache } = setup();\n  cache.set('u', undefined);\n  expect([cache.has('u'), cache.has('x')]).toEqual([true, false]);\n  clock.time = 60;\n  cache.get('u');\n  cache.set('b', 0);\n  clock.time = 120;\n  expect([cache.has('u'), cache.get('b'), cache.size()]).toEqual([false, 0, 1]);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Vreme isteka uz vrednost",
+        "en": "The expiry time next to the value"
+      },
+      "code": "function createCache<V>({ ttlMs, now }: { ttlMs: number; now: () => number }) {\n  const entries = new Map<string, { value: V; expiresAt: number }>();\n\n  const find = (key: string) => {\n    const entry = entries.get(key);\n    if (entry && entry.expiresAt <= now()) {\n      entries.delete(key);\n      return undefined;\n    }\n    return entry;\n  };\n\n  return {\n    set(key: string, value: V): void {\n      entries.set(key, { value, expiresAt: now() + ttlMs });\n    },\n    get(key: string): V | undefined {\n      return find(key)?.value;\n    },\n    has(key: string): boolean {\n      return find(key) !== undefined;\n    },\n    size(): number {\n      return [...entries.keys()].filter((key) => find(key)).length;\n    },\n  };\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            2
+          ],
+          "text": {
+            "sr": "Uz vrednost čuvamo i trenutak kad ističe.",
+            "en": "With the value we also keep the moment it expires."
+          }
+        },
+        {
+          "lines": [
+            4,
+            19
+          ],
+          "text": {
+            "sr": "`find` je jedino mesto koje zna šta znači „istekla“. Usput briše stare vrednosti, da memorija ne raste.",
+            "en": "`find` is the only place that knows what \"expired\" means. On the way it deletes old values, so that memory does not grow."
+          }
+        },
+        {
+          "lines": [
+            20,
+            27
+          ],
+          "text": {
+            "sr": "Gledamo ceo zapis, a ne vrednost, jer i sačuvano `undefined` postoji.",
+            "en": "We look at the whole entry, not at the value, because a stored `undefined` exists too."
+          }
+        }
+      ]
+    }
+  ]
+}

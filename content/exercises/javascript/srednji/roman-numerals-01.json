@@ -1,0 +1,54 @@
+{
+  "id": "roman-numerals-01",
+  "title": {
+    "sr": "Rimski brojevi",
+    "en": "Roman numerals"
+  },
+  "type": "classic",
+  "area": "javascript",
+  "level": "srednji",
+  "runtime": "worker",
+  "tags": [
+    "algorithms",
+    "strings",
+    "loops"
+  ],
+  "description": {
+    "sr": "Napiši funkciju `toRoman(number)` koja ceo broj od 1 do 3999 pretvara u rimski broj.\n\nZnakovi su: `M` = 1000, `D` = 500, `C` = 100, `L` = 50, `X` = 10, `V` = 5, `I` = 1.\n\nPravila:\n- znakovi idu od najvećeg ka najmanjem i sabiraju se: `VIII` je 8\n- za 4 i 9 na svakom mestu manji znak ide ispred većeg: `IV` = 4, `IX` = 9, `XL` = 40, `XC` = 90, `CD` = 400, `CM` = 900\n\nPrimeri:\n- `toRoman(3)` → `'III'`\n- `toRoman(14)` → `'XIV'`\n- `toRoman(49)` → `'XLIX'`\n- `toRoman(2024)` → `'MMXXIV'`\n- `toRoman(3999)` → `'MMMCMXCIX'`",
+    "en": "Write a function `toRoman(number)` that turns a whole number from 1 to 3999 into a Roman numeral.\n\nThe characters are: `M` = 1000, `D` = 500, `C` = 100, `L` = 50, `X` = 10, `V` = 5, `I` = 1.\n\nRules:\n- the characters go from the largest to the smallest and are added up: `VIII` is 8\n- for 4 and 9 in every position the smaller character goes before the larger: `IV` = 4, `IX` = 9, `XL` = 40, `XC` = 90, `CD` = 400, `CM` = 900\n\nExamples:\n- `toRoman(3)` → `'III'`\n- `toRoman(14)` → `'XIV'`\n- `toRoman(49)` → `'XLIX'`\n- `toRoman(2024)` → `'MMXXIV'`\n- `toRoman(3999)` → `'MMMCMXCIX'`"
+  },
+  "starterCode": "function toRoman(number) {\n  // your code\n}",
+  "tests": "test({ sr: \"mali brojevi\", en: \"small numbers\" }, async () => {\n  expect([1, 3, 4, 5, 8, 9, 14].map(toRoman)).toEqual(['I', 'III', 'IV', 'V', 'VIII', 'IX', 'XIV']);\n});\ntest({ sr: \"veći brojevi\", en: \"larger numbers\" }, async () => {\n  expect(toRoman(49)).toBe('XLIX');\n  expect(toRoman(2024)).toBe('MMXXIV');\n});",
+  "hiddenTests": "test(\"all positions\", async () => {\n  expect([40, 90, 400, 900, 1994, 3999, 888].map(toRoman)).toEqual(['XL', 'XC', 'CD', 'CM', 'MCMXCIV', 'MMMCMXCIX', 'DCCCLXXXVIII']);\n});",
+  "solutions": [
+    {
+      "label": {
+        "sr": "Tabela vrednosti",
+        "en": "A table of values"
+      },
+      "code": "const NUMERALS = [\n  [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'],\n  [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],\n];\n\nfunction toRoman(number) {\n  let rest = number;\n  let result = '';\n  for (const [value, sign] of NUMERALS) {\n    result += sign.repeat(Math.floor(rest / value));\n    rest %= value;\n  }\n  return result;\n}",
+      "walkthrough": [
+        {
+          "lines": [
+            1,
+            8
+          ],
+          "text": {
+            "sr": "U tabelu ulaze i parovi kao `IV`. Tako 4 i 9 nisu poseban slučaj, nego samo još jedna vrednost.",
+            "en": "Pairs such as `IV` are in the table too. That way 4 and 9 are not a special case, just one more value."
+          }
+        },
+        {
+          "lines": [
+            9,
+            14
+          ],
+          "text": {
+            "sr": "Idemo od najveće vrednosti. `Math.floor` kaže koliko puta ona staje u ostatak, `repeat` je toliko puta ispiše, a `%` ostavlja ono što još treba zapisati.",
+            "en": "We go from the largest value. `Math.floor` says how many times it fits in the rest, `repeat` writes it that many times, and `%` leaves what still has to be written."
+          }
+        }
+      ]
+    }
+  ]
+}
