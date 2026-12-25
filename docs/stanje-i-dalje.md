@@ -29,7 +29,7 @@ Ukupno 701 zadatak. Potpuni spiskovi su u `content/order/`.
 
 ## Provera svih zadataka: gotova, 2026-12-25
 
-Rađena je u dva kruga, jer su posle prvog ostale sitne netačnosti u objašnjenjima. Ukupno je menjan 231 fajl u `content/exercises`. Završna verzija prolazi sve testove: vitest 1398 od 1398, React provere 278 od 278, `tsc` i eslint bez grešaka.
+Rađena je u dva kruga, jer su posle prvog ostale sitne netačnosti u objašnjenjima. Ukupno je menjan 231 fajl u `content/exercises`. Završna verzija prolazi sve testove: vitest 1398 od 1398, React provere 278 od 278, `tsc`, eslint i `npm run build` bez grešaka. Sve je na GitHub-u, na grani `main` (`654af53`).
 
 Urađeno:
 
@@ -62,10 +62,19 @@ Javlja se lokalno (`npm run dev`) na tiketu `shop-12-show-stock`, posle 60 sekun
 - U izgrađenoj verziji greške nema.
 - Moguće poboljšanje: kad Worker ne može da se učita, odmah prikazati pravu grešku umesto čekanja od 60 sekundi.
 
-## Prvo sledeći put
+## Šta je ostalo
+
+Prvo sledeći put:
 
 1. Ponovo pokrenuti razvojni server i proveriti `shop-12-show-stock`.
 2. Proveriti isti tiket na live sajtu.
+3. Napisati README: sada je u njemu početni tekst koji pravi Next.js.
+
+Iz [plana platforme](plan-js-platforma.md) (odeljak 11):
+
+- **Gotovo:** faza 1 cela. Iz faze 0 nedostaju samo podešavanja za AI, a iz faze 3 expert React i Next.js zadaci.
+- **Nije početo:** AI mentor i pregled rešenja (faza 2), zadaci „Nađi bag“ i ostali uz AI (faza 4), ponavljanje sa razmakom, staze i statistika (faza 5).
+- **Opciono:** pravi Node.js u browseru (faza 6; Express i baza već rade bez njega) i nalozi za više korisnika (faza 7).
 
 ## Ideje za posle (ništa još nije dogovoreno)
 

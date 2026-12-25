@@ -559,39 +559,41 @@ kata-stack/
 
 ## 11. Faze razvoja
 
+> Stanje kućica: 2026-12-25. Šta je sledeće i šta nije provereno: [stanje-i-dalje.md](stanje-i-dalje.md).
+
 ### Faza 0: Postavka
-- [ ] Next.js + TypeScript + Tailwind projekat
-- [ ] Repo na GitHubu, deploy na Netlify
+- [x] Next.js + TypeScript + Tailwind projekat
+- [x] Repo na GitHubu, deploy na Netlify
 - [ ] Environment varijable: `AI_PROVIDER`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`
-- [ ] Tipovi `Exercise` i `Track` + Zod validacija fajlova
-- [ ] Interfejsi `Runner` i `ProgressStore` (pre bilo koje implementacije)
-- [ ] Struktura foldera `content/` po oblastima i nivoima
-- [ ] Dvojezičnost (sekcija 4.9): `[lang]` segment, rečnici `sr`/`en`, lokalizovana polja u šemi zadatka, prebacivač jezika
+- [x] Tipovi `Exercise` i `Track` + Zod validacija fajlova
+- [x] Interfejsi `Runner` i `ProgressStore` (pre bilo koje implementacije)
+- [x] Struktura foldera `content/` po oblastima i nivoima
+- [x] Dvojezičnost (sekcija 4.9): `[lang]` segment, rečnici `sr`/`en`, lokalizovana polja u šemi zadatka, prebacivač jezika
 
 ### Faza 1: MVP (cilj: mogu da vežbam svaki dan)
-- [ ] Raspored u tri kolone sa resizable panelima (sekcija 5.2)
-- [ ] Monaco editor + Prettier + tipovi za `test`/`expect` (sekcija 5.1)
-- [ ] Prečice Ctrl+Enter / Ctrl+Shift+Enter, fokus mod, tamna tema
-- [ ] Pamćenje rasporeda panela i teme
-- [ ] Adapteri `worker`, `worker-ts` i `types` sa timeoutom
-- [ ] Mini test biblioteka (`test`, `expect`, `Expect`/`Equal`)
-- [ ] Prikaz rezultata testova, grešaka tipova i console izlaza
-- [ ] `localStorageStore` (rešeno / pokušaji / vreme / beleške)
-- [ ] Početni ekran sa oblastima i nivoima (sekcija 5.7)
-- [ ] **Prvih 15 zadataka**: JavaScript, TypeScript i čista logika Node-a (svaki na srpskom i engleskom)
-- [ ] Lista zadataka sa filterom po tipu i tagu
+- [x] Raspored u tri kolone sa resizable panelima (sekcija 5.2)
+- [x] Monaco editor + Prettier + tipovi za `test`/`expect` (sekcija 5.1)
+- [x] Prečice Ctrl+Enter / Ctrl+Shift+Enter, fokus mod, tamna tema
+- [x] Pamćenje rasporeda panela i teme
+- [x] Adapteri `worker`, `worker-ts` i `types` sa timeoutom
+- [x] Mini test biblioteka (`test`, `expect`, `Expect`/`Equal`)
+- [x] Prikaz rezultata testova, grešaka tipova i console izlaza
+- [x] `localStorageStore` (rešeno / pokušaji / vreme / beleške)
+- [x] Početni ekran sa oblastima i nivoima (sekcija 5.7)
+- [x] **Prvih 15 zadataka**: JavaScript, TypeScript i čista logika Node-a (svaki na srpskom i engleskom)
+- [x] Lista zadataka sa filterom po tipu i tagu
 
 ### Faza 2: AI mentor
 - [ ] `/api/mentor` sa 3 nivoa pomoći
 - [ ] `/api/review` posle uspešnog rešenja
 - [ ] Ograničenje poziva po danu
-- [ ] Beleženje "rešeno uz pomoć"
+- [x] Beleženje "rešeno uz pomoć" (radi bez AI-ja)
 - [ ] Mentor i review odgovaraju na jeziku interfejsa (`lang` u zahtevu)
 
 ### Faza 3: React i Next.js
-- [ ] Adapter `iframe-react` (transpile JSX/TSX, React u iframe-u, timeout)
-- [ ] `render` / `screen` / `userEvent` u test biblioteci
-- [ ] React zadaci za sva tri nivoa
+- [x] Adapter `iframe-react` (transpile JSX/TSX, React u iframe-u, timeout)
+- [x] `render` / `screen` / `userEvent` u test biblioteci
+- [ ] React zadaci za sva tri nivoa (početnik i srednji gotovi, po 50; ostaje expert)
 - [ ] Next.js zadaci po delovima: route handleri, middleware, server actions (`worker-ts`)
 
 ### Faza 4: Vežbanje uz AI
