@@ -19,7 +19,7 @@
   },
   "preview": "<ConfirmProvider><DeleteButton name=\"notes.txt\" onDelete={() => {}} /></ConfirmProvider>",
   "starterCode": "import { createContext, useContext, useState } from 'react';\n\nfunction ConfirmProvider({ children }) {\n  // your code\n  return children;\n}\n\nfunction useConfirm() {\n  // your code\n  return async (question) => false;\n}\n\nfunction DeleteButton({ name, onDelete }) {\n  const confirm = useConfirm();\n  async function handleClick() {\n    if (await confirm(`Delete ${name}?`)) onDelete(name);\n  }\n  return <button onClick={handleClick}>Delete {name}</button>;\n}",
-  "tests": "const setup = async () => { const deleted = []; await render(<ConfirmProvider><DeleteButton name=\"a.txt\" onDelete={(n) => deleted.push(n)} /><DeleteButton name=\"b.txt\" onDelete={(n) => deleted.push(n)} /></ConfirmProvider>); return deleted; };\nconst click = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: \"da\", en: \"yes\" }, async () => {\n  const deleted = await setup();\n  expect(screen.queryByRole('dialog')).toBe(null);\n  await click('Delete a.txt');\n  screen.getByText('Delete a.txt?');\n  expect(deleted).toEqual([]);\n  await click('Yes');\n  expect(deleted).toEqual(['a.txt']);\n  expect(screen.queryByRole('dialog')).toBe(null);\n});\ntest({ sr: \"ne\", en: \"no\" }, async () => {\n  const deleted = await setup();\n  await click('Delete a.txt'); await click('No');\n  expect([deleted, screen.queryByRole('dialog')]).toEqual([[], null]);\n});",
+  "tests": "const setup = async () => { const deleted = []; await render(<ConfirmProvider><DeleteButton name=\"a.txt\" onDelete={(n) => deleted.push(n)} /><DeleteButton name=\"b.txt\" onDelete={(n) => deleted.push(n)} /></ConfirmProvider>); return deleted; };\nconst click = (name) => user.click(screen.getByRole('button', { name }));\ntest({ sr: \"da\", en: \"yes\" }, async () => {\n  const deleted = await setup();\n  expect(screen.queryByRole('dialog')).toBe(null);\n  await click('Delete a.txt');\n  screen.getByRole('dialog');\n  screen.getByText('Delete a.txt?');\n  expect(deleted).toEqual([]);\n  await click('Yes');\n  expect(deleted).toEqual(['a.txt']);\n  expect(screen.queryByRole('dialog')).toBe(null);\n});\ntest({ sr: \"ne\", en: \"no\" }, async () => {\n  const deleted = await setup();\n  await click('Delete a.txt'); await click('No');\n  expect([deleted, screen.queryByRole('dialog')]).toEqual([[], null]);\n});",
   "hiddenTests": "test(\"a second question replaces the first, both answers arrive\", async () => {\n  const deleted = await setup();\n  await click('Delete a.txt'); await click('Delete b.txt');\n  screen.getByText('Delete b.txt?');\n  expect(screen.queryByText('Delete a.txt?')).toBe(null);\n  await click('Yes');\n  expect(deleted).toEqual(['b.txt']);\n  let confirm; const answers = [];\n  function Probe() { confirm = useConfirm(); return null; }\n  await render(<ConfirmProvider><Probe /></ConfirmProvider>);\n  await React.act(async () => { confirm('One').then((a) => answers.push(['One', a])); });\n  await React.act(async () => { confirm('Two').then((a) => answers.push(['Two', a])); });\n  expect(answers).toEqual([['One', false]]);\n  await click('Yes');\n  expect(answers).toEqual([['One', false], ['Two', true]]);\n  await click('Delete a.txt'); await click('Yes');\n  expect(deleted).toEqual(['b.txt', 'a.txt']);\n});",
   "solutions": [
     {
@@ -42,21 +42,21 @@
         {
           "lines": [
             8,
-            8
+            9
           ],
           "text": {
-            "sr": "Promise pravimo mi, a njegovu funkciju `resolve` čuvamo zajedno sa pitanjem. Ko je pozvao `confirm` čeka sve dok je neko dugme ne pozove.",
-            "en": "We make the promise, and keep its `resolve` function together with the question. Whoever called `confirm` waits until a button calls it."
+            "sr": "Staro pitanje prvo dobija odgovor `false`. Bez toga bi onaj ko ga čeka ostao zauvek zaglavljen na `await`.",
+            "en": "The old question first gets the answer `false`. Without that, whoever waits for it would be stuck on `await` forever."
           }
         },
         {
           "lines": [
-            9,
+            10,
             33
           ],
           "text": {
-            "sr": "Bez odgovora na staro pitanje, onaj ko ga čeka bi ostao zauvek zaglavljen na `await`.",
-            "en": "Without an answer to the old question, whoever waits for it would be stuck on `await` forever."
+            "sr": "Promise pravimo mi, a njegovu funkciju `resolve` čuvamo zajedno sa pitanjem. Ko je pozvao `confirm` čeka sve dok je neko dugme ne pozove.",
+            "en": "We make the promise, and keep its `resolve` function together with the question. Whoever called `confirm` waits until a button calls it."
           }
         },
         {

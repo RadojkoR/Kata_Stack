@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"redosled obrade\",\"en\":\"the processing sequence\"},\"columns\":[\"id\",\"status\",\"order_date\"],\"rows\":[[5,\"new\",\"2025-03-05\"],[6,\"new\",\"2025-03-12\"],[1,\"paid\",\"2025-01-10\"],[2,\"paid\",\"2025-01-15\"],[4,\"paid\",\"2025-02-20\"],[7,\"cancelled\",\"2025-03-12\"],[3,\"cancelled\",\"2025-02-03\"]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"other statuses and the same dates\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-05', 'new'), (9, 5, '2025-03-12', 'refunded'), (10, 5, '2025-02-10', 'refunded');\",\"columns\":[\"id\",\"status\",\"order_date\"],\"rows\":[[5,\"new\",\"2025-03-05\"],[8,\"new\",\"2025-03-05\"],[6,\"new\",\"2025-03-12\"],[1,\"paid\",\"2025-01-10\"],[2,\"paid\",\"2025-01-15\"],[4,\"paid\",\"2025-02-20\"],[7,\"cancelled\",\"2025-03-12\"],[9,\"refunded\",\"2025-03-12\"],[10,\"refunded\",\"2025-02-10\"],[3,\"cancelled\",\"2025-02-03\"]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other statuses and the same dates\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-05', 'new'), (9, 5, '2025-03-12', 'refunded'), (10, 5, '2025-02-10', 'refunded'), (12, 6, '2025-03-20', 'new'), (11, 6, '2025-03-20', 'new');\",\"columns\":[\"id\",\"status\",\"order_date\"],\"rows\":[[5,\"new\",\"2025-03-05\"],[8,\"new\",\"2025-03-05\"],[6,\"new\",\"2025-03-12\"],[11,\"new\",\"2025-03-20\"],[12,\"new\",\"2025-03-20\"],[1,\"paid\",\"2025-01-10\"],[2,\"paid\",\"2025-01-15\"],[4,\"paid\",\"2025-02-20\"],[7,\"cancelled\",\"2025-03-12\"],[9,\"refunded\",\"2025-03-12\"],[10,\"refunded\",\"2025-02-10\"],[3,\"cancelled\",\"2025-02-03\"]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

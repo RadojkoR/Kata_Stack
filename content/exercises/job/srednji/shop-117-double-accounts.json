@@ -69,5 +69,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"no double accounts\",\"ordered\":true,\"columns\":[\"email\",\"accounts\",\"first_id\"],\"rows\":[]},{\"name\":\"several emails\",\"setup\":\"INSERT INTO customers VALUES (12, 'B', 'Nis', 'Boris@example.com'), (11, 'B', 'Nis', 'boris@example.com'), (13, 'I', 'Nis', 'IVAN@EXAMPLE.COM'), (14, 'P', 'Nis', 'Petar@example.com'), (15, 'P', 'Nis', ' petar@example.com')\",\"ordered\":true,\"columns\":[\"email\",\"accounts\",\"first_id\"],\"rows\":[[\"petar@example.com\",3,6],[\"boris@example.com\",2,11],[\"ivan@example.com\",2,4]]}]"
+  "hiddenTests": "[{\"name\":\"no double accounts\",\"ordered\":true,\"columns\":[\"email\",\"accounts\",\"first_id\"],\"rows\":[]},{\"name\":\"several emails\",\"setup\":\"INSERT INTO customers VALUES (12, 'B', 'Nis', 'Boris@example.com'), (11, 'B', 'Nis', 'boris@example.com'), (13, 'I', 'Nis', 'IVAN@EXAMPLE.COM'), (14, 'P', 'Nis', 'Petar@example.com'), (15, 'P', 'Nis', ' petar@example.com'), (16, 'A', 'Nis', 'ANA@example.com '), (17, 'M', 'Nis', 'Marko@Example.com')\",\"ordered\":true,\"columns\":[\"email\",\"accounts\",\"first_id\"],\"rows\":[[\"petar@example.com\",3,6],[\"ana@example.com\",2,1],[\"boris@example.com\",2,11],[\"ivan@example.com\",2,4],[\"marko@example.com\",2,2]]}]"
 }

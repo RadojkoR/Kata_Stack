@@ -26,7 +26,7 @@
         "sr": "req.user",
         "en": "req.user"
       },
-      "code": "const express = require('express');\nconst app = express();\n\nconst tokens = { 't-ana': 'Ana', 't-marko': 'Marko' };\n\napp.use((req, res, next) => {\n  const [type, token] = (req.get('Authorization') ?? '').split(' ');\n  const user = tokens[token];\n  if (type !== 'Bearer' || !user) {\n    return res.status(401).json({ error: 'Not signed in' });\n  }\n  req.user = user;\n  next();\n});\n\napp.get('/me', (req, res) => {\n  res.json({ user: req.user });\n});",
+      "code": "const express = require('express');\nconst app = express();\n\nconst tokens = { 't-ana': 'Ana', 't-marko': 'Marko' };\n\napp.use((req, res, next) => {\n  const [type, token] = (req.get('Authorization') ?? '').split(' ');\n  if (type !== 'Bearer' || !Object.hasOwn(tokens, token)) {\n    return res.status(401).json({ error: 'Not signed in' });\n  }\n  req.user = tokens[token];\n  next();\n});\n\napp.get('/me', (req, res) => {\n  res.json({ user: req.user });\n});",
       "walkthrough": [
         {
           "lines": [
@@ -61,27 +61,27 @@
         {
           "lines": [
             8,
-            11
+            10
           ],
           "text": {
-            "sr": "Po tokenu nalazimo korisnika. Ako reč ispred nije `Bearer`, ili takvog tokena nema, zahtev se zaustavlja.",
-            "en": "We find the user by the token. If the word in front is not `Bearer`, or there is no such token, the request is stopped."
+            "sr": "Ako reč ispred nije `Bearer`, ili takvog tokena nema, zahtev se zaustavlja. `Object.hasOwn` pita da li je token zaista upisan u objekat. Provera `!tokens[token]` nije dovoljna: svaki objekat nasleđuje i ugrađena polja, kao `constructor`, pa bi i `Bearer constructor` prošao kao prijavljen korisnik.",
+            "en": "If the word in front is not `Bearer`, or there is no such token, the request is stopped. `Object.hasOwn` asks whether the token is really written in the object. The check `!tokens[token]` is not enough: every object also inherits built-in fields, such as `constructor`, so `Bearer constructor` would pass as a signed-in user."
           }
         },
         {
           "lines": [
-            12,
-            14
+            11,
+            13
           ],
           "text": {
-            "sr": "Korisnika upisujemo u `req` i puštamo zahtev dalje. Isti objekat `req` dobija i ruta.",
-            "en": "We write the user into `req` and let the request continue. The route gets the same `req` object."
+            "sr": "Po tokenu nalazimo korisnika, upisujemo ga u `req` i puštamo zahtev dalje. Isti objekat `req` dobija i ruta.",
+            "en": "We find the user by the token, write it into `req` and let the request continue. The route gets the same `req` object."
           }
         },
         {
           "lines": [
-            16,
-            18
+            15,
+            17
           ],
           "text": {
             "sr": "Ruta samo čita `req.user`. Zna da postoji, jer inače ne bi ni bila pozvana.",

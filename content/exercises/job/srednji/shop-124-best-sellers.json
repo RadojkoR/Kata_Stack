@@ -65,5 +65,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"a new leader and a tie\",\"setup\":\"INSERT INTO order_items VALUES (6, 2, 3), (5, 6, 1), (7, 8, 90)\",\"ordered\":true,\"columns\":[\"category\",\"name\",\"sold\"],\"rows\":[[\"accessories\",\"USB cable\",5],[\"audio\",\"Headphones\",1],[\"audio\",\"Speaker\",1],[\"computers\",\"Monitor\",3]]}]"
+  "hiddenTests": "[{\"name\":\"a new leader and a tie\",\"setup\":\"INSERT INTO products VALUES (9, 'Adapter', 'accessories', 5, 3); INSERT INTO order_items VALUES (6, 2, 3), (2, 1, 2), (4, 1, 2), (5, 6, 1), (5, 9, 5), (7, 8, 90)\",\"ordered\":true,\"columns\":[\"category\",\"name\",\"sold\"],\"rows\":[[\"accessories\",\"Adapter\",5],[\"accessories\",\"USB cable\",5],[\"audio\",\"Headphones\",1],[\"audio\",\"Speaker\",1],[\"computers\",\"Laptop\",5]]}]"
 }

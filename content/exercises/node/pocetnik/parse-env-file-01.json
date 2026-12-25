@@ -19,7 +19,7 @@
   },
   "starterCode": "function parseEnv(content: string): Record<string, string> {\n  // your code\n  return {};\n}",
   "tests": "test({ sr: 'komentar, broj i navodnici', en: 'a comment, a number and quotes' }, () => {\n  expect(parseEnv('# server\\nPORT=3000\\nNAME = \"My app\"')).toEqual({ PORT: '3000', NAME: 'My app' });\n});\ntest({ sr: 'prazan fajl', en: 'an empty file' }, () => {\n  expect(parseEnv('')).toEqual({});\n});",
-  "hiddenTests": "test('= inside a value', () => {\n  expect(parseEnv('URL=http://x.dev?a=1')).toEqual({ URL: 'http://x.dev?a=1' });\n});\ntest('an empty value', () => {\n  expect(parseEnv('KEY=')).toEqual({ KEY: '' });\n});\ntest('a line without = and a commented-out setting', () => {\n  expect(parseEnv('hello\\n#A=1\\nB=2')).toEqual({ B: '2' });\n});\ntest('Windows line endings', () => {\n  expect(parseEnv('A=1\\r\\nB=2\\r\\n')).toEqual({ A: '1', B: '2' });\n});\ntest('quotes only on one side stay', () => {\n  expect(parseEnv('A=\"x')).toEqual({ A: '\"x' });\n});",
+  "hiddenTests": "test('= inside a value', () => {\n  expect(parseEnv('URL=http://x.dev?a=1')).toEqual({ URL: 'http://x.dev?a=1' });\n});\ntest('an empty value', () => {\n  expect(parseEnv('KEY=')).toEqual({ KEY: '' });\n});\ntest('a line without = and a commented-out setting', () => {\n  expect(parseEnv('hello\\n#A=1\\nB=2')).toEqual({ B: '2' });\n});\ntest('Windows line endings', () => {\n  expect(parseEnv('A=1\\r\\nB=2\\r\\n')).toEqual({ A: '1', B: '2' });\n});\ntest('quotes only on one side stay', () => {\n  expect(parseEnv('A=\"x')).toEqual({ A: '\"x' });\n});\ntest('# inside a value', () => {\n  expect(parseEnv('COLOR=#ff0000')).toEqual({ COLOR: '#ff0000' });\n});",
   "solutions": [
     {
       "label": {

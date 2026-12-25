@@ -80,5 +80,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"more\",\"ordered\":true,\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'cancelled'), (9, 6, '2025-04-01', 'paid'), (10, 6, '2025-04-02', 'new'); INSERT INTO order_items VALUES (8, 1, 1), (9, 7, 1), (9, 4, 1), (10, 7, 5)\",\"columns\":[\"name\",\"orders\",\"spent\"],\"rows\":[[\"Ana\",2,1040],[\"Ivan\",1,300],[\"Jelena\",1,100],[\"Marko\",1,80],[\"Petar\",2,80],[\"Sara\",0,0]]}]"
+  "hiddenTests": "[{\"name\":\"more\",\"ordered\":true,\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'cancelled'), (9, 6, '2025-04-01', 'paid'), (10, 6, '2025-04-02', 'new'); INSERT INTO order_items VALUES (8, 1, 1), (9, 7, 1), (9, 4, 1), (10, 7, 35)\",\"columns\":[\"name\",\"orders\",\"spent\"],\"rows\":[[\"Ana\",2,1040],[\"Petar\",2,380],[\"Ivan\",1,300],[\"Jelena\",1,100],[\"Marko\",1,80],[\"Sara\",0,0]]}]"
 }

@@ -96,7 +96,7 @@
         {
           "lines": [6, 6],
           "text": {
-            "sr": "Zatvara blok `else` otvoreno u liniji 4.\n\n- `}` je par za `{`. Svaka otvorena `{` mora da ima svoju `}`; ako jedna fali, kod se ne može pročitati (`SyntaxError`).",
+            "sr": "Zatvara blok `else` otvoren u liniji 4.\n\n- `}` je par za `{`. Svaka otvorena `{` mora da ima svoju `}`; ako jedna fali, kod se ne može pročitati (`SyntaxError`).",
             "en": "Closes the `else` block opened on line 4.\n\n- `}` is the pair of `{`. Every opened `{` must have its `}`; if one is missing, the code cannot be read (`SyntaxError`)."
           }
         },

@@ -88,5 +88,5 @@
       ]
     }
   ],
-  "hiddenTests": "test('other invalid prices, nothing changes', async () => {\n  for (const body of [{ price: -5 }, { price: 2.5 }, { price: '25' }, {}, { price: null }]) {\n    expect((await change(4, body)).status).toBe(400);\n  }\n  expect((await db.query('SELECT sum(price)::int AS total FROM products')).rows).toEqual([{ total: 1680 }]);\n});\ntest('only one product changes', async () => {\n  await change(1, { price: 1000 });\n  expect((await db.query('SELECT sum(price)::int AS total FROM products')).rows).toEqual([{ total: 1780 }]);\n});"
+  "hiddenTests": "test('other invalid prices, nothing changes', async () => {\n  for (const body of [{ price: -5 }, { price: 2.5 }, { price: '25' }, {}, { price: null }]) {\n    expect((await change(4, body)).status).toBe(400);\n  }\n  expect((await db.query('SELECT sum(price)::int AS total FROM products')).rows).toEqual([{ total: 1680 }]);\n});\ntest('only one product changes', async () => {\n  await change(1, { price: 1000 });\n  expect((await db.query('SELECT sum(price)::int AS total FROM products')).rows).toEqual([{ total: 1780 }]);\n});\ntest('the lowest price', async () => {\n  expect((await change(7, { price: 1 })).body).toEqual({ id: 7, name: 'USB cable', price: 1 });\n});"
 }

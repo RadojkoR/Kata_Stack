@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"više od trećine\",\"en\":\"more than a third\"},\"columns\":[\"name\",\"orders\",\"cancelled\",\"percent\"],\"rows\":[[\"Marko\",2,1,50]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"all cancelled, 3 of 8\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'cancelled'), (9, 4, '2025-04-01', 'cancelled'), (10, 4, '2025-04-01', 'cancelled'), (11, 4, '2025-04-01', 'cancelled'), (12, 4, '2025-04-01', 'new'), (13, 4, '2025-04-01', 'new'), (14, 4, '2025-04-01', 'new'), (15, 4, '2025-04-01', 'new');\",\"columns\":[\"name\",\"orders\",\"cancelled\",\"percent\"],\"rows\":[[\"Sara\",1,1,100],[\"Marko\",2,1,50],[\"Ivan\",8,3,38]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"all cancelled, the same percentage, 3 of 8\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-04-01', 'cancelled'), (9, 4, '2025-04-01', 'cancelled'), (10, 4, '2025-04-01', 'cancelled'), (11, 4, '2025-04-01', 'cancelled'), (12, 4, '2025-04-01', 'new'), (13, 4, '2025-04-01', 'new'), (14, 4, '2025-04-01', 'new'), (15, 4, '2025-04-01', 'new'), (16, 6, '2025-04-01', 'cancelled');\",\"columns\":[\"name\",\"orders\",\"cancelled\",\"percent\"],\"rows\":[[\"Petar\",1,1,100],[\"Sara\",1,1,100],[\"Marko\",2,1,50],[\"Ivan\",8,3,38]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

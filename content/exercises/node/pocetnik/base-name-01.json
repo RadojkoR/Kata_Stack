@@ -19,7 +19,7 @@
   },
   "starterCode": "function baseName(path: string, ext = ''): string {\n  // your code\n  return '';\n}",
   "tests": "test({ sr: 'poslednji deo', en: 'the last part' }, () => {\n  expect(baseName('src/app/page.tsx')).toBe('page.tsx');\n});\ntest({ sr: 'bez ekstenzije', en: 'without the extension' }, () => {\n  expect(baseName('src/app/page.tsx', '.tsx')).toBe('page');\n});\ntest({ sr: 'druga ekstenzija ostaje', en: 'a different extension stays' }, () => {\n  expect(baseName('src/app/page.tsx', '.js')).toBe('page.tsx');\n});",
-  "hiddenTests": "test('a slash at the end', () => {\n  expect(baseName('src/app/')).toBe('app');\n});\ntest('no folder', () => {\n  expect(baseName('page.tsx')).toBe('page.tsx');\n});\ntest('only the end is removed', () => {\n  expect(baseName('a/x.js.map.js', '.js')).toBe('x.js.map');\n});",
+  "hiddenTests": "test('a slash at the end', () => {\n  expect(baseName('src/app/')).toBe('app');\n});\ntest('no folder', () => {\n  expect(baseName('page.tsx')).toBe('page.tsx');\n});\ntest('only the end is removed', () => {\n  expect(baseName('a/x.js.map.js', '.js')).toBe('x.js.map');\n});\ntest('the extension in the middle of a name stays', () => {\n  expect(baseName('a/app.js.map', '.js')).toBe('app.js.map');\n});",
   "solutions": [
     {
       "label": {

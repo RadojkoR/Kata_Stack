@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"redni broj i vrsta\",\"en\":\"the number and the kind\"},\"columns\":[\"order_id\",\"name\",\"number\",\"kind\"],\"rows\":[[1,\"Ana\",1,\"first\"],[2,\"Marko\",1,\"first\"],[4,\"Jelena\",1,\"first\"],[5,\"Ivan\",1,\"first\"],[6,\"Ana\",2,\"repeat\"]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"the oldest order has a greater id, the first one is cancelled\",\"setup\":\"INSERT INTO orders VALUES (8, 4, '2024-05-01', 'paid'), (9, 2, '2025-04-01', 'new'); UPDATE orders SET status = 'cancelled' WHERE id = 2;\",\"columns\":[\"order_id\",\"name\",\"number\",\"kind\"],\"rows\":[[1,\"Ana\",1,\"first\"],[4,\"Jelena\",1,\"first\"],[5,\"Ivan\",2,\"repeat\"],[6,\"Ana\",2,\"repeat\"],[8,\"Ivan\",1,\"first\"],[9,\"Marko\",1,\"first\"]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"the oldest order has a greater id, the first one is cancelled\",\"setup\":\"INSERT INTO orders VALUES (8, 4, '2024-05-01', 'paid'), (9, 2, '2025-04-01', 'new'); UPDATE orders SET status = 'cancelled' WHERE id = 2;\",\"columns\":[\"order_id\",\"name\",\"number\",\"kind\"],\"rows\":[[1,\"Ana\",1,\"first\"],[4,\"Jelena\",1,\"first\"],[5,\"Ivan\",2,\"repeat\"],[6,\"Ana\",2,\"repeat\"],[8,\"Ivan\",1,\"first\"],[9,\"Marko\",1,\"first\"]],\"ordered\":true},{\"name\":\"two orders on the same day\",\"setup\":\"INSERT INTO orders VALUES (9, 5, '2025-04-02', 'paid'), (8, 5, '2025-04-02', 'new');\",\"columns\":[\"order_id\",\"name\",\"number\",\"kind\"],\"rows\":[[1,\"Ana\",1,\"first\"],[2,\"Marko\",1,\"first\"],[4,\"Jelena\",1,\"first\"],[5,\"Ivan\",1,\"first\"],[6,\"Ana\",2,\"repeat\"],[8,\"Sara\",1,\"first\"],[9,\"Sara\",2,\"repeat\"]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

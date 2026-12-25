@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"veće od prosečne\",\"en\":\"larger than average\"},\"columns\":[\"order_id\",\"total\"],\"rows\":[[1,940],[7,900]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"other prices\",\"setup\":\"UPDATE products SET price = 100 WHERE id = 1; UPDATE order_items SET quantity = 10 WHERE order_id = 2 AND product_id = 7;\",\"columns\":[\"order_id\",\"total\"],\"rows\":[[5,300],[3,200]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other prices\",\"setup\":\"UPDATE products SET price = 100 WHERE id = 1; UPDATE order_items SET quantity = 10 WHERE order_id = 2 AND product_id = 7;\",\"columns\":[\"order_id\",\"total\"],\"rows\":[[5,300],[3,200]],\"ordered\":true},{\"name\":\"the same totals\",\"setup\":\"UPDATE products SET price = 900 WHERE id = 8;\",\"columns\":[\"order_id\",\"total\"],\"rows\":[[1,940],[5,900],[7,900]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

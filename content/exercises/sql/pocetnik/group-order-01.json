@@ -19,7 +19,7 @@
   },
   "starterCode": "SELECT status, count(*) AS order_count\nFROM orders\nGROUP BY status;\n",
   "tests": "[\n  {\"name\":{\"sr\":\"statusi od najčešćeg\",\"en\":\"statuses from the most frequent\"},\"columns\":[\"status\",\"order_count\"],\"rows\":[[\"paid\",3],[\"cancelled\",2],[\"new\",2]],\"ordered\":true}\n]",
-  "hiddenTests": "[\n  {\"name\":\"new is the most frequent, equal numbers\",\"setup\":\"UPDATE orders SET status = 'new' WHERE id IN (1, 2, 3); UPDATE orders SET status = 'shipped' WHERE id = 4;\",\"columns\":[\"status\",\"order_count\"],\"rows\":[[\"new\",5],[\"cancelled\",1],[\"shipped\",1]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"new is the most frequent, equal numbers\",\"setup\":\"UPDATE orders SET status = 'new' WHERE id IN (1, 2, 3); UPDATE orders SET status = 'packed' WHERE id = 4; UPDATE orders SET status = 'returned' WHERE id = 5;\",\"columns\":[\"status\",\"order_count\"],\"rows\":[[\"new\",4],[\"cancelled\",1],[\"packed\",1],[\"returned\",1]],\"ordered\":true}\n]",
   "solutions": [
     {
       "label": {

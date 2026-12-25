@@ -44,7 +44,7 @@
             3
           ],
           "text": {
-            "sr": "Vraćamo JSX, bez navodnika, jer to nije tekst. React od njega pravi pravi `h1` na stranici.",
+            "sr": "Vraćamo JSX, bez navodnika, jer to nije tekst. React od njega na stranici napravi pravi `h1`.",
             "en": "We return JSX, without quotes, because it is not text. React makes a real `h1` on the page from it."
           }
         }

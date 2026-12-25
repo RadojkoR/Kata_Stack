@@ -139,5 +139,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"limits\",\"ordered\":true,\"setup\":\"INSERT INTO customers VALUES (7, 'Bojan', 'Nis', 'bojan@example.com'), (8, 'Zoran', 'Nis', 'zoran@example.com'); INSERT INTO orders VALUES (8, 7, '2025-02-01', 'paid'), (9, 8, '2025-01-15', 'new'), (10, 6, '2025-03-01', 'cancelled')\",\"columns\":[\"name\",\"email\",\"last_order\"],\"rows\":[[\"Petar\",\"petar@example.com\",null],[\"Marko\",\"marko@example.com\",\"2025-01-15\"],[\"Zoran\",\"zoran@example.com\",\"2025-01-15\"]]}]"
+  "hiddenTests": "[{\"name\":\"limits\",\"ordered\":true,\"setup\":\"INSERT INTO customers VALUES (7, 'Bojan', 'Nis', 'bojan@example.com'), (8, 'Goca', 'Nis', 'goca@example.com'), (9, 'Filip', 'Nis', 'filip@example.com'), (10, 'Dejan', 'Nis', 'dejan@example.com'); INSERT INTO orders VALUES (8, 7, '2025-02-01', 'paid'), (9, 8, '2025-01-15', 'new'), (10, 6, '2025-03-01', 'cancelled'), (11, 8, '2024-12-20', 'paid'), (12, 9, '2025-01-31', 'paid'), (13, 7, '2024-12-01', 'paid')\",\"columns\":[\"name\",\"email\",\"last_order\"],\"rows\":[[\"Dejan\",\"dejan@example.com\",null],[\"Petar\",\"petar@example.com\",null],[\"Goca\",\"goca@example.com\",\"2025-01-15\"],[\"Marko\",\"marko@example.com\",\"2025-01-15\"],[\"Filip\",\"filip@example.com\",\"2025-01-31\"]]}]"
 }

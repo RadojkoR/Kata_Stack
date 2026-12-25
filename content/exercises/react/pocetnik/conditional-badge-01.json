@@ -18,7 +18,7 @@
   },
   "starterCode": "function Product({ name, discount }) {\n  return (\n    <div>\n      <h3>{name}</h3>\n    </div>\n  );\n}",
   "tests": "test({ sr: \"sa popustom\", en: \"with a discount\" }, async () => {\n  await render(<Product name=\"Mouse\" discount={20} />);\n  expect(screen.getByText('-20%').tagName).toBe('STRONG');\n});\ntest({ sr: \"bez popusta\", en: \"without a discount\" }, async () => {\n  const { container } = await render(<Product name=\"Mouse\" discount={0} />);\n  expect(container.textContent).toBe('Mouse');\n});",
-  "hiddenTests": "test(\"the prop was not sent\", async () => {\n  const { container } = await render(<Product name=\"Laptop\" />);\n  expect(container.textContent).toBe('Laptop');\n  expect(container.querySelector('strong')).toBe(null);\n});",
+  "hiddenTests": "test(\"a small discount\", async () => {\n  await render(<Product name=\"Laptop\" discount={1} />);\n  screen.getByText('-1%');\n});\ntest(\"the prop was not sent\", async () => {\n  const { container } = await render(<Product name=\"Laptop\" />);\n  expect(container.textContent).toBe('Laptop');\n  expect(container.querySelector('strong')).toBe(null);\n});",
   "preview": "<Product name=\"Mouse\" discount={20} />",
   "solutions": [
     {

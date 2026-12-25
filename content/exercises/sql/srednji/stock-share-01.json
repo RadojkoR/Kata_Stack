@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"udeo po kategoriji\",\"en\":\"the share by category\"},\"columns\":[\"category\",\"value\",\"percent\"],\"rows\":[[\"computers\",9000,70.9],[\"accessories\",2500,19.7],[\"audio\",1200,9.4]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"other stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE category = 'computers'; UPDATE products SET stock = 33 WHERE id = 6;\",\"columns\":[\"category\",\"value\",\"percent\"],\"rows\":[[\"audio\",5160,67.4],[\"accessories\",2500,32.6],[\"computers\",0,0]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"other stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE category = 'computers'; UPDATE products SET stock = 33 WHERE id = 6;\",\"columns\":[\"category\",\"value\",\"percent\"],\"rows\":[[\"audio\",5160,67.4],[\"accessories\",2500,32.6],[\"computers\",0,0]],\"ordered\":true},{\"name\":\"two categories with the same value\",\"setup\":\"UPDATE products SET stock = 0 WHERE category <> 'accessories';\",\"columns\":[\"category\",\"value\",\"percent\"],\"rows\":[[\"accessories\",2500,100],[\"audio\",0,0],[\"computers\",0,0]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

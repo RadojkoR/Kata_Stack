@@ -19,7 +19,7 @@
   },
   "starterCode": "type Credentials = { user: string; password: string };\n\nfunction parseBasicAuth(header: string): Credentials | null {\n  // your code\n  return { user: '', password: '' };\n}",
   "tests": "test({ sr: 'ispravno zaglavlje', en: 'a valid header' }, () => {\n  expect(parseBasicAuth('Basic YW5hOjEyMzQ=')).toEqual({ user: 'ana', password: '1234' });\n});\ntest({ sr: 'druga vrsta', en: 'another kind' }, () => {\n  expect(parseBasicAuth('Bearer abc')).toBe(null);\n});",
-  "hiddenTests": "test('a colon in the password', () => {\n  expect(parseBasicAuth('Basic ' + btoa('ana:a:b'))).toEqual({ user: 'ana', password: 'a:b' });\n});\ntest('invalid base64', () => {\n  expect(parseBasicAuth('Basic %%%')).toBe(null);\n});\ntest('no colon', () => {\n  expect(parseBasicAuth('Basic ' + btoa('ana'))).toBe(null);\n});\ntest('an empty password', () => {\n  expect(parseBasicAuth('Basic ' + btoa('ana:'))).toEqual({ user: 'ana', password: '' });\n});",
+  "hiddenTests": "test('a colon in the password', () => {\n  expect(parseBasicAuth('Basic ' + btoa('ana:a:b'))).toEqual({ user: 'ana', password: 'a:b' });\n});\ntest('invalid base64', () => {\n  expect(parseBasicAuth('Basic %%%')).toBe(null);\n});\ntest('no colon', () => {\n  expect(parseBasicAuth('Basic ' + btoa('ana'))).toBe(null);\n});\ntest('an empty password', () => {\n  expect(parseBasicAuth('Basic ' + btoa('ana:'))).toEqual({ user: 'ana', password: '' });\n});\ntest('another kind with valid base64', () => {\n  expect(parseBasicAuth('Bearer ' + btoa('ana:1234'))).toBe(null);\n});",
   "solutions": [
     {
       "label": {

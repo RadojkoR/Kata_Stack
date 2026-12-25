@@ -52,7 +52,7 @@
         {
           "lines": [
             5,
-            8
+            7
           ],
           "text": {
             "sr": "`key` stoji na elementu koji `map` vraća. Kad se redosled promeni, React po njemu prepozna stavku i samo je premesti. Zato redni broj u nizu nije dobar `key`.",
@@ -61,7 +61,7 @@
         },
         {
           "lines": [
-            9,
+            8,
             11
           ],
           "text": {

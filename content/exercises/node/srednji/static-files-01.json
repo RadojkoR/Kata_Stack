@@ -19,14 +19,14 @@
   },
   "starterCode": "function serveStatic(files: Map<string, string>, request: Request): Response {\n  // your code\n  return new Response();\n}",
   "tests": "const FILES = new Map([['/index.html', '<h1>Hi</h1>'], ['/docs/index.html', 'docs'], ['/css/site.css', 'a{}'], ['/app.js', '1'], ['/my file.txt', 'txt'], ['/noext', 'raw']]);\nconst get = async (path: string, method = 'GET') => { const r = serveStatic(FILES, new Request('http://x' + path, { method })); return [r.status, await r.text(), r.headers.get('Content-Type')?.split(';')[0]]; };\ntest({ sr: \"fajlovi i tipovi\", en: \"files and types\" }, async () => {\n  expect(await get('/css/site.css?v=2')).toEqual([200, 'a{}', 'text/css']);\n  expect(await get('/app.js')).toEqual([200, '1', 'text/javascript']);\n});\ntest({ sr: \"index i 404\", en: \"index and 404\" }, async () => {\n  expect(await get('/')).toEqual([200, '<h1>Hi</h1>', 'text/html']);\n  expect((await get('/docs/')).slice(0, 2)).toEqual([200, 'docs']);\n  expect((await get('/nope.js')).slice(0, 2)).toEqual([404, 'Not found']);\n});",
-  "hiddenTests": "test(\"methods, encoded names, other extensions\", async () => {\n  expect((await get('/', 'POST'))[0]).toBe(405);\n  expect(await get('/app.js', 'HEAD')).toEqual([200, '', 'text/javascript']);\n  expect(await get('/my%20file.txt')).toEqual([200, 'txt', 'application/octet-stream']);\n  expect(await get('/noext')).toEqual([200, 'raw', 'application/octet-stream']);\n  expect((await get('/docs'))[0]).toBe(404);\n});",
+  "hiddenTests": "test(\"methods, encoded names, other extensions\", async () => {\n  expect((await get('/', 'POST'))[0]).toBe(405);\n  expect(await get('/app.js', 'HEAD')).toEqual([200, '', 'text/javascript']);\n  expect((await get('/nope.js', 'HEAD')).slice(0, 2)).toEqual([404, '']);\n  expect(await get('/my%20file.txt')).toEqual([200, 'txt', 'application/octet-stream']);\n  expect(await get('/noext')).toEqual([200, 'raw', 'application/octet-stream']);\n  expect((await get('/docs'))[0]).toBe(404);\n});",
   "solutions": [
     {
       "label": {
         "sr": "Putanja, fajl, tip",
         "en": "Path, file, type"
       },
-      "code": "const TYPES: Record<string, string> = {\n  html: 'text/html',\n  css: 'text/css',\n  js: 'text/javascript',\n};\n\nfunction serveStatic(files: Map<string, string>, request: Request): Response {\n  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });\n\n  const path = decodeURIComponent(new URL(request.url).pathname);\n  const name = path.endsWith('/') ? `${path}index.html` : path;\n  const content = files.get(name);\n  if (content === undefined) return new Response('Not found', { status: 404 });\n\n  const type = TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream';\n  const body = request.method === 'HEAD' ? null : content;\n  return new Response(body, { headers: { 'Content-Type': type } });\n}",
+      "code": "const TYPES: Record<string, string> = {\n  html: 'text/html',\n  css: 'text/css',\n  js: 'text/javascript',\n};\n\nfunction serveStatic(files: Map<string, string>, request: Request): Response {\n  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });\n\n  const path = decodeURIComponent(new URL(request.url).pathname);\n  const name = path.endsWith('/') ? `${path}index.html` : path;\n  const content = files.get(name);\n  const body = request.method === 'HEAD' ? null : (content ?? 'Not found');\n  if (content === undefined) return new Response(body, { status: 404 });\n\n  const type = TYPES[name.split('.').at(-1) ?? ''] ?? 'application/octet-stream';\n  return new Response(body, { headers: { 'Content-Type': type } });\n}",
       "walkthrough": [
         {
           "lines": [
@@ -54,8 +54,8 @@
             18
           ],
           "text": {
-            "sr": "Poredimo sa `undefined`, jer i prazan fajl postoji.",
-            "en": "We compare with `undefined`, because an empty file exists too."
+            "sr": "Za `HEAD` je telo uvek `null`, i kad fajla nema. Poredimo sa `undefined`, jer i prazan fajl postoji.",
+            "en": "For `HEAD` the body is always `null`, also when there is no file. We compare with `undefined`, because an empty file exists too."
           }
         }
       ]

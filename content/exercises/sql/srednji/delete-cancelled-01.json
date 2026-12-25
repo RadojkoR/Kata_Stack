@@ -18,7 +18,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"preostale porudžbine\",\"en\":\"the remaining orders\"},\"query\":\"SELECT o.id, o.status, COUNT(i.product_id) AS items FROM orders o LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id ORDER BY o.id\",\"columns\":[\"id\",\"status\",\"items\"],\"rows\":[[1,\"paid\",2],[2,\"paid\",2],[4,\"paid\",2],[5,\"new\",1],[6,\"new\",1],[7,\"cancelled\",1]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"several, without items, the edge date\",\"setup\":\"UPDATE orders SET status = 'cancelled' WHERE id IN (1, 5); INSERT INTO orders VALUES (8, 5, '2025-02-28', 'cancelled'), (9, 5, '2025-03-01', 'cancelled');\",\"query\":\"SELECT o.id, o.status, COUNT(i.product_id) AS items FROM orders o LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id ORDER BY o.id\",\"columns\":[\"id\",\"status\",\"items\"],\"rows\":[[2,\"paid\",2],[4,\"paid\",2],[5,\"cancelled\",1],[6,\"new\",1],[7,\"cancelled\",1],[9,\"cancelled\",0]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"several, one without items, the dates at the edge\",\"setup\":\"UPDATE orders SET status = 'cancelled' WHERE id IN (1, 5); INSERT INTO orders VALUES (8, 5, '2025-02-28', 'cancelled'), (9, 5, '2025-03-01', 'cancelled'), (10, 5, '2025-01-05', 'cancelled'); INSERT INTO order_items VALUES (8, 2, 1), (9, 1, 1), (9, 4, 2);\",\"query\":\"SELECT o.id, o.status, COUNT(i.product_id) AS items FROM orders o LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id ORDER BY o.id\",\"columns\":[\"id\",\"status\",\"items\"],\"rows\":[[2,\"paid\",2],[4,\"paid\",2],[5,\"cancelled\",1],[6,\"new\",1],[7,\"cancelled\",1],[9,\"cancelled\",2]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

@@ -34,7 +34,7 @@
             1
           ],
           "text": {
-            "sr": "Ovde pravimo (deklarišemo) funkciju `reply`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `body: unknown` je podaci za telo odgovora.\n- `status: number` je statusni kod.\n- `: Response` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 4.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "sr": "Ovde pravimo (deklarišemo) funkciju `reply`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `body: unknown` su podaci za telo odgovora.\n- `status: number` je statusni kod.\n- `: Response` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 4.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
             "en": "Here we create (declare) the function `reply`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `body: unknown` is the data for the response body.\n- `status: number` is the status code.\n- `: Response` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 4 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
           }
         },

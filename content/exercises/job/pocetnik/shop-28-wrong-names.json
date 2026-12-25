@@ -56,5 +56,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"new order\",\"ordered\":true,\"setup\":\"DELETE FROM order_items; DELETE FROM orders WHERE id > 1; INSERT INTO orders VALUES (50, 6, '2025-05-01', 'new')\",\"columns\":[\"id\",\"name\",\"status\"],\"rows\":[[1,\"Ana\",\"paid\"],[50,\"Petar\",\"new\"]]}]"
+  "hiddenTests": "[{\"name\":\"new orders\",\"ordered\":true,\"setup\":\"DELETE FROM order_items; DELETE FROM orders WHERE id > 1; INSERT INTO orders VALUES (50, 6, '2025-05-01', 'new'), (20, 5, '2025-05-02', 'paid')\",\"columns\":[\"id\",\"name\",\"status\"],\"rows\":[[1,\"Ana\",\"paid\"],[20,\"Sara\",\"paid\"],[50,\"Petar\",\"new\"]]}]"
 }

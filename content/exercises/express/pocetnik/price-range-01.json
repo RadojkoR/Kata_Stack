@@ -64,8 +64,8 @@
             15
           ],
           "text": {
-            "sr": "`Number('abc')` daje `NaN`. Hvatamo ga za oba parametra odjednom.",
-            "en": "`Number('abc')` gives `NaN`. We catch it for both parameters at once."
+            "sr": "`Number('abc')` daje `NaN`. Hvatamo ga za oba parametra odjednom. Pazi: `Number('')` je 0, pa `?max=` bez vrednosti znači „najviše 0“. Zato forma ne treba da šalje prazna polja.",
+            "en": "`Number('abc')` gives `NaN`. We catch it for both parameters at once. Careful: `Number('')` is 0, so `?max=` without a value means “at most 0”. That is why a form should not send empty fields."
           }
         },
         {

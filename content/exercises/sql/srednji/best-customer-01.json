@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"najveća potrošnja\",\"en\":\"the greatest amount\"},\"columns\":[\"month\",\"name\",\"spent\"],\"rows\":[[\"2025-01\",\"Ana\",940],[\"2025-02\",\"Jelena\",100],[\"2025-03\",\"Ivan\",300]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"a tie, and two orders of the same customer\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id = 3; UPDATE products SET price = 50 WHERE id = 2; INSERT INTO order_items VALUES (3, 6, 1); UPDATE products SET price = 50 WHERE id = 6; INSERT INTO orders VALUES (8, 2, '2025-03-20', 'new'), (9, 2, '2025-03-25', 'new'); INSERT INTO order_items VALUES (8, 1, 1), (9, 7, 1);\",\"columns\":[\"month\",\"name\",\"spent\"],\"rows\":[[\"2025-01\",\"Ana\",940],[\"2025-02\",\"Ana\",100],[\"2025-02\",\"Jelena\",100],[\"2025-03\",\"Marko\",910]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"a tie, and two orders of the same customer\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id = 3; UPDATE products SET price = 50 WHERE id = 2; INSERT INTO order_items VALUES (3, 6, 1); UPDATE products SET price = 50 WHERE id = 6; INSERT INTO orders VALUES (8, 2, '2025-03-20', 'new'), (9, 2, '2025-03-25', 'new'), (10, 4, '2025-02-10', 'paid'); INSERT INTO order_items VALUES (8, 1, 1), (9, 7, 1), (10, 2, 2);\",\"columns\":[\"month\",\"name\",\"spent\"],\"rows\":[[\"2025-01\",\"Ana\",940],[\"2025-02\",\"Ana\",100],[\"2025-02\",\"Ivan\",100],[\"2025-02\",\"Jelena\",100],[\"2025-03\",\"Marko\",910]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

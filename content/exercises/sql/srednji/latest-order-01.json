@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"po jedna porudžbina\",\"en\":\"one order each\"},\"columns\":[\"name\",\"order_id\",\"order_date\",\"status\"],\"rows\":[[\"Ana\",6,\"2025-03-12\",\"new\"],[\"Marko\",7,\"2025-03-12\",\"cancelled\"],[\"Jelena\",4,\"2025-02-20\",\"paid\"],[\"Ivan\",5,\"2025-03-05\",\"new\"]]}]",
-  "hiddenTests": "[{\"name\":\"the same day, and an older order with a greater id\",\"setup\":\"INSERT INTO orders VALUES (8, 4, '2025-03-05', 'paid'), (9, 3, '2024-12-01', 'paid');\",\"columns\":[\"name\",\"order_id\",\"order_date\",\"status\"],\"rows\":[[\"Ana\",6,\"2025-03-12\",\"new\"],[\"Marko\",7,\"2025-03-12\",\"cancelled\"],[\"Jelena\",4,\"2025-02-20\",\"paid\"],[\"Ivan\",8,\"2025-03-05\",\"paid\"]]}]",
+  "hiddenTests": "[{\"name\":\"the same day, and an older order with a greater id\",\"setup\":\"INSERT INTO orders VALUES (8, 4, '2025-03-05', 'paid'), (9, 3, '2024-12-01', 'paid'), (11, 5, '2025-03-20', 'new'), (10, 5, '2025-03-20', 'paid'), (12, 6, '2025-03-21', 'new'), (13, 6, '2025-03-21', 'paid');\",\"columns\":[\"name\",\"order_id\",\"order_date\",\"status\"],\"rows\":[[\"Ana\",6,\"2025-03-12\",\"new\"],[\"Marko\",7,\"2025-03-12\",\"cancelled\"],[\"Jelena\",4,\"2025-02-20\",\"paid\"],[\"Ivan\",8,\"2025-03-05\",\"paid\"],[\"Sara\",11,\"2025-03-20\",\"new\"],[\"Petar\",13,\"2025-03-21\",\"paid\"]]}]",
   "solutions": [
     {
       "label": {

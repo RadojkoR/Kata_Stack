@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"čekaju predugo\",\"en\":\"waiting too long\"},\"columns\":[\"order_id\",\"name\",\"waiting_days\"],\"rows\":[[5,\"Ivan\",10]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"exactly 7 days, 6 days, another status\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-03-08', 'new'), (9, 5, '2025-03-09', 'new'), (10, 6, '2025-01-01', 'paid'), (11, 6, '2025-02-28', 'new');\",\"columns\":[\"order_id\",\"name\",\"waiting_days\"],\"rows\":[[11,\"Petar\",15],[5,\"Ivan\",10],[8,\"Sara\",7]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"exactly 7 days, 6 days, another status, the same waiting time\",\"setup\":\"INSERT INTO orders VALUES (12, 4, '2025-03-08', 'new'), (8, 5, '2025-03-08', 'new'), (9, 5, '2025-03-09', 'new'), (10, 6, '2025-01-01', 'paid'), (11, 6, '2025-02-28', 'new');\",\"columns\":[\"order_id\",\"name\",\"waiting_days\"],\"rows\":[[11,\"Petar\",15],[5,\"Ivan\",10],[8,\"Sara\",7],[12,\"Ivan\",7]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

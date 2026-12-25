@@ -99,5 +99,5 @@
       ]
     }
   ],
-  "hiddenTests": "for (const id of ['1.5', '0', '-3', '99999999999', '2147483648', '2abc']) {\n  test(`id ${id}`, async () => {\n    const res = await request(createApp()).get(`/products/${id}`);\n    expect(res.status).toBe(400);\n    expect(res.body).toEqual({ error: 'Invalid id' });\n  });\n}\ntest('the list still works, and the largest id', async () => {\n  const list = await request(createApp()).get('/products');\n  expect(list.body.length).toBe(8);\n  expect((await request(createApp()).get('/products/2147483647')).status).toBe(404);\n});"
+  "hiddenTests": "for (const id of ['1.5', '0', '-3', '99999999999', '2147483648', '2abc']) {\n  test(`id ${id}`, async () => {\n    const res = await request(createApp()).get(`/products/${id}`);\n    expect(res.status).toBe(400);\n    expect(res.body).toEqual({ error: 'Invalid id' });\n  });\n}\ntest('the list still works, and the largest id', async () => {\n  const list = await request(createApp()).get('/products');\n  expect(list.body.length).toBe(8);\n  expect((await request(createApp()).get('/products/2147483647')).status).toBe(404);\n  const first = await request(createApp()).get('/products/1');\n  expect([first.status, first.body.name]).toEqual([200, 'Laptop']);\n});"
 }

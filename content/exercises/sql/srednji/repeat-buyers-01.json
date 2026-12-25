@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"udeo stalnih kupaca\",\"en\":\"the share of regular customers\"},\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[4,1,25]]}]",
-  "hiddenTests": "[{\"name\":\"more regular customers\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id = 7; INSERT INTO orders VALUES (8, 6, '2025-04-01', 'new');\",\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[5,2,40]]},{\"name\":\"no orders\",\"setup\":\"UPDATE orders SET status = 'cancelled';\",\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[0,0,null]]}]",
+  "hiddenTests": "[{\"name\":\"more regular customers\",\"setup\":\"UPDATE orders SET status = 'paid' WHERE id = 7; INSERT INTO orders VALUES (8, 6, '2025-04-01', 'new');\",\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[5,2,40]]},{\"name\":\"a percentage with a decimal\",\"setup\":\"UPDATE orders SET status = 'cancelled' WHERE id = 5;\",\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[3,1,33.3]]},{\"name\":\"no orders\",\"setup\":\"UPDATE orders SET status = 'cancelled';\",\"columns\":[\"buyers\",\"returning\",\"percent\"],\"rows\":[[0,0,null]]}]",
   "solutions": [
     {
       "label": {

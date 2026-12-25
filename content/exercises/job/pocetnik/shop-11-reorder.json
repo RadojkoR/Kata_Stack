@@ -57,5 +57,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"limit\",\"ordered\":true,\"setup\":\"UPDATE products SET stock = 6 WHERE id = 1; UPDATE products SET stock = 1 WHERE id = 8\",\"columns\":[\"name\",\"stock\"],\"rows\":[[\"Mouse\",0],[\"Speaker\",0],[\"Tablet\",1]]}]"
+  "hiddenTests": "[{\"name\":\"limit\",\"ordered\":true,\"setup\":\"UPDATE products SET stock = 6 WHERE id = 1; UPDATE products SET stock = 1 WHERE id = 8; UPDATE products SET stock = 0 WHERE id = 5\",\"columns\":[\"name\",\"stock\"],\"rows\":[[\"Headphones\",0],[\"Mouse\",0],[\"Speaker\",0],[\"Tablet\",1]]}]"
 }

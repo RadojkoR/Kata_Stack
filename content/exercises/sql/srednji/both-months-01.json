@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"oba meseca\",\"en\":\"both months\"},\"columns\":[\"name\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"]]}]",
-  "hiddenTests": "[{\"name\":\"the last day of a month, and another year\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-01-31', 'paid'), (9, 5, '2024-01-10', 'paid'), (10, 5, '2025-04-01', 'paid'), (11, 5, '2025-03-31', 'paid'); INSERT INTO order_items VALUES (8, 8, 1), (9, 5, 1), (11, 5, 1), (11, 7, 1), (10, 4, 1);\",\"columns\":[\"name\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"],[\"Tablet\"],[\"USB cable\"]]}]",
+  "hiddenTests": "[{\"name\":\"the last day of a month, and another year\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-01-31', 'paid'), (9, 5, '2024-01-10', 'paid'), (10, 5, '2025-04-01', 'paid'), (11, 5, '2025-03-31', 'paid'); INSERT INTO order_items VALUES (8, 8, 1), (9, 5, 1), (11, 5, 1), (11, 7, 1), (10, 4, 1);\",\"columns\":[\"name\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"],[\"Tablet\"],[\"USB cable\"]]},{\"name\":\"the first day of a month, and the days right before and after\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-01-01', 'paid'), (9, 5, '2025-03-01', 'paid'), (10, 5, '2025-02-01', 'paid'), (11, 5, '2025-02-28', 'paid'), (12, 5, '2024-12-31', 'paid'), (13, 5, '2025-03-31', 'paid'); INSERT INTO order_items VALUES (8, 6, 1), (9, 6, 1), (9, 2, 1), (10, 5, 1), (11, 4, 1), (12, 2, 1), (13, 5, 1);\",\"columns\":[\"name\"],\"rows\":[[\"Keyboard\"],[\"Laptop\"],[\"Speaker\"]]}]",
   "solutions": [
     {
       "label": {

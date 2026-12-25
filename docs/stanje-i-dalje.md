@@ -1,6 +1,6 @@
 # Stanje projekta i šta dalje
 
-> Zapisano 2026-12-24. Ovo je mesto odakle se nastavlja rad.
+> Zapisano 2026-12-24, dopunjeno 2026-12-25. Ovo je mesto odakle se nastavlja rad.
 
 ## Šta je gotovo
 
@@ -27,6 +27,28 @@ Ukupno 701 zadatak. Potpuni spiskovi su u `content/order/`.
 - U izgrađenoj aplikaciji (`npm run build` pa `next start`) je u browseru rešen srednji nivo svih oblasti, bez grešaka u konzoli.
 - **Nije provereno:** live sajt na Netlify-ju.
 
+## Provera svih zadataka: skoro gotova, 2026-12-25
+
+Menjano je 139 fajlova u `content/exercises`. Posle izmena su prošli svi testovi: vitest 1398 od 1398, React provere 278 od 278, `tsc` i eslint bez grešaka.
+
+Urađeno:
+
+- Pročitani su opisi, rešenja i testovi za svih 701 zadataka, i skoro sva objašnjenja.
+- Ispravljena su četiri rešenja koja su imala grešku:
+  - `static-files-01`: na `HEAD` za fajl koji ne postoji odgovor je imao telo.
+  - `safe-redirect-01`: adresa `/.//evil.test` je propuštala preusmeravanje na tuđi sajt.
+  - `request-user-01`: token `constructor` je prolazio kao prijavljen korisnik.
+  - `parse-ini-01`: sekcija `[__proto__]` je upisivala polja u zajedničku osnovu svih objekata.
+- Dopunjena su tri opisa: `merge-types-01`, `accept-language-01` i `event-name-01`.
+- Dodati su jači skriveni testovi i ispravljena objašnjenja.
+
+Ostalo:
+
+1. Pomeriti objašnjenje na pravi red: `promise-all-settled-01` (red 10), `poll-status-01` (red 17) i `cart-summary-01` (red 16).
+2. Pročitati objašnjenja za `flatten-01`, `memoize-01`, `promise-all-01`, `retry-01` i `deep-readonly-01`.
+
+Testove ne puštati sve odjednom. Pod opterećenjem su dva testa prekoračila 5 sekundi, a pao je i `virtual-list-01`; pušteni jedan po jedan, svi prolaze.
+
 ## Poznat problem: „Greška u Worker-u: load timeout“
 
 Javlja se lokalno (`npm run dev`) na tiketu `shop-12-show-stock`, posle 60 sekundi čekanja.
@@ -39,8 +61,9 @@ Javlja se lokalno (`npm run dev`) na tiketu `shop-12-show-stock`, posle 60 sekun
 
 ## Prvo sledeći put
 
-1. Ponovo pokrenuti razvojni server i proveriti `shop-12-show-stock`.
-2. Proveriti isti tiket na live sajtu.
+1. Završiti proveru zadataka (odeljak „Provera svih zadataka“).
+2. Ponovo pokrenuti razvojni server i proveriti `shop-12-show-stock`.
+3. Proveriti isti tiket na live sajtu.
 
 ## Ideje za posle (ništa još nije dogovoreno)
 

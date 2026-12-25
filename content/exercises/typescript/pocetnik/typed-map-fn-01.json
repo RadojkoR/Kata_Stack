@@ -44,8 +44,8 @@
             2
           ],
           "text": {
-            "sr": "Prazan niz mora da ima napisan tip, jer TypeScript iz `[]` ne može da zna šta će u njega ući.",
-            "en": "An empty array needs a written type, because TypeScript cannot tell from `[]` what will go into it."
+            "sr": "Praznom nizu pišemo tip, jer se iz samog `[]` ne vidi šta će u njega ući.",
+            "en": "We write the type of the empty array, because `[]` alone does not show what will go into it."
           }
         },
         {

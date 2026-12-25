@@ -19,7 +19,7 @@
   },
   "starterCode": "SELECT id, name\nFROM products;\n",
   "tests": "[\n  {\"name\":{\"sr\":\"četvrti, peti i šesti proizvod\",\"en\":\"the fourth, fifth and sixth product\"},\"columns\":[\"id\",\"name\"],\"rows\":[[4,\"Mouse\"],[5,\"Headphones\"],[6,\"Speaker\"]],\"ordered\":true}\n]",
-  "hiddenTests": "[\n  {\"name\":\"a product is missing\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id = 1;\",\"columns\":[\"id\",\"name\"],\"rows\":[[5,\"Headphones\"],[6,\"Speaker\"],[7,\"USB cable\"]],\"ordered\":true},\n  {\"name\":\"only four products\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id > 4;\",\"columns\":[\"id\",\"name\"],\"rows\":[[4,\"Mouse\"]],\"ordered\":true}\n]",
+  "hiddenTests": "[\n  {\"name\":\"a product is missing\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id = 1; UPDATE products SET stock = stock WHERE id = 5;\",\"columns\":[\"id\",\"name\"],\"rows\":[[5,\"Headphones\"],[6,\"Speaker\"],[7,\"USB cable\"]],\"ordered\":true},\n  {\"name\":\"only four products\",\"setup\":\"DELETE FROM order_items; DELETE FROM products WHERE id > 4;\",\"columns\":[\"id\",\"name\"],\"rows\":[[4,\"Mouse\"]],\"ordered\":true}\n]",
   "solutions": [
     {
       "label": {

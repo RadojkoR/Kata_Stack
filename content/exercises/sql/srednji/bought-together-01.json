@@ -19,7 +19,7 @@
   },
   "starterCode": "-- your query\n",
   "tests": "[{\"name\":{\"sr\":\"parovi\",\"en\":\"pairs\"},\"columns\":[\"product_a\",\"product_b\",\"orders\"],\"rows\":[[\"Headphones\",\"USB cable\",1],[\"Keyboard\",\"USB cable\",1],[\"Laptop\",\"Mouse\",1]],\"ordered\":true}]",
-  "hiddenTests": "[{\"name\":\"three products in an order\",\"setup\":\"INSERT INTO order_items VALUES (6, 7, 1), (6, 1, 1), (7, 4, 5);\",\"columns\":[\"product_a\",\"product_b\",\"orders\"],\"rows\":[[\"Keyboard\",\"USB cable\",2],[\"Laptop\",\"Mouse\",2],[\"Headphones\",\"USB cable\",1],[\"Laptop\",\"Keyboard\",1],[\"Laptop\",\"USB cable\",1]],\"ordered\":true}]",
+  "hiddenTests": "[{\"name\":\"four products in an order\",\"setup\":\"INSERT INTO order_items VALUES (6, 7, 1), (6, 1, 1), (6, 8, 1), (7, 4, 5);\",\"columns\":[\"product_a\",\"product_b\",\"orders\"],\"rows\":[[\"Keyboard\",\"USB cable\",2],[\"Laptop\",\"Mouse\",2],[\"Headphones\",\"USB cable\",1],[\"Keyboard\",\"Tablet\",1],[\"Laptop\",\"Keyboard\",1],[\"Laptop\",\"Tablet\",1],[\"Laptop\",\"USB cable\",1],[\"USB cable\",\"Tablet\",1]],\"ordered\":true}]",
   "solutions": [
     {
       "label": {

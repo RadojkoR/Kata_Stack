@@ -77,5 +77,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"limits of the period\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-06-30', 'paid'), (9, 5, '2025-07-01', 'paid'), (10, 5, '2024-01-20', 'paid'); INSERT INTO order_items VALUES (8, 3, 1), (9, 3, 1), (10, 3, 1)\",\"ordered\":true,\"columns\":[\"month\",\"orders\",\"revenue\"],\"rows\":[[\"2025-01\",2,1020],[\"2025-02\",1,100],[\"2025-03\",0,0],[\"2025-04\",0,0],[\"2025-05\",0,0],[\"2025-06\",1,50]]}]"
+  "hiddenTests": "[{\"name\":\"limits of the period\",\"setup\":\"INSERT INTO orders VALUES (8, 5, '2025-06-30', 'paid'), (9, 5, '2025-07-01', 'paid'), (10, 5, '2024-01-20', 'paid'), (11, 5, '2025-04-01', 'paid'); INSERT INTO order_items VALUES (8, 3, 1), (9, 3, 1), (10, 3, 1), (11, 4, 1)\",\"ordered\":true,\"columns\":[\"month\",\"orders\",\"revenue\"],\"rows\":[[\"2025-01\",2,1020],[\"2025-02\",1,100],[\"2025-03\",0,0],[\"2025-04\",1,20],[\"2025-05\",0,0],[\"2025-06\",1,50]]}]"
 }

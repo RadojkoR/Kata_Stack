@@ -33,7 +33,7 @@
             1
           ],
           "text": {
-            "sr": "Ovde pravimo (deklarišemo) funkciju `envBool`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `value: string | undefined` je vrednost iz okruženja, ili `undefined` ako nije postavljena.\n- `fallback: boolean` je šta se vraća kad vrednost nije prepoznata.\n- `: boolean` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 6.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
+            "sr": "Ovde pravimo (deklarišemo) funkciju `envBool`. Testovi je pozivaju baš tim imenom, pa mora biti napisano tačno ovako.\n\n- `value: string | undefined` je vrednost iz okruženja, ili `undefined` ako nije postavljena.\n- `fallback: boolean` je ono što se vraća kad vrednost nije prepoznata.\n- `: boolean` posle zagrade je tip onoga što funkcija vraća.\n- `{` otvara telo funkcije, a zatvara ga `}` u liniji 6.\n\nTipovi postoje samo dok se kod piše i proverava; pri izvršavanju se brišu.",
             "en": "Here we create (declare) the function `envBool`. The tests call it by exactly this name, so it must be spelled exactly like this.\n\n- `value: string | undefined` is a value from the environment, or `undefined` if it is not set.\n- `fallback: boolean` is what is returned when the value is not recognised.\n- `: boolean` after the parentheses is the type of what the function returns.\n- `{` opens the function body, and `}` on line 6 closes it.\n\nTypes exist only while the code is written and checked; they are erased at runtime."
           }
         },

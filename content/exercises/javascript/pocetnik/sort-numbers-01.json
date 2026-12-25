@@ -59,8 +59,8 @@
         }
       ],
       "note": {
-        "sr": "Dve stvari koje treba zapamtiti: funkcija za poređenje i kopija pre sortiranja.",
-        "en": "Two things to remember: the comparison function and the copy before sorting."
+        "sr": "Dve stvari koje treba zapamtiti: funkcija za poređenje i kopija pre sortiranja. Novija metoda `toSorted` sama pravi kopiju: `nums.toSorted((a, b) => a - b)`.",
+        "en": "Two things to remember: the comparison function and the copy before sorting. The newer method `toSorted` makes the copy by itself: `nums.toSorted((a, b) => a - b)`."
       }
     }
   ]

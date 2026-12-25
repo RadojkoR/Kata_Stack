@@ -62,7 +62,7 @@
         {
           "lines": [
             13,
-            25
+            26
           ],
           "text": {
             "sr": "Za svaku mogućnost pravimo jedno polje. `checked` je tačno samo za jedno od njih, jer u stanju može da bude samo jedan `id`.",
@@ -71,7 +71,7 @@
         },
         {
           "lines": [
-            26,
+            27,
             30
           ],
           "text": {

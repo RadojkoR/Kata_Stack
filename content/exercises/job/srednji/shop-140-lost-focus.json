@@ -70,5 +70,5 @@
     }
   ],
   "preview": "<App />",
-  "hiddenTests": "test('both fields and the preview', async () => {\n  const { container } = await render(<App />);\n  const [street, city] = [field('Street'), field('City')];\n  await user.type(street, 'Main 5');\n  await user.type(city, 'Nis');\n  await user.type(street, '0');\n  expect(field('Street') === street && field('City') === city).toBe(true);\n  expect(container.textContent).toContain('Preview: Main 50, Nis');\n  screen.getByText('7 / 30');\n  screen.getByText('3 / 30');\n});"
+  "hiddenTests": "test('both fields and the preview', async () => {\n  const { container } = await render(<App />);\n  const [street, city] = [field('Street'), field('City')];\n  await user.type(street, 'Main 5');\n  await user.type(city, 'Nis');\n  await user.type(street, '0');\n  expect(field('Street') === street && field('City') === city).toBe(true);\n  expect(container.textContent).toContain('Preview: Main 50, Nis');\n  screen.getByText('7 / 30');\n  expect([street.maxLength, city.maxLength]).toEqual([30, 30]);\n  screen.getByText('3 / 30');\n});"
 }

@@ -25,7 +25,7 @@
         "sr": "replace sa funkcijom",
         "en": "replace with a function"
       },
-      "code": "function render(template, data) {\n  return template.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (_, key) => String(data[key] ?? ''));\n}",
+      "code": "function render(template, data) {\n  return template.replace(\n    /\\{\\{\\s*(\\w+)\\s*\\}\\}/g,\n    (_, key) => String(data[key] ?? ''),\n  );\n}",
       "note": {
         "sr": "Zamena kao funkcija je i sigurnija: da je zamena tekst, znakovi kao `$&` bi u njoj imali posebno značenje.",
         "en": "A function as the replacement is also safer: in a replacement text, characters such as `$&` would have a special meaning."
@@ -34,7 +34,7 @@
         {
           "lines": [
             1,
-            1
+            3
           ],
           "text": {
             "sr": "`\\w+` u zagradi hvata ime polja, a `\\s*` sa obe strane dozvoljava razmake. Zastavica `g` traži sva polja, ne samo prvo.",
@@ -43,8 +43,8 @@
         },
         {
           "lines": [
-            2,
-            3
+            4,
+            6
           ],
           "text": {
             "sr": "Funkcija dobija ceo pogodak i uhvaćeno ime, a vraća zamenu. `??` menja samo `undefined` i `null`, pa nula ostaje.",

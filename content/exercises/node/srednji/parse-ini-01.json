@@ -19,14 +19,14 @@
   },
   "starterCode": "type Section = Record<string, string>;\ntype Ini = Record<string, string | Section>;\n\nfunction parseIni(text: string): Ini {\n  // your code\n  return {};\n}",
   "tests": "test({ sr: \"sekcije i komentari\", en: \"sections and comments\" }, async () => {\n  expect(parseIni('name = Shop\\n[db]\\nhost = localhost\\n; note\\nport = 5432')).toEqual({ name: 'Shop', db: { host: 'localhost', port: '5432' } });\n});\ntest({ sr: \"loš red\", en: \"a bad line\" }, async () => {\n  expect(() => parseIni('a=1\\n\\n  oops \\n')).toThrow('Line 3: oops');\n});",
-  "hiddenTests": "test(\"equals in a value, a repeated section, Windows line ends, an empty section\", async () => {\n  expect(parseIni('url = a=b=c')).toEqual({ url: 'a=b=c' });\n  expect(parseIni('[a]\\nx=1\\n[b]\\ny=2\\n[a]\\nz=3')).toEqual({ a: { x: '1', z: '3' }, b: { y: '2' } });\n  expect(parseIni('[a]\\r\\n x = 1 \\r\\n# c\\r\\n[ b ]\\r\\n')).toEqual({ a: { x: '1' }, b: {} });\n  expect(parseIni('empty =\\n')).toEqual({ empty: '' });\n  expect(parseIni('')).toEqual({});\n});",
+  "hiddenTests": "test(\"equals in a value, a repeated section, Windows line ends, an empty section\", async () => {\n  expect(parseIni('url = a=b=c')).toEqual({ url: 'a=b=c' });\n  expect(parseIni('[a]\\nx=1\\n[b]\\ny=2\\n[a]\\nz=3')).toEqual({ a: { x: '1', z: '3' }, b: { y: '2' } });\n  expect(parseIni('[a]\\r\\n x = 1 \\r\\n# c\\r\\n[ b ]\\r\\n')).toEqual({ a: { x: '1' }, b: {} });\n  expect(parseIni('empty =\\n')).toEqual({ empty: '' });\n  expect(parseIni('color = #fff\\nquery = a;b [x]')).toEqual({ color: '#fff', query: 'a;b [x]' });\n  expect(parseIni('')).toEqual({});\n});",
   "solutions": [
     {
       "label": {
         "sr": "Trenutna sekcija",
         "en": "The current section"
       },
-      "code": "type Section = Record<string, string>;\ntype Ini = Record<string, string | Section>;\n\nfunction parseIni(text: string): Ini {\n  const result: Ini = {};\n  let target: Ini | Section = result;\n\n  for (const [index, raw] of text.split('\\n').entries()) {\n    const line = raw.trim();\n    if (line === '' || line.startsWith(';') || line.startsWith('#')) continue;\n\n    if (line.startsWith('[') && line.endsWith(']')) {\n      const name = line.slice(1, -1).trim();\n      target = (result[name] ??= {}) as Section;\n      continue;\n    }\n\n    const at = line.indexOf('=');\n    if (at === -1) throw new Error(`Line ${index + 1}: ${line}`);\n    target[line.slice(0, at).trim()] = line.slice(at + 1).trim();\n  }\n  return result;\n}",
+      "code": "type Section = Record<string, string>;\ntype Ini = Record<string, string | Section>;\n\nfunction parseIni(text: string): Ini {\n  const result: Ini = Object.create(null);\n  let target: Ini | Section = result;\n\n  for (const [index, raw] of text.split('\\n').entries()) {\n    const line = raw.trim();\n    if (line === '' || line.startsWith(';') || line.startsWith('#')) continue;\n\n    if (line.startsWith('[') && line.endsWith(']')) {\n      const name = line.slice(1, -1).trim();\n      target = (result[name] ??= {}) as Section;\n      continue;\n    }\n\n    const at = line.indexOf('=');\n    if (at === -1) throw new Error(`Line ${index + 1}: ${line}`);\n    target[line.slice(0, at).trim()] = line.slice(at + 1).trim();\n  }\n  return result;\n}",
       "walkthrough": [
         {
           "lines": [
@@ -34,8 +34,8 @@
             5
           ],
           "text": {
-            "sr": "Vrednost je tekst ili cela sekcija.",
-            "en": "A value is a text or a whole section."
+            "sr": "Vrednost je tekst ili cela sekcija. `Object.create(null)` pravi objekat koji ništa ne nasleđuje. Imena sekcija dolaze iz fajla, pa bi sa običnim `{}` sekcija `[__proto__]` upisala svoja polja u zajedničku osnovu svih objekata u programu.",
+            "en": "A value is a text or a whole section. `Object.create(null)` creates an object that inherits nothing. The section names come from the file, so with a plain `{}` a section `[__proto__]` would write its fields into the base shared by all objects in the program."
           }
         },
         {

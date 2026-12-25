@@ -58,5 +58,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"new customers\",\"ordered\":true,\"setup\":\"INSERT INTO customers VALUES (7, 'Mila', 'Nis', NULL), (8, 'Oto', 'Subotica', NULL)\",\"columns\":[\"city\",\"customers\"],\"rows\":[[\"Belgrade\",3],[\"Nis\",2],[\"Novi Sad\",2]]}]"
+  "hiddenTests": "[{\"name\":\"new customers\",\"ordered\":true,\"setup\":\"INSERT INTO customers VALUES (7, 'Mila', 'Nis', NULL), (8, 'Oto', 'Subotica', NULL), (9, 'Ema', 'Subotica', NULL), (10, 'Una', 'Subotica', NULL), (11, 'Rada', 'Subotica', NULL), (12, 'Luka', 'Cacak', NULL), (13, 'Nada', 'Cacak', NULL), (14, 'Vera', 'Uzice', NULL)\",\"columns\":[\"city\",\"customers\"],\"rows\":[[\"Subotica\",4],[\"Belgrade\",3],[\"Cacak\",2],[\"Nis\",2],[\"Novi Sad\",2]]}]"
 }

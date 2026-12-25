@@ -18,7 +18,7 @@
   },
   "starterCode": "function* mapLazy<T, U>(items: Iterable<T>, fn: (item: T) => U): Generator<U> {\n  // your code\n}\n\nfunction* take<T>(items: Iterable<T>, count: number): Generator<T> {\n  // your code\n}",
   "tests": "function* naturals(taken: number[] = []): Generator<number> { for (let n = 1; n < 10000; n++) { taken.push(n); yield n; } }\ntest({ sr: \"kvadrati\", en: \"squares\" }, async () => {\n  expect([...take(mapLazy(naturals(), (n) => n * n), 3)]).toEqual([1, 4, 9]);\n});\ntest({ sr: \"kraći niz\", en: \"a shorter sequence\" }, async () => {\n  expect([...take(['a'], 5)]).toEqual(['a']);\n  expect([...take([1, 2], 0)]).toEqual([]);\n});",
-  "hiddenTests": "test(\"only what is needed is taken\", async () => {\n  const taken: number[] = [];\n  expect([...take(naturals(taken), 2)]).toEqual([1, 2]);\n  expect(taken).toEqual([1, 2]);\n  const none: number[] = [];\n  expect([...take(naturals(none), 0)]).toEqual([]);\n  expect(none).toEqual([]);\n  let calls = 0;\n  const mapped = mapLazy([1, 2, 3], (n) => { calls++; return n; });\n  expect(calls).toBe(0);\n  mapped.next();\n  expect(calls).toBe(1);\n});",
+  "hiddenTests": "test(\"only what is needed is taken\", async () => {\n  const taken: number[] = [];\n  expect([...take(naturals(taken), 2)]).toEqual([1, 2]);\n  expect(taken).toEqual([1, 2]);\n  const none: number[] = [];\n  expect([...take(naturals(none), 0)]).toEqual([]);\n  expect(none).toEqual([]);\n  const one: number[] = [];\n  expect([...take(naturals(one), 1)]).toEqual([1]);\n  expect(one).toEqual([1]);\n  let calls = 0;\n  const mapped = mapLazy([1, 2, 3], (n) => { calls++; return n; });\n  expect(calls).toBe(0);\n  mapped.next();\n  expect(calls).toBe(1);\n});",
   "solutions": [
     {
       "label": {

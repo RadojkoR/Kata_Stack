@@ -44,8 +44,8 @@
             3
           ],
           "text": {
-            "sr": "Zadržavamo redove u kojima email nije upisan.\n\n- `IS NULL` je jedini ispravan način da se to proveri.\n- `email = NULL` ne javlja grešku, ali uvek vraća prazan rezultat. To je jedna od najčešćih grešaka u SQL-u.",
-            "en": "We keep the rows in which the email was not entered.\n\n- `IS NULL` is the only correct way to check that.\n- `email = NULL` does not report an error, but it always returns an empty result. This is one of the most common mistakes in SQL."
+            "sr": "Zadržavamo redove u kojima email nije upisan.\n\n- `IS NULL` je ispravan način da se to proveri.\n- `email = NULL` ne javlja grešku, ali uvek vraća prazan rezultat. To je jedna od najčešćih grešaka u SQL-u.",
+            "en": "We keep the rows in which the email was not entered.\n\n- `IS NULL` is the correct way to check that.\n- `email = NULL` does not report an error, but it always returns an empty result. This is one of the most common mistakes in SQL."
           }
         }
       ],

@@ -57,5 +57,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"same price\",\"ordered\":true,\"setup\":\"UPDATE products SET price = 900 WHERE id IN (2, 4)\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Laptop\",900],[\"Monitor\",900],[\"Mouse\",900]]}]"
+  "hiddenTests": "[{\"name\":\"same price\",\"ordered\":true,\"setup\":\"UPDATE products SET price = 900 WHERE id IN (2, 5)\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Headphones\",900],[\"Laptop\",900],[\"Monitor\",900]]}]"
 }

@@ -70,5 +70,5 @@
       ]
     }
   ],
-  "hiddenTests": "[{\"name\":\"the same day and a third order\",\"setup\":\"INSERT INTO orders VALUES (8, 3, '2025-02-20', 'new'), (9, 1, '2025-02-01', 'paid'), (10, 2, '2025-04-15', 'paid'), (11, 5, '2025-01-01', 'cancelled'), (12, 5, '2025-01-02', 'paid')\",\"ordered\":true,\"columns\":[\"name\",\"first_order\",\"second_order\",\"days\"],\"rows\":[[\"Jelena\",\"2025-02-20\",\"2025-02-20\",0],[\"Ana\",\"2025-01-10\",\"2025-02-01\",22],[\"Marko\",\"2025-01-15\",\"2025-04-15\",90]]}]"
+  "hiddenTests": "[{\"name\":\"the same day and a third order\",\"setup\":\"INSERT INTO orders VALUES (8, 3, '2025-02-20', 'new'), (9, 1, '2025-02-01', 'paid'), (10, 2, '2025-04-15', 'paid'), (11, 5, '2025-01-01', 'cancelled'), (12, 5, '2025-01-02', 'paid'), (13, 4, '2025-03-05', 'new')\",\"ordered\":true,\"columns\":[\"name\",\"first_order\",\"second_order\",\"days\"],\"rows\":[[\"Ivan\",\"2025-03-05\",\"2025-03-05\",0],[\"Jelena\",\"2025-02-20\",\"2025-02-20\",0],[\"Ana\",\"2025-01-10\",\"2025-02-01\",22],[\"Marko\",\"2025-01-15\",\"2025-04-15\",90]]}]"
 }

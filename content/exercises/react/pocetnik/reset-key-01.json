@@ -52,7 +52,7 @@
         {
           "lines": [
             16,
-            24
+            25
           ],
           "text": {
             "sr": "Stranica pamti izabran proizvod.",
@@ -61,8 +61,8 @@
         },
         {
           "lines": [
-            25,
-            25
+            26,
+            26
           ],
           "text": {
             "sr": "Za isti `id` React zadržava formu i njeno stanje. Kad se `id` promeni, pravi novu, sa praznim tekstom. Koristimo `id`, a ne ime, jer dva proizvoda mogu da se zovu isto.",
@@ -71,7 +71,7 @@
         },
         {
           "lines": [
-            26,
+            27,
             29
           ],
           "text": {

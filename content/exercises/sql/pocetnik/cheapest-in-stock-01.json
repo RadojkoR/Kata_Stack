@@ -20,7 +20,7 @@
   },
   "starterCode": "SELECT name, price\nFROM products;\n",
   "tests": "[\n  {\"name\":{\"sr\":\"najjeftiniji koji je na stanju\",\"en\":\"the cheapest one in stock\"},\"columns\":[\"name\",\"price\"],\"rows\":[[\"USB cable\",10]]}\n]",
-  "hiddenTests": "[\n  {\"name\":\"the cheapest is out of stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE id = 7;\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Keyboard\",50]]},\n  {\"name\":\"same price\",\"setup\":\"INSERT INTO products VALUES (9, 'Adapter', 'accessories', 10, 4);\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Adapter\",10]]},\n  {\"name\":\"nothing in stock\",\"setup\":\"UPDATE products SET stock = 0;\",\"columns\":[\"name\",\"price\"],\"rows\":[]}\n]",
+  "hiddenTests": "[\n  {\"name\":\"the cheapest is out of stock\",\"setup\":\"UPDATE products SET stock = 0 WHERE id = 7; UPDATE products SET stock = 1 WHERE id = 3;\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Keyboard\",50]]},\n  {\"name\":\"same price\",\"setup\":\"INSERT INTO products VALUES (9, 'Adapter', 'accessories', 10, 4);\",\"columns\":[\"name\",\"price\"],\"rows\":[[\"Adapter\",10]]},\n  {\"name\":\"nothing in stock\",\"setup\":\"UPDATE products SET stock = 0;\",\"columns\":[\"name\",\"price\"],\"rows\":[]}\n]",
   "solutions": [
     {
       "label": {
