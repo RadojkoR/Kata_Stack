@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            8
+            2
           ],
           "text": {
             "sr": "Sve zamene u jednom prolazu. Kad bi se menjalo jedno po jedno, a `&` ne bude prvo, `&lt;` bi postalo `&amp;lt;`.",
@@ -40,7 +40,17 @@
         },
         {
           "lines": [
-            9,
+            4,
+            6
+          ],
+          "text": {
+            "sr": "`readPath` ide kroz objekat deo po deo: za `user.name` prvo uzima `user`, pa iz njega `name`.",
+            "en": "`readPath` goes through the object part by part: for `user.name` it first takes `user`, then `name` from it."
+          }
+        },
+        {
+          "lines": [
+            8,
             12
           ],
           "text": {

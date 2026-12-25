@@ -35,21 +35,21 @@
         {
           "lines": [
             1,
-            1
-          ],
-          "text": {
-            "sr": "`LEFT JOIN` čuva proizvode koji nisu nigde poručeni.",
-            "en": "`LEFT JOIN` keeps products that have not been ordered anywhere."
-          }
-        },
-        {
-          "lines": [
-            2,
-            7
+            2
           ],
           "text": {
             "sr": "`FILTER` u zbir pušta samo plaćene stavke. Zbir bez ijednog reda je `NULL`, pa ga `COALESCE` pretvara u nulu.",
             "en": "`FILTER` lets only paid items into the sum. A sum without any rows is `NULL`, so `COALESCE` turns it into zero."
+          }
+        },
+        {
+          "lines": [
+            3,
+            7
+          ],
+          "text": {
+            "sr": "`LEFT JOIN` čuva proizvode koji nisu nigde poručeni.",
+            "en": "`LEFT JOIN` keeps products that have not been ordered anywhere."
           }
         }
       ]

@@ -85,8 +85,8 @@
             2
           ],
           "text": {
-            "sr": "Broj potpuno punih stranica: `Math.floor` odbacuje decimale, pa `21 / 10` daje `2`.",
-            "en": "The number of completely full pages: `Math.floor` drops the decimals, so `21 / 10` gives `2`."
+            "sr": "Broj potpuno punih stranica: `21 / 10` je `2.1`, a `Math.floor` odbacuje decimale, pa ostaje `2`.",
+            "en": "The number of completely full pages: `21 / 10` is `2.1`, and `Math.floor` drops the decimals, so `2` remains."
           }
         },
         {

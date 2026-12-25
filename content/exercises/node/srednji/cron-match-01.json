@@ -28,8 +28,8 @@
       },
       "code": "function partMatches(part: string, value: number): boolean {\n  if (part === '*') return true;\n  if (part.startsWith('*/')) return value % Number(part.slice(2)) === 0;\n  const [from, to = from] = part.split('-').map(Number);\n  return value >= from && value <= to;\n}\n\nfunction cronMatches(expression: string, date: Date): boolean {\n  const values = [\n    date.getUTCMinutes(),\n    date.getUTCHours(),\n    date.getUTCDate(),\n    date.getUTCMonth() + 1,\n    date.getUTCDay(),\n  ];\n  return expression\n    .split(' ')\n    .every((field, i) => field.split(',').some((part) => partMatches(part, values[i])));\n}",
       "note": {
-        "sr": "Pravi cron ima još jedno pravilo: ako su zadati i dan u mesecu i dan u nedelji, dovoljno je da odgovara jedan.",
-        "en": "Real cron has one more rule: if both the day of the month and the day of the week are given, it is enough that one matches."
+        "sr": "Pravi cron se u dve stvari razlikuje. Ako su zadati i dan u mesecu i dan u nedelji, dovoljno je da odgovara jedan. A korak kod dana u mesecu i kod meseca kreće od 1, pa je `*/2` tamo 1, 3, 5...",
+        "en": "Real cron differs in two things. If both the day of the month and the day of the week are given, it is enough that one matches. And a step for the day of the month and for the month starts from 1, so there `*/2` is 1, 3, 5..."
       },
       "walkthrough": [
         {
@@ -45,7 +45,7 @@
         {
           "lines": [
             4,
-            8
+            6
           ],
           "text": {
             "sr": "Broj je opseg čiji su početak i kraj isti, pa mu ne treba posebna grana.",
@@ -54,7 +54,7 @@
         },
         {
           "lines": [
-            9,
+            8,
             19
           ],
           "text": {

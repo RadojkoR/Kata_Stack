@@ -19,7 +19,7 @@
         "sr": "split po & i prvom =",
         "en": "split on & and the first ="
       },
-      "code": "function parseQuery(query: string): Record<string, string | string[]> {\n  const result: Record<string, string | string[]> = {};\n  const text = query.startsWith('?') ? query.slice(1) : query;\n  if (!text) return result;\n\n  const decode = (s: string) => decodeURIComponent(s.replace(/\\+/g, ' '));\n\n  for (const pair of text.split('&')) {\n    const i = pair.indexOf('=');\n    const key = decode(i < 0 ? pair : pair.slice(0, i));\n    const value = i < 0 ? '' : decode(pair.slice(i + 1));\n\n    const existing = result[key];\n    if (existing === undefined) result[key] = value;\n    else if (Array.isArray(existing)) existing.push(value);\n    else result[key] = [existing, value];\n  }\n  return result;\n}",
+      "code": "function parseQuery(query: string): Record<string, string | string[]> {\n  const result: Record<string, string | string[]> = Object.create(null);\n  const text = query.startsWith('?') ? query.slice(1) : query;\n  if (!text) return result;\n\n  const decode = (s: string) => decodeURIComponent(s.replace(/\\+/g, ' '));\n\n  for (const pair of text.split('&')) {\n    const i = pair.indexOf('=');\n    const key = decode(i < 0 ? pair : pair.slice(0, i));\n    const value = i < 0 ? '' : decode(pair.slice(i + 1));\n\n    const existing = result[key];\n    if (existing === undefined) result[key] = value;\n    else if (Array.isArray(existing)) existing.push(value);\n    else result[key] = [existing, value];\n  }\n  return result;\n}",
       "walkthrough": [
         {
           "lines": [1, 1],
@@ -31,8 +31,8 @@
         {
           "lines": [2, 2],
           "text": {
-            "sr": "Pravimo prazan objekat u koji upisujemo rezultat.\n\n- `const result` pravi promenljivu koja se ne dodeljuje ponovo; `{}` je prazan objekat.\n- Tip posle dvotačke se mora izričito navesti: bez njega bi TypeScript zaključio `{}`, pa bi upis `result[key] = ...` bio greška.\n- Napomena: za ključ `__proto__` običan objekat ima poseban smisao. U ozbiljnom kodu bi se koristio `Map` ili `Object.create(null)`.",
-            "en": "We create an empty object into which we write the result.\n\n- `const result` creates a variable that is not reassigned; `{}` is an empty object.\n- The type after the colon has to be stated explicitly: without it TypeScript would infer `{}`, and writing `result[key] = ...` would be an error.\n- Note: for the key `__proto__` a plain object has a special meaning. In serious code you would use a `Map` or `Object.create(null)`."
+            "sr": "Pravimo prazan objekat u koji upisujemo rezultat.\n\n- `const result` pravi promenljivu koja se ne dodeljuje ponovo, a `Object.create(null)` pravi potpuno prazan objekat.\n- Tip posle dvotačke navodimo izričito: `Object.create` vraća tip `any`, pa bez njega TypeScript ne bi proveravao šta upisujemo.\n- Zašto ne `{}`: običan objekat nasleđuje ugrađena svojstva, npr. `constructor`. Za ulaz `'constructor=1'` bi `result[key]` u liniji 13 bila funkcija, a ne `undefined`, pa bi rezultat bio pogrešan. Ključeve ovde bira onaj ko šalje zahtev, pa na to mora da se misli.",
+            "en": "We create an empty object into which we write the result.\n\n- `const result` creates a variable that is not reassigned, and `Object.create(null)` creates a completely empty object.\n- We state the type after the colon explicitly: `Object.create` returns the type `any`, so without it TypeScript would not check what we write.\n- Why not `{}`: a plain object inherits built-in properties, such as `constructor`. For the input `'constructor=1'` the value of `result[key]` on line 13 would be a function, not `undefined`, so the result would be wrong. The keys here are chosen by whoever sends the request, so we have to think about it."
           }
         },
         {

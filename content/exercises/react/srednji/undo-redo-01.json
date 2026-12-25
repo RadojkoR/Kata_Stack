@@ -52,11 +52,21 @@
         {
           "lines": [
             9,
-            28
+            16
           ],
           "text": {
             "sr": "Vrednost se samo seli: trenutna u budućnost, a poslednja iz prošlosti na njeno mesto.",
             "en": "A value just moves: the current one into the future, and the last one from the past into its place."
+          }
+        },
+        {
+          "lines": [
+            18,
+            28
+          ],
+          "text": {
+            "sr": "Hook daje vrednost i radnje. `canUndo` i `canRedo` su tačni kad u tom smeru ima bar jedna vrednost.",
+            "en": "The hook gives the value and the actions. `canUndo` and `canRedo` are true when there is at least one value in that direction."
           }
         },
         {

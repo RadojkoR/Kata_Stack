@@ -36,7 +36,7 @@
         {
           "lines": [
             1,
-            16
+            12
           ],
           "text": {
             "sr": "`memo` pomaže samo ako su svojstva zaista ista. Zato red dobija funkciju zajedničku za sve redove, a sam joj šalje svoj `id`.",
@@ -45,12 +45,22 @@
         },
         {
           "lines": [
-            18,
-            35
+            14,
+            20
           ],
           "text": {
             "sr": "`useCallback` sa praznim nizom daje istu funkciju pri svakom prikazu. To sme jer ne čita `list`, nego dobija poslednje stanje od `setList`. Nov objekat pravimo samo za promenjen zadatak. Kopija svih zadataka bi za `memo` značila da su se svi promenili.",
             "en": "`useCallback` with an empty array gives the same function at every render. That is allowed because it does not read `list`, but gets the last state from `setList`. We make a new object only for the changed task. A copy of all tasks would mean to `memo` that all of them have changed."
+          }
+        },
+        {
+          "lines": [
+            22,
+            35
+          ],
+          "text": {
+            "sr": "Filter menja samo koji se redovi vide. Red koji ostaje dobija ista svojstva, pa se ne prikazuje ponovo.",
+            "en": "The filter only changes which rows are seen. A row that stays gets the same props, so it is not rendered again."
           }
         }
       ]

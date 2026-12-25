@@ -36,7 +36,17 @@
         {
           "lines": [
             1,
-            9
+            3
+          ],
+          "text": {
+            "sr": "Priprema konteksta.",
+            "en": "Setting up the context."
+          }
+        },
+        {
+          "lines": [
+            5,
+            7
           ],
           "text": {
             "sr": "Traženje teksta je redom: trenutni jezik, engleski, pa sam ključ. `hasOwn` sprečava da ključ `toString` nađe ugrađenu metodu.",
@@ -45,12 +55,22 @@
         },
         {
           "lines": [
-            10,
+            8,
+            11
+          ],
+          "text": {
+            "sr": "Kad tekst ima dva oblika, bira se po `count`. Zamena ide preko funkcije, pa ni vrednost kao što je `$&` nema posebno značenje. Nepoznato ime vraćamo neizmenjeno, da se greška primeti.",
+            "en": "When a text has two forms, `count` decides which one. The replacement goes through a function, so even a value such as `$&` has no special meaning. We return an unknown name unchanged, so that the mistake is noticed."
+          }
+        },
+        {
+          "lines": [
+            13,
             28
           ],
           "text": {
-            "sr": "Zamena ide preko funkcije, pa ni vrednost kao što je `$&` nema posebno značenje. Nepoznato ime vraćamo neizmenjeno, da se greška primeti.",
-            "en": "The replacement goes through a function, so even a value such as `$&` has no special meaning. We return an unknown name unchanged, so that the mistake is noticed."
+            "sr": "`setLanguage` prihvata samo jezik koji postoji u `messages`.",
+            "en": "`setLanguage` accepts only a language that exists in `messages`."
           }
         },
         {

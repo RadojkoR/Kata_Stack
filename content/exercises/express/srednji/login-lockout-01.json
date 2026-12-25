@@ -31,16 +31,16 @@
         {
           "lines": [
             1,
-            10
+            6
           ],
           "text": {
-            "sr": "Korisnici iz početnog koda.",
-            "en": "The users from the starter code."
+            "sr": "Korisnici iz početnog koda. Pravila su na jednom mestu: tri pokušaja i 15 minuta.",
+            "en": "The users from the starter code. The rules are in one place: three attempts and 15 minutes."
           }
         },
         {
           "lines": [
-            11,
+            8,
             15
           ],
           "text": {
@@ -64,8 +64,8 @@
             32
           ],
           "text": {
-            "sr": "`has` je potreban: za nepoznat mejl `get` vraća `undefined`, a to bi bilo jednako lozinki koja nije poslata.",
-            "en": "`has` is needed: for an unknown email `get` returns `undefined`, and that would equal a password that was not sent."
+            "sr": "`has` je potreban: za nepoznat mejl `get` vraća `undefined`, a to bi bilo jednako lozinki koja nije poslata. Uspešna prijava briše zapis, pa brojanje kreće od nule.",
+            "en": "`has` is needed: for an unknown email `get` returns `undefined`, and that would equal a password that was not sent. A successful sign-in deletes the record, so the counting starts from zero."
           }
         }
       ]

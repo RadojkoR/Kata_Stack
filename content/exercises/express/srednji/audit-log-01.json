@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            9
+            7
           ],
           "text": {
             "sr": "Podešavanja i dnevnik.",
@@ -40,8 +40,8 @@
         },
         {
           "lines": [
-            10,
-            17
+            9,
+            11
           ],
           "text": {
             "sr": "Sva imena se proveravaju pre prve izmene. Inače bi zahtev sa jednim lošim poljem ostao urađen dopola.",
@@ -50,12 +50,22 @@
         },
         {
           "lines": [
-            18,
+            13,
+            21
+          ],
+          "text": {
+            "sr": "Ista vrednost nije izmena, pa se za nju ništa ne upisuje. `unshift` dodaje na početak, pa je dnevnik uvek od najnovijeg.",
+            "en": "The same value is not a change, so nothing is written for it. `unshift` adds to the start, so the log always goes from the newest."
+          }
+        },
+        {
+          "lines": [
+            23,
             29
           ],
           "text": {
-            "sr": "`unshift` dodaje na početak, pa je dnevnik uvek od najnovijeg.",
-            "en": "`unshift` adds to the start, so the log always goes from the newest."
+            "sr": "Bez `field` u adresi vraća se ceo dnevnik.",
+            "en": "Without `field` in the address the whole log is returned."
           }
         }
       ]

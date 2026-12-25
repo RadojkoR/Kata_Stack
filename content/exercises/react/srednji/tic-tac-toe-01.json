@@ -62,11 +62,21 @@
         {
           "lines": [
             25,
-            54
+            28
           ],
           "text": {
             "sr": "Skraćivanje na `step` briše poteze posle onog na koji smo se vratili.",
             "en": "Cutting to `step` deletes the moves after the one we returned to."
+          }
+        },
+        {
+          "lines": [
+            30,
+            54
+          ],
+          "text": {
+            "sr": "Potezi ostaju u stanju i posle vraćanja, pa dugmad za kasnije poteze i dalje rade.",
+            "en": "The moves stay in the state after going back too, so the buttons for later moves still work."
           }
         }
       ]

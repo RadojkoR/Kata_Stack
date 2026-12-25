@@ -54,8 +54,8 @@
             7
           ],
           "text": {
-            "sr": "Prvi `CASE` daje datum samo za `new` i `paid`; za ostale je `NULL`, dakle isti, pa odlučuje naredni uslov.",
-            "en": "The first `CASE` gives a date only for `new` and `paid`; for the others it is `NULL`, so the same, and the next condition decides."
+            "sr": "Drugi `CASE` daje datum samo za `new` i `paid`; za ostale je `NULL`, dakle isti, pa odlučuje naredni uslov.",
+            "en": "The second `CASE` gives a date only for `new` and `paid`; for the others it is `NULL`, so the same, and the next condition decides."
           }
         }
       ]

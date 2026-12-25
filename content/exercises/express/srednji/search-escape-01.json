@@ -31,11 +31,21 @@
         {
           "lines": [
             1,
-            10
+            6
           ],
           "text": {
             "sr": "Parametar štiti od ubacivanja SQL-a, ali ne i od `%` i `_`, jer su oni deo obrasca, a ne upita. `$&` u zameni znači „pronađeni znak“.",
             "en": "A parameter protects against SQL injection, but not against `%` and `_`, because they are part of the pattern, not of the query. `$&` in the replacement means \"the character found\"."
+          }
+        },
+        {
+          "lines": [
+            8,
+            10
+          ],
+          "text": {
+            "sr": "Kratak tekst ne šaljemo u bazu, jer bi mu odgovaralo skoro sve.",
+            "en": "We do not send a short text to the database, because almost everything would match it."
           }
         },
         {

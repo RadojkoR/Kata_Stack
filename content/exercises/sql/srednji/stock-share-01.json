@@ -44,8 +44,8 @@
             6
           ],
           "text": {
-            "sr": "`SUM(SUM(...)) OVER ()` sabira zbirove svih kategorija. Množimo sa `100.0`, a ne sa `100`, jer deljenje dva cela broja odbacuje decimale.",
-            "en": "`SUM(SUM(...)) OVER ()` adds up the sums of all categories. We multiply by `100.0`, not `100`, because dividing two whole numbers drops the decimals."
+            "sr": "`SUM(SUM(...)) OVER ()` sabira zbirove svih kategorija. `100.0` umesto `100` je sigurna navika, jer deljenje dva cela broja odbacuje decimale.",
+            "en": "`SUM(SUM(...)) OVER ()` adds up the sums of all categories. `100.0` instead of `100` is a safe habit, because dividing two whole numbers drops the decimals."
           }
         }
       ]

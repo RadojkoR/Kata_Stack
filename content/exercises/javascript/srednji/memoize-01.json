@@ -66,8 +66,8 @@
         {
           "lines": [7, 7],
           "text": {
-            "sr": "Zatvara vraćenu strelica funkciju (otvorenu u liniji 3).\n\n- `}` zatvara telo strelica funkcije.\n- `;` je potreban jer je `return (...) => { ... }` jedna naredba.",
-            "en": "Closes the returned arrow function (opened on line 3).\n\n- `}` closes the body of the arrow function.\n- `;` is needed because `return (...) => { ... }` is one statement."
+            "sr": "Zatvara vraćenu strelica funkciju (otvorenu u liniji 3).\n\n- `}` zatvara telo strelica funkcije.\n- `;` završava naredbu `return` iz linije 3.",
+            "en": "Closes the returned arrow function (opened on line 3).\n\n- `}` closes the body of the arrow function.\n- `;` ends the `return` statement from line 3."
           }
         },
         {

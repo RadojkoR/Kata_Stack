@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            18
+            5
           ],
           "text": {
             "sr": "`express.text` ostavlja telo kao tekst.",
@@ -40,7 +40,17 @@
         },
         {
           "lines": [
-            19,
+            7,
+            14
+          ],
+          "text": {
+            "sr": "Red je ispravan ako ima tačno pet vrednosti, ako `name` i `category` nisu prazni, i ako su brojevi napisani samo ciframa. Inače je rezultat `null`.",
+            "en": "A row is valid if it has exactly five values, if `name` and `category` are not empty, and if the numbers are written with digits only. Otherwise the result is `null`."
+          }
+        },
+        {
+          "lines": [
+            16,
             25
           ],
           "text": {

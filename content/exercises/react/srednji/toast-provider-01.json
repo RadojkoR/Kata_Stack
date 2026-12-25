@@ -42,7 +42,7 @@
         {
           "lines": [
             5,
-            21
+            18
           ],
           "text": {
             "sr": "Tajmer je u samoj komponenti obaveštenja: kreće kad se ono pojavi, a čišćenje ga gasi ako ga korisnik ukloni ranije.",
@@ -51,7 +51,7 @@
         },
         {
           "lines": [
-            22,
+            20,
             43
           ],
           "text": {

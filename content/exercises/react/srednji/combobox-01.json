@@ -42,7 +42,7 @@
         {
           "lines": [
             8,
-            24
+            9
           ],
           "text": {
             "sr": "Predlozi se računaju iz teksta, pa nikad ne mogu da zaostanu za njim.",
@@ -51,12 +51,32 @@
         },
         {
           "lines": [
-            25,
-            53
+            11,
+            20
+          ],
+          "text": {
+            "sr": "Kucanje ponovo otvara predloge i skida oznaku. `pick` zovu i klik i `Enter`, pa rade isto.",
+            "en": "Typing opens the suggestions again and removes the highlight. Both a click and `Enter` call `pick`, so they do the same."
+          }
+        },
+        {
+          "lines": [
+            22,
+            35
           ],
           "text": {
             "sr": "Bez `preventDefault` strelice bi pomerale i kursor u polju, a `Enter` bi poslao formu.",
             "en": "Without `preventDefault` the arrows would also move the cursor in the field, and `Enter` would submit a form."
+          }
+        },
+        {
+          "lines": [
+            37,
+            53
+          ],
+          "text": {
+            "sr": "Spisak postoji samo dok ima predloga, a `aria-selected` obeležava označeni.",
+            "en": "The list exists only while there are suggestions, and `aria-selected` marks the highlighted one."
           }
         }
       ]

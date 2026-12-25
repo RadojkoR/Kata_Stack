@@ -31,11 +31,21 @@
         {
           "lines": [
             1,
-            12
+            5
           ],
           "text": {
             "sr": "Priprema aplikacije.",
             "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            7,
+            12
+          ],
+          "text": {
+            "sr": "Svi upiti jedne transakcije moraju da idu kroz istu vezu. Zato uzimamo `client`, a ne koristimo `pool.query`.",
+            "en": "All queries of one transaction must go through the same connection. That is why we take a `client` instead of using `pool.query`."
           }
         },
         {
@@ -51,11 +61,21 @@
         {
           "lines": [
             24,
-            38
+            30
           ],
           "text": {
             "sr": "Kad upis u istoriju ne uspe, `ROLLBACK` vraća i status.",
             "en": "When writing to the history fails, `ROLLBACK` brings the status back too."
+          }
+        },
+        {
+          "lines": [
+            32,
+            38
+          ],
+          "text": {
+            "sr": "`from` i `to` su reči koje SQL već koristi, pa kao imena kolona idu u navodnike.",
+            "en": "`from` and `to` are words SQL already uses, so as column names they go in quotation marks."
           }
         }
       ]
@@ -83,8 +103,8 @@
             25
           ],
           "text": {
-            "sr": "Jedan upit je uvek ceo ili nikako, pa transakcija nije potrebna. `old` čita i zaključava red, `changed` ga menja, a glavni deo upisuje istoriju samo ako je bilo promene.",
-            "en": "One query is always all or nothing, so no transaction is needed. `old` reads and locks the row, `changed` changes it, and the main part writes the history only if there was a change."
+            "sr": "Jedan upit je uvek ceo ili nikako, pa transakcija nije potrebna. `old` čita i zaključava red, `changed` ga menja, a `logged` upisuje istoriju samo ako je bilo promene. Glavni deo na kraju vraća porudžbinu, ako postoji.",
+            "en": "One query is always all or nothing, so no transaction is needed. `old` reads and locks the row, `changed` changes it, and `logged` writes the history only if there was a change. The main part at the end returns the order, if it exists."
           }
         },
         {

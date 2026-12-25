@@ -34,8 +34,8 @@
             3
           ],
           "text": {
-            "sr": "Oba upita moraju da imaju isti broj kolona i iste tipove. Imena kolona određuje prvi.",
-            "en": "Both queries must have the same number of columns and the same types. The first one decides the names of the columns."
+            "sr": "Oba upita moraju da imaju isti broj kolona, sa tipovima koji se slažu. Imena kolona određuje prvi.",
+            "en": "Both queries must have the same number of columns, with types that match. The first one decides the names of the columns."
           }
         },
         {

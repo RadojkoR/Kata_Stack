@@ -25,7 +25,7 @@
         "sr": "replace sa funkcijom",
         "en": "replace with a function"
       },
-      "code": "function render(template, data) {\n  return template.replace(\n    /\\{\\{\\s*(\\w+)\\s*\\}\\}/g,\n    (_, key) => String(data[key] ?? ''),\n  );\n}",
+      "code": "function render(template, data) {\n  return template.replace(\n    /\\{\\{\\s*(\\w+)\\s*\\}\\}/g,\n    (_, key) => (Object.hasOwn(data, key) ? String(data[key] ?? '') : ''),\n  );\n}",
       "note": {
         "sr": "Zamena kao funkcija je i sigurnija: da je zamena tekst, znakovi kao `$&` bi u njoj imali posebno značenje.",
         "en": "A function as the replacement is also safer: in a replacement text, characters such as `$&` would have a special meaning."
@@ -47,8 +47,8 @@
             6
           ],
           "text": {
-            "sr": "Funkcija dobija ceo pogodak i uhvaćeno ime, a vraća zamenu. `??` menja samo `undefined` i `null`, pa nula ostaje.",
-            "en": "The function gets the whole match and the captured name, and returns the replacement. `??` only replaces `undefined` and `null`, so zero stays."
+            "sr": "Funkcija dobija ceo pogodak i uhvaćeno ime, a vraća zamenu. `Object.hasOwn` pita da li je polje zaista upisano u `data`, jer svaki objekat nasleđuje i ugrađena polja, kao `constructor`. `??` menja samo `undefined` i `null`, pa nula ostaje.",
+            "en": "The function gets the whole match and the captured name, and returns the replacement. `Object.hasOwn` asks whether the field is really written in `data`, because every object also inherits built-in fields, such as `constructor`. `??` only replaces `undefined` and `null`, so zero stays."
           }
         }
       ]

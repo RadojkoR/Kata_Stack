@@ -35,18 +35,28 @@
             11
           ],
           "text": {
-            "sr": "Dva stanja: ono što server ima i ono što je u poljima. Sve ostalo je njihova razlika.",
-            "en": "Two states: what the server has and what is in the fields. Everything else is their difference."
+            "sr": "Podaci su u dva stanja: ono što server ima i ono što je u poljima. Izmene su njihova razlika, a `status` pamti samo tok slanja.",
+            "en": "The data is in two states: what the server has and what is in the fields. The changes are their difference, and `status` only remembers how the sending is going."
           }
         },
         {
           "lines": [
             13,
-            44
+            23
           ],
           "text": {
             "sr": "`values` je iz trenutka klika, isto ono što je poslato. Ako korisnik u međuvremenu nastavi da kuca, to ostaje nova izmena.",
             "en": "`values` is from the moment of the click, the same that was sent. If the user goes on typing in the meantime, that stays a new change."
+          }
+        },
+        {
+          "lines": [
+            25,
+            44
+          ],
+          "text": {
+            "sr": "`Reset` vraća `saved`, a ne `profile`, jer se sačuvano u međuvremenu moglo promeniti. Bez `type=\"button\"` bi to dugme i poslalo formu.",
+            "en": "`Reset` returns `saved`, not `profile`, because what is saved may have changed in the meantime. Without `type=\"button\"` that button would also submit the form."
           }
         }
       ]

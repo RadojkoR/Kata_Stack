@@ -32,6 +32,16 @@
         {
           "lines": [
             1,
+            4
+          ],
+          "text": {
+            "sr": "Redosled kolona i granica su podaci, pa ih kod ispod samo čita.",
+            "en": "The order of the columns and the limit are data, so the code below only reads them."
+          }
+        },
+        {
+          "lines": [
+            6,
             14
           ],
           "text": {
@@ -42,11 +52,21 @@
         {
           "lines": [
             15,
-            35
+            24
           ],
           "text": {
             "sr": "Redni broj nove kartice je u stanju, pa reducer za isti ulaz uvek daje isti rezultat.",
             "en": "The number of the new card is in the state, so the reducer always gives the same result for the same input."
+          }
+        },
+        {
+          "lines": [
+            26,
+            35
+          ],
+          "text": {
+            "sr": "Početnom stanju dodajemo broj za prvu novu karticu, a sam `initial` ostaje isti.",
+            "en": "To the initial state we add the number for the first new card, and `initial` itself stays the same."
           }
         },
         {

@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            26
+            9
           ],
           "text": {
             "sr": "Ceo postupak je u jednoj tabeli. Novo stanje je nov red, a kod ispod se ne menja.",
@@ -40,7 +40,17 @@
         },
         {
           "lines": [
-            27,
+            11,
+            23
+          ],
+          "text": {
+            "sr": "Middleware nalazi porudžbinu za obe rute, pa je odgovor 404 napisan samo jednom.",
+            "en": "The middleware finds the order for both routes, so the 404 response is written only once."
+          }
+        },
+        {
+          "lines": [
+            25,
             27
           ],
           "text": {

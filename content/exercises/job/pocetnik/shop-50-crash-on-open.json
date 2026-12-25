@@ -40,8 +40,8 @@
         }
       ],
       "note": {
-        "sr": "Ranije je svako crtanje menjalo stanje, a svaka promena stanja traži novo crtanje. React posle nekoliko desetina krugova odustane i javi `Too many re-renders`.",
-        "en": "Before, every drawing changed the state, and every change of state asks for a new drawing. After a few dozen rounds React gives up and reports `Too many re-renders`."
+        "sr": "Ranije je svako crtanje menjalo stanje, a svaka promena stanja traži novo crtanje. React posle 25 krugova odustane i javi `Too many re-renders`.",
+        "en": "Before, every drawing changed the state, and every change of state asks for a new drawing. After 25 rounds React gives up and reports `Too many re-renders`."
       },
       "walkthrough": [
         {

@@ -28,14 +28,14 @@
       },
       "code": "type RouteStats = { route: string; count: number; errors: number; p95: number };\n\nfunction accessStats(log: string): RouteStats[] {\n  const groups = new Map<string, { times: number[]; errors: number }>();\n  for (const [, method, path, status, ms] of log.matchAll(/^([A-Z]+) (\\S+) (\\d+) (\\d+)ms\\r?$/gm)) {\n    const route = `${method} ${path.replace(/\\/\\d+(?=\\/|$)/g, '/:id')}`;\n    const group = groups.get(route) ?? { times: [], errors: 0 };\n    group.times.push(Number(ms));\n    if (Number(status) >= 500) group.errors++;\n    groups.set(route, group);\n  }\n\n  return [...groups]\n    .map(([route, { times, errors }]) => {\n      const sorted = times.sort((a, b) => a - b);\n      return { route, count: times.length, errors, p95: sorted[Math.ceil(times.length * 0.95) - 1] };\n    })\n    .sort((a, b) => b.p95 - a.p95 || (a.route < b.route ? -1 : 1));\n}",
       "note": {
-        "sr": "Prosek sakrije probleme: 95 brzih zahteva i 5 užasno sporih izgledaju dobro. Zato se u praksi gleda p95.",
-        "en": "An average hides problems: 95 fast requests and 5 terribly slow ones look fine. That is why p95 is used in practice."
+        "sr": "Prosek sakrije probleme: 90 zahteva od 20 ms i 10 od 1000 ms imaju prosek 118 ms, što izgleda dobro, a svaki deseti zahtev traje celu sekundu. `p95` je tu 1000 ms, i zato se u praksi gleda on.",
+        "en": "An average hides problems: 90 requests of 20 ms and 10 of 1000 ms have an average of 118 ms, which looks fine, while every tenth request takes a whole second. Here `p95` is 1000 ms, and that is why it is used in practice."
       },
       "walkthrough": [
         {
           "lines": [
             1,
-            4
+            1
           ],
           "text": {
             "sr": "Oblik jednog rezultata.",
@@ -44,7 +44,7 @@
         },
         {
           "lines": [
-            5,
+            3,
             5
           ],
           "text": {
@@ -55,11 +55,21 @@
         {
           "lines": [
             6,
+            11
+          ],
+          "text": {
+            "sr": "Cifre menjamo samo kad su ceo deo putanje: ispred njih je kosa crta, a iza njih kosa crta ili kraj. Zato `v2` ostaje.",
+            "en": "We replace digits only when they are a whole part of the path: a slash before them, and a slash or the end after them. So `v2` stays."
+          }
+        },
+        {
+          "lines": [
+            13,
             19
           ],
           "text": {
-            "sr": "Cifre menjamo samo kad su ceo deo putanje: iza njih je kosa crta ili kraj. Zato `v2` ostaje.",
-            "en": "We replace digits only when they are a whole part of the path: followed by a slash or the end. So `v2` stays."
+            "sr": "`p95` je vreme koje 95% zahteva ne prelazi. Zato vremena prvo ređamo, pa uzimamo ono na tom mestu.",
+            "en": "`p95` is the time that 95% of the requests do not exceed. So we first sort the times, then take the one at that position."
           }
         }
       ]

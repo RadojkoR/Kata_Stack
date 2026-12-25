@@ -31,11 +31,21 @@
         {
           "lines": [
             1,
-            13
+            5
           ],
           "text": {
             "sr": "Priprema aplikacije.",
             "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            7,
+            13
+          ],
+          "text": {
+            "sr": "Prvo ono što može da se proveri bez baze: ocena je ceo broj od 1 do 5.",
+            "en": "First what can be checked without the database: the rating is a whole number from 1 to 5."
           }
         },
         {

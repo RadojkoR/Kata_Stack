@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            5
+            3
           ],
           "text": {
             "sr": "Vraća negativan broj, nulu ili pozitivan, kao kod sortiranja. Odlučuje prvi deo koji se razlikuje.",
@@ -40,7 +40,7 @@
         },
         {
           "lines": [
-            6,
+            5,
             11
           ],
           "text": {
@@ -58,7 +58,11 @@
             "en": "All the other ranges have the same lower limit and differ only in the upper one."
           }
         }
-      ]
+      ],
+      "note": {
+        "sr": "Kad su i glavna i sporedna 0, npm je još stroži: `^0.0.3` odgovara samo verziji `0.0.3`.",
+        "en": "When both the major and the minor number are 0, npm is stricter still: `^0.0.3` matches only the version `0.0.3`."
+      }
     }
   ]
 }

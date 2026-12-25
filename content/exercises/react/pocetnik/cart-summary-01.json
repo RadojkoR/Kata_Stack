@@ -52,7 +52,7 @@
         {
           "lines": [
             8,
-            15
+            16
           ],
           "text": {
             "sr": "Jedan red po stavci. `key` ide na `tr`, jer njega vraća `map`.",
@@ -61,7 +61,7 @@
         },
         {
           "lines": [
-            16,
+            17,
             20
           ],
           "text": {

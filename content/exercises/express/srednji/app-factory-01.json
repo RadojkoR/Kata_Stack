@@ -41,7 +41,7 @@
         {
           "lines": [
             4,
-            13
+            9
           ],
           "text": {
             "sr": "Svaki poziv pravi novu aplikaciju, pa testovi ne dele ništa.",
@@ -50,7 +50,7 @@
         },
         {
           "lines": [
-            14,
+            11,
             19
           ],
           "text": {

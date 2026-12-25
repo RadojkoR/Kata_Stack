@@ -35,8 +35,8 @@
             6
           ],
           "text": {
-            "sr": "Priprema konteksta.",
-            "en": "Setting up the context."
+            "sr": "Priprema konteksta. `request` je pitanje koje se trenutno vidi, ili `null`.",
+            "en": "Setting up the context. `request` is the question shown now, or `null`."
           }
         },
         {
@@ -52,11 +52,21 @@
         {
           "lines": [
             10,
-            33
+            15
           ],
           "text": {
             "sr": "Promise pravimo mi, a njegovu funkciju `resolve` čuvamo zajedno sa pitanjem. Ko je pozvao `confirm` čeka sve dok je neko dugme ne pozove.",
             "en": "We make the promise, and keep its `resolve` function together with the question. Whoever called `confirm` waits until a button calls it."
+          }
+        },
+        {
+          "lines": [
+            17,
+            33
+          ],
+          "text": {
+            "sr": "Kroz kontekst ide samo funkcija `confirm`, a prozor se prikazuje na jednom mestu, u provajderu.",
+            "en": "Only the function `confirm` goes through the context, and the window is shown in one place, in the provider."
           }
         },
         {

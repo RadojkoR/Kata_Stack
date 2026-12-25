@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            9
+            4
           ],
           "text": {
             "sr": "Dozvoljeni su sati od 00 do 23 i minuti od 00 do 59, uvek sa dve cifre.",
@@ -40,7 +40,7 @@
         },
         {
           "lines": [
-            10,
+            6,
             14
           ],
           "text": {
@@ -51,11 +51,21 @@
         {
           "lines": [
             15,
+            22
+          ],
+          "text": {
+            "sr": "Dva perioda se preklapaju ako svaki počne pre kraja drugog. To pokriva sve slučajeve: delimično, unutar i preko celog. Ako ih je više, `sort` na prvo mesto stavlja onu koja ranije počinje.",
+            "en": "Two periods overlap if each starts before the other one ends. That covers all cases: partly, inside and all around. If there are several, `sort` puts the one that starts earlier in the first place."
+          }
+        },
+        {
+          "lines": [
+            24,
             29
           ],
           "text": {
-            "sr": "Dva perioda se preklapaju ako svaki počne pre kraja drugog. To pokriva sve slučajeve: delimično, unutar i preko cele.",
-            "en": "Two periods overlap if each starts before the other one ends. That covers all cases: partly, inside and all around."
+            "sr": "Isto poređenje ređa i spisak rezervacija jedne sale.",
+            "en": "The same comparison also orders the list of bookings of one room."
           }
         }
       ]

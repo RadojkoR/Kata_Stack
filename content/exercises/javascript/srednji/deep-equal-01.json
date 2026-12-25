@@ -33,8 +33,8 @@
             2
           ],
           "text": {
-            "sr": "`Object.is` radi kao `===`, ali za `NaN` i `NaN` daje `true`. Ovde se rešavaju i isti objekat i sve jednostavne vrednosti koje su jednake.",
-            "en": "`Object.is` works like `===`, but gives `true` for `NaN` and `NaN`. This covers both the same object and all equal simple values."
+            "sr": "`Object.is` radi kao `===`, uz dve razlike: `NaN` je jednak `NaN`, a `0` i `-0` nisu jednaki. Ovde se rešavaju i isti objekat i sve jednostavne vrednosti koje su jednake.",
+            "en": "`Object.is` works like `===`, with two differences: `NaN` equals `NaN`, and `0` and `-0` are not equal. This covers both the same object and all equal simple values."
           }
         },
         {

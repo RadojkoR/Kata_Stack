@@ -32,8 +32,8 @@
             1
           ],
           "text": {
-            "sr": "Ovde kažemo **šta** želimo da pročitamo.\n\n- `SELECT` je početak svake naredbe koja čita podatke.\n- `name, price` je spisak kolona, razdvojen zarezom. Kolone u rezultatu idu istim redom kojim ih navedemo.\n- Ostale kolone (`id`, `category`, `stock`) ne navodimo, pa ih u rezultatu nema.",
-            "en": "Here we say **what** we want to read.\n\n- `SELECT` starts every statement that reads data.\n- `name, price` is the list of columns, separated by a comma. The columns in the result come in the same order in which we list them.\n- We do not list the other columns (`id`, `category`, `stock`), so they are not in the result."
+            "sr": "Ovde kažemo **šta** želimo da pročitamo.\n\n- `SELECT` je naredba za čitanje podataka.\n- `name, price` je spisak kolona, razdvojen zarezom. Kolone u rezultatu idu istim redom kojim ih navedemo.\n- Ostale kolone (`id`, `category`, `stock`) ne navodimo, pa ih u rezultatu nema.",
+            "en": "Here we say **what** we want to read.\n\n- `SELECT` is the statement for reading data.\n- `name, price` is the list of columns, separated by a comma. The columns in the result come in the same order in which we list them.\n- We do not list the other columns (`id`, `category`, `stock`), so they are not in the result."
           }
         },
         {

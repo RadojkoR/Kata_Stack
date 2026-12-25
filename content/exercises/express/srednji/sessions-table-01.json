@@ -35,7 +35,7 @@
         {
           "lines": [
             1,
-            18
+            4
           ],
           "text": {
             "sr": "Trajanje prijave na jednom mestu.",
@@ -44,8 +44,18 @@
         },
         {
           "lines": [
+            6,
+            18
+          ],
+          "text": {
+            "sr": "Prijava je red u tabeli: token, kupac i trenutak isteka. Nepoznat mejl dobija isti odgovor 401 kao i loš token.",
+            "en": "A session is a row in the table: a token, a customer and the moment it expires. An unknown email gets the same 401 response as a bad token."
+          }
+        },
+        {
+          "lines": [
             20,
-            35
+            31
           ],
           "text": {
             "sr": "`UPDATE ... RETURNING` u jednom koraku proverava rok, produžava ga i vraća kupca. Istekla prijava ne odgovara uslovu, pa se ne može oživeti.",
@@ -54,7 +64,7 @@
         },
         {
           "lines": [
-            36,
+            33,
             42
           ],
           "text": {

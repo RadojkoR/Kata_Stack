@@ -34,8 +34,8 @@
             3
           ],
           "text": {
-            "sr": "Kao kod svake grupe: jedna porudžbina, jedan red.",
-            "en": "As with any group: one order, one row."
+            "sr": "`JSONB_BUILD_OBJECT` pravi objekat od jedne stavke, a `JSONB_AGG` sve objekte iste porudžbine skuplja u jedan niz.",
+            "en": "`JSONB_BUILD_OBJECT` makes an object from one item, and `JSONB_AGG` collects all the objects of the same order into one array."
           }
         },
         {
@@ -44,8 +44,8 @@
             12
           ],
           "text": {
-            "sr": "Porudžbina bez stavki posle `LEFT JOIN` ima jedan red pun `NULL` vrednosti. `FILTER` ga izbacuje, rezultat je `NULL`, a `COALESCE` od njega pravi `[]`.",
-            "en": "An order without items has one row full of `NULL` values after the `LEFT JOIN`. `FILTER` removes it, the result is `NULL`, and `COALESCE` turns it into `[]`."
+            "sr": "Porudžbina bez stavki posle `LEFT JOIN` ima jedan red, u kome su stavka i proizvod `NULL`. `FILTER` ga izbacuje, rezultat je `NULL`, a `COALESCE` od njega pravi `[]`.",
+            "en": "An order without items has one row after the `LEFT JOIN`, in which the item and the product are `NULL`. `FILTER` removes it, the result is `NULL`, and `COALESCE` turns it into `[]`."
           }
         }
       ]

@@ -31,11 +31,21 @@
         {
           "lines": [
             1,
-            11
+            5
           ],
           "text": {
             "sr": "Priprema aplikacije.",
             "en": "Setting up the application."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Prazan niz i sve što nije niz dobijaju 400. `?.` čuva od greške kad zahtev nema telo.",
+            "en": "An empty array and anything that is not an array get 400. `?.` prevents an error when the request has no body."
           }
         },
         {

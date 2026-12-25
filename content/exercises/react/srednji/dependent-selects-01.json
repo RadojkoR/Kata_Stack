@@ -32,11 +32,21 @@
         {
           "lines": [
             1,
-            17
+            6
           ],
           "text": {
             "sr": "Uz gradove pamtimo i za koju su državu. Dok se to dvoje ne poklapa, gradovi se računaju kao neučitani.",
             "en": "Along with the cities we remember which country they are for. While the two do not match, the cities count as not loaded."
+          }
+        },
+        {
+          "lines": [
+            8,
+            17
+          ],
+          "text": {
+            "sr": "Čišćenje gasi `active`, pa kasni odgovor za prethodnu državu ne može da zameni nove gradove.",
+            "en": "The cleanup turns off `active`, so a late answer for the previous country cannot replace the new cities."
           }
         },
         {

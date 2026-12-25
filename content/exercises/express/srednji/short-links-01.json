@@ -41,7 +41,7 @@
         {
           "lines": [
             5,
-            12
+            7
           ],
           "text": {
             "sr": "Bez provere početka prošao bi i `javascript:alert(1)`, pa bi naš server slao posetioce na opasan sadržaj. `URL.canParse` proverava ostatak.",
@@ -50,12 +50,22 @@
         },
         {
           "lines": [
-            14,
-            31
+            9,
+            20
           ],
           "text": {
             "sr": "Bez `days` rok je `Infinity`, pa uslov za istek nikad nije ispunjen.",
             "en": "Without `days` the expiry time is `Infinity`, so the condition for expiry is never met."
+          }
+        },
+        {
+          "lines": [
+            22,
+            31
+          ],
+          "text": {
+            "sr": "`findLink` nalazi link za obe rute, ili odgovara 404. Rok proverava samo preusmerenje, pa se statistika vidi i za istekao link.",
+            "en": "`findLink` finds the link for both routes, or answers 404. Only the redirect checks the expiry, so the statistics can be seen for an expired link too."
           }
         },
         {

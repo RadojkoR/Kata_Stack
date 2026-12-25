@@ -43,8 +43,8 @@
             2
           ],
           "text": {
-            "sr": "`T extends string` ograničava parametar na tekst, jer se samo tekst može ubaciti i dobiti veliko slovo. `Capitalize<T>` menja prvo slovo, a šablon ispred dodaje `on`.",
-            "en": "`T extends string` limits the parameter to text, because only text can be inserted and capitalised. `Capitalize<T>` changes the first letter, and the template adds `on` in front."
+            "sr": "`T extends string` ograničava parametar na tekst, jer `Capitalize` prima samo tekst. `Capitalize<T>` menja prvo slovo u veliko, a šablon ispred dodaje `on`.",
+            "en": "`T extends string` limits the parameter to text, because `Capitalize` accepts only text. `Capitalize<T>` makes the first letter uppercase, and the template adds `on` in front."
           }
         }
       ],

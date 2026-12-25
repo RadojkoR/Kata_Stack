@@ -31,11 +31,21 @@
         {
           "lines": [
             1,
-            8
+            5
           ],
           "text": {
             "sr": "Rečnik umesto niza `if`-ova: nov tip je samo jedan red više.",
             "en": "A dictionary instead of a chain of `if`s: a new type is just one more line."
+          }
+        },
+        {
+          "lines": [
+            7,
+            8
+          ],
+          "text": {
+            "sr": "Fajlovi se samo čitaju, pa su dozvoljene metode `GET` i `HEAD`. Sve ostale dobijaju 405.",
+            "en": "The files are only read, so the methods `GET` and `HEAD` are allowed. All others get 405."
           }
         },
         {

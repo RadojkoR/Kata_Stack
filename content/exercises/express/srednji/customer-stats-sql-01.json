@@ -41,11 +41,21 @@
         {
           "lines": [
             6,
+            10
+          ],
+          "text": {
+            "sr": "Spajanje sa stavkama ponavlja porudžbinu, pa brojimo različite: `count(DISTINCT o.id)`. `::int` je potreban jer `count` i `sum` vraćaju `bigint`, koji `pg` šalje kao tekst. `::text` čuva datum bez vremenske zone.",
+            "en": "Joining with the items repeats an order, so we count the different ones: `count(DISTINCT o.id)`. `::int` is needed because `count` and `sum` return a `bigint`, which `pg` sends as text. `::text` keeps the date free of a time zone."
+          }
+        },
+        {
+          "lines": [
+            11,
             16
           ],
           "text": {
-            "sr": "Uslov „nije otkazana“ stoji u `ON`, a ne u `WHERE`. U `WHERE` bi izbacio kupce koji nemaju nijednu takvu porudžbinu. Spajanje sa stavkama ponavlja porudžbinu, pa brojimo različite: `count(DISTINCT o.id)`.",
-            "en": "The condition \"not cancelled\" is in `ON`, not in `WHERE`. In `WHERE` it would drop customers who have no such order. Joining with the items repeats an order, so we count different ones: `count(DISTINCT o.id)`."
+            "sr": "Uslov „nije otkazana“ stoji u `ON`, a ne u `WHERE`. U `WHERE` bi izbacio kupce koji nemaju nijednu takvu porudžbinu.",
+            "en": "The condition \"not cancelled\" is in `ON`, not in `WHERE`. In `WHERE` it would remove the customers who have no such order."
           }
         },
         {
@@ -54,8 +64,8 @@
             21
           ],
           "text": {
-            "sr": "`::int` je potreban jer `count` i `sum` vraćaju `bigint`, koji `pg` šalje kao tekst. `::text` čuva datum bez vremenske zone.",
-            "en": "`::int` is needed because `count` and `sum` return a `bigint`, which `pg` sends as text. `::text` keeps the date free of a time zone."
+            "sr": "Sav posao je u upitu, pa ruta samo vraća redove.",
+            "en": "All the work is in the query, so the route just returns the rows."
           }
         }
       ]

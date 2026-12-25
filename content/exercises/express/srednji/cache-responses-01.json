@@ -35,11 +35,21 @@
         {
           "lines": [
             1,
-            10
+            4
           ],
           "text": {
             "sr": "Keš živi dok i ovaj middleware, jer je u spoljnoj funkciji.",
             "en": "The cache lives as long as this middleware, because it is in the outer function."
+          }
+        },
+        {
+          "lines": [
+            5,
+            10
+          ],
+          "text": {
+            "sr": "Ključ je cela adresa, pa `/slow?x=1` i `/slow?x=2` imaju svaki svoj zapis. Dok zapis važi, ruta se i ne izvršava.",
+            "en": "The key is the whole address, so `/slow?x=1` and `/slow?x=2` each have their own entry. While the entry is valid, the route does not even run."
           }
         },
         {

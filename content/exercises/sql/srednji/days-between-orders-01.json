@@ -31,21 +31,21 @@
         {
           "lines": [
             1,
-            4
+            2
           ],
           "text": {
-            "sr": "`PARTITION BY` razdvaja kupce. Bez njega bi prva porudžbina jednog kupca gledala poslednju porudžbinu drugog.",
-            "en": "`PARTITION BY` separates the customers. Without it the first order of one customer would look at the last order of another."
+            "sr": "`PARTITION BY` razdvaja kupce. Bez njega bi se porudžbina poredila sa prethodnom po datumu, čija god da je. Prvi red kupca nema prethodni, pa `LAG` daje `NULL`, a i razlika je tada `NULL`.",
+            "en": "`PARTITION BY` separates the customers. Without it an order would be compared with the previous one by date, no matter whose it is. The first row of a customer has no previous one, so `LAG` gives `NULL`, and then the difference is `NULL` too."
           }
         },
         {
           "lines": [
-            5,
+            3,
             5
           ],
           "text": {
-            "sr": "Prvi red kupca nema prethodni, pa `LAG` daje `NULL`, a i razlika je tada `NULL`.",
-            "en": "The first row of a customer has no previous one, so `LAG` gives `NULL`, and then the difference is `NULL` too."
+            "sr": "Ime dolazi iz `customers`. `id` odlučuje o redosledu kad su dve porudžbine istog dana.",
+            "en": "The name comes from `customers`. The `id` decides the order when two orders are on the same day."
           }
         }
       ]

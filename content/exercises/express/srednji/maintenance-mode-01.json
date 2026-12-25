@@ -51,11 +51,21 @@
         {
           "lines": [
             11,
+            14
+          ],
+          "text": {
+            "sr": "Sve ispod ovoga staje tokom održavanja. Admin prolazi, da bi mogao da ga isključi.",
+            "en": "Everything below this stops during maintenance. The admin gets through, to be able to turn it off."
+          }
+        },
+        {
+          "lines": [
+            16,
             26
           ],
           "text": {
-            "sr": "Sve ispod ovoga staje tokom održavanja.",
-            "en": "Everything below this stops during maintenance."
+            "sr": "`Retry-After` se šalje u sekundama, pa minute množimo sa 60.",
+            "en": "`Retry-After` is sent in seconds, so we multiply the minutes by 60."
           }
         }
       ]

@@ -52,8 +52,8 @@
             6
           ],
           "text": {
-            "sr": "`row_number` svakom kupcu posebno numeriše porudžbine po datumu. `id` odlučuje kad su istog dana, da brojevi budu 1 i 2, a ne dva puta 1.",
-            "en": "`row_number` numbers the orders by date, separately for every customer. The `id` decides when they are on the same day, so that the numbers are 1 and 2, not 1 twice."
+            "sr": "`row_number` svakom kupcu posebno numeriše porudžbine po datumu: 1, 2, 3... Kad su dve istog dana, `id` odlučuje koja je prva; bez toga baza sama bira.",
+            "en": "`row_number` numbers the orders by date, separately for every customer: 1, 2, 3... When two are on the same day, the `id` decides which is first; without it the database picks."
           }
         },
         {

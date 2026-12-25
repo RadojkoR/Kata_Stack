@@ -54,8 +54,8 @@
         }
       ],
       "note": {
-        "sr": "`NaN` se prepoznaje samo funkcijom `Number.isNaN`, jer `NaN === NaN` nikad nije tačno.",
-        "en": "`NaN` is recognized only with `Number.isNaN`, because `NaN === NaN` is never true."
+        "sr": "`NaN` se prepoznaje funkcijom `Number.isNaN`, a ne poređenjem, jer `NaN === NaN` nikad nije tačno.",
+        "en": "`NaN` is recognized with `Number.isNaN`, not with a comparison, because `NaN === NaN` is never true."
       }
     }
   ]

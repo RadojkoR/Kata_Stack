@@ -52,11 +52,21 @@
         {
           "lines": [
             18,
-            43
+            28
           ],
           "text": {
             "sr": "Redosled čitamo iz same strane, pa tabovi ne moraju da se prijavljuju. `at` sa -1 daje poslednji, a ostatak pri deljenju vraća na prvi.",
             "en": "We read the order from the page itself, so the tabs do not have to register. `at` with -1 gives the last one, and the remainder brings us back to the first."
+          }
+        },
+        {
+          "lines": [
+            30,
+            43
+          ],
+          "text": {
+            "sr": "Svaki deo iz konteksta čita koji je tab izabran, pa mu roditelj to ne prosleđuje.",
+            "en": "Every part reads from the context which tab is selected, so the parent does not pass that to it."
           }
         }
       ]

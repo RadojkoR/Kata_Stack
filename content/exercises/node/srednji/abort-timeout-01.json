@@ -28,8 +28,8 @@
       },
       "code": "async function runWithDeadline<T>(\n  task: (signal: AbortSignal) => Promise<T>,\n  ms: number,\n  outer?: AbortSignal,\n): Promise<T> {\n  if (outer?.aborted) throw new Error('Cancelled');\n\n  const controller = new AbortController();\n  let stop = (error: Error) => {};\n  const stopped = new Promise<never>((_, reject) => {\n    stop = (error) => {\n      controller.abort(error);\n      reject(error);\n    };\n  });\n  const onCancel = () => stop(new Error('Cancelled'));\n  const timer = setTimeout(() => stop(new Error(`Timed out after ${ms}ms`)), ms);\n  outer?.addEventListener('abort', onCancel);\n\n  try {\n    return await Promise.race([task(controller.signal), stopped]);\n  } finally {\n    clearTimeout(timer);\n    outer?.removeEventListener('abort', onCancel);\n  }\n}",
       "note": {
-        "sr": "U pravom Node-u isti signal primaju i `fetch`, čitanje fajlova i upiti, pa jedan prekid zaustavlja ceo lanac.",
-        "en": "In real Node `fetch`, reading files and queries accept the same signal, so one abort stops the whole chain."
+        "sr": "U pravom Node-u isti signal primaju i `fetch`, čitanje fajlova i mnoge biblioteke, pa jedan prekid zaustavlja ceo lanac.",
+        "en": "In real Node `fetch`, reading files and many libraries accept the same signal, so one abort stops the whole chain."
       },
       "walkthrough": [
         {

@@ -31,11 +31,21 @@
         {
           "lines": [
             1,
-            5
+            2
           ],
           "text": {
             "sr": "Tipovi iz početnog koda.",
             "en": "The types from the starter code."
+          }
+        },
+        {
+          "lines": [
+            4,
+            5
+          ],
+          "text": {
+            "sr": "Ostaju samo izmene koje još nisu pokrenute, poređane po broju.",
+            "en": "Only the migrations that have not been run yet remain, sorted by number."
           }
         },
         {

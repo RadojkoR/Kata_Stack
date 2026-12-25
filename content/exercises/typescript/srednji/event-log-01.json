@@ -41,7 +41,7 @@
         {
           "lines": [
             6,
-            17
+            8
           ],
           "text": {
             "sr": "Parametar je tipa `never`, pa poziv prolazi proveru samo ako TypeScript zna da do njega ne može da se stigne. U izvršavanju podatak ipak može da stigne, npr. sa servera, pa bacamo jasnu grešku.",
@@ -50,12 +50,12 @@
         },
         {
           "lines": [
-            18,
+            10,
             25
           ],
           "text": {
-            "sr": "Posle tri grane za `event` više nema mogućnosti, pa je ovde njegov tip `never`.",
-            "en": "After the three branches there are no possibilities left for `event`, so its type here is `never`."
+            "sr": "Posle tri grane za `event` više nema mogućnosti, pa je u `default` njegov tip `never`.",
+            "en": "After the three branches there are no possibilities left for `event`, so its type in `default` is `never`."
           }
         }
       ]

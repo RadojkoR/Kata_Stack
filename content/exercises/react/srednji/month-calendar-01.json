@@ -35,23 +35,23 @@
             4
           ],
           "text": {
-            "sr": "`getUTCDay` broji od nedelje (0), pa pomeramo tako da ponedeljak bude 0.",
-            "en": "`getUTCDay` counts from Sunday (0), so we shift it to make Monday 0."
+            "sr": "Nedelja u kalendaru počinje ponedeljkom. `pad` dodaje nulu ispred jednocifrenog broja, pa mart bude `03`.",
+            "en": "The week in the calendar starts on Monday. `pad` adds a zero in front of a one-digit number, so March becomes `03`."
           }
         },
         {
           "lines": [
             6,
-            18
+            16
           ],
           "text": {
-            "sr": "Dan 0 sledećeg meseca je poslednji dan ovog, pa `Date` sam zna i za prestupne godine.",
-            "en": "Day 0 of the next month is the last day of this one, so `Date` knows about leap years by itself."
+            "sr": "`getUTCDay` broji od nedelje (0), pa pomeramo tako da ponedeljak bude 0. Dan 0 sledećeg meseca je poslednji dan ovog, pa `Date` sam zna i za prestupne godine.",
+            "en": "`getUTCDay` counts from Sunday (0), so we shift it to make Monday 0. Day 0 of the next month is the last day of this one, so `Date` knows about leap years by itself."
           }
         },
         {
           "lines": [
-            19,
+            18,
             28
           ],
           "text": {

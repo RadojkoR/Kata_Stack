@@ -59,8 +59,8 @@
         }
       ],
       "note": {
-        "sr": "Strelica funkcija ne menja `this`, pa ova verzija ne podržava metode koje zavise od `this`.",
-        "en": "The arrow function does not set `this`, so this version does not support methods that depend on `this`."
+        "sr": "Strelica funkcija nema svoj `this`, pa ova verzija ne podržava metode koje zavise od `this`.",
+        "en": "An arrow function has no `this` of its own, so this version does not support methods that depend on `this`."
       }
     },
     {

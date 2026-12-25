@@ -49,7 +49,7 @@
         }
       ],
       "note": {
-        "sr": "`IN` čita kao „je jedan od“. Kad hoćeš opseg brojeva, a ne spisak, zgodniji je `BETWEEN`, koji dolazi u sledećem zadatku.",
+        "sr": "`IN` čitaj kao „je jedan od“. Kad hoćeš opseg brojeva, a ne spisak, zgodniji je `BETWEEN`, koji dolazi u sledećem zadatku.",
         "en": "Read `IN` as “is one of”. When you want a range of numbers rather than a list, `BETWEEN` is handier; it comes in the next exercise."
       }
     },

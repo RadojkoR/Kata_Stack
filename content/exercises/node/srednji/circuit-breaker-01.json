@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            4
+            1
           ],
           "text": {
             "sr": "Opcije iz početnog koda.",
@@ -40,8 +40,8 @@
         },
         {
           "lines": [
-            5,
-            15
+            3,
+            6
           ],
           "text": {
             "sr": "Dve promenljive opisuju celo stanje: koliko neuspeha zaredom i kada je bio poslednji prekid.",
@@ -50,7 +50,17 @@
         },
         {
           "lines": [
-            16,
+            8,
+            14
+          ],
+          "text": {
+            "sr": "Dok pauza traje, `fn` se i ne poziva. Posle nje poziv opet prolazi, a uspeh vraća brojač na nulu.",
+            "en": "While the pause lasts, `fn` is not even called. After it a call goes through again, and a success sets the counter back to zero."
+          }
+        },
+        {
+          "lines": [
+            15,
             21
           ],
           "text": {

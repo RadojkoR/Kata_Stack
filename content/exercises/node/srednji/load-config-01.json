@@ -41,7 +41,7 @@
         {
           "lines": [
             4,
-            18
+            14
           ],
           "text": {
             "sr": "Pretvara jednu vrednost ili baca grešku sa porukom. `Number('80px')` je `NaN`, dok bi `parseInt` vratio 80 i sakrio grešku.",
@@ -50,7 +50,7 @@
         },
         {
           "lines": [
-            19,
+            16,
             20
           ],
           "text": {

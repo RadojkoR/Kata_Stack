@@ -86,8 +86,8 @@
             37
           ],
           "text": {
-            "sr": "`key` ide na komponentu koju vraća `map`. Dodavanje pravi nov niz, pa isti proizvod može da se pojavi više puta.",
-            "en": "`key` goes on the component that `map` returns. Adding makes a new array, so the same product can appear several times."
+            "sr": "`key` ide na komponentu koju vraća `map`. Dodavanje pravi nov niz sa proizvodom na kraju, bez provere da li je već u korpi, pa isti proizvod može da se pojavi više puta.",
+            "en": "`key` goes on the component that `map` returns. Adding makes a new array with the product at the end, without checking whether it is already in the cart, so the same product can appear several times."
           }
         },
         {

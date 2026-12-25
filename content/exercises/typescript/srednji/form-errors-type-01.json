@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            5
+            2
           ],
           "text": {
             "sr": "`Rules<T>` povezuje svako polje sa funkcijom koja prima baš njegov tip. `Errors<T>` ima ista imena, ali sve vrednosti su poruke.",
@@ -40,7 +40,7 @@
         },
         {
           "lines": [
-            6,
+            4,
             11
           ],
           "text": {

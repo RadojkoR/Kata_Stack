@@ -32,7 +32,7 @@
         {
           "lines": [
             1,
-            8
+            6
           ],
           "text": {
             "sr": "Pravila su u jednoj funkciji, bez React-a: šta ostaje kad se jedna radnja promeni.",
@@ -41,8 +41,8 @@
         },
         {
           "lines": [
-            9,
-            25
+            8,
+            13
           ],
           "text": {
             "sr": "Pri čuvanju u stanje odmah upisujemo i uloge kojih nema u `initial`. Redosled radnji sređuje `actions.filter`.",
@@ -51,7 +51,7 @@
         },
         {
           "lines": [
-            26,
+            15,
             54
           ],
           "text": {

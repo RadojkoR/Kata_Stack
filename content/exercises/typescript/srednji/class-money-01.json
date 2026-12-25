@@ -34,8 +34,8 @@
             10
           ],
           "text": {
-            "sr": "Dozvoljene su samo dve valute.",
-            "en": "Only two currencies are allowed."
+            "sr": "Dozvoljene su samo dve valute. `readonly` znači da se polja upisuju samo pri pravljenju objekta.",
+            "en": "Only two currencies are allowed. `readonly` means that the fields are written only while the object is being made."
           }
         },
         {

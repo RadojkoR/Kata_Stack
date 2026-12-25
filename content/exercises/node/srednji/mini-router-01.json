@@ -41,11 +41,21 @@
         {
           "lines": [
             4,
-            25
+            14
           ],
           "text": {
             "sr": "`match` vraća parametre, ili `null` ako putanja ne odgovara. Različit broj delova odmah znači da ne odgovara.",
             "en": "`match` returns the parameters, or `null` if the path does not match. A different number of parts means no match right away."
+          }
+        },
+        {
+          "lines": [
+            16,
+            25
+          ],
+          "text": {
+            "sr": "`add` prima metodu i vraća funkciju za prijavu rute. Zato su `get` i `post` isti kod sa drugom metodom.",
+            "en": "`add` takes a method and returns a function for adding a route. So `get` and `post` are the same code with a different method."
           }
         },
         {

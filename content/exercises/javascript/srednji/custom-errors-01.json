@@ -34,8 +34,8 @@
             3
           ],
           "text": {
-            "sr": "`super(message)` poziva konstruktor klase `Error`, koji čuva poruku i mesto greške. Mora da bude prvi, pre `this`.",
-            "en": "`super(message)` calls the constructor of `Error`, which keeps the message and where the error happened. It must come first, before `this`."
+            "sr": "`super(message)` poziva konstruktor klase `Error`, koji čuva poruku i mesto greške. Mora da se pozove pre prvog korišćenja `this`.",
+            "en": "`super(message)` calls the constructor of `Error`, which keeps the message and where the error happened. It must be called before `this` is used for the first time."
           }
         },
         {

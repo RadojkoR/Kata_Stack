@@ -38,8 +38,8 @@
         {
           "lines": [3, 3],
           "text": {
-            "sr": "Ima li dovoljno argumenata? Ako ima, pozivamo originalnu funkciju.\n\n- `fn.length` je broj deklarisanih parametara funkcije `fn`. Za `(a, b, c) => ...` to je `3`. Ne računaju se rest parametri i parametri sa podrazumevanom vrednošću.\n- `args.length >= fn.length` pita: da li je do sada stiglo bar toliko argumenata koliko funkcija traži? Koristi se `>=`, a ne `===`, jer korisnik može da prosledi i više.\n- `fn(...args)` poziva originalnu funkciju. `...` je ovde **spread**: raspakuje niz u zasebne argumente, pa je `fn(...[1, 2, 3])` isto što i `fn(1, 2, 3)`.\n- `return` odmah završava `curried` sa dobijenim rezultatom. Ako uslov nije ispunjen, izvršavanje nastavlja od linije 4.",
-            "en": "Are there enough arguments? If so, we call the original function.\n\n- `fn.length` is the number of declared parameters of `fn`. For `(a, b, c) => ...` it is `3`. Rest parameters and parameters with default values are not counted.\n- `args.length >= fn.length` asks: have at least as many arguments arrived so far as the function needs? It uses `>=` rather than `===` because the caller may pass more.\n- `fn(...args)` calls the original function. `...` here is **spread**: it unpacks an array into separate arguments, so `fn(...[1, 2, 3])` is the same as `fn(1, 2, 3)`.\n- `return` ends `curried` immediately with the result. If the condition is not met, execution continues on line 4."
+            "sr": "Ima li dovoljno argumenata? Ako ima, pozivamo originalnu funkciju.\n\n- `fn.length` je broj deklarisanih parametara funkcije `fn`. Za `(a, b, c) => ...` to je `3`. Broje se samo parametri pre prvog koji ima podrazumevanu vrednost, a rest parametar se ne računa.\n- `args.length >= fn.length` pita: da li je do sada stiglo bar toliko argumenata koliko funkcija traži? Koristi se `>=`, a ne `===`, jer korisnik može da prosledi i više.\n- `fn(...args)` poziva originalnu funkciju. `...` je ovde **spread**: raspakuje niz u zasebne argumente, pa je `fn(...[1, 2, 3])` isto što i `fn(1, 2, 3)`.\n- `return` odmah završava `curried` sa dobijenim rezultatom. Ako uslov nije ispunjen, izvršavanje nastavlja od linije 4.",
+            "en": "Are there enough arguments? If so, we call the original function.\n\n- `fn.length` is the number of declared parameters of `fn`. For `(a, b, c) => ...` it is `3`. Only the parameters before the first one with a default value are counted, and a rest parameter is not counted.\n- `args.length >= fn.length` asks: have at least as many arguments arrived so far as the function needs? It uses `>=` rather than `===` because the caller may pass more.\n- `fn(...args)` calls the original function. `...` here is **spread**: it unpacks an array into separate arguments, so `fn(...[1, 2, 3])` is the same as `fn(1, 2, 3)`.\n- `return` ends `curried` immediately with the result. If the condition is not met, execution continues on line 4."
           }
         },
         {
@@ -52,8 +52,8 @@
         {
           "lines": [5, 5],
           "text": {
-            "sr": "Zatvara telo funkcije `curried` (otvoreno u liniji 2).\n\n- `}` zatvara telo funkcije.\n- `;` je potreban jer je `return function ... { ... }` jedna naredba, a ona se završava tek ovde.",
-            "en": "Closes the body of `curried` (opened on line 2).\n\n- `}` closes the function body.\n- `;` is needed because `return function ... { ... }` is one statement, and it only ends here."
+            "sr": "Zatvara telo funkcije `curried` (otvoreno u liniji 2).\n\n- `}` zatvara telo funkcije.\n- `;` završava naredbu `return` iz linije 2.",
+            "en": "Closes the body of `curried` (opened on line 2).\n\n- `}` closes the function body.\n- `;` ends the `return` statement from line 2."
           }
         },
         {

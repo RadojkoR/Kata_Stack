@@ -42,21 +42,21 @@
         {
           "lines": [
             7,
-            13
-          ],
-          "text": {
-            "sr": "`reload` samo poveća broj pokušaja. Pošto je on u zavisnostima, efekat se ponovi, a učitavanje ostaje napisano na jednom mestu.",
-            "en": "`reload` only increases the attempt number. Since it is in the dependencies, the effect runs again, and loading stays written in one place."
-          }
-        },
-        {
-          "lines": [
-            14,
-            20
+            17
           ],
           "text": {
             "sr": "Čišćenje se izvrši pre sledećeg učitavanja, pa stari odgovor više ne sme da menja stanje.",
             "en": "The cleanup runs before the next loading, so the old response may no longer change the state."
+          }
+        },
+        {
+          "lines": [
+            19,
+            20
+          ],
+          "text": {
+            "sr": "`reload` samo poveća broj pokušaja. Pošto je `attempt` u zavisnostima, efekat se ponovi, a učitavanje ostaje napisano na jednom mestu.",
+            "en": "`reload` only increases the attempt number. Since `attempt` is in the dependencies, the effect runs again, and loading stays written in one place."
           }
         },
         {

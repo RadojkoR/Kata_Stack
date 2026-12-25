@@ -34,8 +34,8 @@
             8
           ],
           "text": {
-            "sr": "`null` pretvaramo u prazan tekst, pa ostatak koda ne mora o njemu da brine.",
-            "en": "We turn `null` into an empty text, so the rest of the code does not have to worry about it."
+            "sr": "`null` pretvaramo u prazan tekst, pa ostatak koda ne mora o njemu da brine. Svaki deo razdvajamo na jezik i prednost `q`, koja je 1 kad nije napisana.",
+            "en": "We turn `null` into an empty text, so the rest of the code does not have to worry about it. We split every part into a language and a priority `q`, which is 1 when it is not written."
           }
         },
         {

@@ -52,11 +52,21 @@
         {
           "lines": [
             12,
-            51
+            24
           ],
           "text": {
             "sr": "`try/catch` je oko jednog fajla, pa njegov neuspeh ne dira ostale. Ponovni pokušaj je ista funkcija.",
             "en": "The `try/catch` is around one file, so its failure does not touch the others. Another try is the same function."
+          }
+        },
+        {
+          "lines": [
+            26,
+            51
+          ],
+          "text": {
+            "sr": "Ukupan napredak se računa iz stanja fajlova; onaj koji čeka ili nije uspeo ima 0.",
+            "en": "The total progress is calculated from the states of the files; one that is waiting or has failed counts as 0."
           }
         }
       ]

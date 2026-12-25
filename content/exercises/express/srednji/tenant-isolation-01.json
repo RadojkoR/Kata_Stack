@@ -31,11 +31,21 @@
         {
           "lines": [
             1,
-            14
+            3
           ],
           "text": {
             "sr": "Ključevi i firme.",
             "en": "Keys and companies."
+          }
+        },
+        {
+          "lines": [
+            5,
+            14
+          ],
+          "text": {
+            "sr": "`publicInvoice` izostavlja `company`, pa ga nema ni u jednom odgovoru.",
+            "en": "`publicInvoice` leaves out `company`, so it is not in any response."
           }
         },
         {
@@ -64,8 +74,8 @@
             45
           ],
           "text": {
-            "sr": "Iz tela uzimamo samo `amount`.",
-            "en": "We take only `amount` from the body."
+            "sr": "Iz tela uzimamo samo `amount`. Firma dolazi iz ključa, pa niko ne može da upiše fakturu drugoj firmi.",
+            "en": "We take only `amount` from the body. The company comes from the key, so nobody can add an invoice to another company."
           }
         }
       ]

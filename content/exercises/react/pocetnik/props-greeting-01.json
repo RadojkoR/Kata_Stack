@@ -63,8 +63,8 @@
             2
           ],
           "text": {
-            "sr": "Isti objekat, samo ga ne raspakujemo u parametru. U starijem kodu ćeš često sresti `props.nesto`.",
-            "en": "The same object, only we do not unpack it in the parameter. In older code you will often come across `props.something`."
+            "sr": "Isti objekat, samo ga ne raspakujemo u parametru. U starijem kodu ćeš često sresti `props.nesto`. `||` menja i prazan tekst, a podrazumevana vrednost u parametru ne.",
+            "en": "The same object, only we do not unpack it in the parameter. In older code you will often come across `props.something`. `||` also replaces an empty text, while a default value in the parameter does not."
           }
         },
         {

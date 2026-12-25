@@ -32,7 +32,7 @@
         {
           "lines": [
             1,
-            13
+            6
           ],
           "text": {
             "sr": "Redosled polja u nizu je i redosled na ekranu, pa po njemu tražimo prvo neispravno.",
@@ -41,12 +41,32 @@
         },
         {
           "lines": [
-            14,
-            38
+            8,
+            14
           ],
           "text": {
             "sr": "`useId` daje `id` koji se ne ponavlja ni kad su dve iste forme na strani.",
             "en": "`useId` gives an `id` that does not repeat even when two equal forms are on the page."
+          }
+        },
+        {
+          "lines": [
+            16,
+            19
+          ],
+          "text": {
+            "sr": "Izmena polja briše samo njegovu poruku.",
+            "en": "A change of a field clears only its message."
+          }
+        },
+        {
+          "lines": [
+            21,
+            38
+          ],
+          "text": {
+            "sr": "Fokus stavljamo odmah posle odgovora. Polje ga može primiti, jer se tokom slanja isključuje samo dugme.",
+            "en": "We set the focus right after the answer. The field can receive it, because only the button is disabled while sending."
           }
         },
         {

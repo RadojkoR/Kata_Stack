@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            5
+            2
           ],
           "text": {
             "sr": "Tipovi iz početnog koda. `keyof T` dozvoljava samo polja koja postoje.",
@@ -40,12 +40,22 @@
         },
         {
           "lines": [
-            6,
-            11
+            4,
+            6
           ],
           "text": {
             "sr": "Gornja granica štiti server: bez nje bi neko mogao da zatraži milion redova odjednom.",
             "en": "The upper limit protects the server: without it someone could ask for a million rows at once."
+          }
+        },
+        {
+          "lines": [
+            7,
+            11
+          ],
+          "text": {
+            "sr": "Sortiramo kopiju, da niz koji smo dobili ostane isti.",
+            "en": "We sort a copy, so that the array we got stays the same."
           }
         },
         {

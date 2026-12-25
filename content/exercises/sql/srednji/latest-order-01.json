@@ -28,8 +28,8 @@
       },
       "code": "SELECT DISTINCT ON (c.id) c.name, o.id AS order_id, o.order_date, o.status\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nORDER BY c.id, o.order_date DESC, o.id DESC;",
       "note": {
-        "sr": "`DISTINCT ON` postoji samo u PostgreSQL-u. U drugim bazama se isto piše sa `ROW_NUMBER()`.",
-        "en": "`DISTINCT ON` exists only in PostgreSQL. In other databases the same is written with `ROW_NUMBER()`."
+        "sr": "`DISTINCT ON` je dodatak PostgreSQL-a i nije deo SQL standarda. U većini drugih baza se isto piše sa `ROW_NUMBER()`.",
+        "en": "`DISTINCT ON` is a PostgreSQL addition and is not part of the SQL standard. In most other databases the same is written with `ROW_NUMBER()`."
       },
       "walkthrough": [
         {

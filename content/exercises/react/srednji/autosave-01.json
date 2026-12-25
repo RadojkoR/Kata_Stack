@@ -52,11 +52,21 @@
         {
           "lines": [
             16,
-            40
+            24
           ],
           "text": {
             "sr": "Upisujemo tekst koji je poslat, a ne onaj koji je sada u polju. Ako je korisnik kucao dalje, ta dva se razlikuju i čuvanje se nastavlja.",
             "en": "We store the text that was sent, not the one in the field now. If the user typed on, the two differ and saving continues."
+          }
+        },
+        {
+          "lines": [
+            26,
+            40
+          ],
+          "text": {
+            "sr": "Prvo pitamo da li je na putu baš tekst iz polja. Dok je na putu stariji tekst, piše `Unsaved changes`.",
+            "en": "First we ask whether the text on its way is the one in the field. While an older text is on its way, it says `Unsaved changes`."
           }
         }
       ]

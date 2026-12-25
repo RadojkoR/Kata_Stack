@@ -32,31 +32,41 @@
         {
           "lines": [
             1,
-            15
+            13
           ],
           "text": {
-            "sr": "Polja čuvaju tekst baš kako je otkucan, a jedna funkcija ga pretvara u stavku. Ako red nije ispravan, vraća `null`.",
-            "en": "The fields keep the text exactly as typed, and one function turns it into an item. If the row is not valid, it returns `null`."
+            "sr": "Polja čuvaju tekst baš kako je otkucan, a jedna funkcija ga pretvara u stavku. Ako količina ili cena nije ispravna, vraća `null`.",
+            "en": "The fields keep the text exactly as typed, and one function turns it into an item. If the quantity or the price is not valid, it returns `null`."
           }
         },
         {
           "lines": [
-            16,
+            15,
             18
           ],
           "text": {
-            "sr": "Svaki red ima svoj stalni `id` za `key`. Redni broj se menja kad se nešto obriše, pa bi polja preuzela tuđe vrednosti.",
-            "en": "Every row has its own permanent `id` for the `key`. The row number changes when something is deleted, so the fields would take over someone else's values."
+            "sr": "Svaki red ima svoj stalni `id` za `key`. Redni broj se menja kad se nešto obriše, pa bi React pomešao redove: fokus bi, na primer, ostao u pogrešnom.",
+            "en": "Every row has its own permanent `id` for the `key`. The row number changes when something is deleted, so React would mix up the rows: the focus, for example, would stay in the wrong one."
           }
         },
         {
           "lines": [
             20,
-            66
+            31
           ],
           "text": {
             "sr": "Zbir i greške se računaju pri svakom prikazu, pa greška nestane čim se red ispravi.",
             "en": "The total and the errors are calculated at every render, so an error disappears as soon as the row is corrected."
+          }
+        },
+        {
+          "lines": [
+            33,
+            66
+          ],
+          "text": {
+            "sr": "Red se menja i briše po `id`, a korisnik vidi njegov redni broj.",
+            "en": "A row is changed and deleted by its `id`, while the user sees its number."
           }
         }
       ]

@@ -130,7 +130,7 @@
         }
       ],
       "note": {
-        "sr": "U Node-u ovo rade `util.promisify`, a za fajlove već postoji `node:fs/promises`.",
+        "sr": "U Node-u ovo radi `util.promisify`, a za fajlove već postoji `node:fs/promises`.",
         "en": "In Node `util.promisify` does this, and for files there is already `node:fs/promises`."
       }
     }

@@ -32,7 +32,7 @@
         {
           "lines": [
             1,
-            13
+            9
           ],
           "text": {
             "sr": "Skup deo je obična funkcija, bez React-a.",
@@ -41,7 +41,7 @@
         },
         {
           "lines": [
-            14,
+            11,
             35
           ],
           "text": {

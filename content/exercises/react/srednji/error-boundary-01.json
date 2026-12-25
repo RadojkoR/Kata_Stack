@@ -39,14 +39,14 @@
             8
           ],
           "text": {
-            "sr": "`getDerivedStateFromError` se poziva čim nešto ispod pukne, a ono što vrati postaje stanje.",
-            "en": "`getDerivedStateFromError` is called as soon as something below fails, and what it returns becomes the state."
+            "sr": "`getDerivedStateFromError` se poziva čim nešto ispod pukne, a ono što vrati ulazi u stanje.",
+            "en": "`getDerivedStateFromError` is called as soon as something below fails, and what it returns goes into the state."
           }
         },
         {
           "lines": [
             10,
-            14
+            12
           ],
           "text": {
             "sr": "Prijava greške je sporedna radnja, pa je odvojena od prikaza.",
@@ -55,12 +55,22 @@
         },
         {
           "lines": [
-            16,
-            29
+            14,
+            18
           ],
           "text": {
             "sr": "Poredimo staro i novo svojstvo. Bez tog uslova bi `setState` izazvao beskrajno ponavljanje.",
             "en": "We compare the old and the new prop. Without that condition `setState` would cause endless repeating."
+          }
+        },
+        {
+          "lines": [
+            20,
+            29
+          ],
+          "text": {
+            "sr": "Dok greške nema, granica se ne vidi: samo vraća `children`.",
+            "en": "While there is no error, the boundary is not visible: it just returns `children`."
           }
         },
         {

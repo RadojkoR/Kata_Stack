@@ -32,7 +32,7 @@
         {
           "lines": [
             1,
-            6
+            3
           ],
           "text": {
             "sr": "Izvadi stavku, pa je ubaci na novo mesto. `toSpliced` vraća nov niz, pa stari ostaje isti.",
@@ -41,7 +41,7 @@
         },
         {
           "lines": [
-            7,
+            5,
             7
           ],
           "text": {

@@ -33,7 +33,7 @@
             2
           ],
           "text": {
-            "sr": "Petlja nema uslov za kraj. Program ipak ne staje, jer se posle svakog `yield` čeka sledeći zahtev.",
+            "sr": "Petlja nema uslov za kraj. Program se ipak ne zaglavi, jer se posle svakog `yield` čeka sledeći zahtev.",
             "en": "The loop has no end condition. The program still does not hang, because after every `yield` it waits for the next request."
           }
         },

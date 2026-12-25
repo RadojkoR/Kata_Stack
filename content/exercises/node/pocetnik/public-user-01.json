@@ -86,8 +86,8 @@
     },
     {
       "label": {
-        "sr": "Samo dozvoljena svojstva",
-        "en": "Only the allowed properties"
+        "sr": "Spisak tajnih ključeva",
+        "en": "A list of secret keys"
       },
       "code": "type User = { id: number; name: string; passwordHash: string; resetToken: string | null };\n\nfunction toPublicUser(user: User): object {\n  const secret = ['passwordHash', 'resetToken'];\n  return Object.fromEntries(Object.entries(user).filter(([key]) => !secret.includes(key)));\n}",
       "walkthrough": [

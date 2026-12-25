@@ -46,7 +46,7 @@
         {
           "lines": [
             9,
-            17
+            13
           ],
           "text": {
             "sr": "Prazan niz zavisnosti: pamćenje i vraćanje fokusa se dešavaju jednom, pri otvaranju i pri zatvaranju. Novo `onClose` iz roditelja ne sme da pomeri fokus dok korisnik kuca.",
@@ -55,12 +55,22 @@
         },
         {
           "lines": [
-            18,
-            33
+            15,
+            24
           ],
           "text": {
             "sr": "Samo na krajevima preuzimamo `Tab`. Između njih pregledač sam ide redom.",
             "en": "We take over `Tab` only at the ends. Between them the browser goes in order by itself."
+          }
+        },
+        {
+          "lines": [
+            26,
+            33
+          ],
+          "text": {
+            "sr": "`onKeyDown` je na samom prozoru, jer pritisak na taster iz bilo kog polja u njemu stiže i do njega.",
+            "en": "`onKeyDown` is on the window itself, because a key press from any field in it reaches it too."
           }
         },
         {

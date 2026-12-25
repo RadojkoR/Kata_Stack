@@ -35,11 +35,21 @@
         {
           "lines": [
             1,
-            14
+            6
           ],
           "text": {
             "sr": "Granica čuva bazu od zahteva za milion redova.",
             "en": "The limit protects the database from a request for a million rows."
+          }
+        },
+        {
+          "lines": [
+            8,
+            14
+          ],
+          "text": {
+            "sr": "Podrazumevana vrednost važi kad parametra nema. Prevelik `size` ne odbijamo, nego ga smanjujemo na granicu.",
+            "en": "The default value applies when there is no parameter. We do not reject a `size` that is too large, but reduce it to the limit."
           }
         },
         {

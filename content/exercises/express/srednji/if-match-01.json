@@ -51,11 +51,21 @@
         {
           "lines": [
             14,
-            22
+            18
           ],
           "text": {
             "sr": "Svaki uspešan odgovor nosi verziju teksta koji je u njemu.",
             "en": "Every successful response carries the version of the text in it."
+          }
+        },
+        {
+          "lines": [
+            20,
+            22
+          ],
+          "text": {
+            "sr": "Bez `If-Match` ne znamo koju je verziju klijent menjao, pa odgovorom 428 tražimo da je pošalje.",
+            "en": "Without `If-Match` we do not know which version the client changed, so with the response 428 we ask for it to be sent."
           }
         },
         {

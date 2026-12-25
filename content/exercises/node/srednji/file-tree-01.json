@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            7
+            1
           ],
           "text": {
             "sr": "Folder je `Map` imena na sadržaj, a fajl je `null`. Tip se poziva na samog sebe, jer folder može da sadrži folder.",
@@ -40,7 +40,7 @@
         },
         {
           "lines": [
-            8,
+            3,
             16
           ],
           "text": {

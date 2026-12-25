@@ -43,8 +43,8 @@
             2
           ],
           "text": {
-            "sr": "Isto, samo sada tražimo listu parametara. Ona je uvek tuple.",
-            "en": "The same, only now we want the list of parameters. That is always a tuple."
+            "sr": "Isto, samo sada tražimo listu parametara. Ona je tuple, jer svaki parametar ima svoje mesto.",
+            "en": "The same, only now we want the list of parameters. It is a tuple, because every parameter has its own place."
           }
         }
       ]

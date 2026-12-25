@@ -42,7 +42,7 @@
         {
           "lines": [
             7,
-            25
+            14
           ],
           "text": {
             "sr": "Svaki `Edit` pravi nov nacrt od `value`, pa od odustajanja ne ostaje ništa.",
@@ -51,12 +51,32 @@
         },
         {
           "lines": [
+            16,
+            25
+          ],
+          "text": {
+            "sr": "Čuvamo tekst bez razmaka sa strane, i to samo ako se promenio.",
+            "en": "We save the text without spaces at the sides, and only if it has changed."
+          }
+        },
+        {
+          "lines": [
             26,
-            48
+            29
           ],
           "text": {
             "sr": "`isComposing` je tačno dok korisnik sklapa jedno slovo iz više pritisaka.",
             "en": "`isComposing` is true while the user is putting one character together from several key presses."
+          }
+        },
+        {
+          "lines": [
+            31,
+            48
+          ],
+          "text": {
+            "sr": "`autoFocus` stavlja kursor u polje čim se ono pojavi.",
+            "en": "`autoFocus` puts the cursor in the field as soon as it appears."
           }
         },
         {

@@ -43,7 +43,7 @@
             7
           ],
           "text": {
-            "sr": "Zaglavlje delimo na pojedinačne oznake. Kad ga nema, spisak je prazan niz sa jednim praznim tekstom, koji ničemu ne odgovara.",
+            "sr": "Zaglavlje delimo na pojedinačne oznake. Kad ga nema, spisak je niz sa jednim praznim tekstom, koji ničemu ne odgovara.",
             "en": "We split the header into single marks. When it is missing, the list is an array with one empty text, which matches nothing."
           }
         }

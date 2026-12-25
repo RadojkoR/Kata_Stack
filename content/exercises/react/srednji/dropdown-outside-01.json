@@ -42,7 +42,17 @@
         {
           "lines": [
             7,
-            9
+            14
+          ],
+          "text": {
+            "sr": "`contains` je tačno i za sam element i za sve u njemu, pa klik na prazan prostor u meniju ne zatvara spisak.",
+            "en": "`contains` is true both for the element itself and for everything in it, so a click on an empty space in the menu does not close the list."
+          }
+        },
+        {
+          "lines": [
+            15,
+            21
           ],
           "text": {
             "sr": "Klik van komponente ne prolazi kroz nju, pa ga hvatamo na `document`. Čišćenje uklanja slušaoce čim se meni zatvori.",
@@ -51,17 +61,7 @@
         },
         {
           "lines": [
-            10,
-            26
-          ],
-          "text": {
-            "sr": "`contains` je tačno i za sam element i za sve u njemu.",
-            "en": "`contains` is true both for the element itself and for everything in it."
-          }
-        },
-        {
-          "lines": [
-            28,
+            23,
             44
           ],
           "text": {

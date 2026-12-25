@@ -78,8 +78,8 @@
             28
           ],
           "text": {
-            "sr": "Pamtimo samo mesece koje je korisnik kliknuo. Otvoren je onaj čije se stanje razlikuje od početnog, pa najnoviji ne mora posebno da se upisuje.",
-            "en": "We remember only the months the user has clicked. One is open when its state differs from the initial one, so the newest does not have to be written separately."
+            "sr": "Pamtimo samo mesece kojima je korisnik klikom promenio stanje. Na početku je otvoren najnoviji, a ostali zatvoreni; za mesec sa ovog spiska važi obrnuto.",
+            "en": "We remember only the months whose state the user has changed with a click. At the start the newest is open and the others are closed; for a month in this list it is the other way round."
           }
         },
         {

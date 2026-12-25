@@ -32,7 +32,7 @@
         {
           "lines": [
             1,
-            11
+            7
           ],
           "text": {
             "sr": "Objekat sa prečicama je nov pri svakom prikazu, pa ga čuvamo u `ref`. Tako slušalac ostaje isti, a funkcije su uvek poslednje.",
@@ -41,7 +41,7 @@
         },
         {
           "lines": [
-            12,
+            9,
             14
           ],
           "text": {

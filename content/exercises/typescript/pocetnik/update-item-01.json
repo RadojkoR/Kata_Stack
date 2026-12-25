@@ -54,8 +54,8 @@
             4
           ],
           "text": {
-            "sr": "`map` pravi nov niz.\n\n- Za traženi zadatak pravi se nov objekat: prvo sva stara svojstva, pa preko njih izmene.\n- Ostali zadaci se prenose kakvi jesu.\n- Pošto je `todo` ceo `Todo`, rezultat je sigurno ceo `Todo`, iako je `changes` samo deo.",
-            "en": "`map` makes a new array.\n\n- For the matching todo a new object is made: first all the old properties, then the changes over them.\n- The other todos are carried over as they are.\n- Since `todo` is a whole `Todo`, the result is certainly a whole `Todo`, even though `changes` is only a part."
+            "sr": "`map` pravi nov niz.\n\n- Za traženi zadatak pravi se nov objekat: prvo sva stara svojstva, pa preko njih izmene.\n- Ostali zadaci se prenose kakvi jesu.\n- Pošto je `todo` ceo `Todo`, i rezultat ima sva svojstva, iako je `changes` samo deo.",
+            "en": "`map` makes a new array.\n\n- For the matching todo a new object is made: first all the old properties, then the changes over them.\n- The other todos are carried over as they are.\n- Since `todo` is a whole `Todo`, the result has all the properties too, even though `changes` is only a part."
           }
         },
         {

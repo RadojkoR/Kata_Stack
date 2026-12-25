@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            14
+            12
           ],
           "text": {
             "sr": "Podrazumevane vrednosti su u kodu, a ne u bazi.",
@@ -40,7 +40,7 @@
         },
         {
           "lines": [
-            15,
+            14,
             18
           ],
           "text": {

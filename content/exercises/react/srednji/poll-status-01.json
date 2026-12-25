@@ -32,7 +32,7 @@
         {
           "lines": [
             1,
-            16
+            4
           ],
           "text": {
             "sr": "Stanje je `null` dok ne stigne prvi odgovor.",
@@ -41,7 +41,7 @@
         },
         {
           "lines": [
-            17,
+            6,
             17
           ],
           "text": {
@@ -62,11 +62,21 @@
         {
           "lines": [
             21,
-            31
+            25
           ],
           "text": {
             "sr": "`active` zaustavlja i proveru koja je u toku, jer nju tajmer više ne kontroliše.",
             "en": "`active` also stops a check in progress, because the timer no longer controls it."
+          }
+        },
+        {
+          "lines": [
+            27,
+            31
+          ],
+          "text": {
+            "sr": "Svako stanje izveštaja ima svoj prikaz; bez odgovora je to `Checking...`.",
+            "en": "Every state of the report has its own display; without an answer it is `Checking...`."
           }
         }
       ]

@@ -32,11 +32,21 @@
         {
           "lines": [
             1,
-            11
+            4
           ],
           "text": {
             "sr": "Podaci se menjaju često, a radnje nikad, pa ne treba da budu u istoj vrednosti.",
             "en": "The data changes often and the actions never, so they should not be in the same value."
+          }
+        },
+        {
+          "lines": [
+            6,
+            11
+          ],
+          "text": {
+            "sr": "Reducer uvek vraća nov niz. Postojećem proizvodu poveća količinu, a nov dodaje na kraj.",
+            "en": "The reducer always returns a new array. It increases the quantity of an existing product, and adds a new one at the end."
           }
         },
         {

@@ -41,7 +41,7 @@
         {
           "lines": [
             6,
-            25
+            21
           ],
           "text": {
             "sr": "Svaka prijava je jedan objekat, koji pamti svoj trenutni par. Mapa vodi od svakog ikad izdatog `refresh`-a do njegove prijave, pa prepoznajemo i stare.",
@@ -50,7 +50,7 @@
         },
         {
           "lines": [
-            26,
+            23,
             31
           ],
           "text": {

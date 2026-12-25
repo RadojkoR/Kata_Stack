@@ -69,8 +69,8 @@
         }
       ],
       "note": {
-        "sr": "Za objekte `&` radi isto što i `extends`, ali može da spoji i tipove napisane sa `type`, i to više njih odjednom.",
-        "en": "For objects `&` does the same as `extends`, but it can also join types written with `type`, and several of them at once."
+        "sr": "Za objekte `&` daje skoro isto što i `extends` kod interfejsa. Razlika se vidi kad isto svojstvo ima nespojive tipove, npr. `string` i `number`: `extends` prijavi grešku, a `&` napravi svojstvo koje ne može da se popuni (`never`).",
+        "en": "For objects `&` gives almost the same as `extends` on an interface. The difference shows when the same property has types that do not fit together, such as `string` and `number`: `extends` reports an error, and `&` makes a property that cannot be filled (`never`)."
       }
     }
   ]

@@ -42,7 +42,17 @@
         {
           "lines": [
             8,
-            9
+            11
+          ],
+          "text": {
+            "sr": "Poredimo sa poslednjim stanjem, a ne sa onim iz trenutka otvaranja veze. Poruka čiji `id` već postoji se preskače.",
+            "en": "We compare with the last state, not with the one from the moment the connection was opened. A message whose `id` already exists is skipped."
+          }
+        },
+        {
+          "lines": [
+            12,
+            16
           ],
           "text": {
             "sr": "U zavisnostima nema `text`, pa kucanje ne dira vezu. React pre svakog novog pokretanja efekta izvrši čišćenje prethodnog, i zato se stara veza zatvori pre nego što se otvori nova.",
@@ -51,12 +61,12 @@
         },
         {
           "lines": [
-            10,
+            18,
             41
           ],
           "text": {
-            "sr": "Poredimo sa poslednjim stanjem, a ne sa onim iz trenutka otvaranja veze.",
-            "en": "We compare with the last state, not with the one from the moment the connection was opened."
+            "sr": "Svoju poruku ne dodajemo sami na spisak: server je vrati, pa stigne kroz vezu kao i sve ostale.",
+            "en": "We do not add our own message to the list ourselves: the server returns it, so it arrives through the connection like all the others."
           }
         }
       ]

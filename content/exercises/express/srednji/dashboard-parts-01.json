@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            8
+            3
           ],
           "text": {
             "sr": "Redosled imena određuje i redosled u `failed`.",
@@ -40,12 +40,22 @@
         },
         {
           "lines": [
-            9,
-            21
+            5,
+            9
           ],
           "text": {
             "sr": "`map` pokreće sve tri funkcije odmah. `Promise.all` bi pri prvoj grešci odbacio i uspešne rezultate, a `allSettled` čeka svaki ishod.",
             "en": "`map` starts all three functions right away. `Promise.all` would throw away the successful results too at the first error, and `allSettled` waits for every outcome."
+          }
+        },
+        {
+          "lines": [
+            10,
+            21
+          ],
+          "text": {
+            "sr": "Umesto dela koji nije uspeo stoji `null`, a njegovo ime ide u `failed`. Status 503 se šalje tek kad nije uspeo nijedan.",
+            "en": "In place of a part that failed there is `null`, and its name goes into `failed`. Status 503 is sent only when none of them succeeded."
           }
         }
       ]

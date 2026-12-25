@@ -31,21 +31,21 @@
         {
           "lines": [
             1,
-            1
+            2
           ],
           "text": {
-            "sr": "Broj i tekst se spajaju sa `||`.",
-            "en": "The number and the text are joined with `||`."
+            "sr": "Broj i tekst se spajaju sa `||`, a `STRING_AGG` delove iste porudžbine spaja u jedan tekst. `ORDER BY` stoji unutar funkcije. Onaj na kraju upita ređa samo redove rezultata, a ne delove teksta.",
+            "en": "A number and a text are joined with `||`, and `STRING_AGG` joins the parts of the same order into one text. The `ORDER BY` is inside the function. One at the end of the query only orders the rows of the result, not the parts of the text."
           }
         },
         {
           "lines": [
-            2,
+            3,
             5
           ],
           "text": {
-            "sr": "`ORDER BY` stoji unutar funkcije. Onaj na kraju upita ređa samo redove rezultata, a ne delove teksta.",
-            "en": "The `ORDER BY` is inside the function. One at the end of the query only orders the rows of the result, not the parts of the text."
+            "sr": "Svaka porudžbina je jedna grupa, pa daje jedan red.",
+            "en": "Every order is one group, so it gives one row."
           }
         }
       ]

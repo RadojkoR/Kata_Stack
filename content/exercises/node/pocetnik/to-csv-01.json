@@ -64,8 +64,8 @@
             4
           ],
           "text": {
-            "sr": "Zatvara deo otvoren u liniji 3.",
-            "en": "Closes the part opened on line 3."
+            "sr": "Zatvara telo funkcije otvoreno u liniji 1.",
+            "en": "Closes the function body opened on line 1."
           }
         },
         {

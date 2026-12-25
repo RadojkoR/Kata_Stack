@@ -32,21 +32,21 @@
         {
           "lines": [
             1,
-            4
+            9
           ],
           "text": {
-            "sr": "Stanje je ono što vrati akcija: poruka, mejl i da li je gotovo.",
-            "en": "The state is what the action returns: a message, the email and whether it is done."
+            "sr": "`FormData` čita vrednosti iz polja po imenu, pa za polje ne treba `useState`. Stanje je ono što vrati akcija: poruka, mejl i da li je gotovo.",
+            "en": "`FormData` reads the values from the fields by name, so the field needs no `useState`. The state is what the action returns: a message, the email and whether it is done."
           }
         },
         {
           "lines": [
-            5,
+            10,
             12
           ],
           "text": {
-            "sr": "`FormData` čita vrednosti iz polja po imenu, pa za polje ne treba `useState`.",
-            "en": "`FormData` reads the values from the fields by name, so the field needs no `useState`."
+            "sr": "`isPending` je tačno dok akcija traje, a `state` je poslednje što je ona vratila.",
+            "en": "`isPending` is true while the action lasts, and `state` is the last thing it returned."
           }
         },
         {

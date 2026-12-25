@@ -41,7 +41,7 @@
         {
           "lines": [
             5,
-            23
+            11
           ],
           "text": {
             "sr": "Ko se prvi završi određuje ishod. `finally` gasi tajmer kad je odgovor stigao na vreme.",
@@ -50,7 +50,17 @@
         },
         {
           "lines": [
-            24,
+            13,
+            22
+          ],
+          "text": {
+            "sr": "Svaki uspešan odgovor pamtimo po gradu, za slučaj da sledeći ne stigne.",
+            "en": "We remember every successful response by city, in case the next one does not arrive."
+          }
+        },
+        {
+          "lines": [
+            23,
             24
           ],
           "text": {

@@ -26,7 +26,7 @@
         "sr": "Obilazak uloga",
         "en": "Visiting the roles"
       },
-      "code": "type Roles = Record<string, { can: string[]; inherits?: string[] }>;\n\nfunction matches(rule: string, permission: string): boolean {\n  return rule.endsWith('*') ? permission.startsWith(rule.slice(0, -1)) : rule === permission;\n}\n\nfunction isAllowed(roles: Roles, role: string, permission: string): boolean {\n  const queue = new Set([role]);\n  for (const name of queue) {\n    const current = roles[name];\n    if (!current) continue;\n    if (current.can.some((rule) => matches(rule, permission))) return true;\n    current.inherits?.forEach((parent) => queue.add(parent));\n  }\n  return false;\n}",
+      "code": "type Roles = Record<string, { can: string[]; inherits?: string[] }>;\n\nfunction matches(rule: string, permission: string): boolean {\n  return rule.endsWith('*') ? permission.startsWith(rule.slice(0, -1)) : rule === permission;\n}\n\nfunction isAllowed(roles: Roles, role: string, permission: string): boolean {\n  const queue = new Set([role]);\n  for (const name of queue) {\n    if (!Object.hasOwn(roles, name)) continue;\n    const current = roles[name];\n    if (current.can.some((rule) => matches(rule, permission))) return true;\n    current.inherits?.forEach((parent) => queue.add(parent));\n  }\n  return false;\n}",
       "walkthrough": [
         {
           "lines": [
@@ -41,7 +41,7 @@
         {
           "lines": [
             3,
-            7
+            5
           ],
           "text": {
             "sr": "Za `user:*` poredimo početak, zajedno sa dvotačkom. Tako `user:*` ne dozvoljava `users:delete`.",
@@ -50,12 +50,12 @@
         },
         {
           "lines": [
-            8,
+            7,
             16
           ],
           "text": {
-            "sr": "Red uloga za obilazak. `Set` pamti svaku samo jednom, a petlja prolazi i kroz one koje dodamo usput. Zato krug ne pravi beskonačnu petlju.",
-            "en": "A queue of roles to visit. A `Set` keeps each one only once, and the loop also goes through those we add on the way. So a circle does not make an endless loop."
+            "sr": "Red uloga za obilazak. `Set` pamti svaku samo jednom, a petlja prolazi i kroz one koje dodamo usput. Zato krug ne pravi beskonačnu petlju. `Object.hasOwn` preskače ulogu koje nema na spisku. Provera `!roles[name]` nije dovoljna: svaki objekat nasleđuje i ugrađena polja, kao `constructor`, pa bi za ulogu sa tim imenom funkcija pukla.",
+            "en": "A queue of roles to visit. A `Set` keeps each one only once, and the loop also goes through those we add on the way. So a circle does not make an endless loop. `Object.hasOwn` skips a role that is not on the list. The check `!roles[name]` is not enough: every object also inherits built-in fields, such as `constructor`, so the function would crash for a role with that name."
           }
         }
       ]

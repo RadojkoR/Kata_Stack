@@ -31,7 +31,7 @@
         {
           "lines": [
             1,
-            9
+            6
           ],
           "text": {
             "sr": "Ankete po broju.",
@@ -40,8 +40,8 @@
         },
         {
           "lines": [
-            10,
-            13
+            8,
+            16
           ],
           "text": {
             "sr": "`Set` izbacuje ponovljene. Ako je manji od niza, neka opcija se ponovila.",
@@ -50,7 +50,17 @@
         },
         {
           "lines": [
-            14,
+            18,
+            22
+          ],
+          "text": {
+            "sr": "Rute ispod dobijaju anketu iz adrese, a nepoznata odmah daje 404.",
+            "en": "The routes below get the poll from the address, and an unknown one gives 404 right away."
+          }
+        },
+        {
+          "lines": [
+            24,
             29
           ],
           "text": {

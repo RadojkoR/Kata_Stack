@@ -74,8 +74,8 @@
             12
           ],
           "text": {
-            "sr": "Efekat zavisi od `removed`. Novo uklanjanje je nov objekat, pa se stari tajmer ugasi, a novi krene ispočetka. Isto važi i posle `Undo`.",
-            "en": "The effect depends on `removed`. A new removal is a new object, so the old timer is stopped and a new one starts from the beginning. The same holds after `Undo`."
+            "sr": "Efekat zavisi od `removed`. Novo uklanjanje je nov objekat, pa se stari tajmer ugasi, a novi krene ispočetka. Posle `Undo` je `removed` opet `null`, pa se stari tajmer samo ugasi.",
+            "en": "The effect depends on `removed`. A new removal is a new object, so the old timer is stopped and a new one starts from the beginning. After `Undo`, `removed` is `null` again, so the old timer is just stopped."
           }
         },
         {

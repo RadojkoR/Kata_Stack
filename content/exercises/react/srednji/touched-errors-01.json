@@ -42,11 +42,21 @@
         {
           "lines": [
             6,
-            16
+            6
           ],
           "text": {
             "sr": "Provera se radi pri svakom prikazu, nad svim vrednostima. Zato izmena lozinke odmah menja i grešku ponovljene.",
             "en": "The check runs at every render, on all values. So changing the password changes the error of the repeated one right away."
+          }
+        },
+        {
+          "lines": [
+            8,
+            16
+          ],
+          "text": {
+            "sr": "`field` vraća svojstva za jedan `<input>`. Napuštanje polja (`onBlur`) samo upiše njegovo ime.",
+            "en": "`field` returns the props for one `<input>`. Leaving the field (`onBlur`) only records its name."
           }
         },
         {

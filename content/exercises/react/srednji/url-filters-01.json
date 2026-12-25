@@ -42,11 +42,31 @@
         {
           "lines": [
             9,
-            49
+            15
           ],
           "text": {
             "sr": "Menjamo kopiju svih parametara, pa nepoznati ostaju. Strana 3 starog spiska u novom možda i ne postoji, i zato se `page` briše.",
             "en": "We change a copy of all parameters, so unknown ones stay. Page 3 of the old list may not even exist in the new one, and that is why `page` is deleted."
+          }
+        },
+        {
+          "lines": [
+            17,
+            23
+          ],
+          "text": {
+            "sr": "Kategorije i spisak se računaju iz `products`. `Set` izbacuje ponovljene.",
+            "en": "The categories and the list are calculated from `products`. `Set` removes the repeated ones."
+          }
+        },
+        {
+          "lines": [
+            25,
+            49
+          ],
+          "text": {
+            "sr": "`checked && '1'` daje `'1'` ili `false`, pa isključena kućica nestaje iz adrese.",
+            "en": "`checked && '1'` gives `'1'` or `false`, so a box that is off disappears from the address."
           }
         },
         {

@@ -19,7 +19,7 @@
         "sr": "split + for",
         "en": "split + for"
       },
-      "code": "function countWords(text) {\n  const counts = {};\n  for (const word of text.toLowerCase().split(/\\s+/)) {\n    if (!word) continue;\n    counts[word] = (counts[word] ?? 0) + 1;\n  }\n  return counts;\n}",
+      "code": "function countWords(text) {\n  const counts = Object.create(null);\n  for (const word of text.toLowerCase().split(/\\s+/)) {\n    if (!word) continue;\n    counts[word] = (counts[word] ?? 0) + 1;\n  }\n  return counts;\n}",
       "walkthrough": [
         {
           "lines": [1, 1],
@@ -31,8 +31,8 @@
         {
           "lines": [2, 2],
           "text": {
-            "sr": "Pravimo prazan objekat koji služi kao rečnik: ključ je reč, a vrednost je broj njenih pojavljivanja.\n\n- `const` pravi promenljivu koja se ne može ponovo dodeliti (ne možemo napisati `counts = nešto drugo`).\n- `{}` je prazan objekat. Posle punjenja izgledaće npr. `{ a: 2, b: 1 }`.\n- Sadržaj objekta se i dalje može menjati (dodajemo ključeve u petlji), jer `const` štiti samo vezu između imena i objekta, ne sadržaj objekta.\n- Napredna napomena: običan objekat nasleđuje svojstva, pa je `counts.constructor` funkcija, a ne `undefined`. Za reč `constructor` bi ovaj kod dao pogrešan rezultat. Testovi to ne proveravaju, ali u praksi bi se koristio `Map` ili `Object.create(null)`.",
-            "en": "We create an empty object that serves as a dictionary: the key is the word, and the value is the number of its occurrences.\n\n- `const` creates a variable that cannot be reassigned (we cannot write `counts = something else`).\n- `{}` is an empty object. After filling it will look like `{ a: 2, b: 1 }`.\n- The object's contents can still change (we add keys in the loop), because `const` protects only the link between the name and the object, not the object's contents.\n- Advanced note: a plain object inherits properties, so `counts.constructor` is a function, not `undefined`. For the word `constructor` this code would give a wrong result. The tests do not check that, but in practice you would use a `Map` or `Object.create(null)`."
+            "sr": "Pravimo prazan objekat koji služi kao rečnik: ključ je reč, a vrednost je broj njenih pojavljivanja.\n\n- `const` pravi promenljivu koja se ne može ponovo dodeliti (ne možemo napisati `counts = nešto drugo`).\n- `Object.create(null)` pravi potpuno prazan objekat. Posle punjenja izgledaće npr. `{ a: 2, b: 1 }`.\n- Sadržaj objekta se i dalje može menjati (dodajemo ključeve u petlji), jer `const` štiti samo vezu između imena i objekta, ne sadržaj objekta.\n- Zašto ne `{}`: običan objekat nasleđuje ugrađena svojstva, pa je `counts.constructor` funkcija, a ne `undefined`. Reč `constructor` bi se zato pogrešno brojala. Testovi to ne proveravaju, pa prolazi i rešenje sa `{}`.",
+            "en": "We create an empty object that serves as a dictionary: the key is the word, and the value is the number of its occurrences.\n\n- `const` creates a variable that cannot be reassigned (we cannot write `counts = something else`).\n- `Object.create(null)` creates a completely empty object. After filling it will look like `{ a: 2, b: 1 }`.\n- The object's contents can still change (we add keys in the loop), because `const` protects only the link between the name and the object, not the object's contents.\n- Why not `{}`: a plain object inherits built-in properties, so `counts.constructor` is a function, not `undefined`. The word `constructor` would therefore be counted wrongly. The tests do not check that, so a solution with `{}` passes too."
           }
         },
         {

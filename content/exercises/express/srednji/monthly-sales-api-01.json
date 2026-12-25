@@ -41,11 +41,21 @@
         {
           "lines": [
             9,
-            27
+            19
           ],
           "text": {
             "sr": "`generate_series` pravi redove za sve mesece. Prodaja se zatim dodaje sa `LEFT JOIN`, pa mesec bez nje ostaje. Uslov za `paid` je u `ON`. U `WHERE` bi izbacio baš prazne mesece.",
             "en": "`generate_series` makes rows for all months. The sales are then added with a `LEFT JOIN`, so a month without them stays. The condition for `paid` is in `ON`. In `WHERE` it would drop exactly the empty months."
+          }
+        },
+        {
+          "lines": [
+            21,
+            27
+          ],
+          "text": {
+            "sr": "Pogrešan oblik, obrnut redosled i period duži od 24 meseca dobijaju 400, pre upita u bazu.",
+            "en": "A wrong format, a reversed order and a period longer than 24 months get 400, before the query goes to the database."
           }
         }
       ]

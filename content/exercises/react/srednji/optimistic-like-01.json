@@ -32,7 +32,7 @@
         {
           "lines": [
             1,
-            8
+            5
           ],
           "text": {
             "sr": "Broj i srce su jedno stanje, pa ne mogu da se raziđu.",
@@ -41,12 +41,22 @@
         },
         {
           "lines": [
-            9,
-            29
+            7,
+            19
           ],
           "text": {
             "sr": "`like` je vrednost iz ovog prikaza i ne menja se dok čekamo. Zato je možemo vratiti ako server ne uspe.",
             "en": "`like` is the value from this render and does not change while we wait. So we can put it back if the server fails."
+          }
+        },
+        {
+          "lines": [
+            21,
+            29
+          ],
+          "text": {
+            "sr": "Broj na dugmetu je iz stanja, pa se menja odmah, pre odgovora servera.",
+            "en": "The number on the button is from the state, so it changes right away, before the server answers."
           }
         }
       ]
@@ -81,11 +91,21 @@
         {
           "lines": [
             17,
-            32
+            22
           ],
           "text": {
             "sr": "Posle `await` izmene stanja ponovo stavljamo u `startTransition`, da bi stigle u istom prikazu u kom nestaje privremena vrednost.",
             "en": "After `await` we put the state changes into `startTransition` again, so that they arrive in the same render in which the temporary value disappears."
+          }
+        },
+        {
+          "lines": [
+            24,
+            32
+          ],
+          "text": {
+            "sr": "Prikazuje se `shown`, a ne `saved`: to je privremena vrednost dok radnja traje, a inače sačuvana.",
+            "en": "`shown` is displayed, not `saved`: it is the temporary value while the action lasts, and the saved one otherwise."
           }
         }
       ]

@@ -34,8 +34,8 @@
             3
           ],
           "text": {
-            "sr": "Delove koji nešto znače prevodimo, a sve ostale posebne znakove „zaključamo“ kosom crtom. Pošto `**/` stoji prvo u izrazu, hvata se pre obične zvezdice.",
-            "en": "We translate the parts that mean something, and \"lock\" all other special characters with a backslash. Since `**/` is first in the expression, it is caught before a plain star."
+            "sr": "Delove koji nešto znače prevodimo, a sve ostale posebne znakove „zaključamo“ obrnutom kosom crtom (`\\`). Pošto `**/` stoji prvo u izrazu, hvata se pre obične zvezdice.",
+            "en": "We translate the parts that mean something, and \"lock\" all other special characters with a backslash (`\\`). Since `**/` is first in the expression, it is caught before a plain star."
           }
         },
         {

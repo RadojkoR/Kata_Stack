@@ -36,7 +36,7 @@
         {
           "lines": [
             1,
-            6
+            3
           ],
           "text": {
             "sr": "`null` kao podrazumevana vrednost znači „nema provajdera“.",
@@ -45,22 +45,32 @@
         },
         {
           "lines": [
-            7,
+            5,
             20
           ],
           "text": {
-            "sr": "Broj poslednje radnje. Odjava ga poveća, pa prijava koja je krenula pre nje više nije poslednja.",
-            "en": "The number of the last action. Signing out increases it, so a sign-in that started before it is no longer the last one."
+            "sr": "`lastAction` je broj poslednje radnje. Odjava ga poveća, pa prijava koja je krenula pre nje više nije poslednja.",
+            "en": "`lastAction` is the number of the last action. Signing out increases it, so a sign-in that started before it is no longer the last one."
           }
         },
         {
           "lines": [
             22,
+            26
+          ],
+          "text": {
+            "sr": "Jasna poruka odmah kaže šta je zaboravljeno. Bez nje bi greška bila „Cannot destructure property 'user' of 'useAuth(...)' as it is null“, a u njoj se `AuthProvider` ne pominje.",
+            "en": "A clear message says right away what was forgotten. Without it the error would be \"Cannot destructure property 'user' of 'useAuth(...)' as it is null\", which does not mention `AuthProvider`."
+          }
+        },
+        {
+          "lines": [
+            28,
             32
           ],
           "text": {
-            "sr": "Jasna poruka odmah kaže šta je zaboravljeno. Bez nje bi greška bila „Cannot destructure property 'user' of null“.",
-            "en": "A clear message says right away what was forgotten. Without it the error would be \"Cannot destructure property 'user' of null\"."
+            "sr": "Dok niko nije prijavljen, `user?.role` je `undefined`, pa se i tada prikazuje `fallback`.",
+            "en": "While nobody is signed in, `user?.role` is `undefined`, so `fallback` is shown then too."
           }
         },
         {

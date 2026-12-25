@@ -52,11 +52,21 @@
         {
           "lines": [
             12,
-            44
+            21
           ],
           "text": {
             "sr": "Spisak na serveru se pomera dok čitamo, pa član sa kraja jedne strane može da se ponovi na sledećoj.",
             "en": "The list on the server moves while we read, so a member from the end of one page can repeat on the next."
+          }
+        },
+        {
+          "lines": [
+            23,
+            44
+          ],
+          "text": {
+            "sr": "Prva strana kreće sama, jednom, pri otvaranju. Posle toga dugme šalje `next`.",
+            "en": "The first page starts by itself, once, when the component opens. After that the button sends `next`."
           }
         }
       ]

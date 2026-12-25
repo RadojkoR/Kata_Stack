@@ -41,7 +41,7 @@
         {
           "lines": [
             12,
-            18
+            16
           ],
           "text": {
             "sr": "Obe rute traže belešku u određenom stanju. Zajednički middleware prima to stanje, pa provera 404 postoji samo ovde.",
@@ -50,12 +50,22 @@
         },
         {
           "lines": [
-            19,
-            36
+            18,
+            23
           ],
           "text": {
             "sr": "`filter` vraća nov niz, pa `sort` ne menja redosled u memoriji.",
             "en": "`filter` returns a new array, so `sort` does not change the order in memory."
+          }
+        },
+        {
+          "lines": [
+            25,
+            36
+          ],
+          "text": {
+            "sr": "Brisanje samo upiše vreme, a vraćanje ga poništi. Beleška sve vreme ostaje u nizu.",
+            "en": "Deleting only writes the time, and restoring clears it. The note stays in the array the whole time."
           }
         }
       ]

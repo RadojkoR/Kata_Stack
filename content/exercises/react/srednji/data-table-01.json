@@ -42,7 +42,7 @@
         {
           "lines": [
             13,
-            17
+            13
           ],
           "text": {
             "sr": "Smerovi su u krug: rastuće, opadajuće, bez sortiranja.",
@@ -51,12 +51,22 @@
         },
         {
           "lines": [
-            18,
-            42
+            15,
+            18
           ],
           "text": {
             "sr": "`toSorted` vraća nov niz, pa `rows` ostaje isti, a početni redosled je uvek pri ruci.",
             "en": "`toSorted` returns a new array, so `rows` stays the same, and the initial order is always at hand."
+          }
+        },
+        {
+          "lines": [
+            20,
+            42
+          ],
+          "text": {
+            "sr": "`aria-sort` kaže čitaču ekrana po kojoj je koloni i u kom smeru tabela poređana. `format` menja samo prikaz, a poredi se prava vrednost.",
+            "en": "`aria-sort` tells a screen reader by which column and in which direction the table is sorted. `format` changes only the display, while the real value is compared."
           }
         }
       ]
